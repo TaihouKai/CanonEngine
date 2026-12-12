@@ -58,7 +58,7 @@ describe('several player characters', () => {
     const ev = x.model.tasks('evaluate').slice(-1)[0];
     expect(ev.input.player_characters).toEqual([`${vera} | Vera | the player`, `${osk} | Osk | second`]);
     expect(ev.input.player_entity).toEqual({ id: vera, name: 'Vera' });
-    expect(ev.messages[0].content).toMatch(/SEVERAL PLAYER CHARACTERS/);
+    expect(ev.messages![0].content).toMatch(/SEVERAL PLAYER CHARACTERS/);
     expect(ev.input.registry.entities.join(' ')).toContain(osk);
     const ctx = String(x.model.tasks('draft').slice(-1)[0].input.engineContext);
     expect(ctx).toMatch(/PLAYER CHARACTERS: this game has 2 player characters: Vera \[rt\.player\.[^\]]+\], Osk \[rt\.player\./);
@@ -69,7 +69,7 @@ describe('several player characters', () => {
     await turn(one, 'I open the tea house.', 'The shutters go up.');
     const ev1 = one.model.tasks('evaluate').slice(-1)[0];
     expect(ev1.input.player_characters).toBeUndefined();
-    expect(ev1.messages[0].content).not.toMatch(/SEVERAL PLAYER CHARACTERS/);
+    expect(ev1.messages![0].content).not.toMatch(/SEVERAL PLAYER CHARACTERS/);
     expect(String(one.model.tasks('draft').slice(-1)[0].input.engineContext)).not.toMatch(/PLAYER CHARACTERS:/);
   });
 
@@ -177,8 +177,8 @@ describe('several player characters', () => {
     const reads = x.model.tasks('profile');
     expect(reads).toHaveLength(2);
     expect(reads[1].input.persona).toEqual({ name: 'Osk', description: duo.description });
-    expect(reads[1].messages[0].content).toMatch(/READ FOR ONE OF SEVERAL/);
-    expect(reads[0].messages[0].content).not.toMatch(/READ FOR ONE OF SEVERAL/);
+    expect(reads[1].messages![0].content).toMatch(/READ FOR ONE OF SEVERAL/);
+    expect(reads[0].messages![0].content).not.toMatch(/READ FOR ONE OF SEVERAL/);
     expect(x.model.tasks('world_changes')).toHaveLength(1);   // 本局设定 is the text's, read once
     expect(x.engine.personaChanged()).toBe(false);
     await turn(x as any, 'I pour the tea.', 'Steam rises.');
@@ -220,6 +220,56 @@ describe('several player characters', () => {
     await turn(x, 'I wait.', 'Nothing stirs.');
     expect(x.model.tasks('evaluate').slice(-1)[0].input.message_speaks_for).toBeUndefined();
     expect(vera).not.toBe(osk);
+  });
+
+  it('MP10 the world reacts to each of them apart: an analysis, contacts and decisions of their own; one new matter a reply, to the one reached longest ago', async () => {
+    const x = await setup([VERA, OSK]);
+    const OPP = (over: any = {}) => ({ ref: 'o1', target_event_id: 'medic-ambush', scope_kind: 'event', scope_ref: 'medic-ambush', kind: 'request', direct_impact: false, actors: ['council'], motivation: 'needs a discreet boat', knowledge: 'knows of the tea house', contact: 'a Council clerk leaves a sealed note at the tea house', establishes: [], earliest: null, latest: null, priority: 1, basis_refs: [], ...over });
+    x.model.on('integrate', (i) => i.player.name === 'Vera', { assessments: [], opportunities: [OPP()] });
+    x.model.on('integrate', (i) => i.player.name === 'Osk', { assessments: [], opportunities: [OPP({ ref: 'n', kind: 'invitation', target_event_id: null, scope_kind: 'faction', scope_ref: 'union', actors: ['union'], contact: 'the Union asks Osk to carry a crate across at night' })] });
+    const ctx = () => String(x.model.tasks('draft').slice(-1)[0].input.engineContext);
+    const st = () => x.engine.current!.replay.state;
+    // both were never reached: the lead first
+    await turn(x, 'I open the tea house.', 'A clerk slips a sealed note under the door.', { contacts: [{ quote: 'A clerk slips a sealed note under the door', actors: ['council'], kind: 'request', scope_kind: 'event', scope_ref: 'medic-ambush', scope_label: '', opportunity_id: null }] });
+    const [vera, osk] = x.engine.protagonists().map((p) => p.profile.playerId);
+    expect(x.model.tasks('integrate').map((t) => t.input.player.name).sort()).toEqual(['Osk', 'Vera']);
+    expect(ctx()).toMatch(/WORLD REACTION [(]optional[^]*a Council clerk leaves a sealed note/);
+    expect(ctx()).not.toMatch(/this reaches/);
+    expect(st().contacts.map((k) => k.who)).toEqual([undefined]);
+    const c = x.engine.campaign()!;
+    expect(c.integrationCache!.opportunities.map((o) => o.forPlayer)).toEqual([undefined]);
+    expect(c.integrationOthers![osk].opportunities.map((o) => [o.forPlayer, o.id.endsWith(`@${osk}`)])).toEqual([[osk, true]]);
+    // the lead was reached just now: the next new matter is the other's, and the game master is told whom it reaches
+    const oskOpp = c.integrationOthers![osk].opportunities[0].id;
+    await turn(x, 'I read the note.', 'A Union runner waits by the ferry with a crate.', { contacts: [{ quote: 'A Union runner waits by the ferry with a crate', actors: ['union'], kind: 'invitation', scope_kind: 'faction', scope_ref: 'union', scope_label: '', opportunity_id: oskOpp }] });
+    expect(ctx()).toMatch(/[(]this reaches Osk, the player's character it is for[^]*the Union asks Osk to carry a crate/);
+    expect(x.model.tasks('evaluate').slice(-1)[0].input.offered_contact).toMatchObject({ reaches: 'Osk', opportunity_id: oskOpp });
+    expect(st().contacts.map((k) => k.who)).toEqual([undefined, osk]);
+    const idx = x.engine.current!.index;
+    expect(idx.forPlayer(vera).state.contacts.map((k) => k.scopeRef)).toEqual(['medic-ambush']);
+    expect(idx.forPlayer(osk).state.contacts.map((k) => k.scopeRef)).toEqual(['union']);
+    expect(idx.forPlayer(osk).state.occurrences).toBe(idx.state.occurrences);
+    // a decision in a message written for the other is theirs: it stops the Union for Osk, nothing for the lead
+    const m = x.host.addUser('He waves the runner off: no crates, not tonight, not ever.');
+    m.speaksFor = ['osk'];
+    x.model.on('extract_user', (i) => String(i.message).includes('He waves the runner'), { statements: [{ kind: 'engagement', quote: 'no crates, not tonight, not ever', summary: 'declined union', entities: [], facts: [], event_id: null, time: null, ambiguous: false, stance: 'declined', scope_kind: 'faction', scope_ref: 'union', scope_label: null, until: null }], references: [], scene_entities: [] }, true);
+    x.model.draft('The runner shrugs and goes.');
+    await x.engine.runOperation('normal');
+    expect(st().engagements.map((e) => [e.who, e.stance, e.scopeRef])).toEqual([[osk, 'declined', 'union']]);
+    const after = x.engine.current!.index;
+    expect(after.forPlayer(osk).state.engagements).toHaveLength(1);
+    expect(after.forPlayer(vera).state.engagements).toHaveLength(0);
+  });
+
+  it('MP10b one player character: the world reaction is as it was (no view, no second analysis, no tag)', async () => {
+    const x = await setup([VERA]);
+    x.model.on('integrate', null, { assessments: [], opportunities: [{ ref: 'o1', target_event_id: 'medic-ambush', scope_kind: 'event', scope_ref: 'medic-ambush', kind: 'request', direct_impact: false, actors: ['council'], motivation: 'm', knowledge: 'k', contact: 'a Council clerk leaves a sealed note', establishes: [], earliest: null, latest: null, priority: 1, basis_refs: [] }] });
+    await turn(x, 'I open the tea house.', 'The shutters go up.');
+    const idx = x.engine.current!.index;
+    expect(idx.forPlayer(idx.playerId!)).toBe(idx);
+    expect(x.model.tasks('integrate')).toHaveLength(1);
+    expect(x.engine.campaign()!.integrationOthers).toBeUndefined();
+    expect(x.engine.campaign()!.integrationCache!.opportunities[0].id).toMatch(/^opp_[0-9a-f]{10}$/);
   });
 
   it('MP2 a player character who joins later enters the world from then on', async () => {

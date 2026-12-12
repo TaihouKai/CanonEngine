@@ -757,10 +757,12 @@ export function runGate(g: GateInput): GateResult {
     const opp = req ? req.id : g.offered && k.opportunity_id === g.offered.id && g.offered.scopeKind === scopeKind && g.offered.scopeRef === scopeRef ? g.offered.id : null;
     // the offered small job, delivered (about the same matter): it lapses at the start of the next day unless taken
     const job = !!g.offered?.sideJob && g.offered.scopeKind === scopeKind && g.offered.scopeRef === scopeRef;
+    // whom of the player's characters it reached, when it carries out a suggestion made for one of the others
+    const reachedWho = (req || (opp || job ? g.offered : null))?.forPlayer;
     records.push({
       recordId: newId('rec'), kind: 'world_contact', storyTime: { ...sceneEnd }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [],
       visibility: { mode: 'public', knower_ids: [] }, summary: `Contact (${k.kind}) about ${label}: ${k.quote.slice(0, 120)}`, evidenceKind: 'direct',
-      contact: { scopeKind, scopeRef, scopeLabel: label.slice(0, 300), opportunityId: opp ?? (job ? g.offered!.id : null), contactKind: k.kind, actors, quote: k.quote.slice(0, 300), ...(job ? { sideJob: true, expires: Math.floor(sceneEnd.lo / 1440) * 1440 + 1440, job: g.offered!.contact.slice(0, 300) } : {}) },
+      contact: { ...(reachedWho ? { who: reachedWho } : {}), scopeKind, scopeRef, scopeLabel: label.slice(0, 300), opportunityId: opp ?? (job ? g.offered!.id : null), contactKind: k.kind, actors, quote: k.quote.slice(0, 300), ...(job ? { sideJob: true, expires: Math.floor(sceneEnd.lo / 1440) * 1440 + 1440, job: g.offered!.contact.slice(0, 300) } : {}) },
     });
   }
   // ---- relations between two people (the player character like anyone), as this reply changes them --------------
@@ -851,7 +853,7 @@ export function runGate(g: GateInput): GateResult {
     const inEvent = new Set(ev.occurrences.filter((o) => o.pack_event_id).map((o) => o.pack_event_id));
     for (const o of g.required || []) {
       if (made.some((m) => m.opportunityId === o.id) || reached(index.state, o, made) || (o.targetEventId && inEvent.has(o.targetEventId))) continue;
-      violations.push(`The world must reach the player character in this reply about "${o.scopeLabel}" (${o.requiredBasis || o.motivation}), but the reply does not show it: ${opportunityBy(index, o).join(', ')} reach them — ${o.contact} Wherever they are and whatever they are doing: after what the player does in this reply, or interrupting it when the matter begins first. Leave their answer to the player.`);
+      violations.push(`The world must reach ${o.forPlayer ? `${index.entityName(o.forPlayer)} (a player character)` : 'the player character'} in this reply about "${o.scopeLabel}" (${o.requiredBasis || o.motivation}), but the reply does not show it: ${opportunityBy(index, o).join(', ')} reach them — ${o.contact} Wherever they are and whatever they are doing: after what the player does in this reply, or interrupting it when the matter begins first. Leave their answer to the player.`);
     }
   }
   const sceneEntities = uniq((ev.scene_entities || []).map(resolveId).filter(Boolean) as Id[]);

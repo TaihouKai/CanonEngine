@@ -60,6 +60,8 @@ export type ScopeKind = 'event' | 'arc' | 'faction' | 'contact' | 'storyline';
 /** The player's stance on being drawn into something (narrative integration). Recorded from the player's own
  *  words or clear voluntary actions, or from an explicit UI action. */
 export interface EngagementInfo {
+  /** Which of the player's characters decided this (their entity id), when there are several; absent: the lead. */
+  who?: Id;
   scopeKind: ScopeKind;
   scopeRef: string;
   scopeLabel: string;
@@ -77,6 +79,8 @@ export interface EngagementInfo {
 }
 /** A contact from the world that actually reached the player in an accepted reply. */
 export interface ContactInfo {
+  /** Which of the player's characters it reached (their entity id), when there are several; absent: the lead. */
+  who?: Id;
   scopeKind: ScopeKind;
   scopeRef: string;
   scopeLabel: string;

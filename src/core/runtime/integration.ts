@@ -856,7 +856,9 @@ export function checkOpportunities(out: IntegrateOut, index: GameIndex, profile:
     // the same people would count as already made)
     const isJob = quiet && !!o.side_job && !targetEventId;
     if (!actors.length && !isJob) { dropped.push({ id: ref, reason: 'no known actor' }); continue; }
-    const id = 'opp_' + sha256(`${scopeKind}|${scopeRef}|${kind}|${[...actors].sort().join(',')}${isJob ? `|${o.contact || ''}` : ''}`).slice(0, 10);
+    // (one of the player's other characters: the same matter reaching them is another suggestion than the lead's)
+    const other = index.playerIds.length > 1 && profile.playerId !== index.playerIds[0] ? profile.playerId : null;
+    const id = 'opp_' + sha256(`${scopeKind}|${scopeRef}|${kind}|${[...actors].sort().join(',')}${isJob ? `|${o.contact || ''}` : ''}`).slice(0, 10) + (other ? `@${other}` : '');
     if (st.contacts.some((x) => x.opportunityId === id)) { dropped.push({ id: ref, reason: 'already made' }); continue; }
     if (!['hostile', 'consequence'].includes(kind) && pending.some((p) => p.scopeKind === scopeKind && p.scopeRef === scopeRef)) { dropped.push({ id: ref, reason: 'an earlier contact about the same thing is unanswered' }); continue; }
     // live: all four suggestions were about the event under way, as if the player were locked into it until it ends
@@ -869,6 +871,7 @@ export function checkOpportunities(out: IntegrateOut, index: GameIndex, profile:
       ...(isJob ? { sideJob: true, latest: Math.min(latest ?? Infinity, Math.floor(tick / 1440) * 1440 + JOB_DONE_BY), ...(newcomers.length ? { newcomers } : {}) } : {}),
       // required needs a reason in the player's own position, and is never a small job
       ...(o.required && o.required_basis?.trim() && !isJob ? { required: true, requiredBasis: o.required_basis.trim().slice(0, 300) } : {}),
+      ...(other ? { forPlayer: other } : {}),
     });
   }
   return { valid, dropped };
@@ -967,7 +970,7 @@ export function requiredSection(index: GameIndex, list: Opportunity[], origin: {
   if (!list.length) return '';
   const lines = list.map((o) => {
     const t = o.targetEventId ? index.pack.timeIndex.find((x) => x.id === o.targetEventId) : null;
-    return `- ${opportunityBy(index, o).join(', ')}: ${o.contact} Why it must reach them: ${o.requiredBasis || o.motivation}. What they know about the player: ${o.knowledge}${t ? ` ${o.scopeLabel} begins ${formatTick(t.lo, origin)}.` : ''}`;
+    return `- ${toWhom(index, o)}${opportunityBy(index, o).join(', ')}: ${o.contact} Why it must reach them: ${o.requiredBasis || o.motivation}. What they know about the player: ${o.knowledge}${t ? ` ${o.scopeLabel} begins ${formatTick(t.lo, origin)}.` : ''}`;
   });
   return `WORLD REACTION — REQUIRED (the player's own position binds them to this; it reaches them in THIS reply, wherever they are and whatever they are doing: a call, a message or someone arriving. Bring it after what the player does in this reply; when the matter begins before that would end, it interrupts. Keep everyone in character; whether and how the player answers or goes is up to the player — never decide it for them):\n${lines.join('\n')}`;
 }
@@ -1088,6 +1091,9 @@ export function decisionsSection(lines: string[]): string {
 }
 
 /** Who brings a suggestion: its actors, and for a small matter the minor people it introduces. */
+/** For one of the player's other characters: whom it reaches (said in front of the line; nothing for the lead). */
+const toWhom = (index: GameIndex, o: Opportunity): string => (o.forPlayer ? `(this reaches ${index.entityName(o.forPlayer)}, the player's character it is for; where the text says "the player", it means them) ` : '');
+
 export function opportunityBy(index: GameIndex, o: Opportunity): string[] {
   return [...o.actors.map((a) => index.entityName(a)), ...(o.newcomers || [])];
 }
@@ -1098,7 +1104,7 @@ export function worldReactionSection(index: GameIndex, o: Opportunity, origin: {
   const head = o.sideJob
     ? 'WORLD REACTION (optional: a small matter the player may take up today. It does not mean the player is free today — their own plans and the current scene come first. Bring it in only at a natural pause or change of scene; never interrupt a private, intimate or continuous scene with it (no message, call or knock arriving mid-scene); if it does not fit this reply, leave it out without comment — it stays available for later today. NOT history; keep everyone in character; whether and when to look at it or answer it is up to the player: a message may simply arrive and stay unanswered)'
     : 'WORLD REACTION (optional for this reply — NOT history; use it only if it fits the scene and its time; never interrupt a private, intimate or continuous scene with it; keep everyone in character and leave the player\'s answer to the player; not using it is fine, without comment)';
-  return `${head}:\n- ${who}: ${o.contact} Why: ${o.motivation} What they know about the player: ${o.knowledge}${o.establishes.length ? ` May establish: ${o.establishes.join('; ')}.` : ''}${when}`;
+  return `${head}:\n- ${toWhom(index, o)}${who}: ${o.contact} Why: ${o.motivation} What they know about the player: ${o.knowledge}${o.establishes.length ? ` May establish: ${o.establishes.join('; ')}.` : ''}${when}`;
 }
 
 /** Records for the player's decisions from an extract_user statement (scope checked against the pack/state). */

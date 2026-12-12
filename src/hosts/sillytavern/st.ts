@@ -842,7 +842,7 @@ export class StModel implements ModelPort {
         // Reasoning inside the text (auto-parse templates such as <think>): split it off as ST would.
         let text = String(out ?? '');
         // a reply given as a tool call (no text): its text (toolCallReply)
-        const viaTool = !text.trim() && toolReply ? await toolReply : null;
+        const viaTool = !text.trim() && toolReply ? await (toolReply as Promise<{ text: string; reasoning: string } | null>) : null;
         if (viaTool) text = viaTool.text;
         let parsed = '';
         const stripped = typeof rmod.removeReasoningFromString === 'function' ? String(rmod.removeReasoningFromString(text)) : text;

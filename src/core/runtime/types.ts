@@ -257,6 +257,8 @@ export interface CampaignData {
   personaKeptHash?: string;
   /** Derived, rebuildable cache of the narrative-integration analysis (never history). */
   integrationCache?: IntegrationCache;
+  /** The same for each of the player's other characters, by their entity id. */
+  integrationOthers?: Record<string, IntegrationCache>;
   /** 本局设定: changes the user added by hand, and the checked lorebook / pack overrides of this game. */
   worldManual?: import('./worldset').WorldChange[];
   worldSettings?: import('./worldset').WorldSettings;
@@ -354,6 +356,8 @@ export interface Opportunity {
    *  reply that leaves it out. requiredBasis says why. */
   required?: boolean;
   requiredBasis?: string;
+  /** Which of the player's characters it is for (their entity id), when it is not the lead. */
+  forPlayer?: Id;
 }
 
 export interface IntegrationCache {

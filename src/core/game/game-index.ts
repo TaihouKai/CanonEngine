@@ -65,6 +65,22 @@ export class GameIndex extends WorldIndex {
     this.playerId = this.playerIds[0] ?? null;
   }
 
+  private views?: Map<Id, GameIndex>;
+  /** The game as it concerns one of the player's characters: the same world, with only the decisions that one made
+   *  and the contacts that reached that one (a record that names nobody is the lead's). The world's reaction is worked
+   *  out for each of them apart, on this. With one character: this index itself. */
+  forPlayer(id: Id): GameIndex {
+    if (this.playerIds.length < 2 || !this.playerIds.includes(id)) return this;
+    const had = (this.views ||= new Map()).get(id);
+    if (had) return had;
+    const lead = this.playerIds[0], mine = (w?: Id) => (w ?? lead) === id;
+    const state: WorldState = { ...this.state, engagements: this.state.engagements.filter((e) => mine(e.who)), contacts: this.state.contacts.filter((c) => mine(c.who)) };
+    const view = Object.create(this, { state: { value: state, enumerable: true }, views: { value: new Map([[id, null]]), writable: true } }) as GameIndex;
+    view.views = new Map([[id, view]]);
+    this.views.set(id, view);
+    return view;
+  }
+
   /** Whether this is a player character. */
   isPlayer(id: Id | null | undefined): boolean { return !!id && this.playerIds.includes(id); }
 

@@ -982,7 +982,11 @@ export class CanonEngine {
         declines.push(s.event_id);
         records.push({ recordId: newId('rec'), kind: 'participation_decline', storyTime: st, sourceRefs: src, factsSetOrUnset: [], eventOccurrenceIds: [], visibility: { mode: 'public', knower_ids: [] }, summary: `Player declined to take part in ${pack.events.get(s.event_id)!.title}`, evidenceKind: 'direct', declinedEventId: s.event_id });
       } else if (s.kind === 'engagement') {
+        // a message the host marks as written for one of the player's other characters: the decision is theirs
+        const decider = this.speaksFor(index, entry);
+        const whose = decider?.length === 1 && decider[0] !== index.playerIds[0] ? decider[0] : null;
         const rec = engagementRecord(s, index, tick, src);
+        if (rec && whose && rec.engagement) rec.engagement.who = whose;
         if (rec) records.push(rec);
         else warnings.push(`engagement statement ignored (unknown scope ${s.scope_kind}:${s.scope_ref}): ${s.summary}`);
         intents.push({ quote: s.quote, summary: `[${s.stance || 'engagement'}] ${s.summary}` });
@@ -1509,8 +1513,8 @@ export class CanonEngine {
       ...this.manyPcs(index, a.userEntry),
       grudges_now: grudgesForReview(index),
       engagement: decisions,
-      ...(a.required?.length ? { required_contacts: a.required.map((o) => ({ opportunity_id: o.id, scope_kind: o.scopeKind, scope_ref: o.scopeRef, about: o.scopeLabel, actors: o.actors, kind: o.kind, contact: o.contact })) } : {}),
-      offered_contact: a.offered ? { opportunity_id: a.offered.id, scope_kind: a.offered.scopeKind, scope_ref: a.offered.scopeRef, about: a.offered.scopeLabel, actors: a.offered.actors, kind: a.offered.kind, contact: a.offered.contact, direct_impact: a.offered.directImpact, cleared_by_engine: true } : null,
+      ...(a.required?.length ? { required_contacts: a.required.map((o) => ({ opportunity_id: o.id, scope_kind: o.scopeKind, scope_ref: o.scopeRef, about: o.scopeLabel, actors: o.actors, kind: o.kind, contact: o.contact, ...(o.forPlayer ? { reaches: index.entityName(o.forPlayer) } : {}) })) } : {}),
+      offered_contact: a.offered ? { ...(a.offered.forPlayer ? { reaches: index.entityName(a.offered.forPlayer) } : {}), opportunity_id: a.offered.id, scope_kind: a.offered.scopeKind, scope_ref: a.offered.scopeRef, about: a.offered.scopeLabel, actors: a.offered.actors, kind: a.offered.kind, contact: a.offered.contact, direct_impact: a.offered.directImpact, cleared_by_engine: true } : null,
       recent_contacts: index.state.contacts.slice(-6).map((k) => ({ id: k.recordId, kind: k.contactKind, about: k.scopeLabel, scope: `${k.scopeKind}:${k.scopeRef}`, quote: k.quote, ...(jobLapsed(index.state, k, tick) ? { lapsed: true } : {}) })),
       canon_events_now: this.canonNow(index, tick, a.jumpTo ?? this.jumpOf(a.userEntry, tick)),
       ...this.framesInput(index, tick, a.text + ' ' + (a.userEntry?.text || ''), [...retrieval.canonEvents, ...this.canonNow(index, tick).map((c) => c.id)]),
@@ -1865,9 +1869,19 @@ export class CanonEngine {
             return null;
           })
           : Promise.resolve(null);
+        // the player's other characters: the world's reaction is worked out for each apart (a message the host marks
+        // as written for some of them brings nothing new to the others in this reply)
+        const marked = this.speaksFor(index, fresh ? userEntry : null);
+        const others = prof && !leapTo && !privateScene ? this.pcProfiles(index).slice(1) : [];
+        const othersP = Promise.all(others.map((p) => this.integrate(index, p, fresh ? userEntry : null, jumpTo, abort.signal, operationId).catch((e) => {
+          if (e instanceof EngineError && e.kind === 'cancelled') throw e;
+          this.rejects.push(`integrate: no world reaction for ${p.personaName} this turn (${(e as Error).message.slice(0, 160)})`);
+          return null;
+        })));
         let planInfo = await this.ensurePlan(index, abort.signal, operationId);
         let plan = planInfo.plan;
         const integ = await integP;
+        const integOthers = await othersP;
         this.checkFences(fences, excludeLast);
         // the leap's plan and the canon events it crosses, staged for this reply: the GM and the reviewer see the world
         // as it is where the leap lands
@@ -1880,9 +1894,17 @@ export class CanonEngine {
         const busy = [...index.state.occurrences.values()].some((o) => o.inProgressOf && !index.state.settled.has(o.inProgressOf));
         // after a time jump the scene happens where the jump lands (live: news possible from 08:00 was never offered
         // on the turn that slept until 08:00, measured from 23:15)
-        const offered: Opportunity | null = prof && !leapTo && !privateScene ? selectOpportunity(integ, index, jumpTo ?? clock, busy, new Set(c.preferredScopes || []), new Set(c.avoidedScopes || [])) : null;
+        let offered: Opportunity | null = prof && !leapTo && !privateScene ? selectOpportunity(integ, index.forPlayer(prof.profile.playerId), jumpTo ?? clock, busy, new Set(c.preferredScopes || []), new Set(c.avoidedScopes || [])) : null;
+        if (others.length) {
+          // one new matter a reply: it goes to the one of them the world reached longest ago (the lead first)
+          const lastReached = (id: Id) => Math.max(-Infinity, ...index.forPlayer(id).state.contacts.map((k) => k.tick));
+          const picks = [{ id: prof!.profile.playerId, o: offered }, ...others.map((p, i) => ({ id: p.playerId, o: selectOpportunity(integOthers[i], index.forPlayer(p.playerId), jumpTo ?? clock, busy, new Set(c.preferredScopes || []), new Set(c.avoidedScopes || [])) }))]
+            .filter((x): x is { id: Id; o: Opportunity } => !!x.o && (!marked || marked.includes(x.id)));
+          offered = picks.sort((a, b) => lastReached(a.id) - lastReached(b.id))[0]?.o ?? null;
+        }
         // what the player's own position binds them to reaches them in this reply, busy or not
-        const required: Opportunity[] = prof && !leapTo && !privateScene ? dueRequired(integ, index, clock, jumpTo, new Set(c.avoidedScopes || [])) : [];
+        const required: Opportunity[] = prof && !leapTo && !privateScene ? [...dueRequired(integ, index.forPlayer(prof.profile.playerId), clock, jumpTo, new Set(c.avoidedScopes || [])),
+          ...others.flatMap((p, i) => dueRequired(integOthers[i], index.forPlayer(p.playerId), clock, jumpTo, new Set(c.avoidedScopes || [])))] : [];
 
         // Pre-generation retrieval: user references + scene + causal seeds + semantic expansion
         const horaeScene = this.host.sceneTracker?.status().scene;
@@ -2833,6 +2855,7 @@ export class CanonEngine {
     await this.readAlso(persona, also, last ? last.messageId : null, tick, undefined, 'identity');
     delete c.personaKeptHash;
     delete c.integrationCache;
+    delete c.integrationOthers;
     c.configRevisions.push({ at: this.host.now(), summary: `player identity updated from the Persona "${persona.name}" (revision ${rev})` });
     await this.checkWorld(undefined, 'identity');
     await this.flushMemo();
@@ -2851,8 +2874,10 @@ export class CanonEngine {
     try {
       this.setStatus('planning', 'Re-evaluating how the world may reach the player…');
       const cache = await this.integrate(this.current.index, prof.profile, null, null, abort.signal, 'refresh_integration', true);
+      let n = cache?.opportunities.length ?? 0;
+      for (const p of this.pcProfiles(this.current.index).slice(1)) n += (await this.integrate(this.current.index, p, null, null, abort.signal, 'refresh_integration', true))?.opportunities.length ?? 0;
       await this.host.save();
-      return cache?.opportunities.length ?? 0;
+      return n;
     } finally {
       this.opActive = null;
       this.setStatus('idle', '');
@@ -2902,21 +2927,26 @@ export class CanonEngine {
 
   /** How the world may react to the player now: candidates -> integrate task (cached by what it depends on) ->
    *  checked suggestions. Failures leave this turn without a suggestion; the player's decisions still apply. */
-  private async integrate(index: GameIndex, profile: PlayerProfile, userEntry: SourceEntry | null, jumpTo: number | null, signal: AbortSignal, operationId: string, force = false): Promise<IntegrationCache | null> {
+  private async integrate(index0: GameIndex, profile: PlayerProfile, userEntry: SourceEntry | null, jumpTo: number | null, signal: AbortSignal, operationId: string, force = false): Promise<IntegrationCache | null> {
     const c = this.campaign()!;
+    // one of the player's other characters: the game as it concerns them (their own decisions and contacts), and
+    // their own cached analysis
+    const other = index0.playerIds.length > 1 && profile.playerId !== index0.playerIds[0];
+    const index = index0.forPlayer(profile.playerId);
+    const had = other ? c.integrationOthers?.[profile.playerId] : c.integrationCache;
     const tick = index.state.clock.lo;
     const focus = c.focusEvents || [];
     const candidates = integrationCandidates(index, profile, tick, { jumpTo, focus });
     const quiet = this.settings.quietDayJobs && !jumpTo && quietDay(index, tick);
     const key = integrationKey(index, profile, candidates, focus, jumpTo, quiet);
-    if (!force && c.integrationCache?.key === key) return c.integrationCache;
+    if (!force && had?.key === key) return had;
     const eng = engagementView(index.state, index.pack);
     const withIds = uniq(candidates.flatMap((x) => x.event.entity_ids));
     // 重新评估 keeps the contacts about the event under way and about 优先 matters exactly as they are (still possible:
     // not made, not past, its event not settled, not refused since) and asks only for the other matters.
     const underWay = underWayEvents(index.state);
     const pref = new Set(c.preferredScopes || []);
-    const kept = force ? (c.integrationCache?.opportunities || []).filter((o) => (aboutUnderWay(o, index, underWay) || pref.has(`${o.scopeKind}:${o.scopeRef}`))
+    const kept = force ? (had?.opportunities || []).filter((o) => (aboutUnderWay(o, index, underWay) || pref.has(`${o.scopeKind}:${o.scopeRef}`))
       && !index.state.contacts.some((x) => x.opportunityId === o.id) && !(o.latest !== null && o.latest < tick)
       && !(o.targetEventId && index.state.settled.has(o.targetEventId)) && !eng.blockedBy({ eventId: o.targetEventId, scopeKind: o.scopeKind, scopeRef: o.scopeRef, actors: o.actors }, tick)) : [];
     const keptScopes = new Set(kept.map((o) => `${o.scopeKind}:${o.scopeRef}`));
@@ -2943,7 +2973,7 @@ export class CanonEngine {
     const dropped = [...checked.dropped, ...checked.valid.filter((o) => keptScopes.has(`${o.scopeKind}:${o.scopeRef}`)).map((o) => ({ id: o.id, reason: `${o.scopeLabel} is kept as it was` }))];
     const valid = withRequired([...kept, ...checked.valid.filter((o) => !keptScopes.has(`${o.scopeKind}:${o.scopeRef}`))], index, profile, candidates, tick);
     const cache: IntegrationCache = { key, at: this.host.now(), tick, opportunities: valid, assessments: (out.assessments || []).slice(0, 30), dropped };
-    c.integrationCache = cache;
+    if (other) (c.integrationOthers ||= {})[profile.playerId] = cache; else c.integrationCache = cache;
     this.debugLog('integration', { candidates: candidates.map((x) => `${x.event.id}:${x.status}`), valid: valid.map((o) => `${o.id} ${o.kind} ${o.scopeLabel}`), dropped });
     return cache;
   }
@@ -3782,7 +3812,8 @@ export class CanonEngine {
       // with the player's answer to the matter (a decision, or taken up in play) for the 接受/拒绝/完成 buttons
       contacts: s.contacts.map((k) => ({ ...k, answer: contactDecision(s, k)?.stance ?? null, inPlay: answeredBy(s, k) === 'play', ...(k.scopeKind === 'storyline' ? (() => { const m = matchScope(idx.pack, s.contacts, k.scopeLabel); return m ? { scopeKind: m.scopeKind, scopeRef: m.scopeRef, scopeLabel: m.label } : {}; })() : {}) })).map((k) => ({ recordId: k.recordId, scope: `${k.scopeKind}:${k.scopeRef}`, label: lab(k.scopeKind, k.scopeLabel), kind: k.contactKind, by: k.actors.map((a) => idx.entityName(a)), quote: k.quote, time: formatTick(k.tick, origin), answer: k.answer, inPlay: k.inPlay, ...(k.sideJob ? { sideJob: true, lapsed: jobLapsed(s, k, s.clock.lo) } : {}) })),
       unanswered: unanswered(s, s.clock.lo).map((k) => k.recordId),
-      suggestions: spoilers || this.settings.debug ? liveSuggestions(c.integrationCache || null, idx, s.clock.lo, new Set(c.preferredScopes || [])).map((o) => ({ id: o.id, scope: `${o.scopeKind}:${o.scopeRef}`, current: o.current, preferred: (c.preferredScopes || []).includes(`${o.scopeKind}:${o.scopeRef}`), avoided: (c.avoidedScopes || []).includes(`${o.scopeKind}:${o.scopeRef}`), about: o.scopeLabel, kind: o.kind, by: opportunityBy(idx, o), contact: o.contact, direct: o.directImpact, sideJob: !!o.sideJob })) : null,
+      suggestions: spoilers || this.settings.debug ? [...liveSuggestions(c.integrationCache || null, idx.playerId ? idx.forPlayer(idx.playerId) : idx, s.clock.lo, new Set(c.preferredScopes || [])),
+        ...idx.playerIds.slice(1).flatMap((id) => liveSuggestions(c.integrationOthers?.[id] || null, idx.forPlayer(id), s.clock.lo, new Set(c.preferredScopes || [])))].map((o) => ({ id: o.id, scope: `${o.scopeKind}:${o.scopeRef}`, current: o.current, preferred: (c.preferredScopes || []).includes(`${o.scopeKind}:${o.scopeRef}`), avoided: (c.avoidedScopes || []).includes(`${o.scopeKind}:${o.scopeRef}`), about: o.scopeLabel, kind: o.kind, by: opportunityBy(idx, o), contact: (o.forPlayer ? `[→ ${idx.entityName(o.forPlayer)}] ` : '') + o.contact, direct: o.directImpact, sideJob: !!o.sideJob })) : null,
       dropped: this.settings.debug ? c.integrationCache?.dropped || [] : null,
     };
   }
