@@ -2,4 +2,4 @@
 // state and answers out) and the reasoning steps (prepare a model request, accept its answer). See
 // docs/GENERAL_ENGINE_DESIGN_ZH.md. Semantic versioning by API_VERSION; nothing else in src/core is public.
 export * from './kernel';
-export { read, foresee, deliberate, judge, type JudgeInput, type JudgeResult, type DeliberateInput, type DeliberateResult, type Mind, type RulingCore, type Contradiction, type ForeseeInput, type ForeseeResult, type Message, type ReadInput, type ReadResult, type Step } from './reasoning';
+export { read, foresee, deliberate, judge, fill, identify, type FillInput, type FillResult, type IdentifyInput, type IdentifyResult, type JudgeInput, type JudgeResult, type DeliberateInput, type DeliberateResult, type Mind, type RulingCore, type Contradiction, type ForeseeInput, type ForeseeResult, type Message, type ReadInput, type ReadResult, type Step } from './reasoning';

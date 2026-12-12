@@ -8,7 +8,7 @@ import { aspectReader } from './aspects';
 import { localTime } from './frames';
 import { tiesOf } from './confrontation';
 import type { MindProfile } from './types';
-import { combatNodes, fightNow, linksOf, statusesOf } from './confrontation';
+import { combatNodes, fightNow, linksOf, statusesOf, styleOf } from './confrontation';
 import { ABILITY_PARTS, type AbilityPart } from './types';
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './world';
 import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './reducer';
@@ -74,7 +74,12 @@ export type Entry = {
       while?: Id }
   /** What someone has of the setting from now on — a link to a node of the setting graph (label: what it is to
    *  them: "has", "trained in") — or no longer has (removed). Over what the world's definition gives them. */
-  | { type: 'link'; at: Time; who: Id; node: Id; label: string; removed?: boolean }
+  | { type: 'link'; at: Time; who: Id; node: Id; label: string; removed?: boolean;
+      /** Filled in where the setting says nothing (the fill step): the lowest source — a ruling never stops a stated outcome by it. */
+      filled?: boolean }
+  /** How someone acts in a confrontation, a sentence each: when they start one, how much force they use, what they
+   *  do when attacked, what they would risk their life for, when they stop. Over what the world's definition writes. */
+  | { type: 'style'; at: Time; who: Id; style: { start: string; force: string; response: string; limit: string; stop: string }; filled?: boolean }
   /** People who saw an ability (or one part of it) used: they know it from then on. */
   | { type: 'saw'; at: Time; who: Id[]; node: Id; part?: AbilityPart }
   /** Words of the story that mean someone ("the tall one" is Kol). */
@@ -225,7 +230,16 @@ function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
       if (typeof e.node !== 'string' || !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
       if (!e.removed && (typeof e.label !== 'string' || !e.label.trim())) bad(`${where}: a link has a label (what the node is to them)`);
       push(i, '', { kind: 'combat', storyTime: st, summary: `Link: ${e.who} ${e.removed ? 'no longer' : String(e.label)} ${e.node}`.slice(0, 300),
-        combatLinks: [{ entity: e.who, node: e.node, label: String(e.label || '').trim().slice(0, 40), ...(e.removed ? { removed: true } : {}), source: 'play' }] });
+        combatLinks: [{ entity: e.who, node: e.node, label: String(e.label || '').trim().slice(0, 40), ...(e.removed ? { removed: true } : {}), source: e.filled ? 'fill' : 'play' }] });
+      return;
+    }
+    if (e.type === 'style') {
+      if (typeof e.who !== 'string' || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
+      const y = e.style as Record<string, unknown> | undefined;
+      const parts = ['start', 'force', 'response', 'limit', 'stop'] as const;
+      if (!y || !parts.every((k) => typeof y[k] === 'string' && (y[k] as string).trim())) bad(`${where}: a style has start, force, response, limit and stop, a sentence each`);
+      push(i, '', { kind: 'combat', storyTime: st, summary: `Style: ${e.who}`,
+        styles: [{ entity: e.who, style: { start: e.style.start.trim(), force: e.style.force.trim(), response: e.style.response.trim(), limit: e.style.limit.trim(), stop: e.style.stop.trim() }, source: e.filled ? 'fill' : 'play' }] });
       return;
     }
     if (e.type === 'saw') {
@@ -410,7 +424,8 @@ export const query = {
     abilities: { id: Id; name: string; gist: string; text: string; parts: { part: string; text: string }[] }[]; fighting?: { gist: string; text: string } } {
     there(s, id, 'written');
     const a = WRITTEN({ pack: s.world, state: s._state }, id);
-    const n = a.nature?.version, c = a.combat_style?.version;
+    // (how they act in a confrontation: as it stands now, with what entries wrote or filled in over the definition)
+    const n = a.nature?.version, c = styleOf(s.world, s._state, id)?.style ?? a.combat_style?.version;
     return { ...(n ? { nature: { habits: n.habits, uses: n.uses, others: n.others, limits: n.limits } } : {}), ...(a.mind ? { mind: a.mind } : {}),
       ...(c ? { style: { start: c.start, force: c.force, response: c.response, limit: c.limit, stop: c.stop } } : {}),
       abilities: a.abilities.map((x) => ({ id: x.id, name: x.name, gist: x.gist, text: x.text, parts: (x.parts || []).map((p) => ({ part: p.part, text: p.text })) })),

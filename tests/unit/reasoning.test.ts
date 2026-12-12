@@ -2,7 +2,7 @@
 // pure functions; the model call is the caller's (here: a written answer).
 import { describe, expect, it } from 'vitest';
 import { createWorld, reduce, query, type Entry } from '../../src/core/kernel/kernel';
-import { read, foresee, deliberate, judge } from '../../src/core/kernel/reasoning';
+import { read, foresee, deliberate, judge, fill, identify } from '../../src/core/kernel/reasoning';
 
 const world = () => createWorld({
   predicates: [{ id: 'condition', value_type: 'string' }, { id: 'holder', value_type: 'entity_ref' }, { id: 'alive', value_type: 'boolean' }],
@@ -633,3 +633,79 @@ describe('reasoning: judge rules a turn of a confrontation by the setting graph'
   });
 });
 
+describe('reasoning: fill and identify (what the setting does not say; who a text brings in)', () => {
+  const fw = () => createWorld({
+    predicates: [{ id: 'holder', value_type: 'entity_ref' }],
+    setting: { basis: 'Steel and a few born gifts.', nodes: [
+      { id: 'c-soldier', kind: 'concept', name: 'Trained soldier', gist: 'Drilled with spear and shield.', text: 'Drilled with spear and shield; fights in line.', source_refs: [] },
+      { id: 'c-ordinary', kind: 'concept', name: 'Ordinary person', gist: 'No training, no gift.', text: 'No training and no gift.', source_refs: [] },
+      { id: 'd-bell', kind: 'danger', name: 'The drowning bell', gist: 'A bronze bell whose toll makes the gifted dizzy.', text: 'A bronze bell: while it tolls, the gifted grow dizzy and lose their gift.', source_refs: [] },
+      { id: 'r-metal', kind: 'rule', name: 'Metal carries lightning', gist: 'Lightning passes through metal.', text: 'Lightning passes through metal.', source_refs: [] }], links: [] },
+    entities: [
+      { id: 'vey', name: 'Vey', kind: 'person', description: 'a storm-caller with a braid of white hair and a scar across her left hand', aspects: { abilities: [{ id: 'storm-call', name: 'Storm call', gist: 'She calls lightning.', text: 'She calls lightning down on what she points at.', parts: [{ part: 'effect', text: 'Lightning strikes what she points at.' }], source_refs: [] }],
+        combat_style: [{ from_event: null, start: 'when cornered', force: 'does not kill', response: 'strikes back at once', limit: 'her sister', stop: 'when they run' }] } },
+      { id: 'dorn', name: 'Dorn', kind: 'person', description: 'a gate guard of the lower city' },
+      { id: 'ilse', name: 'Ilse', kind: 'person', description: 'a baker' },
+    ] } as never);
+  const st = () => reduce(fw(), [{ type: 'confrontation', at: 10, participants: ['vey', 'dorn', 'ilse'] }]);
+  const input = (step: { messages: { content: string }[] }) => JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('{')));
+
+  it('FL1 those in a confrontation the setting says nothing about are filled in from its concepts, marked as filled', () => {
+    const s = st();
+    const step = fill.prepare(s, { played: ['ilse'], sources: [{ about: 'dorn', ref: 'notes:dorn', text: 'Dorn served six years in the wall guard.' }], recent: 'The gate.' })!;
+    const body = input(step);
+    // Vey has an ability and a way of acting: nothing to fill. Dorn lacks both; Ilse is played (no way of acting is filled in for her)
+    expect(body.people.map((p: any) => [p.who, p.needs_style, p.has_links])).toEqual([['dorn', true, false], ['ilse', false, false]]);
+    expect(body.people[0].sources).toEqual([{ ref: 'notes:dorn', text: 'Dorn served six years in the wall guard.' }]);
+    expect(body.concepts).toEqual(['c-soldier | Trained soldier | Drilled with spear and shield.', 'c-ordinary | Ordinary person | No training, no gift.']);
+    const r = fill.accept(s, step, answer({ people: [
+      { who: 'dorn', links: [{ node: 'c-soldier', label: 'is' }, { node: 'r-metal', label: 'is' }], style: { start: 'when ordered', force: 'to disarm', response: 'holds the line', limit: 'the gate', stop: 'when relieved' } },
+      { who: 'ilse', links: [{ node: 'c-ordinary', label: 'is' }], style: { start: 'a', force: 'b', response: 'c', limit: 'd', stop: 'e' } },
+      { who: 'vey', links: [{ node: 'c-ordinary', label: 'is' }] }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.entries).toEqual([
+      { type: 'link', at: 10, who: 'dorn', node: 'c-soldier', label: 'is', filled: true },
+      { type: 'link', at: 10, who: 'ilse', node: 'c-ordinary', label: 'is', filled: true },
+      { type: 'style', at: 10, who: 'dorn', style: { start: 'when ordered', force: 'to disarm', response: 'holds the line', limit: 'the gate', stop: 'when relieved' }, filled: true },
+    ]);
+    expect(r.notes).toEqual(['fill: "r-metal" is not a concept of the setting (left out)']);
+    const after = reduce(fw(), [{ type: 'confrontation', at: 10, participants: ['vey', 'dorn', 'ilse'] }, ...r.entries]);
+    expect(query.links(after, 'dorn').map((l) => [l.node, l.label])).toEqual([['c-soldier', 'is']]);
+    expect(query.written(after, 'dorn').style).toMatchObject({ start: 'when ordered', stop: 'when relieved' });
+    // nothing is lacking any more
+    expect(fill.prepare(after, { played: ['ilse'] })).toBeNull();
+    // a style written by the caller, not filled in
+    const own = reduce(fw(), [{ type: 'style', at: 3, who: 'ilse', style: { start: 'never', force: 'none', response: 'runs', limit: 'her children', stop: 'at once' } }]);
+    expect(query.written(own, 'ilse').style).toMatchObject({ response: 'runs' });
+    expect(() => reduce(fw(), [{ type: 'style', at: 3, who: 'ilse', style: { start: 'never' } } as never])).toThrow(/a style has start, force, response, limit and stop/);
+  });
+
+  it('ID1 someone a text shows without a name may be a person of the world; something at work may be a thing of the setting', () => {
+    const s = reduce(fw(), [{ type: 'confrontation', at: 10, participants: ['dorn'] }]);
+    const text = 'A woman with a braid of white hair steps out of the rain, a scar across her left hand. Somewhere a bronze bell begins to toll, and the air swims.';
+    const step = identify.prepare(s, { text, people: [{ name: 'the white-haired woman', description: 'a woman with a white braid and a scarred hand', words: 'A woman with a braid of white hair' }, { name: 'a ghost', words: 'not in the text at all' }],
+      things: [{ words: 'a bronze bell begins to toll', what: 'a bell tolling' }], sources: [{ about: 'vey', text: 'Vey never goes out without her grey cloak.' }] })!;
+    const body = input(step);
+    expect(body.text).toBe(text);
+    expect(body.time).toBe('D0 00:10');
+    expect(body.fighters).toEqual(['dorn | Dorn']);
+    expect(body.new_people).toEqual([{ name: 'the white-haired woman', description: 'a woman with a white braid and a scarred hand', words: 'A woman with a braid of white hair' }]);
+    expect(body.candidates.map((c: any) => c.id)).toContain('vey');
+    expect(body.candidates.map((c: any) => c.id)).not.toContain('dorn');
+    expect(body.candidates.find((c: any) => c.id === 'vey')).toMatchObject({ abilities: ['Storm call: She calls lightning.'], source: 'Vey never goes out without her grey cloak.' });
+    expect(body.things).toContain('d-bell | The drowning bell | A bronze bell whose toll makes the gifted dizzy.');
+    expect(step.messages[0].content).toContain('The text brings people into the scene');
+    expect(step.messages[0].content).not.toMatch(/player|lorebook/);
+    const r = identify.accept(s, step, answer({ people: [{ name: 'the white-haired woman', id: 'vey', why: 'the white braid and the scar' }, { name: 'the white-haired woman', id: 'ilse', why: 'x' }], things: [{ seen: 1, id: 'd-bell', why: 'a bronze bell tolling' }, { seen: 1, id: 'r-metal', why: 'x' }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.people).toEqual([{ name: 'the white-haired woman', entity: 'vey', why: 'the white braid and the scar' }]);
+    expect(r.things).toEqual([{ node: 'd-bell', why: 'a bronze bell tolling' }]);
+    expect(r.entries).toEqual([{ type: 'name', at: 10, words: 'the white-haired woman', entity: 'vey' }]);
+    expect(r.notes).toEqual(['"the white-haired woman" said to be "ilse", which was not offered (left as someone new)', '"r-metal" is not one of the things offered (left out)']);
+    // from then on the words mean her
+    expect(query.who(reduce(fw(), [{ type: 'confrontation', at: 10, participants: ['dorn'] }, ...r.entries]), 'the white-haired woman')).toEqual(['vey']);
+    // nothing of the world is like what the text shows: no request
+    expect(identify.prepare(s, { text: 'Zzz qqq.', people: [{ name: 'xqz', words: 'Zzz qqq' }] })).toBeNull();
+    expect(() => identify.prepare(s, { text: '' })).toThrow(/"text" is the text/);
+  });
+});

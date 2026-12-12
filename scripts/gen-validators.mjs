@@ -13,9 +13,9 @@ for (const f of readdirSync('schemas/runtime')) {
 }
 
 // The general engine's own steps (src/core/kernel/reasoning.ts) are compiled apart: the kernel build carries no other task.
-const KERNEL = ['read', 'foresee', 'mind', 'judge'];
+const KERNEL = ['read', 'foresee', 'mind', 'judge', 'combat_fill', 'combat_who'];
 // (mind: the session's task of that name is the kernel's deliberate step; both builds validate its answer)
-const BOTH = ['mind'];
+const BOTH = ['mind', 'combat_fill', 'combat_who'];
 function emit(file, names) {
   const ajv = new Ajv2020({ allErrors: true, strict: false, code: { source: true, esm: true } });
   const map = {};

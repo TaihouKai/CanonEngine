@@ -5789,6 +5789,781 @@ function validate23(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate23.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
+function validate24(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  ;
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate24.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (data && typeof data == "object" && !Array.isArray(data)) {
+    if (data.people === void 0) {
+      const err0 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "people" }, message: "must have required property 'people'" };
+      if (vErrors === null) {
+        vErrors = [err0];
+      } else {
+        vErrors.push(err0);
+      }
+      errors++;
+    }
+    for (const key0 in data) {
+      if (!(key0 === "people")) {
+        const err1 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
+        if (vErrors === null) {
+          vErrors = [err1];
+        } else {
+          vErrors.push(err1);
+        }
+        errors++;
+      }
+    }
+    if (data.people !== void 0) {
+      let data0 = data.people;
+      if (Array.isArray(data0)) {
+        if (data0.length > 12) {
+          const err2 = { instancePath: instancePath + "/people", schemaPath: "#/properties/people/maxItems", keyword: "maxItems", params: { limit: 12 }, message: "must NOT have more than 12 items" };
+          if (vErrors === null) {
+            vErrors = [err2];
+          } else {
+            vErrors.push(err2);
+          }
+          errors++;
+        }
+        const len0 = data0.length;
+        for (let i0 = 0; i0 < len0; i0++) {
+          let data1 = data0[i0];
+          if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
+            if (data1.who === void 0) {
+              const err3 = { instancePath: instancePath + "/people/" + i0, schemaPath: "#/properties/people/items/required", keyword: "required", params: { missingProperty: "who" }, message: "must have required property 'who'" };
+              if (vErrors === null) {
+                vErrors = [err3];
+              } else {
+                vErrors.push(err3);
+              }
+              errors++;
+            }
+            if (data1.links === void 0) {
+              const err4 = { instancePath: instancePath + "/people/" + i0, schemaPath: "#/properties/people/items/required", keyword: "required", params: { missingProperty: "links" }, message: "must have required property 'links'" };
+              if (vErrors === null) {
+                vErrors = [err4];
+              } else {
+                vErrors.push(err4);
+              }
+              errors++;
+            }
+            for (const key1 in data1) {
+              if (!(key1 === "who" || key1 === "links" || key1 === "style")) {
+                const err5 = { instancePath: instancePath + "/people/" + i0, schemaPath: "#/properties/people/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
+                if (vErrors === null) {
+                  vErrors = [err5];
+                } else {
+                  vErrors.push(err5);
+                }
+                errors++;
+              }
+            }
+            if (data1.who !== void 0) {
+              let data2 = data1.who;
+              if (typeof data2 === "string") {
+                if (func1(data2) > 120) {
+                  const err6 = { instancePath: instancePath + "/people/" + i0 + "/who", schemaPath: "#/properties/people/items/properties/who/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err6];
+                  } else {
+                    vErrors.push(err6);
+                  }
+                  errors++;
+                }
+              } else {
+                const err7 = { instancePath: instancePath + "/people/" + i0 + "/who", schemaPath: "#/properties/people/items/properties/who/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err7];
+                } else {
+                  vErrors.push(err7);
+                }
+                errors++;
+              }
+            }
+            if (data1.links !== void 0) {
+              let data3 = data1.links;
+              if (Array.isArray(data3)) {
+                if (data3.length > 6) {
+                  const err8 = { instancePath: instancePath + "/people/" + i0 + "/links", schemaPath: "#/properties/people/items/properties/links/maxItems", keyword: "maxItems", params: { limit: 6 }, message: "must NOT have more than 6 items" };
+                  if (vErrors === null) {
+                    vErrors = [err8];
+                  } else {
+                    vErrors.push(err8);
+                  }
+                  errors++;
+                }
+                const len1 = data3.length;
+                for (let i1 = 0; i1 < len1; i1++) {
+                  let data4 = data3[i1];
+                  if (data4 && typeof data4 == "object" && !Array.isArray(data4)) {
+                    if (data4.node === void 0) {
+                      const err9 = { instancePath: instancePath + "/people/" + i0 + "/links/" + i1, schemaPath: "#/properties/people/items/properties/links/items/required", keyword: "required", params: { missingProperty: "node" }, message: "must have required property 'node'" };
+                      if (vErrors === null) {
+                        vErrors = [err9];
+                      } else {
+                        vErrors.push(err9);
+                      }
+                      errors++;
+                    }
+                    if (data4.label === void 0) {
+                      const err10 = { instancePath: instancePath + "/people/" + i0 + "/links/" + i1, schemaPath: "#/properties/people/items/properties/links/items/required", keyword: "required", params: { missingProperty: "label" }, message: "must have required property 'label'" };
+                      if (vErrors === null) {
+                        vErrors = [err10];
+                      } else {
+                        vErrors.push(err10);
+                      }
+                      errors++;
+                    }
+                    for (const key2 in data4) {
+                      if (!(key2 === "node" || key2 === "label")) {
+                        const err11 = { instancePath: instancePath + "/people/" + i0 + "/links/" + i1, schemaPath: "#/properties/people/items/properties/links/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+                        if (vErrors === null) {
+                          vErrors = [err11];
+                        } else {
+                          vErrors.push(err11);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data4.node !== void 0) {
+                      let data5 = data4.node;
+                      if (typeof data5 === "string") {
+                        if (func1(data5) > 120) {
+                          const err12 = { instancePath: instancePath + "/people/" + i0 + "/links/" + i1 + "/node", schemaPath: "#/properties/people/items/properties/links/items/properties/node/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                          if (vErrors === null) {
+                            vErrors = [err12];
+                          } else {
+                            vErrors.push(err12);
+                          }
+                          errors++;
+                        }
+                      } else {
+                        const err13 = { instancePath: instancePath + "/people/" + i0 + "/links/" + i1 + "/node", schemaPath: "#/properties/people/items/properties/links/items/properties/node/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err13];
+                        } else {
+                          vErrors.push(err13);
+                        }
+                        errors++;
+                      }
+                    }
+                    if (data4.label !== void 0) {
+                      let data6 = data4.label;
+                      if (typeof data6 === "string") {
+                        if (func1(data6) > 80) {
+                          const err14 = { instancePath: instancePath + "/people/" + i0 + "/links/" + i1 + "/label", schemaPath: "#/properties/people/items/properties/links/items/properties/label/maxLength", keyword: "maxLength", params: { limit: 80 }, message: "must NOT have more than 80 characters" };
+                          if (vErrors === null) {
+                            vErrors = [err14];
+                          } else {
+                            vErrors.push(err14);
+                          }
+                          errors++;
+                        }
+                      } else {
+                        const err15 = { instancePath: instancePath + "/people/" + i0 + "/links/" + i1 + "/label", schemaPath: "#/properties/people/items/properties/links/items/properties/label/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                        if (vErrors === null) {
+                          vErrors = [err15];
+                        } else {
+                          vErrors.push(err15);
+                        }
+                        errors++;
+                      }
+                    }
+                  } else {
+                    const err16 = { instancePath: instancePath + "/people/" + i0 + "/links/" + i1, schemaPath: "#/properties/people/items/properties/links/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                    if (vErrors === null) {
+                      vErrors = [err16];
+                    } else {
+                      vErrors.push(err16);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err17 = { instancePath: instancePath + "/people/" + i0 + "/links", schemaPath: "#/properties/people/items/properties/links/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+                if (vErrors === null) {
+                  vErrors = [err17];
+                } else {
+                  vErrors.push(err17);
+                }
+                errors++;
+              }
+            }
+            if (data1.style !== void 0) {
+              let data7 = data1.style;
+              const _errs19 = errors;
+              let valid7 = false;
+              const _errs20 = errors;
+              if (data7 && typeof data7 == "object" && !Array.isArray(data7)) {
+                if (data7.start === void 0) {
+                  const err18 = { instancePath: instancePath + "/people/" + i0 + "/style", schemaPath: "#/properties/people/items/properties/style/anyOf/0/required", keyword: "required", params: { missingProperty: "start" }, message: "must have required property 'start'" };
+                  if (vErrors === null) {
+                    vErrors = [err18];
+                  } else {
+                    vErrors.push(err18);
+                  }
+                  errors++;
+                }
+                if (data7.force === void 0) {
+                  const err19 = { instancePath: instancePath + "/people/" + i0 + "/style", schemaPath: "#/properties/people/items/properties/style/anyOf/0/required", keyword: "required", params: { missingProperty: "force" }, message: "must have required property 'force'" };
+                  if (vErrors === null) {
+                    vErrors = [err19];
+                  } else {
+                    vErrors.push(err19);
+                  }
+                  errors++;
+                }
+                if (data7.response === void 0) {
+                  const err20 = { instancePath: instancePath + "/people/" + i0 + "/style", schemaPath: "#/properties/people/items/properties/style/anyOf/0/required", keyword: "required", params: { missingProperty: "response" }, message: "must have required property 'response'" };
+                  if (vErrors === null) {
+                    vErrors = [err20];
+                  } else {
+                    vErrors.push(err20);
+                  }
+                  errors++;
+                }
+                if (data7.limit === void 0) {
+                  const err21 = { instancePath: instancePath + "/people/" + i0 + "/style", schemaPath: "#/properties/people/items/properties/style/anyOf/0/required", keyword: "required", params: { missingProperty: "limit" }, message: "must have required property 'limit'" };
+                  if (vErrors === null) {
+                    vErrors = [err21];
+                  } else {
+                    vErrors.push(err21);
+                  }
+                  errors++;
+                }
+                if (data7.stop === void 0) {
+                  const err22 = { instancePath: instancePath + "/people/" + i0 + "/style", schemaPath: "#/properties/people/items/properties/style/anyOf/0/required", keyword: "required", params: { missingProperty: "stop" }, message: "must have required property 'stop'" };
+                  if (vErrors === null) {
+                    vErrors = [err22];
+                  } else {
+                    vErrors.push(err22);
+                  }
+                  errors++;
+                }
+                for (const key3 in data7) {
+                  if (!(key3 === "start" || key3 === "force" || key3 === "response" || key3 === "limit" || key3 === "stop")) {
+                    const err23 = { instancePath: instancePath + "/people/" + i0 + "/style", schemaPath: "#/properties/people/items/properties/style/anyOf/0/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key3 }, message: "must NOT have additional properties" };
+                    if (vErrors === null) {
+                      vErrors = [err23];
+                    } else {
+                      vErrors.push(err23);
+                    }
+                    errors++;
+                  }
+                }
+                if (data7.start !== void 0) {
+                  let data8 = data7.start;
+                  if (typeof data8 === "string") {
+                    if (func1(data8) > 300) {
+                      const err24 = { instancePath: instancePath + "/people/" + i0 + "/style/start", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/start/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err24];
+                      } else {
+                        vErrors.push(err24);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err25 = { instancePath: instancePath + "/people/" + i0 + "/style/start", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/start/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err25];
+                    } else {
+                      vErrors.push(err25);
+                    }
+                    errors++;
+                  }
+                }
+                if (data7.force !== void 0) {
+                  let data9 = data7.force;
+                  if (typeof data9 === "string") {
+                    if (func1(data9) > 300) {
+                      const err26 = { instancePath: instancePath + "/people/" + i0 + "/style/force", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/force/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err26];
+                      } else {
+                        vErrors.push(err26);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err27 = { instancePath: instancePath + "/people/" + i0 + "/style/force", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/force/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err27];
+                    } else {
+                      vErrors.push(err27);
+                    }
+                    errors++;
+                  }
+                }
+                if (data7.response !== void 0) {
+                  let data10 = data7.response;
+                  if (typeof data10 === "string") {
+                    if (func1(data10) > 300) {
+                      const err28 = { instancePath: instancePath + "/people/" + i0 + "/style/response", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/response/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err28];
+                      } else {
+                        vErrors.push(err28);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err29 = { instancePath: instancePath + "/people/" + i0 + "/style/response", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/response/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err29];
+                    } else {
+                      vErrors.push(err29);
+                    }
+                    errors++;
+                  }
+                }
+                if (data7.limit !== void 0) {
+                  let data11 = data7.limit;
+                  if (typeof data11 === "string") {
+                    if (func1(data11) > 300) {
+                      const err30 = { instancePath: instancePath + "/people/" + i0 + "/style/limit", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/limit/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err30];
+                      } else {
+                        vErrors.push(err30);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err31 = { instancePath: instancePath + "/people/" + i0 + "/style/limit", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/limit/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err31];
+                    } else {
+                      vErrors.push(err31);
+                    }
+                    errors++;
+                  }
+                }
+                if (data7.stop !== void 0) {
+                  let data12 = data7.stop;
+                  if (typeof data12 === "string") {
+                    if (func1(data12) > 300) {
+                      const err32 = { instancePath: instancePath + "/people/" + i0 + "/style/stop", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/stop/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                      if (vErrors === null) {
+                        vErrors = [err32];
+                      } else {
+                        vErrors.push(err32);
+                      }
+                      errors++;
+                    }
+                  } else {
+                    const err33 = { instancePath: instancePath + "/people/" + i0 + "/style/stop", schemaPath: "#/properties/people/items/properties/style/anyOf/0/properties/stop/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                    if (vErrors === null) {
+                      vErrors = [err33];
+                    } else {
+                      vErrors.push(err33);
+                    }
+                    errors++;
+                  }
+                }
+              } else {
+                const err34 = { instancePath: instancePath + "/people/" + i0 + "/style", schemaPath: "#/properties/people/items/properties/style/anyOf/0/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+                if (vErrors === null) {
+                  vErrors = [err34];
+                } else {
+                  vErrors.push(err34);
+                }
+                errors++;
+              }
+              var _valid0 = _errs20 === errors;
+              valid7 = valid7 || _valid0;
+              const _errs33 = errors;
+              if (data7 !== null) {
+                const err35 = { instancePath: instancePath + "/people/" + i0 + "/style", schemaPath: "#/properties/people/items/properties/style/anyOf/1/type", keyword: "type", params: { type: "null" }, message: "must be null" };
+                if (vErrors === null) {
+                  vErrors = [err35];
+                } else {
+                  vErrors.push(err35);
+                }
+                errors++;
+              }
+              var _valid0 = _errs33 === errors;
+              valid7 = valid7 || _valid0;
+              if (!valid7) {
+                const err36 = { instancePath: instancePath + "/people/" + i0 + "/style", schemaPath: "#/properties/people/items/properties/style/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                if (vErrors === null) {
+                  vErrors = [err36];
+                } else {
+                  vErrors.push(err36);
+                }
+                errors++;
+              } else {
+                errors = _errs19;
+                if (vErrors !== null) {
+                  if (_errs19) {
+                    vErrors.length = _errs19;
+                  } else {
+                    vErrors = null;
+                  }
+                }
+              }
+            }
+          } else {
+            const err37 = { instancePath: instancePath + "/people/" + i0, schemaPath: "#/properties/people/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err37];
+            } else {
+              vErrors.push(err37);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err38 = { instancePath: instancePath + "/people", schemaPath: "#/properties/people/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err38];
+        } else {
+          vErrors.push(err38);
+        }
+        errors++;
+      }
+    }
+  } else {
+    const err39 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    if (vErrors === null) {
+      vErrors = [err39];
+    } else {
+      vErrors.push(err39);
+    }
+    errors++;
+  }
+  validate24.errors = vErrors;
+  return errors === 0;
+}
+validate24.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
+var schema36 = { "type": "object", "properties": { "people": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 120 }, "id": { "type": ["string", "null"], "maxLength": 120 }, "why": { "type": "string", "maxLength": 300 } }, "required": ["name", "id"], "additionalProperties": false } }, "things": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "seen": { "type": "integer", "minimum": 1, "maximum": 12 }, "id": { "type": ["string", "null"], "maxLength": 120 }, "why": { "type": "string", "maxLength": 300 } }, "required": ["seen", "id"], "additionalProperties": false } } }, "required": ["people"], "additionalProperties": false, "$id": "urn:canon-engine:combat_who" };
+function validate25(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+  ;
+  let vErrors = null;
+  let errors = 0;
+  const evaluated0 = validate25.evaluated;
+  if (evaluated0.dynamicProps) {
+    evaluated0.props = void 0;
+  }
+  if (evaluated0.dynamicItems) {
+    evaluated0.items = void 0;
+  }
+  if (data && typeof data == "object" && !Array.isArray(data)) {
+    if (data.people === void 0) {
+      const err0 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "people" }, message: "must have required property 'people'" };
+      if (vErrors === null) {
+        vErrors = [err0];
+      } else {
+        vErrors.push(err0);
+      }
+      errors++;
+    }
+    for (const key0 in data) {
+      if (!(key0 === "people" || key0 === "things")) {
+        const err1 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
+        if (vErrors === null) {
+          vErrors = [err1];
+        } else {
+          vErrors.push(err1);
+        }
+        errors++;
+      }
+    }
+    if (data.people !== void 0) {
+      let data0 = data.people;
+      if (Array.isArray(data0)) {
+        if (data0.length > 8) {
+          const err2 = { instancePath: instancePath + "/people", schemaPath: "#/properties/people/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" };
+          if (vErrors === null) {
+            vErrors = [err2];
+          } else {
+            vErrors.push(err2);
+          }
+          errors++;
+        }
+        const len0 = data0.length;
+        for (let i0 = 0; i0 < len0; i0++) {
+          let data1 = data0[i0];
+          if (data1 && typeof data1 == "object" && !Array.isArray(data1)) {
+            if (data1.name === void 0) {
+              const err3 = { instancePath: instancePath + "/people/" + i0, schemaPath: "#/properties/people/items/required", keyword: "required", params: { missingProperty: "name" }, message: "must have required property 'name'" };
+              if (vErrors === null) {
+                vErrors = [err3];
+              } else {
+                vErrors.push(err3);
+              }
+              errors++;
+            }
+            if (data1.id === void 0) {
+              const err4 = { instancePath: instancePath + "/people/" + i0, schemaPath: "#/properties/people/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+              if (vErrors === null) {
+                vErrors = [err4];
+              } else {
+                vErrors.push(err4);
+              }
+              errors++;
+            }
+            for (const key1 in data1) {
+              if (!(key1 === "name" || key1 === "id" || key1 === "why")) {
+                const err5 = { instancePath: instancePath + "/people/" + i0, schemaPath: "#/properties/people/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
+                if (vErrors === null) {
+                  vErrors = [err5];
+                } else {
+                  vErrors.push(err5);
+                }
+                errors++;
+              }
+            }
+            if (data1.name !== void 0) {
+              let data2 = data1.name;
+              if (typeof data2 === "string") {
+                if (func1(data2) > 120) {
+                  const err6 = { instancePath: instancePath + "/people/" + i0 + "/name", schemaPath: "#/properties/people/items/properties/name/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err6];
+                  } else {
+                    vErrors.push(err6);
+                  }
+                  errors++;
+                }
+              } else {
+                const err7 = { instancePath: instancePath + "/people/" + i0 + "/name", schemaPath: "#/properties/people/items/properties/name/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err7];
+                } else {
+                  vErrors.push(err7);
+                }
+                errors++;
+              }
+            }
+            if (data1.id !== void 0) {
+              let data3 = data1.id;
+              if (typeof data3 !== "string" && data3 !== null) {
+                const err8 = { instancePath: instancePath + "/people/" + i0 + "/id", schemaPath: "#/properties/people/items/properties/id/type", keyword: "type", params: { type: schema36.properties.people.items.properties.id.type }, message: "must be string,null" };
+                if (vErrors === null) {
+                  vErrors = [err8];
+                } else {
+                  vErrors.push(err8);
+                }
+                errors++;
+              }
+              if (typeof data3 === "string") {
+                if (func1(data3) > 120) {
+                  const err9 = { instancePath: instancePath + "/people/" + i0 + "/id", schemaPath: "#/properties/people/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err9];
+                  } else {
+                    vErrors.push(err9);
+                  }
+                  errors++;
+                }
+              }
+            }
+            if (data1.why !== void 0) {
+              let data4 = data1.why;
+              if (typeof data4 === "string") {
+                if (func1(data4) > 300) {
+                  const err10 = { instancePath: instancePath + "/people/" + i0 + "/why", schemaPath: "#/properties/people/items/properties/why/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err10];
+                  } else {
+                    vErrors.push(err10);
+                  }
+                  errors++;
+                }
+              } else {
+                const err11 = { instancePath: instancePath + "/people/" + i0 + "/why", schemaPath: "#/properties/people/items/properties/why/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err11];
+                } else {
+                  vErrors.push(err11);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err12 = { instancePath: instancePath + "/people/" + i0, schemaPath: "#/properties/people/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err12];
+            } else {
+              vErrors.push(err12);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err13 = { instancePath: instancePath + "/people", schemaPath: "#/properties/people/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err13];
+        } else {
+          vErrors.push(err13);
+        }
+        errors++;
+      }
+    }
+    if (data.things !== void 0) {
+      let data5 = data.things;
+      if (Array.isArray(data5)) {
+        if (data5.length > 8) {
+          const err14 = { instancePath: instancePath + "/things", schemaPath: "#/properties/things/maxItems", keyword: "maxItems", params: { limit: 8 }, message: "must NOT have more than 8 items" };
+          if (vErrors === null) {
+            vErrors = [err14];
+          } else {
+            vErrors.push(err14);
+          }
+          errors++;
+        }
+        const len1 = data5.length;
+        for (let i1 = 0; i1 < len1; i1++) {
+          let data6 = data5[i1];
+          if (data6 && typeof data6 == "object" && !Array.isArray(data6)) {
+            if (data6.seen === void 0) {
+              const err15 = { instancePath: instancePath + "/things/" + i1, schemaPath: "#/properties/things/items/required", keyword: "required", params: { missingProperty: "seen" }, message: "must have required property 'seen'" };
+              if (vErrors === null) {
+                vErrors = [err15];
+              } else {
+                vErrors.push(err15);
+              }
+              errors++;
+            }
+            if (data6.id === void 0) {
+              const err16 = { instancePath: instancePath + "/things/" + i1, schemaPath: "#/properties/things/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+              if (vErrors === null) {
+                vErrors = [err16];
+              } else {
+                vErrors.push(err16);
+              }
+              errors++;
+            }
+            for (const key2 in data6) {
+              if (!(key2 === "seen" || key2 === "id" || key2 === "why")) {
+                const err17 = { instancePath: instancePath + "/things/" + i1, schemaPath: "#/properties/things/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+                if (vErrors === null) {
+                  vErrors = [err17];
+                } else {
+                  vErrors.push(err17);
+                }
+                errors++;
+              }
+            }
+            if (data6.seen !== void 0) {
+              let data7 = data6.seen;
+              if (!(typeof data7 == "number" && (!(data7 % 1) && !isNaN(data7)))) {
+                const err18 = { instancePath: instancePath + "/things/" + i1 + "/seen", schemaPath: "#/properties/things/items/properties/seen/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                if (vErrors === null) {
+                  vErrors = [err18];
+                } else {
+                  vErrors.push(err18);
+                }
+                errors++;
+              }
+              if (typeof data7 == "number") {
+                if (data7 > 12 || isNaN(data7)) {
+                  const err19 = { instancePath: instancePath + "/things/" + i1 + "/seen", schemaPath: "#/properties/things/items/properties/seen/maximum", keyword: "maximum", params: { comparison: "<=", limit: 12 }, message: "must be <= 12" };
+                  if (vErrors === null) {
+                    vErrors = [err19];
+                  } else {
+                    vErrors.push(err19);
+                  }
+                  errors++;
+                }
+                if (data7 < 1 || isNaN(data7)) {
+                  const err20 = { instancePath: instancePath + "/things/" + i1 + "/seen", schemaPath: "#/properties/things/items/properties/seen/minimum", keyword: "minimum", params: { comparison: ">=", limit: 1 }, message: "must be >= 1" };
+                  if (vErrors === null) {
+                    vErrors = [err20];
+                  } else {
+                    vErrors.push(err20);
+                  }
+                  errors++;
+                }
+              }
+            }
+            if (data6.id !== void 0) {
+              let data8 = data6.id;
+              if (typeof data8 !== "string" && data8 !== null) {
+                const err21 = { instancePath: instancePath + "/things/" + i1 + "/id", schemaPath: "#/properties/things/items/properties/id/type", keyword: "type", params: { type: schema36.properties.things.items.properties.id.type }, message: "must be string,null" };
+                if (vErrors === null) {
+                  vErrors = [err21];
+                } else {
+                  vErrors.push(err21);
+                }
+                errors++;
+              }
+              if (typeof data8 === "string") {
+                if (func1(data8) > 120) {
+                  const err22 = { instancePath: instancePath + "/things/" + i1 + "/id", schemaPath: "#/properties/things/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err22];
+                  } else {
+                    vErrors.push(err22);
+                  }
+                  errors++;
+                }
+              }
+            }
+            if (data6.why !== void 0) {
+              let data9 = data6.why;
+              if (typeof data9 === "string") {
+                if (func1(data9) > 300) {
+                  const err23 = { instancePath: instancePath + "/things/" + i1 + "/why", schemaPath: "#/properties/things/items/properties/why/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err23];
+                  } else {
+                    vErrors.push(err23);
+                  }
+                  errors++;
+                }
+              } else {
+                const err24 = { instancePath: instancePath + "/things/" + i1 + "/why", schemaPath: "#/properties/things/items/properties/why/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err24];
+                } else {
+                  vErrors.push(err24);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err25 = { instancePath: instancePath + "/things/" + i1, schemaPath: "#/properties/things/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err25];
+            } else {
+              vErrors.push(err25);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err26 = { instancePath: instancePath + "/things", schemaPath: "#/properties/things/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err26];
+        } else {
+          vErrors.push(err26);
+        }
+        errors++;
+      }
+    }
+  } else {
+    const err27 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    if (vErrors === null) {
+      vErrors = [err27];
+    } else {
+      vErrors.push(err27);
+    }
+    errors++;
+  }
+  validate25.errors = vErrors;
+  return errors === 0;
+}
+validate25.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 
 // schemas/runtime/mind.schema.json
 var mind_schema_default = {
@@ -5875,6 +6650,352 @@ var mind_schema_default = {
   $id: "urn:canon-engine:task:mind",
   title: "Canon Engine task output: mind"
 };
+
+// schemas/runtime/combat-fill.schema.json
+var combat_fill_schema_default = {
+  type: "object",
+  properties: {
+    people: {
+      type: "array",
+      maxItems: 12,
+      items: {
+        type: "object",
+        properties: {
+          who: {
+            type: "string",
+            maxLength: 120
+          },
+          links: {
+            type: "array",
+            maxItems: 6,
+            items: {
+              type: "object",
+              properties: {
+                node: {
+                  type: "string",
+                  maxLength: 120
+                },
+                label: {
+                  type: "string",
+                  maxLength: 80
+                }
+              },
+              required: [
+                "node",
+                "label"
+              ],
+              additionalProperties: false
+            }
+          },
+          style: {
+            anyOf: [
+              {
+                type: "object",
+                properties: {
+                  start: {
+                    type: "string",
+                    maxLength: 300
+                  },
+                  force: {
+                    type: "string",
+                    maxLength: 300
+                  },
+                  response: {
+                    type: "string",
+                    maxLength: 300
+                  },
+                  limit: {
+                    type: "string",
+                    maxLength: 300
+                  },
+                  stop: {
+                    type: "string",
+                    maxLength: 300
+                  }
+                },
+                required: [
+                  "start",
+                  "force",
+                  "response",
+                  "limit",
+                  "stop"
+                ],
+                additionalProperties: false
+              },
+              {
+                type: "null"
+              }
+            ]
+          }
+        },
+        required: [
+          "who",
+          "links"
+        ],
+        additionalProperties: false
+      }
+    }
+  },
+  required: [
+    "people"
+  ],
+  additionalProperties: false
+};
+
+// schemas/runtime/combat-who.schema.json
+var combat_who_schema_default = {
+  type: "object",
+  properties: {
+    people: {
+      type: "array",
+      maxItems: 8,
+      items: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            maxLength: 120
+          },
+          id: {
+            type: [
+              "string",
+              "null"
+            ],
+            maxLength: 120
+          },
+          why: {
+            type: "string",
+            maxLength: 300
+          }
+        },
+        required: [
+          "name",
+          "id"
+        ],
+        additionalProperties: false
+      }
+    },
+    things: {
+      type: "array",
+      maxItems: 8,
+      items: {
+        type: "object",
+        properties: {
+          seen: {
+            type: "integer",
+            minimum: 1,
+            maximum: 12
+          },
+          id: {
+            type: [
+              "string",
+              "null"
+            ],
+            maxLength: 120
+          },
+          why: {
+            type: "string",
+            maxLength: 300
+          }
+        },
+        required: [
+          "seen",
+          "id"
+        ],
+        additionalProperties: false
+      }
+    }
+  },
+  required: [
+    "people"
+  ],
+  additionalProperties: false
+};
+
+// src/core/kernel/filling.ts
+var FILL_TASK = `TASK: The people listed are in a fight, and nothing in the setting says what they are as fighters. For each, choose from concepts (the setting's: id | name | gist) those that describe them in a fight \u2014 at most 3, with a short label ("\u662F") \u2014 judging only by their description, the sources given for them and the scene. Choose nothing that nothing supports: an ordinary passer-by is an ordinary person, not a fighter. A concept only when they are what its gist says, not because something they do looks like it (live, a Level 5 who shapes light into armor-like shields was filled in as powered armor). Never two that contradict each other: whoever has an ability, magic or training is not one without any (live, a Level 5 was also filled in as an ordinary person). When needs_style is true, also write their \u5BF9\u6297\u503E\u5411 from the same evidence, a sentence each: start (when they start a fight), force (how much strength they use, whether they kill), response (what they do when attacked), limit (whom or what they would risk their life for), stop (when they give up or stop); "\u7167\u5E38\u4EBA" where nothing sets them apart. needs_style false: style null.
+SHAPE: {"people":[{"who":"","links":[{"node":"","label":""}],"style":{"start":"","force":"","response":"","limit":"","stop":""}}]}`;
+var FILL_KEYS = { message: "message" };
+function lacking(world, index, who, played2) {
+  return who.filter((id) => !linksOf(world, index.state, id).length || !played2.has(id) && !styleOf(world, index.state, id));
+}
+function fillTurn(a) {
+  const L = a.world, index = a.index, keys = a.keys || FILL_KEYS;
+  const N = combatNodes(L, index.state);
+  const lack = lacking(L, index, a.who, a.played);
+  const concepts = [...N.values()].filter((n) => n.kind === "concept");
+  if (!lack.length || !concepts.length) return null;
+  const name2 = (id) => a.played.get(id)?.name || index.entityName(id);
+  const describe = (id) => (L.entities.get(id)?.static_description || index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
+  const input = {
+    concepts: concepts.map((n) => `${n.id} | ${n.name} | ${n.gist}`),
+    people: lack.map((id) => ({
+      who: id,
+      name: name2(id),
+      description: describe(id),
+      sources: a.sources(id),
+      needs_style: !a.played.has(id) && !styleOf(L, index.state, id),
+      has_links: linksOf(L, index.state, id).length > 0
+    })),
+    scene: a.recent.slice(-1500),
+    [keys.message]: a.message
+  };
+  return {
+    input,
+    who: lack,
+    accept(out) {
+      const links = [], styles = [], notes = [];
+      for (const p of out.people || []) {
+        if (!lack.includes(p.who)) continue;
+        if (!linksOf(L, index.state, p.who).length) for (const l of (p.links || []).slice(0, 3)) {
+          if (N.get(l.node)?.kind !== "concept") {
+            notes.push(`fill: "${l.node}" is not a concept of the setting (left out)`);
+            continue;
+          }
+          links.push({ entity: p.who, node: l.node, label: String(l.label || "\u662F").slice(0, 40), source: "fill" });
+        }
+        const s = p.style;
+        if (!a.played.has(p.who) && s && !styleOf(L, index.state, p.who) && [s.start, s.force, s.response, s.limit, s.stop].every((x) => typeof x === "string" && x.trim()))
+          styles.push({ entity: p.who, style: { start: s.start.trim(), force: s.force.trim(), response: s.response.trim(), limit: s.limit.trim(), stop: s.stop.trim() }, source: "fill" });
+      }
+      return { links, styles, notes };
+    }
+  };
+}
+
+// src/core/kernel/identifying.ts
+var READ2 = aspectReader(["nature"]);
+var PER_PERSON = 8;
+var MAX_CANDIDATES = 16;
+var PER_THING = 5;
+var MAX_THINGS = 10;
+function grams(s, singles = false) {
+  const t2 = s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
+  const out = /* @__PURE__ */ new Set();
+  for (const w of t2.split(" ")) {
+    for (let i = 0; i + 1 < w.length; i++) out.add(w.slice(i, i + 2));
+    if (singles) {
+      for (const ch of w) if (/\p{Script=Han}/u.test(ch)) out.add("#" + ch);
+    }
+  }
+  return out;
+}
+function ranked(texts, words, n, things = false) {
+  const df = /* @__PURE__ */ new Map();
+  for (const g of texts.values()) for (const x of g) df.set(x, (df.get(x) || 0) + 1);
+  const N = texts.size || 1;
+  const q = grams(words, things);
+  return [...texts.entries()].map(([id, g]) => {
+    let s = 0;
+    for (const x of q) if (g.has(x)) s += (x.startsWith("#") ? 0.5 : 1) * Math.log(1 + N / (df.get(x) || 1));
+    return { id, s: things ? s / Math.sqrt(Math.sqrt(g.size || 1)) : s };
+  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.id);
+}
+function personText(index, id, x) {
+  const L = index.world;
+  const e = L.entities.get(id);
+  const n = READ2({ pack: index.world, state: index.state }, id).nature?.version;
+  const nodes = linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((x2) => !!x2).map((x2) => `${x2.name} ${x2.gist}`);
+  const lo = x.extra ? x.extra(id).slice(0, 2).map((t2) => t2.slice(0, 1500)) : [];
+  const held = heldBy(L, index.state, id, x.coming).map((o) => `${index.entityName(o)} ${L.entities.get(o)?.static_description || ""}`);
+  return [e.name, ...e.aliases || [], e.static_description || "", n ? `${n.habits || ""} ${n.uses || ""} ${n.others || ""}` : "", ...nodes, ...held, ...lo].join("\n");
+}
+function whoCandidates(index, words, x = {}, near = []) {
+  const L = index.world;
+  const texts = new Map([...L.entities.values()].filter((e) => e.kind === "person").map((e) => [e.id, grams(personText(index, e.id, x))]));
+  const lists = words.map((w) => ranked(texts, w, PER_PERSON));
+  const picked = [];
+  for (let i = 0; i < PER_PERSON; i++) for (const l of lists) if (l[i]) picked.push(l[i]);
+  const nearPeople = near.filter((id) => index.entityKind(id) === "person" && (L.entities.has(id) || index.state.runtimeEntities.has(id) && !x.played?.has(id)));
+  const max = Math.max(MAX_CANDIDATES, Math.min(MAX_CANDIDATES / 2, nearPeople.length) + 4 * lists.length);
+  return uniq([...nearPeople.slice(0, MAX_CANDIDATES / 2), ...picked]).slice(0, max);
+}
+function thingCandidates(index, things, fighters, inFight = []) {
+  const L = index.world;
+  if (!things.length) return [];
+  const theirs = new Set(fighters.flatMap((f) => linksOf(L, index.state, f).map((l) => l.node)));
+  const texts = new Map([...combatNodes(L, index.state).values()].filter((n) => (n.kind === "ability" || n.kind === "danger") && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(" ")}`, true)]));
+  return uniq(things.flatMap((w) => ranked(texts, w, PER_THING, true))).slice(0, MAX_THINGS);
+}
+function ownNames(index, id) {
+  const L = index.world, N = combatNodes(L, index.state);
+  return uniq(linksOf(L, index.state, id).map((l) => l.via && l.node === l.via ? index.entityName(l.via) : N.get(l.node)?.kind === "ability" ? N.get(l.node).name : "")).filter(Boolean).slice(0, 10);
+}
+var identifyTask = (w) => `TASK: ${w.Msg} brings people into the scene (often a fight). Say what in it is of this world, though ${w.msg} does not name it.
+1. people: for each of new_people (people ${w.msg} brings in without a name: how it calls them, its words about them), whether they are one of the candidates \u2014 people of this world, with what the setting and ${w.sources} say about them. id: a candidate's id when ${w.msg}'s words clearly fit that person: their looks, the ability or equipment ${w.msg} shows, what they do or say, together with the time and the place, where that person could be then. null when nobody fits clearly, when two candidates fit as well, or when the words fit anyone (a thug, a passer-by, a girl in a uniform): ${w.madeUp} stays a stranger, and a common look alone never makes them someone known. why: one short sentence.
+2. things: for each of seen (n: ${w.msg}'s words about something at work in the fight, and what it was read as), which of things (id | name | gist, of the setting; none is any fighter's own: fighters lists what each has) it is. id: one of things when the words clearly fit it (what it does, how it looks or sounds) and it is at work in this fight \u2014 a device running, a weapon or object someone uses, a field or effect on the place. null when none fits clearly, when it is only talked about, when it is what a fighter does with their own powers${w.playedToo}, or when it is what a fighter has or a candidate you name has (their own weapon or device comes with them: a thing that only looks like it is not meant). why: one short sentence.
+SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,"why":""}]}`;
+var IDENTIFY_KEYS = { message: "text", source: "source" };
+function identifyTurn(a) {
+  const index = a.index, L = index.world, x = a.ctx || {}, keys = a.keys || IDENTIFY_KEYS;
+  const people = a.people.length ? whoCandidates(index, a.people.map((p) => `${p.name} ${p.description || ""} ${p.quote}`), x, a.near).filter((id) => !a.fighters.includes(id)) : [];
+  const things = thingCandidates(index, a.shown.map((t2) => `${t2.what || ""} ${t2.quote}`), a.fighters, a.inScene);
+  if (!people.length && !things.length) return null;
+  const input = {
+    [keys.message]: a.text,
+    time: a.timeLabel,
+    // what each fighter has: a thing the text shows that is theirs comes with them (live, a fighter's own
+    // flashlight was matched to someone else's flashlight weapon)
+    fighters: a.fighters.map((id) => {
+      const has = ownNames(index, id);
+      return `${id} | ${index.entityName(id)}${has.length ? ` | has: ${has.join(", ")}` : ""}`;
+    }),
+    new_people: a.people.map((p) => ({ name: p.name, description: p.description || "", words: p.quote })),
+    candidates: people.map((id) => {
+      const r = index.state.runtimeEntities.get(id);
+      if (!L.entities.has(id) && r) return { id, name: r.name, aliases: (r.aliases || []).slice(0, 6), description: (r.description || "").slice(0, 300), introduced: "earlier in this story" };
+      const e = L.entities.get(id);
+      const n = READ2({ pack: index.world, state: index.state }, id).nature?.version;
+      const src = a.source?.(id);
+      const held = heldBy(L, index.state, id, x.coming);
+      return {
+        id,
+        name: e.name,
+        aliases: (e.aliases || []).slice(0, 6),
+        description: (e.static_description || "").slice(0, 300),
+        ...n?.habits ? { habits: n.habits.slice(0, 300) } : {},
+        // what they have in hand now (the world's facts): a gun in the text's hands may be theirs
+        ...held.length ? { holds: held.map((o) => index.entityName(o)) } : {},
+        abilities: linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((v) => v && v.kind === "ability").slice(0, 6).map((v) => `${v.name}: ${v.gist}`.slice(0, 160)),
+        ...src ? { [keys.source]: src.slice(0, 500) } : {}
+      };
+    }),
+    // each seen gets an answer, null allowed (asked for a list of the things at work, live the model listed ones it
+    // said were not: "read as an ability application, not a device")
+    ...things.length ? { seen: a.shown.map((t2, i) => ({ n: i + 1, words: t2.quote, what: t2.what })), things: things.map((id) => {
+      const n = combatNodes(L, index.state).get(id);
+      return `${id} | ${n.name} | ${n.gist}`;
+    }) } : {}
+  };
+  return {
+    input,
+    people,
+    things,
+    accept(out) {
+      const got = [], th = [], refused = [];
+      const taken = /* @__PURE__ */ new Set();
+      for (const r of out.people || []) {
+        const p = a.people.find((v) => normalizeName(v.name) === normalizeName(r.name || ""));
+        if (!p || !r.id) continue;
+        if (!people.includes(r.id) || taken.has(r.id)) {
+          refused.push({ kind: "person", name: String(r.name), id: r.id });
+          continue;
+        }
+        taken.add(r.id);
+        got.push({ of: p, id: r.id, why: String(r.why || "") });
+      }
+      for (const t2 of out.things || []) {
+        if (!t2.id) continue;
+        if (!things.includes(t2.id)) {
+          refused.push({ kind: "thing", name: "", id: t2.id });
+          continue;
+        }
+        if (!th.some((v) => v.id === t2.id)) th.push({ id: t2.id, why: String(t2.why || "") });
+      }
+      return { people: got, things: th, refused };
+    }
+  };
+}
 
 // src/core/kernel/judging.ts
 var JUDGE_KEYS = { message: "message", played: "played", fixed: "fixed", outcomes: "stated_outcomes" };
@@ -6493,191 +7614,6 @@ var DELIBERATE_RULES = [
 var DELIBERATE_SHAPE = 'SHAPE: {"minds":[{"id":"","reads":[{"what":"","basis":"","sure":"low|mid|high","surface":"say|show|keep","purpose":""}],"wants":"","move":"","next":""}]}';
 function deliberateSystem(o) {
   return [DELIBERATE_HEAD, `TASK: ${o.task}`, DELIBERATE_RULES[0], o.knowledge, ...o.rules || [], DELIBERATE_RULES[1], DELIBERATE_RULES[2].replace("LANGUAGE", o.language), DELIBERATE_SHAPE].join("\n");
-}
-
-// src/core/kernel/filling.ts
-var FILL_TASK = `TASK: The people listed are in a fight, and nothing in the setting says what they are as fighters. For each, choose from concepts (the setting's: id | name | gist) those that describe them in a fight \u2014 at most 3, with a short label ("\u662F") \u2014 judging only by their description, the sources given for them and the scene. Choose nothing that nothing supports: an ordinary passer-by is an ordinary person, not a fighter. A concept only when they are what its gist says, not because something they do looks like it (live, a Level 5 who shapes light into armor-like shields was filled in as powered armor). Never two that contradict each other: whoever has an ability, magic or training is not one without any (live, a Level 5 was also filled in as an ordinary person). When needs_style is true, also write their \u5BF9\u6297\u503E\u5411 from the same evidence, a sentence each: start (when they start a fight), force (how much strength they use, whether they kill), response (what they do when attacked), limit (whom or what they would risk their life for), stop (when they give up or stop); "\u7167\u5E38\u4EBA" where nothing sets them apart. needs_style false: style null.
-SHAPE: {"people":[{"who":"","links":[{"node":"","label":""}],"style":{"start":"","force":"","response":"","limit":"","stop":""}}]}`;
-var FILL_KEYS = { message: "message" };
-function lacking(world, index, who, played2) {
-  return who.filter((id) => !linksOf(world, index.state, id).length || !played2.has(id) && !styleOf(world, index.state, id));
-}
-function fillTurn(a) {
-  const L = a.world, index = a.index, keys = a.keys || FILL_KEYS;
-  const N = combatNodes(L, index.state);
-  const lack = lacking(L, index, a.who, a.played);
-  const concepts = [...N.values()].filter((n) => n.kind === "concept");
-  if (!lack.length || !concepts.length) return null;
-  const name2 = (id) => a.played.get(id)?.name || index.entityName(id);
-  const describe = (id) => (L.entities.get(id)?.static_description || index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
-  const input = {
-    concepts: concepts.map((n) => `${n.id} | ${n.name} | ${n.gist}`),
-    people: lack.map((id) => ({
-      who: id,
-      name: name2(id),
-      description: describe(id),
-      sources: a.sources(id),
-      needs_style: !a.played.has(id) && !styleOf(L, index.state, id),
-      has_links: linksOf(L, index.state, id).length > 0
-    })),
-    scene: a.recent.slice(-1500),
-    [keys.message]: a.message
-  };
-  return {
-    input,
-    who: lack,
-    accept(out) {
-      const links = [], styles = [], notes = [];
-      for (const p of out.people || []) {
-        if (!lack.includes(p.who)) continue;
-        if (!linksOf(L, index.state, p.who).length) for (const l of (p.links || []).slice(0, 3)) {
-          if (N.get(l.node)?.kind !== "concept") {
-            notes.push(`fill: "${l.node}" is not a concept of the setting (left out)`);
-            continue;
-          }
-          links.push({ entity: p.who, node: l.node, label: String(l.label || "\u662F").slice(0, 40), source: "fill" });
-        }
-        const s = p.style;
-        if (!a.played.has(p.who) && s && !styleOf(L, index.state, p.who) && [s.start, s.force, s.response, s.limit, s.stop].every((x) => typeof x === "string" && x.trim()))
-          styles.push({ entity: p.who, style: { start: s.start.trim(), force: s.force.trim(), response: s.response.trim(), limit: s.limit.trim(), stop: s.stop.trim() }, source: "fill" });
-      }
-      return { links, styles, notes };
-    }
-  };
-}
-
-// src/core/kernel/identifying.ts
-var READ2 = aspectReader(["nature"]);
-var PER_PERSON = 8;
-var MAX_CANDIDATES = 16;
-var PER_THING = 5;
-var MAX_THINGS = 10;
-function grams(s, singles = false) {
-  const t2 = s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
-  const out = /* @__PURE__ */ new Set();
-  for (const w of t2.split(" ")) {
-    for (let i = 0; i + 1 < w.length; i++) out.add(w.slice(i, i + 2));
-    if (singles) {
-      for (const ch of w) if (/\p{Script=Han}/u.test(ch)) out.add("#" + ch);
-    }
-  }
-  return out;
-}
-function ranked(texts, words, n, things = false) {
-  const df = /* @__PURE__ */ new Map();
-  for (const g of texts.values()) for (const x of g) df.set(x, (df.get(x) || 0) + 1);
-  const N = texts.size || 1;
-  const q = grams(words, things);
-  return [...texts.entries()].map(([id, g]) => {
-    let s = 0;
-    for (const x of q) if (g.has(x)) s += (x.startsWith("#") ? 0.5 : 1) * Math.log(1 + N / (df.get(x) || 1));
-    return { id, s: things ? s / Math.sqrt(Math.sqrt(g.size || 1)) : s };
-  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.id);
-}
-function personText(index, id, x) {
-  const L = index.world;
-  const e = L.entities.get(id);
-  const n = READ2({ pack: index.world, state: index.state }, id).nature?.version;
-  const nodes = linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((x2) => !!x2).map((x2) => `${x2.name} ${x2.gist}`);
-  const lo = x.extra ? x.extra(id).slice(0, 2).map((t2) => t2.slice(0, 1500)) : [];
-  const held = heldBy(L, index.state, id, x.coming).map((o) => `${index.entityName(o)} ${L.entities.get(o)?.static_description || ""}`);
-  return [e.name, ...e.aliases || [], e.static_description || "", n ? `${n.habits || ""} ${n.uses || ""} ${n.others || ""}` : "", ...nodes, ...held, ...lo].join("\n");
-}
-function whoCandidates(index, words, x = {}, near = []) {
-  const L = index.world;
-  const texts = new Map([...L.entities.values()].filter((e) => e.kind === "person").map((e) => [e.id, grams(personText(index, e.id, x))]));
-  const lists = words.map((w) => ranked(texts, w, PER_PERSON));
-  const picked = [];
-  for (let i = 0; i < PER_PERSON; i++) for (const l of lists) if (l[i]) picked.push(l[i]);
-  const nearPeople = near.filter((id) => index.entityKind(id) === "person" && (L.entities.has(id) || index.state.runtimeEntities.has(id) && !x.played?.has(id)));
-  const max = Math.max(MAX_CANDIDATES, Math.min(MAX_CANDIDATES / 2, nearPeople.length) + 4 * lists.length);
-  return uniq([...nearPeople.slice(0, MAX_CANDIDATES / 2), ...picked]).slice(0, max);
-}
-function thingCandidates(index, things, fighters, inFight = []) {
-  const L = index.world;
-  if (!things.length) return [];
-  const theirs = new Set(fighters.flatMap((f) => linksOf(L, index.state, f).map((l) => l.node)));
-  const texts = new Map([...combatNodes(L, index.state).values()].filter((n) => (n.kind === "ability" || n.kind === "danger") && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(" ")}`, true)]));
-  return uniq(things.flatMap((w) => ranked(texts, w, PER_THING, true))).slice(0, MAX_THINGS);
-}
-function ownNames(index, id) {
-  const L = index.world, N = combatNodes(L, index.state);
-  return uniq(linksOf(L, index.state, id).map((l) => l.via && l.node === l.via ? index.entityName(l.via) : N.get(l.node)?.kind === "ability" ? N.get(l.node).name : "")).filter(Boolean).slice(0, 10);
-}
-var identifyTask = (w) => `TASK: ${w.Msg} brings people into the scene (often a fight). Say what in it is of this world, though ${w.msg} does not name it.
-1. people: for each of new_people (people ${w.msg} brings in without a name: how it calls them, its words about them), whether they are one of the candidates \u2014 people of this world, with what the setting and ${w.sources} say about them. id: a candidate's id when ${w.msg}'s words clearly fit that person: their looks, the ability or equipment ${w.msg} shows, what they do or say, together with the time and the place, where that person could be then. null when nobody fits clearly, when two candidates fit as well, or when the words fit anyone (a thug, a passer-by, a girl in a uniform): ${w.madeUp} stays a stranger, and a common look alone never makes them someone known. why: one short sentence.
-2. things: for each of seen (n: ${w.msg}'s words about something at work in the fight, and what it was read as), which of things (id | name | gist, of the setting; none is any fighter's own: fighters lists what each has) it is. id: one of things when the words clearly fit it (what it does, how it looks or sounds) and it is at work in this fight \u2014 a device running, a weapon or object someone uses, a field or effect on the place. null when none fits clearly, when it is only talked about, when it is what a fighter does with their own powers${w.playedToo}, or when it is what a fighter has or a candidate you name has (their own weapon or device comes with them: a thing that only looks like it is not meant). why: one short sentence.
-SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,"why":""}]}`;
-var IDENTIFY_KEYS = { message: "text", source: "source" };
-function identifyTurn(a) {
-  const index = a.index, L = index.world, x = a.ctx || {}, keys = a.keys || IDENTIFY_KEYS;
-  const people = a.people.length ? whoCandidates(index, a.people.map((p) => `${p.name} ${p.description || ""} ${p.quote}`), x, a.near).filter((id) => !a.fighters.includes(id)) : [];
-  const things = thingCandidates(index, a.shown.map((t2) => `${t2.what || ""} ${t2.quote}`), a.fighters, a.inScene);
-  if (!people.length && !things.length) return null;
-  const input = {
-    [keys.message]: a.text,
-    time: a.timeLabel,
-    // what each fighter has: a thing the text shows that is theirs comes with them (live, a fighter's own
-    // flashlight was matched to someone else's flashlight weapon)
-    fighters: a.fighters.map((id) => {
-      const has = ownNames(index, id);
-      return `${id} | ${index.entityName(id)}${has.length ? ` | has: ${has.join(", ")}` : ""}`;
-    }),
-    new_people: a.people.map((p) => ({ name: p.name, description: p.description || "", words: p.quote })),
-    candidates: people.map((id) => {
-      const r = index.state.runtimeEntities.get(id);
-      if (!L.entities.has(id) && r) return { id, name: r.name, aliases: (r.aliases || []).slice(0, 6), description: (r.description || "").slice(0, 300), introduced: "earlier in this story" };
-      const e = L.entities.get(id);
-      const n = READ2({ pack: index.world, state: index.state }, id).nature?.version;
-      const src = a.source?.(id);
-      const held = heldBy(L, index.state, id, x.coming);
-      return {
-        id,
-        name: e.name,
-        aliases: (e.aliases || []).slice(0, 6),
-        description: (e.static_description || "").slice(0, 300),
-        ...n?.habits ? { habits: n.habits.slice(0, 300) } : {},
-        // what they have in hand now (the world's facts): a gun in the text's hands may be theirs
-        ...held.length ? { holds: held.map((o) => index.entityName(o)) } : {},
-        abilities: linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((v) => v && v.kind === "ability").slice(0, 6).map((v) => `${v.name}: ${v.gist}`.slice(0, 160)),
-        ...src ? { [keys.source]: src.slice(0, 500) } : {}
-      };
-    }),
-    // each seen gets an answer, null allowed (asked for a list of the things at work, live the model listed ones it
-    // said were not: "read as an ability application, not a device")
-    ...things.length ? { seen: a.shown.map((t2, i) => ({ n: i + 1, words: t2.quote, what: t2.what })), things: things.map((id) => {
-      const n = combatNodes(L, index.state).get(id);
-      return `${id} | ${n.name} | ${n.gist}`;
-    }) } : {}
-  };
-  return {
-    input,
-    people,
-    things,
-    accept(out) {
-      const got = [], th = [], refused = [];
-      const taken = /* @__PURE__ */ new Set();
-      for (const r of out.people || []) {
-        const p = a.people.find((v) => normalizeName(v.name) === normalizeName(r.name || ""));
-        if (!p || !r.id) continue;
-        if (!people.includes(r.id) || taken.has(r.id)) {
-          refused.push({ kind: "person", name: String(r.name), id: r.id });
-          continue;
-        }
-        taken.add(r.id);
-        got.push({ of: p, id: r.id, why: String(r.why || "") });
-      }
-      for (const t2 of out.things || []) {
-        if (!t2.id) continue;
-        if (!things.includes(t2.id)) {
-          refused.push({ kind: "thing", name: "", id: t2.id });
-          continue;
-        }
-        if (!th.some((v) => v.id === t2.id)) th.push({ id: t2.id, why: String(t2.why || "") });
-      }
-      return { people: got, things: th, refused };
-    }
-  };
 }
 
 // src/core/game/when.ts
@@ -7504,10 +8440,10 @@ function validate26(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate26.evaluated = { "dynamicProps": false, "dynamicItems": true };
-function validate25(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
+function validate252(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   let vErrors = null;
   let errors = 0;
-  const evaluated0 = validate25.evaluated;
+  const evaluated0 = validate252.evaluated;
   if (evaluated0.dynamicProps) {
     evaluated0.props = void 0;
   }
@@ -7665,10 +8601,10 @@ function validate25(data, { instancePath = "", parentData, parentDataProperty, r
     }
     errors++;
   }
-  validate25.errors = vErrors;
+  validate252.errors = vErrors;
   return errors === 0;
 }
-validate25.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
+validate252.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var schema44 = { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "kind": { "enum": ["person", "organization", "place", "object", "world", "other"] }, "static_description": { "type": "string", "minLength": 1 }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "frame_id": { "$ref": "#/$defs/id" }, "aspects": { "$ref": "#/$defs/aspects" } }, "required": ["id", "name", "aliases", "kind", "static_description", "source_refs"], "additionalProperties": false };
 var schema48 = { "description": "What the world knows of the entity, in fixed kinds (src/core/kernel/aspects.ts): \u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411 (people), \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.", "type": "object", "properties": { "nature": { "description": "\u5E38\u6001: how the person's power, condition or non-human body shows in everyday scenes. Version 1 (from_event null) holds at the story start; a later version holds once its from_event has occurred in the branch, until its until_event has.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "habits": { "type": "string" }, "uses": { "type": "string" }, "others": { "type": "string" }, "limits": { "type": "string" }, "perceives": { "description": "What the power lets the person learn that others cannot; while it reaches someone, their secrets are open to it.", "type": "object", "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string" } }, "required": ["kinds"], "additionalProperties": false } }, "required": ["from_event", "habits", "uses", "others", "limits"], "additionalProperties": false } }, "mind": { "description": "\u601D\u8003\u65B9\u5F0F: how the person thinks \u2014 how much effort they put into thinking before they act (deliberation), how well they reason when they do (sharpness), and how they go about a problem. The engine plans the moves of those who think before they act; the game master plays everyone by it. Patterns, never story.", "type": "object", "properties": { "deliberation": { "enum": ["rarely", "situational", "habitual"] }, "sharpness": { "enum": ["plain", "sharp", "exceptional"] }, "approach": { "type": "string" }, "thinks_hard_about": { "type": "string" }, "pushed": { "type": "string" }, "notices": { "type": "string" }, "blind": { "type": "string" }, "speaks": { "type": "string" } }, "required": ["deliberation", "sharpness", "approach"], "additionalProperties": false }, "combat_style": { "$ref": "#/$defs/combat_style" }, "abilities": { "description": "\u80FD\u529B: what the entity can do (a person's power, technique or skill; what an object does; what members of an organization are trained in), told in parts.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ability" } }, "setting": { "description": "\u8BBE\u5B9A\u5F52\u5C5E: what kind of being it is in the setting and the setting's shared things it has or belongs to (a power level, \u9B54\u672F\u5E08, firearms; for a place, a danger met there).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setting_link" } }, "fighting": { "$ref": "#/$defs/fighting" } }, "additionalProperties": false };
 var schema51 = { "description": '\u5BF9\u6297\u503E\u5411: how the person acts in a confrontation \u2014 the same five things for anyone, a sentence each ("\u7167\u5E38\u4EBA" when nothing sets them apart). Versions as nature: the first (from_event null) holds at the story start.', "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "start": { "type": "string", "minLength": 1 }, "force": { "type": "string", "minLength": 1 }, "response": { "type": "string", "minLength": 1 }, "limit": { "type": "string", "minLength": 1 }, "stop": { "type": "string", "minLength": 1 }, "generated": { "type": "boolean" } }, "required": ["from_event", "start", "force", "response", "limit", "stop"], "additionalProperties": false } };
@@ -15763,8 +16699,8 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
         }
         const len2 = data26.length;
         for (let i2 = 0; i2 < len2; i2++) {
-          if (!validate25(data26[i2], { instancePath: instancePath + "/predicates/" + i2, parentData: data26, parentDataProperty: i2, rootData, dynamicAnchors })) {
-            vErrors = vErrors === null ? validate25.errors : vErrors.concat(validate25.errors);
+          if (!validate252(data26[i2], { instancePath: instancePath + "/predicates/" + i2, parentData: data26, parentDataProperty: i2, rootData, dynamicAnchors })) {
+            vErrors = vErrors === null ? validate252.errors : vErrors.concat(validate252.errors);
             errors = vErrors.length;
           }
         }
@@ -17260,7 +18196,7 @@ function validate83(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate83.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var combat_fill = validate84;
+var combat_fill2 = validate84;
 function validate84(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   ;
   let vErrors = null;
@@ -17716,7 +18652,7 @@ function validate84(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate84.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
-var combat_who = validate85;
+var combat_who2 = validate85;
 var schema127 = { "type": "object", "properties": { "people": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "name": { "type": "string", "maxLength": 120 }, "id": { "type": ["string", "null"], "maxLength": 120 }, "why": { "type": "string", "maxLength": 300 } }, "required": ["name", "id"], "additionalProperties": false } }, "things": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "seen": { "type": "integer", "minimum": 1, "maximum": 12 }, "id": { "type": ["string", "null"], "maxLength": 120 }, "why": { "type": "string", "maxLength": 300 } }, "required": ["seen", "id"], "additionalProperties": false } } }, "required": ["people"], "additionalProperties": false, "$id": "urn:canon-engine:combat_who" };
 function validate85(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   ;
@@ -41143,167 +42079,6 @@ var combat_schema_default = {
   additionalProperties: false
 };
 
-// schemas/runtime/combat-fill.schema.json
-var combat_fill_schema_default = {
-  type: "object",
-  properties: {
-    people: {
-      type: "array",
-      maxItems: 12,
-      items: {
-        type: "object",
-        properties: {
-          who: {
-            type: "string",
-            maxLength: 120
-          },
-          links: {
-            type: "array",
-            maxItems: 6,
-            items: {
-              type: "object",
-              properties: {
-                node: {
-                  type: "string",
-                  maxLength: 120
-                },
-                label: {
-                  type: "string",
-                  maxLength: 80
-                }
-              },
-              required: [
-                "node",
-                "label"
-              ],
-              additionalProperties: false
-            }
-          },
-          style: {
-            anyOf: [
-              {
-                type: "object",
-                properties: {
-                  start: {
-                    type: "string",
-                    maxLength: 300
-                  },
-                  force: {
-                    type: "string",
-                    maxLength: 300
-                  },
-                  response: {
-                    type: "string",
-                    maxLength: 300
-                  },
-                  limit: {
-                    type: "string",
-                    maxLength: 300
-                  },
-                  stop: {
-                    type: "string",
-                    maxLength: 300
-                  }
-                },
-                required: [
-                  "start",
-                  "force",
-                  "response",
-                  "limit",
-                  "stop"
-                ],
-                additionalProperties: false
-              },
-              {
-                type: "null"
-              }
-            ]
-          }
-        },
-        required: [
-          "who",
-          "links"
-        ],
-        additionalProperties: false
-      }
-    }
-  },
-  required: [
-    "people"
-  ],
-  additionalProperties: false
-};
-
-// schemas/runtime/combat-who.schema.json
-var combat_who_schema_default = {
-  type: "object",
-  properties: {
-    people: {
-      type: "array",
-      maxItems: 8,
-      items: {
-        type: "object",
-        properties: {
-          name: {
-            type: "string",
-            maxLength: 120
-          },
-          id: {
-            type: [
-              "string",
-              "null"
-            ],
-            maxLength: 120
-          },
-          why: {
-            type: "string",
-            maxLength: 300
-          }
-        },
-        required: [
-          "name",
-          "id"
-        ],
-        additionalProperties: false
-      }
-    },
-    things: {
-      type: "array",
-      maxItems: 8,
-      items: {
-        type: "object",
-        properties: {
-          seen: {
-            type: "integer",
-            minimum: 1,
-            maximum: 12
-          },
-          id: {
-            type: [
-              "string",
-              "null"
-            ],
-            maxLength: 120
-          },
-          why: {
-            type: "string",
-            maxLength: 300
-          }
-        },
-        required: [
-          "seen",
-          "id"
-        ],
-        additionalProperties: false
-      }
-    }
-  },
-  required: [
-    "people"
-  ],
-  additionalProperties: false
-};
-
 // schemas/runtime/persona-abilities.schema.json
 var persona_abilities_schema_default = {
   type: "object",
@@ -41607,8 +42382,8 @@ var validators = {
   ends,
   relate,
   combat,
-  combat_fill,
-  combat_who,
+  combat_fill: combat_fill2,
+  combat_who: combat_who2,
   persona_abilities,
   world_changes,
   world_confirm,
@@ -44078,7 +44853,7 @@ async function judgeFight(a) {
   const describe = (id) => (L.entities.get(id)?.static_description || a.index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
   let index = a.index;
   const filled = { links: [], styles: [] };
-  const fill = fillTurn({
+  const fill2 = fillTurn({
     world: L,
     index,
     who: fighters,
@@ -44088,8 +44863,8 @@ async function judgeFight(a) {
     keys: { message: "player_message" },
     sources: (id) => pcOf.has(id) ? [{ ref: pcOf.get(id).ref, text: pcOf.get(id).text.slice(0, 4e3) }] : (loreOf.get(id) || []).slice(0, 4).map((e) => ({ ref: loreRef(e), text: e.content.slice(0, 1500) }))
   });
-  if (fill) {
-    const got = fill.accept(await callStructured(a.port, "combat_fill", PROMPTS.combat_fill, fill.input, { signal: a.signal, operationId: a.operationId, log: a.log }));
+  if (fill2) {
+    const got = fill2.accept(await callStructured(a.port, "combat_fill", PROMPTS.combat_fill, fill2.input, { signal: a.signal, operationId: a.operationId, log: a.log }));
     filled.links.push(...got.links);
     filled.styles.push(...got.styles);
     notes.push(...got.notes);
@@ -53402,7 +54177,7 @@ function layout2(ps, es, ring1Radial) {
   focus.gy = 0;
   focus.angle = 0;
   focus.room = Infinity;
-  const fill = (qs, from, span) => {
+  const fill2 = (qs, from, span) => {
     const extra = (span - qs.reduce((n, q) => n + need(q), 0)) / Math.max(1, qs.length);
     let at = from;
     for (const q of qs) {
@@ -53412,12 +54187,12 @@ function layout2(ps, es, ring1Radial) {
       q.gy = Math.sin(q.angle) * R[q.depth];
       q.room = s * R[q.depth];
       q.reach = q.depth < outer && kids.get(q).length ? R[q.depth + 1] - R[q.depth] - 16 : Infinity;
-      fill(kids.get(q), at, s);
+      fill2(kids.get(q), at, s);
       at += s;
     }
   };
   const first = ring1[0] ? need(ring1[0]) + (2 * Math.PI - Math.min(2 * Math.PI, total)) / ring1.length : 0;
-  fill(ring1, -Math.PI / 2 - first / 2, 2 * Math.PI);
+  fill2(ring1, -Math.PI / 2 - first / 2, 2 * Math.PI);
 }
 function mountCombatGraph(canvas, data, opts) {
   const T = opts.text || 1;
