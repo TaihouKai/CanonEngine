@@ -444,8 +444,8 @@ function factsLine(index: GameIndex, id: Id, tick: number, max = 0): string {
 }
 
 /** A time for the analysis steps: the date, and how long before the scene it was. */
-function when(t: number, now: number): string {
-  return `${formatTick(t, WorldIndex.displayOrigin)}, ${agoLabel(t, now)}`;
+function when(index: GameIndex, t: number, now: number): string {
+  return `${formatTick(t, index.world.calendar.origin)}, ${agoLabel(t, now)}`;
 }
 
 /** How far back what the player's organizations and places did without them is shown, and how old the history an
@@ -462,7 +462,7 @@ export function playerHistory(index: GameIndex, profile: PlayerProfile, tick: nu
   const withSet = new Set(withIds);
   const keyed = occs.filter((o) => [...o.actors, ...o.affected].some((x) => withSet.has(x)));
   const rest = occs.filter((o) => !keyed.includes(o)).slice(-Math.max(0, limit - keyed.length));
-  return [...keyed, ...rest].sort((a, b) => a.time.lo - b.time.lo).map((o) => ({ id: o.occurrenceId, time: when(o.time.lo, tick), title: o.title, account: o.account.length > 240 ? o.account.slice(0, 237) + '…' : o.account, actors: o.actors.map((a) => index.entityName(a)) }));
+  return [...keyed, ...rest].sort((a, b) => a.time.lo - b.time.lo).map((o) => ({ id: o.occurrenceId, time: when(index, o.time.lo, tick), title: o.title, account: o.account.length > 240 ? o.account.slice(0, 237) + '…' : o.account, actors: o.actors.map((a) => index.entityName(a)) }));
 }
 
 /** What the player's organizations and places went through lately without the player (the last LATELY_DAYS, the
@@ -472,7 +472,7 @@ export function lately(index: GameIndex, profile: PlayerProfile, tick: number, p
   const of = (id: Id) => index.occurrencesForEntity(id).map((x) => index.state.occurrences.get(x)!)
     .filter((o) => o && !o.undated && o.time.lo <= tick && o.time.hi >= from && ![...o.actors, ...o.affected].includes(profile.playerId))
     .sort((a, b) => a.time.lo - b.time.lo || a.seq - b.seq).slice(-perEntity)
-    .map((o) => ({ id: o.occurrenceId, time: when(o.time.lo, tick), title: o.title, account: o.account.length > 200 ? o.account.slice(0, 197) + '…' : o.account }));
+    .map((o) => ({ id: o.occurrenceId, time: when(index, o.time.lo, tick), title: o.title, account: o.account.length > 200 ? o.account.slice(0, 197) + '…' : o.account }));
   return [
     ...playerOrgs(index, profile, tick).map((o) => ({ of: o.name, id: o.id, player_standing: STANDING[o.standing], events: of(o.id) })),
     ...profile.places.map((p) => ({ of: nameIn(index, p.entityId, p.name), id: p.entityId, events: of(p.entityId) })),
@@ -507,8 +507,8 @@ export function playerContext(index: GameIndex, profile: PlayerProfile, tick: nu
     goals: profile.goals,
     ...(profile.roles?.length ? { roles: profile.roles } : {}),
     ...(profile.notSuited?.length ? { not_suited: profile.notSuited } : {}),
-    relationships: byChange(profile.relationships).map((r) => ({ name: r.name, id: r.entityId, relation: r.relation, basis: r.basis, ...(r.ended ? { ended: true } : {}), ...(r.changed ? { since: when(r.changed.since, tick), ...(r.changed.start ? { at_start: r.changed.start } : {}) } : {}), ...(r.entityId && factsLine(index, r.entityId, tick) ? { now: factsLine(index, r.entityId, tick, 300).trim() } : {}) })),
-    knowers: byChange(profile.knowers).map((k) => ({ who: k.who, id: k.entityId, level: k.level, about: k.about, basis: k.basis, ...(k.changed ? { since: when(k.changed.since, tick) } : {}) })),
+    relationships: byChange(profile.relationships).map((r) => ({ name: r.name, id: r.entityId, relation: r.relation, basis: r.basis, ...(r.ended ? { ended: true } : {}), ...(r.changed ? { since: when(index, r.changed.since, tick), ...(r.changed.start ? { at_start: r.changed.start } : {}) } : {}), ...(r.entityId && factsLine(index, r.entityId, tick) ? { now: factsLine(index, r.entityId, tick, 300).trim() } : {}) })),
+    knowers: byChange(profile.knowers).map((k) => ({ who: k.who, id: k.entityId, level: k.level, about: k.about, basis: k.basis, ...(k.changed ? { since: when(index, k.changed.since, tick) } : {}) })),
     now: factsLine(index, profile.playerId, tick).trim(),
     actual_history: playerHistory(index, profile, tick, opts.historyWith || [], opts.historyLimit ?? 30),
     lately: lately(index, profile, tick),

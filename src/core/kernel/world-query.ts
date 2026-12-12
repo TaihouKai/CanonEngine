@@ -93,8 +93,6 @@ const STOP = new Set(['the', 'a', 'an', 'of', 'to', 'and', 'or', 'in', 'on', 'at
 export const ENTITY_NOTE_CHARS = 160;
 
 export class WorldIndex {
-  /** Display origin (calendar date of day 0) of the active binding; affects labels only. */
-  static displayOrigin: { y: number; m: number; d: number } | null = null;
   /** The world the state is about. */
   readonly world: World;
   readonly state: KernelState;
@@ -121,7 +119,7 @@ export class WorldIndex {
         this.runtimeAlias.set(k, [...(this.runtimeAlias.get(k) || []), re.id]);
       }
     }
-    this.names = namesAt(this.namedOnly(), state.clock.lo);
+    this.names = namesAt(this.namedOnly(), state.clock.lo, world.calendar.scene);
   }
 
   /** The 称呼 entries of the kinds the table holds (names.ts NAMED_KINDS). */
@@ -269,7 +267,7 @@ export class WorldIndex {
   /** 称呼 as they stand at a story time (now, or later: a text that moves time on). */
   private namesTable(at?: number): { now: Map<string, NameNow>; denied: Map<string, NameDenied> } {
     if (at === undefined || at <= this.state.clock.lo) return this.names;
-    if (this.namesLater?.at !== at) this.namesLater = { at, table: namesAt(this.namedOnly(), at) };
+    if (this.namesLater?.at !== at) this.namesLater = { at, table: namesAt(this.namedOnly(), at, this.world.calendar.scene) };
     return this.namesLater.table;
   }
   private namesLater: { at: number; table: { now: Map<string, NameNow>; denied: Map<string, NameDenied> } } | null = null;
@@ -385,7 +383,7 @@ export class WorldIndex {
     return [...out];
   }
 
-  historyView(id: string, origin: { y: number; m: number; d: number } | null = WorldIndex.displayOrigin): HistoryRecordView | null {
+  historyView(id: string, origin: { y: number; m: number; d: number } | null = this.world.calendar.origin): HistoryRecordView | null {
     const o = this.state.occurrences.get(id);
     if (!o) return null;
     const rec = this.state.recordById.get(o.recordId);
@@ -398,14 +396,14 @@ export class WorldIndex {
       if (!t) continue;
       const r = this.state.recordById.get(t.recordId);
       const earlier = after.length > 1 ? ` [after ${after.length - 1} earlier change${after.length > 2 ? 's' : ''}]` : '';
-      later.push(`${this.entityName(d.entity_id)}.${d.predicate} -> ${t.op === 'set' ? JSON.stringify(t.value) : 'UNKNOWN'} at ${formatTick(t.tick, origin)} (${r?.summary || t.recordId})${earlier}`);
+      later.push(`${this.entityName(d.entity_id)}.${d.predicate} -> ${t.op === 'set' ? JSON.stringify(t.value) : 'UNKNOWN'} at ${formatTick(t.tick, origin, this.world.calendar)} (${r?.summary || t.recordId})${earlier}`);
     }
     return {
       occurrenceId: o.occurrenceId,
       title: o.title,
       status: 'occurred',
       account: o.account,
-      time: occurrenceTime(o, origin),
+      time: occurrenceTime(o, origin, 'en', this.world.calendar),
       timeTicks: o.time,
       origin: o.origin,
       actors: o.actors.map((x) => this.entityName(x)),
@@ -429,14 +427,14 @@ export class WorldIndex {
       const pred = k.slice(entityId.length + 1);
       seenPreds.add(pred);
       const f = factAt(this.state, entityId, pred, cp);
-      for (const u of f.uncertain) uncertain.push(`${pred} may change to ${JSON.stringify(u.value)} within ${formatTick(u.tick, WorldIndex.displayOrigin)}–${formatTick(u.tickHi, WorldIndex.displayOrigin)}`);
+      for (const u of f.uncertain) uncertain.push(`${pred} may change to ${JSON.stringify(u.value)} within ${formatTick(u.tick, this.world.calendar.origin, this.world.calendar)}–${formatTick(u.tickHi, this.world.calendar.origin, this.world.calendar)}`);
       if (!f.known) continue;
       const rec = f.supportRecordId ? this.state.recordById.get(f.supportRecordId) : undefined;
       facts.push({
         predicate: pred,
         value: f.value!,
         display: Array.isArray(f.value) ? f.value.map((x) => this.entityName(x)).join(', ') : this.world.predicates.get(pred)?.value_type === 'entity_ref' ? this.entityName(String(f.value)) : String(f.value),
-        since: formatTick(f.validFrom!, WorldIndex.displayOrigin),
+        since: formatTick(f.validFrom!, this.world.calendar.origin, this.world.calendar),
         supportRecordId: f.supportRecordId,
         support: rec ? rec.summary : '',
       });

@@ -6,7 +6,7 @@ import { indexCombat, type CombatIndex } from './setting-graph';
 import { indexFrames, type FrameIndex } from './frames';
 import type { Aspects } from './aspects';
 import type { WorldSource, Id, PackCombat, PackEntity, PackFrame, PackPredicate, PackRelation } from './types';
-import { toTick } from './time';
+import { STANDARD_CALENDAR, isStandard, toTick, type Calendar } from './time';
 import { EngineError, hashObject } from './util';
 import { normalizeName, pairKey } from './values';
 
@@ -26,6 +26,8 @@ export interface World {
   relationsOf: Map<Id, string[]>;
   /** The setting graph confrontations are judged by (empty for a world without one). */
   combat: CombatIndex;
+  /** How this world counts time (time.ts). */
+  calendar: Calendar;
   /** The world's markers (turning points named ahead of time; reducer.ts Settled), with the time each is over at the
    *  latest when nothing settles it earlier (Infinity: none). A history pack's events are such markers. */
   markers: Map<Id, number>;
@@ -48,6 +50,11 @@ export interface WorldDef {
   frames?: PackFrame[];
   relations?: Pick<PackRelation, 'people' | 'stages'>[];
   setting?: PackCombat;
+  /** How the world counts time, when it is not the standard day: what one tick is in words (tick), the ticks in a
+   *  day (day; null: the world has no days) and in an hour (hour; null: none), and the calendar date of day 0
+   *  (origin, only with the standard day), and after how many ticks a scene is over (scene; default: three hours,
+   *  or an eighth of a day, or 180 ticks). Default: one tick is one minute, 60 an hour, 1440 a day. */
+  calendar?: { tick?: string; day?: number | null; hour?: number | null; origin?: { y: number; m: number; d: number } | null; scene?: number };
   /** Turning points other things hang on: a value may last until one is settled (Lasts {marker}), a relation may
    *  have a stage from one on (stages[].from_event), a written nature or ability a version (from_event /
    *  until_event). by: the time it is over at the latest when no entry settles it earlier. */
@@ -90,6 +97,27 @@ export function createWorld(def: WorldDef = {}): World {
   for (const r of def.relations || []) for (const s of r.stages || []) if (s.from_event != null && !markers.has(s.from_event)) bad(`relation: stage from "${s.from_event}", which is no marker of the world`);
   const start = def.start ?? 0;
   if (!Number.isInteger(start)) bad('start is a whole number of ticks');
+  const c = def.calendar;
+  const whole = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
+  if (c) {
+    if (c.tick !== undefined && (typeof c.tick !== 'string' || !c.tick.trim())) bad('calendar: "tick" says what one tick is, in words');
+    if (c.day !== undefined && c.day !== null && !whole(c.day)) bad('calendar: "day" is the whole number of ticks in a day, or null for a world without days');
+    if (c.hour !== undefined && c.hour !== null && !whole(c.hour)) bad('calendar: "hour" is the whole number of ticks in an hour, or null');
+    if (c.hour && c.day === null) bad('calendar: hours need days');
+  }
+  const day = c && c.day !== undefined ? c.day : STANDARD_CALENDAR.day;
+  // (hours: as given; by default the standard day has them, another day has none unless it says so)
+  const hour = c && c.hour !== undefined ? c.hour : day === STANDARD_CALENDAR.day ? STANDARD_CALENDAR.hour : null;
+  if (day && hour && (hour > day || day % hour !== 0)) bad('calendar: a day is a whole number of hours');
+  if (c?.scene !== undefined && !whole(c.scene)) bad('calendar: "scene" is the whole number of ticks after which a scene is over');
+  const calendar: Calendar = { tick: c?.tick?.trim() || STANDARD_CALENDAR.tick, day, hour, origin: null, scene: c?.scene ?? (hour ? hour * 3 : day ? Math.max(1, Math.round(day / 8)) : STANDARD_CALENDAR.scene) };
+  if (c?.origin) {
+    const o = c.origin;
+    if (!isStandard(calendar)) bad('calendar: "origin" (the date of day 0) needs the standard day: 1440 ticks of one minute');
+    if (![o.y, o.m, o.d].every(Number.isInteger) || o.m < 1 || o.m > 12 || o.d < 1 || o.d > 31) bad('calendar: "origin" is { y, m, d }');
+    calendar.origin = { y: o.y, m: o.m, d: o.d };
+  }
+  if (!isStandard(calendar) && (def.frames || []).some((f) => f.clock?.kind === 'linked')) bad('a frame whose clock is linked to the main one needs the standard day (its local time is a calendar date)');
   const at = { day: Math.floor(start / 1440), minute: ((start % 1440) + 1440) % 1440 };
   const pack = {
     schema_version: '2.0.0', pack_id: def.id || 'world', pack_version: '0', title: def.title || def.id || 'world', language: def.language || 'en', description: '',
@@ -105,9 +133,11 @@ export function createWorld(def: WorldDef = {}): World {
     ...(def.relations?.length ? { relations: def.relations.map((r) => ({ people: r.people, stages: r.stages, source_refs: [] })) } : {}),
     combat: def.setting || { none: '' },
     ...(def.markers?.length ? { markers: def.markers.map((m) => ({ id: m.id, ...(m.title ? { title: m.title } : {}), ...(m.by !== undefined ? { by: m.by } : {}) })) } : {}),
+    // (in the identity only when it is not the default: worlds defined before calendars keep their hash)
+    ...(c ? { world_calendar: calendar } : {}),
   };
   // (identity: the definition as a history pack with an empty timeline would write it)
-  return { ...indexWorld(pack as WorldSource), hash: hashObject(pack), markers, ...(markerTitles.size ? { markerTitles } : {}) };
+  return { ...indexWorld(pack as WorldSource), start, calendar, hash: hashObject(pack), markers, ...(markerTitles.size ? { markerTitles } : {}) };
 }
 
 /** The indexes of a world written as a history pack writes one (a pack's world part; createWorld's definition). */
@@ -130,5 +160,5 @@ export function indexWorld(pack: WorldSource): Omit<World, 'hash' | 'markers'> {
     for (const id of r.people) relationsOf.set(id, [...(relationsOf.get(id) || []), k]);
   }
   return { language: pack.language, start: toTick(pack.coverage.start), predicates: new Map(pack.predicates.map((p) => [p.id, p])), entities: new Map(pack.entities.map((e) => [e.id, e])), aliasIndex,
-    frames: indexFrames(pack), relations, relationsOf, combat: indexCombat(pack) };
+    frames: indexFrames(pack), relations, relationsOf, combat: indexCombat(pack), calendar: STANDARD_CALENDAR };
 }

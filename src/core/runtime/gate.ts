@@ -9,7 +9,7 @@ import type { LoadedPack } from '../game/pack';
 /** A holder recorded longer ago than this (story minutes) yields to what a reply takes for granted. */
 const STALE_HOLDER_MINUTES = 1440;
 import type { GameIndex } from '../game/game-index';
-import type { TimeEvidence } from './scenetime';
+import { type TimeEvidence } from '../kernel';
 import { gateCombat, holderOf, type CombatEvalOut, type CombatReview } from '../combat';
 import { gateHostility, type HostilityEvalOut, type HostilityReview } from '../hostility';
 import { isDue, nearHard, pendingHard } from '../game/schedule';

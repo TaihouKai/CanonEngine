@@ -2,26 +2,45 @@
 // Never uses Date.now(), the host timezone or the real calendar for story arithmetic.
 import type { PackTime, StoryTime } from './types';
 
+/** The standard day in ticks of one minute. */
 export const DAY = 1440;
 
-export function toTick(t: PackTime): number {
-  return t.day * DAY + t.minute;
+/** How a world counts time. The ledger's times are whole ticks; the calendar says what one tick is and how ticks make
+ *  days and hours, for everything that shows a time to a reader or a model, or reads one from a text.
+ *  - tick: what one tick is, in words ("one minute", "one turn of the hourglass").
+ *  - day: ticks in a day; null: the world has no days (times are shown as tick numbers).
+ *  - hour: ticks in an hour (a time of day is shown as hours and the ticks within the hour); null: no hours (a time of
+ *    day is the tick within the day).
+ *  - origin: the calendar date of day 0 (proleptic Gregorian), shown with a time when given; only with the standard
+ *    day (1440 ticks of one minute).
+ *  - scene: ticks after which a scene is over: words a text used for someone ("the blond thug") no longer mean them. */
+export interface Calendar { tick: string; day: number | null; hour: number | null; origin: { y: number; m: number; d: number } | null; scene: number }
+export const STANDARD_CALENDAR: Calendar = { tick: 'one minute', day: DAY, hour: 60, origin: null, scene: 180 };
+/** One tick is a minute, 60 an hour, 1440 a day: clock times and amounts of time as people write them can be read. */
+export const isStandard = (c: Calendar): boolean => c.day === DAY && c.hour === 60;
+
+export function toTick(t: PackTime, cal: Calendar = STANDARD_CALENDAR): number {
+  return t.day * (cal.day ?? 0) + t.minute;
 }
 
-export function fromTick(tick: number): PackTime {
-  const day = Math.floor(tick / DAY);
-  return { day, minute: tick - day * DAY };
+export function fromTick(tick: number, cal: Calendar = STANDARD_CALENDAR): PackTime {
+  if (!cal.day) return { day: 0, minute: tick };
+  const day = Math.floor(tick / cal.day);
+  return { day, minute: tick - day * cal.day };
 }
 
 export function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-/** "Day 3 16:00" style label. When an origin calendar date is bound, the date is shown too. */
-export function formatTick(tick: number, origin?: { y: number; m: number; d: number } | null): string {
-  const t = fromTick(tick);
-  const hhmm = `${pad2(Math.floor(t.minute / 60))}:${pad2(t.minute % 60)}`;
-  if (origin) {
+/** "D3 16:00" style label. When an origin calendar date is bound, the date is shown too. A world without days:
+ *  "t<tick>"; without hours: "D3 +<tick of the day>". */
+export function formatTick(tick: number, origin?: { y: number; m: number; d: number } | null, cal: Calendar = STANDARD_CALENDAR): string {
+  if (!cal.day) return `t${tick}`;
+  const t = fromTick(tick, cal);
+  if (!cal.hour) return `D${t.day} +${t.minute}`;
+  const hhmm = `${pad2(Math.floor(t.minute / cal.hour))}:${pad2(t.minute % cal.hour)}`;
+  if (origin && isStandard(cal)) {
     // Pure proleptic Gregorian arithmetic in UTC: independent of the host timezone.
     const base = Date.UTC(origin.y, origin.m - 1, origin.d);
     const d = new Date(base + t.day * 86400000);
@@ -32,28 +51,30 @@ export function formatTick(tick: number, origin?: { y: number; m: number; d: num
 
 /** How long before `now` a time was, for a model reading history ("3 days ago", "about a year ago"): a day number
  *  alone does not show that something is long over (live: D-313 next to D61 was read as current). */
-export function agoLabel(then: number, now: number): string {
-  const d = Math.floor(now / DAY) - Math.floor(then / DAY);
+export function agoLabel(then: number, now: number, cal: Calendar = STANDARD_CALENDAR): string {
+  if (!cal.day) return now < then ? 'later' : now === then ? 'now' : `${now - then} ticks ago`;
+  const d = Math.floor(now / cal.day) - Math.floor(then / cal.day);
   if (d < 0) return 'later';
   if (d === 0) return 'today';
   if (d === 1) return 'yesterday';
   if (d < 14) return `${d} days ago`;
+  if (!isStandard(cal)) return `${d} days ago`;
   if (d < 60) return `about ${Math.round(d / 7)} weeks ago`;
   if (d < 365) return `about ${Math.round(d / 30)} months ago`;
   const y = Math.round(d / 365);
   return y === 1 ? 'about a year ago' : `about ${y} years ago`;
 }
 
-export function formatStoryTime(st: StoryTime | null | undefined, origin?: { y: number; m: number; d: number } | null): string {
+export function formatStoryTime(st: StoryTime | null | undefined, origin?: { y: number; m: number; d: number } | null, cal: Calendar = STANDARD_CALENDAR): string {
   if (!st) return '?';
-  if (st.lo === st.hi) return formatTick(st.lo, origin);
-  return `${formatTick(st.lo, origin)} – ${formatTick(st.hi, origin)}`;
+  if (st.lo === st.hi) return formatTick(st.lo, origin, cal);
+  return `${formatTick(st.lo, origin, cal)} – ${formatTick(st.hi, origin, cal)}`;
 }
 
 /** When an occurrence happened, for display: an undated backstory is "some time before" its latest possible time. */
-export function occurrenceTime(o: { time: StoryTime; undated?: true }, origin?: { y: number; m: number; d: number } | null, lang: 'en' | 'zh' = 'en'): string {
-  if (!o.undated) return formatStoryTime(o.time, origin);
-  return lang === 'zh' ? `${formatTick(o.time.hi, origin)} 之前某时（时间不详）` : `some time before ${formatTick(o.time.hi, origin)} (when is not given)`;
+export function occurrenceTime(o: { time: StoryTime; undated?: true }, origin?: { y: number; m: number; d: number } | null, lang: 'en' | 'zh' = 'en', cal: Calendar = STANDARD_CALENDAR): string {
+  if (!o.undated) return formatStoryTime(o.time, origin, cal);
+  return lang === 'zh' ? `${formatTick(o.time.hi, origin, cal)} 之前某时（时间不详）` : `some time before ${formatTick(o.time.hi, origin, cal)} (when is not given)`;
 }
 
 /** Parse "D3 16:00", "3 16:00", "day 3 16:00", "-1 08:30" into a tick. */

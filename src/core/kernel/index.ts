@@ -15,7 +15,7 @@ export { applyCombat, combatNodes, emptyCombatState, fightNow, heldBy, holderOf,
   type CombatState, type ComingHolder, type LinkNow, type Replayed, type StatusNow, type Style, type Walk, type WalkedNode } from './confrontation';
 export { PERCEIVE_KINDS, UNKNOWN } from './types';
 export type * from './types';
-export { EngineError, deepClone, extractJson, hashObject, newId, normalizeText, quickHash, quoteInText, sha256, stableStringify, uniq } from './util';
+export { EngineError, deepClone, extractJson, hashObject, newId, quickHash, quoteInText, sha256, stableStringify, uniq } from './util';
 export { claimComparable, claimMatches, coerceClaimValue, normalizeName, normalizeValue, pairKey, valuesEqual } from './values';
 export { DAY, agoLabel, formatStoryTime, formatTick, fromTick, occurrenceTime, parseDateLabel, parseOriginLabel, parseTickLabel, toTick } from './time';
 export { MAIN_FRAME, conversionText, frameName, indexFrames, localTime, parseLocal } from './frames';
@@ -27,7 +27,8 @@ export type { CombatIndex } from './setting-graph';
 export { indexWorld } from './world';
 export type { World } from './world';
 export { applyChange, deltaText } from './delta';
-export { NAMED_KINDS, SCENE_GAP, bindingFrom, describes } from './names';
+export { NAMED_KINDS, bindingFrom, describes } from './names';
+export { type TimeEvidence, checkTimeEvidence, evidenceLine, settleSceneEnd, timeRule } from './timing';
 export { ADDRESS_USES, addressLine, cleanAddress, cleanForms, cleanViews } from './address';
 export { HOLDER, applyKernel, emptyKernelState, factAt, settle } from './reducer';
 export type { Checkpoint, KernelState, RelationEntry, Settled, TieEntry } from './reducer';

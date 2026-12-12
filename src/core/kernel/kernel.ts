@@ -16,6 +16,7 @@ import { WorldIndex } from './world-query';
 import { comingAt, grudgeId, grudgesNow } from './consequences';
 import type { FactDelta, FactValue, Id, LedgerRecord, Occurrence, StoryTime, Until } from './types';
 import { EngineError } from './util';
+import { agoLabel, formatTick, fromTick } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
 export const API_VERSION = '0.6.0';
@@ -380,6 +381,14 @@ const WRITTEN = aspectReader(['nature', 'mind', 'combat_style', 'abilities', 'fi
 export const query = {
   /** The clock: the latest time the entries reached. */
   now(s: State): number { return s._state.clock.hi; },
+  /** A time as the world's calendar writes it (default: now): the tick, its day and the tick within the day (null
+   *  in a world without days), a label to show ("D3 16:00"; with the date when the calendar gives day 0 one), how
+   *  long before now it was in words ("3 days ago"), and the calendar itself. */
+  time(s: State, at?: number): { tick: number; day: number | null; of_day: number | null; label: string; ago: string; calendar: { tick: string; day: number | null; hour: number | null; origin: { y: number; m: number; d: number } | null; scene: number } } {
+    when(at, 'time');
+    const cal = s.world.calendar, t = at ?? s._state.clock.hi, p = fromTick(t, cal);
+    return { tick: t, day: cal.day ? p.day : null, of_day: cal.day ? p.minute : null, label: formatTick(t, cal.origin, cal), ago: agoLabel(t, s._state.clock.hi, cal), calendar: { ...cal, origin: cal.origin ? { ...cal.origin } : null } };
+  },
   /** How two people stand with each other now: the world's definition (the stage its markers have reached) with the
    *  changes entries made; null: nothing between them. since: the time of the latest change (null: from the start). */
   relation(s: State, a: Id, b: Id): RelationView_ | null {

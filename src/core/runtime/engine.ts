@@ -2,7 +2,7 @@
 // commit), journal recovery, backup. Host-independent (see host.ts).
 import { loreFor, type LoreBackground, type LoreEntry } from './lore';
 import type { Persona } from './host';
-import { mindOf, type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { mindOf, checkTimeEvidence, evidenceLine, settleSceneEnd, type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
 import { eventTimeText } from '../game/when';
 import { effectTarget, effectToDelta } from '../game/effects';
 import { sceneRoot } from './scenes';
@@ -22,7 +22,6 @@ import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_N
 import { baseKey, earliestChange, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
 import { buildPacket, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type GateInput, type GateResult } from './gate';
-import { checkTimeEvidence, evidenceLine, settleSceneEnd } from './scenetime';
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { settleRelations } from './relate';
 import { NSFW_SECTION } from '../nsfw';
@@ -366,9 +365,19 @@ export class CanonEngine {
     const ws = this.campaign()?.worldSettings;
     const own = (ws?.overrides || []).filter((o) => o.kind !== 'lore');
     const key = own.length ? hashObject(own.map((o) => [o.id, o.action, o.content, o.originalHash])) : '';
-    if (!key) return base;
+    if (!key) return this.dated(base);
     if (this.overlayCache?.base !== base || this.overlayCache.key !== key) this.overlayCache = { base, key, loaded: overlayPack(base, ws) };
-    return this.overlayCache.loaded;
+    return this.dated(this.overlayCache.loaded);
+  }
+
+  private datedCache: { of: LoadedPack; key: string; loaded: LoadedPack } | null = null;
+  /** The pack with this game's calendar: the date the player gave day 0 is shown with every time. */
+  private dated(L: LoadedPack): LoadedPack {
+    const o = this.campaign()?.binding.originDate || null;
+    if (!o) return L;
+    const key = `${o.y}-${o.m}-${o.d}`;
+    if (this.datedCache?.of !== L || this.datedCache.key !== key) this.datedCache = { of: L, key, loaded: { ...L, calendar: { ...L.calendar, origin: o } } };
+    return this.datedCache.loaded;
   }
 
   /** The bound pack itself (no 本局设定). */
@@ -614,8 +623,6 @@ export class CanonEngine {
   private async chatLoadedNow(): Promise<void> {
     const c = this.campaign();
     this.current = null;
-    // the dates shown are this chat's from here on (not the last chat's, also when this one has no game)
-    WorldIndex.displayOrigin = c?.binding.originDate || null;
     this.copilotAbort?.abort();
     this.copilotPending = null;
     this.copilot = { phase: 'idle' };
@@ -685,7 +692,6 @@ export class CanonEngine {
       const base = (phase === 'reconciling' && this.progressBase) || this.status.message.split(' · ')[0];
       this.setStatus(phase, `${base} · ${TASK_LABEL[task] || task}${attempt > 1 ? ` (retry ${attempt - 1})` : ''}`);
     };
-    WorldIndex.displayOrigin = c.binding.originDate || null;
     const chatAtStart = this.host.chatId();
     let pack: LoadedPack;
     try { pack = await this.ensurePack(c, !readOnly); } catch (e) {
@@ -1530,13 +1536,13 @@ export class CanonEngine {
     if (!this.settings.sceneGrouping) for (const o of evaluation.occurrences) o.continues = null;
     // How far the reply moves story time: the reviewer's estimate, held to what the text accounts for. The reviewer
     // lists the time expressions of the reply and the player's message (a time reached, an amount that passes, a time
-    // only spoken of); code checks each against the text and bounds the estimate by the checked ones (scenetime.ts).
+    // only spoken of); code checks each against the text and bounds the estimate by the checked ones (kernel/timing.ts).
     // Horae tracks story time every turn: its time at the end of the previous reply is where this reply starts at the
     // earliest; a time leap starts at its target (the player's, not an estimate).
-    const told = checkTimeEvidence(evaluation.time_evidence, a.text, this.ooc(a.userEntry?.text).story, tick);
+    const told = checkTimeEvidence(evaluation.time_evidence, a.text, this.ooc(a.userEntry?.text).story, tick, undefined, { text: 'the reply', before: "the player's message" });
     const settled = settleSceneEnd({
       estimate: toStoryTime(evaluation.scene_end), items: told.items, clockTick: tick, flashback: !!evaluation.flashback, leap: !!a.leapTo,
-      floor: a.leapTo ?? (a.mode !== 'retained' ? this.horaeTick(tick) : null),
+      floor: a.leapTo ?? (a.mode !== 'retained' ? this.horaeTick(tick) : null), words: { text: 'the reply', outside: 'Horae' },
     });
     if (settled.note) {
       evaluation.scene_end = settled.end ? { lo: fromTick(settled.end.lo), hi: fromTick(settled.end.hi), precision: settled.end.precision } as EvalOutput['scene_end'] : null;

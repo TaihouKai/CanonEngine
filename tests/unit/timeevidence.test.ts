@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick } from './fake';
 import { ROOT } from './helpers';
-import { checkTimeEvidence, dialClocks, settleSceneEnd, writtenMinutes, UNTIMED_ADVANCE_MAX, CLOCK_READING_SLACK } from '../../src/core/runtime/scenetime';
+import { checkTimeEvidence, dialClocks, settleSceneEnd, writtenMinutes, UNTIMED_ADVANCE_MAX, CLOCK_READING_SLACK } from '../../src/core/kernel/timing';
 import { fromTick } from '../../src/core/kernel/time';
 import { PROMPTS } from '../../src/core/runtime/prompts';
 
@@ -21,7 +21,7 @@ describe('time evidence is checked against the text', () => {
   it('TE1 an item is kept only when its quote is in the reply or the player message', () => {
     const r = checkTimeEvidence([now('都快十一点了', tick(1, 22, 55), tick(1, 23, 0)), now('都快十二点了', tick(1, 23, 55))], '那你还不回去睡？都快十一点了。', '', T);
     expect(r.items.map((x) => x.quote)).toEqual(['都快十一点了']);
-    expect(r.warnings.join('\n')).toMatch(/都快十二点了.*not in the reply/);
+    expect(r.warnings.join('\n')).toMatch(/都快十二点了.*not in the text/);
     expect(checkTimeEvidence([elapsed('等了一个半小时', 90)], '他叹气。', '我在门口等了一个半小时。', T).items).toHaveLength(1);
   });
 

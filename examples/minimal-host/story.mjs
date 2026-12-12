@@ -35,9 +35,9 @@ const WRITTEN = [
   ['slipped into', { events: [{ ref: 'v1', title: 'Mara steals the manifest', account: "At night Mara forces the door of the dockmaster's office and takes the manifest. Nobody sees her.",
     actors: ['mara'], affected: ['manifest', 'harl'], places: ['office'], quote: 'slipped into', known_to: [],
     changes: [{ entity: 'manifest', predicate: 'holder', op: 'set', value: 'mara', lasts: 'lasting' }, { entity: 'office', predicate: 'condition', op: 'set', value: 'door forced', lasts: 'lasting' }] }] }],
-  ['found the office door', { now: 2 * DAY - 960, events: [{ ref: 'v1', title: 'Tobin finds the office broken into', account: 'In the morning Tobin finds the office door forced and the manifest gone; Harl swears to find the thief.',
+  ['found the office door', { ends: { lo: { day: 1, minute: 480 }, hi: { day: 1, minute: 480 } }, time_evidence: [{ quote: 'Next morning', kind: 'now', at: { lo: { day: 1, minute: 480 }, hi: { day: 1, minute: 480 } } }], events: [{ ref: 'v1', title: 'Tobin finds the office broken into', account: 'In the morning Tobin finds the office door forced and the manifest gone; Harl swears to find the thief.',
     actors: ['tobin'], affected: ['harl'], places: ['office'], caused_by: ['t1.1'], quote: 'found the office door', known_to: null }] }],
-  ['It was Mara', { now: 4 * DAY, events: [{ ref: 'v1', title: 'Old Wen tells Harl who took the manifest', account: 'Old Wen tells Harl he saw Mara at the office that night.',
+  ['It was Mara', { ends: { lo: { day: 3, minute: 480 }, hi: { day: 3, minute: 480 } }, time_evidence: [{ quote: 'Two days on', kind: 'elapsed', minutes: 2 * DAY }], events: [{ ref: 'v1', title: 'Old Wen tells Harl who took the manifest', account: 'Old Wen tells Harl he saw Mara at the office that night.',
     actors: ['wen'], affected: ['harl'], caused_by: ['t1.1'], quote: 'It was Mara', known_to: ['wen', 'harl'] }],
     learned: [{ who: ['harl', 'wen'], event: 't1.1', quote: 'It was Mara' }],
     grudges: [{ holder: 'harl', target: 'mara', why: 'she stole his manifest', comes_in: DAY, quote: 'She will answer for it' }] }],
@@ -64,7 +64,7 @@ const say = (...a) => console.log(...a);
 /** One piece of story text: read it (the host calls the model), append what it establishes. */
 async function tell(n, text) {
   const state = reduce(world, ledger);
-  const step = read.prepare(state, { text, idPrefix: `t${n}`, tick: 'one minute' });
+  const step = read.prepare(state, { text, idPrefix: `t${n}` });
   let result = read.accept(state, step, await model(step.messages));
   if (!result.ok) result = read.accept(state, step, await model(result.retry));
   if (!result.ok) throw new Error('the model gave no usable answer: ' + result.problems.join('; '));

@@ -30,7 +30,7 @@ describe('reasoning: read', () => {
     const s = reduce(world(), base);
     const step = read.prepare(s, { text: TEXT, idPrefix: 'm1' });
     const r = read.accept(s, step, '```json\n' + answer({
-      now: 10 + 2880,
+      ends: { lo: { day: 2, minute: 10 }, hi: { day: 2, minute: 10 } }, time_evidence: [{ quote: 'Two days later', kind: 'elapsed', minutes: 2880 }],
       new_entities: [{ ref: 'n1', name: 'Ives', kind: 'person', description: 'A stranger who watched.', quote: 'A stranger called Ives' }],
       events: [{ ref: 'v1', title: 'Anna burns the ledger', account: 'Anna burns the ledger behind the market.', actors: ['anna'], affected: ['the ledger'], places: ['market'], caused_by: ['loan'],
         quote: 'Anna burned the ledger', known_to: ['n1'], changes: [{ entity: 'ledger', predicate: 'condition', op: 'set', value: 'burnt', lasts: 'lasting' }, { entity: 'ledger', predicate: 'holder', op: 'clear' }] }],
@@ -96,9 +96,47 @@ describe('reasoning: read', () => {
     expect(two.ok && two.entries.map((e) => e.type)).toEqual(['event']);
     expect(two.ok && (two.entries[0] as any).actors).toEqual(query.who(s2, 'Ives'));
   });
+  it('RD24 when a text ends: the estimate is held to what the text itself says of time, by the calendar of the world', () => {
+    const s = reduce(world(), base);
+    const input = (st: { messages: { content: string }[] }) => JSON.parse(st.messages[1].content.slice(st.messages[1].content.indexOf('{')));
+    expect(input(read.prepare(s, { text: TEXT, before: 'I wait.' }))).toMatchObject({ now: 10, clock: 'D0 00:10', today: { day: 0, minute: 10 }, tick: 'one minute', before: 'I wait.' });
+    const ends = (day: number, minute: number) => ({ lo: { day, minute }, hi: { day, minute } });
+    // an estimate with nothing in the text to carry it is taken back to a short while after now
+    const far = read.accept(s, read.prepare(s, { text: 'They talked for a while.' }), answer({ ends: ends(0, 300), events: [] }));
+    expect(far).toMatchObject({ ok: true, at: 30 });
+    // an expression of time whose words are not in the text lifts nothing; one that is, does
+    const made = read.accept(s, read.prepare(s, { text: 'They talked for a while.' }), answer({ ends: ends(0, 130), time_evidence: [{ quote: 'two hours later', kind: 'elapsed', minutes: 120 }], events: [] }));
+    expect(made).toMatchObject({ ok: true, at: 30 });
+    if (made.ok) expect(made.notes.join(' ')).toMatch(/two hours later.*not in the text/);
+    const told = read.accept(s, read.prepare(s, { text: 'Two hours later they were still talking.' }), answer({ ends: ends(0, 130), time_evidence: [{ quote: 'Two hours later', kind: 'elapsed', minutes: 120 }], events: [] }));
+    expect(told).toMatchObject({ ok: true, at: 130 });
+    // a time or skip in the text before counts
+    const skip = read.accept(s, read.prepare(s, { text: 'The square was empty.', before: 'I come back two hours later.' }), answer({ ends: ends(0, 130), time_evidence: [{ quote: 'two hours later', kind: 'elapsed', minutes: 120 }], events: [] }));
+    expect(skip).toMatchObject({ ok: true, at: 130 });
+    // a time only spoken of moves nothing; a flashback leaves the clock
+    const plan = read.accept(s, read.prepare(s, { text: '"See you at eight tomorrow," she said.' }), answer({ ends: ends(1, 480), time_evidence: [{ quote: 'at eight tomorrow', kind: 'mentioned' }], events: [] }));
+    expect(plan).toMatchObject({ ok: true, at: 30 });
+    const back = read.accept(s, read.prepare(s, { text: 'Years ago, she remembered, it had rained.' }), answer({ ends: ends(5, 0), flashback: true, events: [] }));
+    expect(back).toMatchObject({ ok: true, at: 10 });
+    // a world with its own calendar: a day of 10 watches, no hours; a time is {day, minute = ticks into the day}
+    const w = createWorld({ id: 'w', entities: [{ id: 'anna', name: 'Anna', kind: 'person' }], calendar: { tick: 'one watch', day: 10 }, start: 23 });
+    expect(w.calendar).toEqual({ tick: 'one watch', day: 10, hour: null, origin: null, scene: 1 });
+    const t = reduce(w, []);
+    const p2 = read.prepare(t, { text: 'Three days later Anna came back.' });
+    expect(input(p2)).toMatchObject({ now: 23, clock: 'D2 +3', today: { day: 2, minute: 3 }, tick: 'one watch' });
+    expect(p2.messages[0].content).toContain('a day is 10 ticks');
+    expect(read.accept(t, p2, answer({ ends: ends(5, 3), time_evidence: [{ quote: 'Three days later', kind: 'elapsed', minutes: 30 }], events: [] }))).toMatchObject({ ok: true, at: 53 });
+    // a world without days: plain ticks
+    const turns = reduce(createWorld({ id: 't', entities: [], calendar: { tick: 'one turn', day: null } }), [{ type: 'time', at: 7 }]);
+    const p3 = read.prepare(turns, { text: 'Two turns later the gate fell.' });
+    expect(input(p3).clock).toBeUndefined();
+    expect(p3.messages[0].content).toContain('"ends": {"lo":0,"hi":0}');
+    expect(read.accept(turns, p3, answer({ ends: { lo: 9, hi: 9 }, time_evidence: [{ quote: 'Two turns later', kind: 'elapsed', minutes: 2 }], events: [] }))).toMatchObject({ ok: true, at: 9 });
+    expect(() => createWorld({ id: 'x', entities: [], calendar: { day: 10, hour: 3 } })).toThrow(/a day is a whole number of hours/);
+    expect(() => createWorld({ id: 'x', entities: [], calendar: { day: 10, origin: { y: 2020, m: 1, d: 1 } } })).toThrow(/needs the standard day/);
+  });
 });
 
-// RD7–RD8: free text against the ledger, and nothing dropped without a note (2026-12-10)
 describe('reasoning: read, what a stranger host ran into', () => {
   it('RD7 free text is a contradiction when its reader says the two cannot both be true', () => {
     const s = reduce(world(), [...base, { type: 'facts', at: 11, changes: [{ entity: 'market', predicate: 'condition', set: 'the well is poisoned' }] }]);
@@ -136,15 +174,15 @@ describe('reasoning: read, a host with its own clock and cast', () => {
     expect(body(step).now).toBe(500);
     expect(step.messages[0].content).toContain('The host keeps the time');
     expect(step.messages[0].content).not.toContain('NOW_RULE');
-    expect(read.prepare(s, { text: TEXT }).messages[0].content).toContain('is not time passing');
-    const r = read.accept(s, step, answer({ now: 99999, events: [{ title: 'Anna burns the ledger', quote: 'Anna burned the ledger', actors: ['anna'] }],
+    expect(read.prepare(s, { text: TEXT }).messages[0].content).toContain('every expression of time in before and the text');
+    const r = read.accept(s, step, answer({ ends: { lo: { day: 60, minute: 0 }, hi: { day: 60, minute: 0 } }, events: [{ title: 'Anna burns the ledger', quote: 'Anna burned the ledger', actors: ['anna'] }],
       grudges: [{ holder: 'kol', target: 'anna', why: 'the ledger', comes_in: 30, quote: 'You will pay for this' }] }));
     if (!r.ok) throw new Error('not ok');
     expect(r.at).toBe(500);
     expect(r.entries.map((e) => [e.type, e.at])).toEqual([['time', 500], ['event', 500], ['grudge', 500]]);
     expect(r.entries[2]).toMatchObject({ comes: 530 });
     // at the clock itself: no time entry
-    const same = read.accept(s, read.prepare(s, { text: TEXT, at: 10 }), answer({ now: 4000, events: [] }));
+    const same = read.accept(s, read.prepare(s, { text: TEXT, at: 10 }), answer({ ends: { lo: { day: 3, minute: 0 }, hi: { day: 3, minute: 0 } }, events: [] }));
     expect(same).toMatchObject({ ok: true, at: 10, entries: [] });
     expect(() => read.prepare(s, { text: TEXT, at: 5 })).toThrow(/"at" is a whole number of ticks, not before the clock \(10\)/);
     expect(() => read.prepare(s, { text: TEXT, at: 10.5 })).toThrow(/"at" is a whole number/);
@@ -184,7 +222,7 @@ describe('reasoning: read, a host with its own clock and cast', () => {
 
   it('RD12 every entry carries the words of the text it rests on, and the ledger takes them as they are', () => {
     const s = reduce(world(), base);
-    const r = read.accept(s, read.prepare(s, { text: TEXT, idPrefix: 'm3' }), answer({ now: 2890, new_entities: [{ ref: 'n1', name: 'Ives', kind: 'person', quote: 'A stranger called Ives' }],
+    const r = read.accept(s, read.prepare(s, { text: TEXT, idPrefix: 'm3' }), answer({ ends: { lo: { day: 2, minute: 10 }, hi: { day: 2, minute: 10 } }, time_evidence: [{ quote: 'Two days later', kind: 'elapsed', minutes: 2880 }], new_entities: [{ ref: 'n1', name: 'Ives', kind: 'person', quote: 'A stranger called Ives' }],
       events: [{ ref: 'v1', title: 'Anna burns the ledger', quote: 'Anna burned the ledger behind the market', actors: ['anna'], affected: ['ledger'], known_to: ['n1'] }],
       names: [{ words: 'A stranger', entity: 'n1' }], grudges: [{ holder: 'kol', target: 'anna', why: 'the ledger', quote: 'You will pay for this' }],
       learned: [{ who: ['kol'], event: 'v1', quote: 'Kol said when he heard' }] }));

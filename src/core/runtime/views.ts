@@ -1,6 +1,6 @@
 // What the timeline window's 组织成员 and 常态 views show, worked out from a world index and the story time. The engine
 // calls these for the game in play; anything else holding a world (a pack's canon replayed to a time) calls them too.
-import { type AddressForm, type Id, type MindProfile, type NatureVersion, type RelationView, aspectReader, aspectWritten, factAt, agoLabel, formatTick, pairKey, SCENE_GAP } from '../kernel';
+import { type AddressForm, type Id, type MindProfile, type NatureVersion, type RelationView, aspectReader, aspectWritten, factAt, agoLabel, formatTick, pairKey } from '../kernel';
 import { effectTarget, effectToDelta } from '../game/effects';
 import type { GameIndex } from '../game/game-index';
 import { memberships } from './integration';
@@ -121,7 +121,7 @@ export function namesView(idx: GameIndex, origin: Origin = null): NamesViewData 
   const name = (id: Id) => idx.entityName(id);
   const now = idx.namesNow().filter((n) => idx.entityExists(n.id)).map((n) => ({
     words: n.words, id: n.id, name: name(n.id), source: n.source, quote: n.quote, why: n.why || '', since: formatTick(n.since, origin),
-    until: n.source === 'ui' ? null : formatTick(n.last + SCENE_GAP, origin), recordId: n.recordId,
+    until: n.source === 'ui' ? null : formatTick(n.last + idx.world.calendar.scene, origin), recordId: n.recordId,
   }));
   const denied = idx.namesDenied().filter((n) => idx.entityExists(n.id)).map((n) => ({ words: n.words, id: n.id, name: name(n.id), since: formatTick(n.since, origin), recordId: n.recordId }));
   const all = [...idx.pack.entities.values(), ...idx.state.runtimeEntities.values()];

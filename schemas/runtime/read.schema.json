@@ -7,11 +7,80 @@
     "events"
   ],
   "properties": {
-    "now": {
+    "ends": {
       "type": [
-        "integer",
+        "object",
         "null"
-      ]
+      ],
+      "properties": {
+        "lo": {
+          "type": [
+            "integer",
+            "object",
+            "null"
+          ]
+        },
+        "hi": {
+          "type": [
+            "integer",
+            "object",
+            "null"
+          ]
+        }
+      }
+    },
+    "flashback": {
+      "type": "boolean"
+    },
+    "time_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "quote",
+          "kind"
+        ],
+        "properties": {
+          "quote": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "now",
+              "elapsed",
+              "mentioned"
+            ]
+          },
+          "at": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "lo": {
+                "type": [
+                  "integer",
+                  "object",
+                  "null"
+                ]
+              },
+              "hi": {
+                "type": [
+                  "integer",
+                  "object",
+                  "null"
+                ]
+              }
+            }
+          },
+          "minutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
     },
     "new_entities": {
       "type": "array",

@@ -152,7 +152,7 @@ describe('what the GM may write for the player character', () => {
     expect(o.time.lo).toBe(o.time.hi + 1 - 365 * 1440);
     expect(occurrenceTime(o)).toBe(`some time before ${formatTick(o.time.hi)} (when is not given)`);
     expect(occurrenceTime(o, null, 'zh')).toMatch(/之前某时（时间不详）$/);
-    expect(x.engine.current!.index.historyView(o.occurrenceId)!.time).toBe(occurrenceTime(o, WorldIndex.displayOrigin));
+    expect(x.engine.current!.index.historyView(o.occurrenceId)!.time).toBe(occurrenceTime(o, x.engine.current!.index.world.calendar.origin));
     const n = currentGraph(x.engine.current!.index.pack, st, null, true).nodes.find((v: any) => v.id === o.occurrenceId)!;
     expect([n.tick, n.tickHi, n.when]).toEqual([o.time.hi, o.time.hi, occurrenceTime(o, null, 'zh')]);
     // 重新分析 on a story beat (本局事件) examines again the reply that recorded it: here the reviewer now dates it

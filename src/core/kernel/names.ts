@@ -5,10 +5,11 @@
 // player asserted of 「金发混混」 was the words, nobody; the reply's 「爱丽丝」, the player character, was 爱丽丝·异典).
 import type { Id, LedgerRecord, NameBinding } from './types';
 import { normalizeName } from './values';
+import { STANDARD_CALENDAR } from './time';
 
 /** How long words that describe someone mean them without being used for them again: the story has left them by then
  *  (another blond thug next week is someone else). The player's own word in the panel holds until taken away. */
-export const SCENE_GAP = 180;
+export const SCENE_GAP = STANDARD_CALENDAR.scene;
 
 /** 称呼 are of people and of what can be someone's or act as one (an organization, an object someone holds): who the
  *  words mean. Not of places or anything else: live (2026-11-25) the table held 「宿舍楼下」 and 「隔壁宿舍」 as 宿舍 — a
@@ -44,9 +45,9 @@ export function applyNames(list: NameEntry[], rec: LedgerRecord, tick: number): 
  *  - The player's word (ui) stands over what the text gave, until taken away.
  *  - Of what the text gave, the latest: words now used for someone else are theirs; the same words for the same one
  *    again keep them (and are used anew).
- *  - Words the text gave are over SCENE_GAP minutes after they were last used for that one.
+ *  - Words the text gave are over a scene's length (the calendar's `scene`) after they were last used for that one.
  *  - Words the player said are not someone are never them from the text again (the player may give them back). */
-export function namesAt(list: readonly NameEntry[], tick: number): { now: Map<string, NameNow>; denied: Map<string, NameDenied> } {
+export function namesAt(list: readonly NameEntry[], tick: number, gap: number = SCENE_GAP): { now: Map<string, NameNow>; denied: Map<string, NameDenied> } {
   const ui = new Map<string, NameNow>(), text = new Map<string, NameNow>(), denied = new Map<string, NameDenied>();
   const sorted = [...list].sort((a, b) => a.seq - b.seq);
   for (const n of sorted) {
@@ -66,7 +67,7 @@ export function namesAt(list: readonly NameEntry[], tick: number): { now: Map<st
     if (had && had.id === n.id) { had.last = n.tick; had.quote = n.quote || had.quote; if (n.why) had.why = n.why; } else text.set(key, entry);
   }
   const now = new Map<string, NameNow>(ui);
-  for (const [k, n] of text) if (!now.has(k) && tick - n.last <= SCENE_GAP) now.set(k, n);
+  for (const [k, n] of text) if (!now.has(k) && tick - n.last <= gap) now.set(k, n);
   return { now, denied };
 }
 
