@@ -238,9 +238,9 @@ document.addEventListener('canon-engine:clock', (e) => console.log(e.detail)); /
 
 ## Using the engine in your own program
 
-The engine's memory and reasoning are usable without SillyTavern and without a history pack: a ledger of what happened in a story, and questions about it (what is true now, who knows what, who holds a grudge and when they come, what from the past matters to a scene), and steps that reason over it with a model you call — reading a text into the ledger, what an event leads to, what people who think make of a moment, and the ruling of a confrontation by the world's own setting — as pure functions in one file with no dependencies. You keep the data and you call the model.
+The engine's memory and reasoning are usable without SillyTavern and without a history pack: a ledger of what happened in a story, and questions about it (what is true now, who knows what, who holds a grudge and when they come, what from the past matters to a scene), and steps that reason over it with a model you call — reading a text into the ledger, what an event leads to, what people who think make of a moment, the ruling of a confrontation by the world's own setting, filling in what that setting leaves unsaid, telling who a text brings in — on the world's own calendar, as pure functions in one file with no dependencies. You keep the data and you call the model.
 
-- Documentation: [docs/ENGINE_API.md](docs/ENGINE_API.md) · [中文](docs/ENGINE_API_ZH.md)
+- **API reference: https://taihoukai.github.io/SillyTavern-CanonEngine/api/** (English and 中文; its examples run in the page). Types: `dist/canon-kernel.d.mts`; JSON Schemas: `schemas/kernel/`.
 - The file: [`dist/canon-kernel.mjs`](dist/canon-kernel.mjs) (an ES module), [`dist/canon-kernel.js`](dist/canon-kernel.js) (a plain script for embedded engines: global `CanonKernel`), [`dist/canon-kernel-cli.mjs`](dist/canon-kernel-cli.mjs) (JSON in, JSON out, for any language)
 - A runnable example with two player characters and no pack: `node examples/minimal-host/story.mjs`
 

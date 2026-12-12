@@ -16,22 +16,28 @@ export interface World {
   language: string;
   /** Where the clock stands before any record. */
   start: number;
-  predicates: Map<Id, PackPredicate>;
-  entities: Map<Id, PackEntity>;
-  /** Normalized name or alias -> entity ids. */
-  aliasIndex: Map<string, Id[]>;
-  frames: FrameIndex;
-  /** How two people stand with each other from the start, by pair, and each person's pairs. */
-  relations: Map<string, PackRelation>;
-  relationsOf: Map<Id, string[]>;
-  /** The setting graph confrontations are judged by (empty for a world without one). */
-  combat: CombatIndex;
   /** How this world counts time (time.ts). */
   calendar: Calendar;
-  /** The world's markers (turning points named ahead of time; reducer.ts Settled), with the time each is over at the
-   *  latest when nothing settles it earlier (Infinity: none). A history pack's events are such markers. */
+  // The rest is the engine's own form of the definition: read a world through reduce and query. (Left out of the
+  // published types.)
+  /** @internal */
+  predicates: Map<Id, PackPredicate>;
+  /** @internal */
+  entities: Map<Id, PackEntity>;
+  /** @internal Normalized name or alias -> entity ids. */
+  aliasIndex: Map<string, Id[]>;
+  /** @internal */
+  frames: FrameIndex;
+  /** @internal How two people stand with each other from the start, by pair, and each person's pairs. */
+  relations: Map<string, PackRelation>;
+  /** @internal */
+  relationsOf: Map<Id, string[]>;
+  /** @internal The setting graph confrontations are judged by (empty for a world without one). */
+  combat: CombatIndex;
+  /** @internal The world's markers (turning points named ahead of time; reducer.ts Settled), with the time each is
+   *  over at the latest when nothing settles it earlier (Infinity: none). A history pack's events are such markers. */
   markers: Map<Id, number>;
-  /** What each marker is called, where the world says (shown to a model that reads a text). */
+  /** @internal What each marker is called, where the world says (shown to a model that reads a text). */
   markerTitles?: Map<Id, string>;
 }
 

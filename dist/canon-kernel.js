@@ -1817,7 +1817,7 @@ var CanonKernel = (() => {
         push(i, "", { kind: "authored_intervention", storyTime: st, summary: typeof e.note === "string" ? e.note : "", factsSetOrUnset: (e.changes || []).map((c) => delta(c, where, world, known)) });
       } else if (e.type === "name") {
         if (typeof e.words !== "string" || !e.words.trim() || !known(e.entity)) bad(`${where}: a name has words and a known entity`);
-        push(i, "", { kind: "naming", storyTime: st, summary: `Named: ${e.words}`, names: [{ words: e.words, id: e.entity, quote: "", source: "ui" }] });
+        push(i, "", { kind: "naming", storyTime: st, summary: `Named: ${e.words}`, names: [{ words: e.words, id: e.entity, quote: "", source: e.passing ? "reply" : "ui", ...e.removed ? { removed: true } : {} }] });
       } else if (e.type === "grudge") {
         if (!known(e.holder) || !known(e.target)) bad(`${where}: a grudge has a holder and a target that are known entities`);
         if (e.comes !== void 0 && !Number.isInteger(e.comes)) bad(`${where}: "comes" is a whole number of ticks`);
@@ -2012,7 +2012,7 @@ var CanonKernel = (() => {
       const a = WRITTEN({ pack: s.world, state: s._state }, id);
       const n = a.nature?.version, c = styleOf(s.world, s._state, id)?.style ?? a.combat_style?.version;
       return {
-        ...n ? { nature: { habits: n.habits, uses: n.uses, others: n.others, limits: n.limits } } : {},
+        ...n ? { nature: { habits: n.habits, uses: n.uses, others: n.others, limits: n.limits, ...n.perceives ? { perceives: { kinds: [...n.perceives.kinds], ...n.perceives.how ? { how: n.perceives.how } : {} } } : {} } } : {},
         ...a.mind ? { mind: a.mind } : {},
         ...c ? { style: { start: c.start, force: c.force, response: c.response, limit: c.limit, stop: c.stop } } : {},
         abilities: a.abilities.map((x) => ({ id: x.id, name: x.name, gist: x.gist, text: x.text, parts: (x.parts || []).map((p) => ({ part: p.part, text: p.text })) })),
@@ -9778,7 +9778,7 @@ ${identifyTask(IDENTIFY_WORDS)}`;
       const entries = [];
       for (const p of r.people) {
         const b = describes(p.of.name) ? bindingFrom(p.of.name, p.id, p.of.quote, "reply", p.why) : null;
-        if (b) entries.push({ type: "name", at, words: b.words, entity: p.id });
+        if (b) entries.push({ type: "name", at, words: b.words, entity: p.id, passing: true });
       }
       return {
         ok: true,

@@ -2,11 +2,11 @@
 // the visitor picks one; the pick is remembered.
 export const TEXT = {
   en: {
-    'nav.engine': 'Engine', 'nav.turn': 'Every turn', 'nav.you': 'You', 'nav.minds': 'Minds', 'nav.chronicle': 'Chronicle', 'nav.builder': 'Worldbuilding',
+    'nav.engine': 'Engine', 'nav.turn': 'Every turn', 'nav.you': 'You', 'nav.minds': 'Minds', 'nav.chronicle': 'Chronicle', 'nav.builder': 'Worldbuilding', 'nav.api': 'API',
     'hero.kicker': 'A narrative world engine',
     'hero.tagline': 'Rewrite the story.<br><em>The anchors hold.</em>',
     'hero.sub': 'Canon Engine remembers what actually happened, steers the future toward the moments that must happen, and lets everyone in the world — you included — notice, think, remember and reach out.',
-    'hero.play': 'Play in your browser', 'hero.cta1': 'Explore a living chronicle', 'hero.cta2': 'View on GitHub',
+    'hero.play': 'Play in your browser', 'hero.cta1': 'Explore a living chronicle', 'hero.cta2': 'View on GitHub', 'hero.api': 'Build on the engine: API',
     'meter.label': 'worldline divergence',
     'stat.events': 'events', 'stat.arcs': 'arcs', 'stat.entities': 'people, places & groups', 'stat.hard': 'HARD anchors',
     'anchors.kicker': '01 — Convergence',
@@ -63,15 +63,15 @@ export const TEXT = {
     'build.lead': 'A chronicle like this is not written by hand. The builder reads a work\'s sources — game scripts or wiki pages. A cheap model writes the summaries; code does everything that must be exact: dates and timelines, who joins and who leaves, whether a death holds, which states last — and checks the whole pack on every build.',
     'build.cost': 'The whole chronicle above: about <b>$2.50</b> of model calls.',
     'b.0': 'Sources', 'b.1': 'Summaries', 'b.2': 'Merge duplicates', 'b.3': 'Chapters & anchors', 'b.4': 'People & places', 'b.5': 'Starting state', 'b.6': 'Deaths', 'b.7': 'Lasting states', 'b.8': 'Natures', 'b.9': 'Minds', 'b.10': 'Quality checks',
-    'foot.line': 'Canon Engine is open source.', 'foot.play': 'Play in your browser', 'foot.get': 'Get it on GitHub', 'foot.docs': 'Documentation',
+    'foot.line': 'Canon Engine is open source.', 'foot.play': 'Play in your browser', 'foot.get': 'Get it on GitHub', 'foot.docs': 'Documentation', 'foot.api': 'Engine API reference',
     'foot.legal': 'Demo data derived from the A Certain Magical Index wikis on 灰机wiki and Fandom, shared under CC BY-NC-SA 3.0. A Certain Magical Index belongs to its rights holders; this site is an unofficial fan project.',
   },
   zh: {
-    'nav.engine': '引擎', 'nav.turn': '每一回合', 'nav.you': '你', 'nav.minds': '心智', 'nav.chronicle': '编年史', 'nav.builder': '造世界',
+    'nav.engine': '引擎', 'nav.turn': '每一回合', 'nav.you': '你', 'nav.minds': '心智', 'nav.chronicle': '编年史', 'nav.builder': '造世界', 'nav.api': 'API',
     'hero.kicker': '叙事世界引擎',
     'hero.tagline': '改写故事，<br><em>锚点不移。</em>',
     'hero.sub': 'Canon Engine 记住真正发生过的一切，把未来引向必然到来的时刻，并让世界里的每一个人——包括你——观察、思考、记忆，主动找上门来。',
-    'hero.play': '在浏览器里玩', 'hero.cta1': '探索一部活的编年史', 'hero.cta2': '在 GitHub 查看',
+    'hero.play': '在浏览器里玩', 'hero.cta1': '探索一部活的编年史', 'hero.cta2': '在 GitHub 查看', 'hero.api': '基于引擎开发：API 文档',
     'meter.label': '世界线变动率',
     'stat.events': '个事件', 'stat.arcs': '个篇章', 'stat.entities': '个人物、地点与组织', 'stat.hard': '个 HARD 锚点',
     'anchors.kicker': '01 — 收束',
@@ -128,7 +128,7 @@ export const TEXT = {
     'build.lead': '这样一部编年史不是手写的。构建工具读取作品的资料——游戏脚本或维基页面。便宜的模型负责写摘要；必须准确的部分全交给代码：日期与时间线、谁加入谁离开、死亡是否成立、哪些状态会持续——每次构建还会把整份数据检查一遍。',
     'build.cost': '上面整部编年史：模型调用约 <b>$2.50</b>。',
     'b.0': '资料', 'b.1': '摘要', 'b.2': '合并重复', 'b.3': '分章与锚点', 'b.4': '人物与地点', 'b.5': '开局状态', 'b.6': '死亡判断', 'b.7': '持续状态', 'b.8': '常态', 'b.9': '思考方式', 'b.10': '质量检查',
-    'foot.line': 'Canon Engine 是开源项目。', 'foot.play': '在浏览器里玩', 'foot.get': '在 GitHub 获取', 'foot.docs': '文档',
+    'foot.line': 'Canon Engine 是开源项目。', 'foot.play': '在浏览器里玩', 'foot.get': '在 GitHub 获取', 'foot.docs': '文档', 'foot.api': '引擎 API 参考',
     'foot.legal': '演示数据取自灰机wiki与 Fandom 上的魔法禁书目录维基，按 CC BY-NC-SA 3.0 共享。魔法禁书目录归其权利人所有；本站为非官方的爱好者项目。',
   },
 };

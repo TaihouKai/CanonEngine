@@ -126,25 +126,11 @@ export function uniq<T>(arr: Iterable<T>): T[] {
   return [...new Set(arr)];
 }
 
-/** Error carrying a stable, actionable category. */
-export type EngineErrorKind =
-  | 'invalid_pack'
-  | 'pack_missing'
-  | 'pack_outdated'
-  | 'unresolved_start_time'
-  | 'conflicting_transcript'
-  | 'provider_failure'
-  | 'invalid_model_json'
-  | 'narrative_validation_failure'
-  | 'stale_response'
-  | 'incompatible_adapter'
-  | 'stale_memory'
-  | 'persistence_failure'
-  | 'capacity'
-  | 'cancelled'
-  | 'configuration_conflict'
-  | 'busy'
-  | 'invalid_input';
+/** Error carrying a stable, actionable category. The kernel throws one kind; a layer above adds its own kinds to
+ *  this interface by declaration (the game's are in game/types.ts). */
+// eslint-disable-next-line @typescript-eslint/no-empty-interface
+export interface EngineErrorKinds { invalid_input: true }
+export type EngineErrorKind = keyof EngineErrorKinds;
 
 export class EngineError extends Error {
   kind: EngineErrorKind;

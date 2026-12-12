@@ -101,5 +101,8 @@ describe('the schemas and the types of the public interface', () => {
     const dts = readFileSync(join(ROOT, 'dist/canon-kernel.d.ts'), 'utf8');
     for (const n of Object.keys(api)) expect(dts).toMatch(new RegExp(`export declare (const|function|class) ${n}\\b`));
     for (const t of ['Entry', 'WorldDef', 'State', 'Step', 'ReadInput', 'JudgeInput', 'FillInput', 'IdentifyInput']) expect(dts).toMatch(new RegExp(`export (interface|type) ${t}\\b`));
+    // the engine's own form (records, the index, a history pack's and a game's words) is not in what is published
+    expect(dts).not.toMatch(/_state|_index|RecordKind|canon_occurrence|invalid_pack|Persona\b|lorebook/);
+    expect(readFileSync(join(ROOT, 'dist/canon-kernel.d.mts'), 'utf8')).toBe(dts);
   });
 });

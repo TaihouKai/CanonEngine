@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.63.0 — 2026-12-13
+
+General engine, interface `0.7.0`. With this release nothing of the move to a general engine is left open. The extension's own requests and records are unchanged, except in a game with several player characters (below).
+
+- **An API reference as a web page**: https://taihoukai.github.io/SillyTavern-CanonEngine/api/ (from the site's menu, first screen and foot). Everything of the interface, in English and Chinese, with a search; its examples run in the page on the kernel itself, and the tests run every one of them. `docs/ENGINE_API.md` now points there.
+- **A world has its calendar** (`createWorld` `calendar`): what one tick is, how many make a day and an hour (or that the world has no days at all), the date of day 0, how long a scene lasts. Everything that writes a time or reads one goes by it; `query.time` gives a time as the world counts it. Before, a day of 1440 minutes was built in.
+- **Reading time from a text is the kernel's.** The rules and checks the extension's review had for it (when a text ends; a time that is stated, an amount that passed, a skip; a time only spoken of is not time passing; a text with no word of time moves the clock a little; code holds the estimate to the words that carry it) are one implementation, used by the review and by `read`, on any calendar. `read` takes `before` (the text this one answers), and its answer has `ends` and `time_evidence` in place of `now`.
+- **`fill` and `identify`, two more steps for any host.** `fill`: those in a confrontation of whom the setting says nothing get the concepts of the setting they come under and a way of acting, marked as filled in (the lowest source: never a reason to stop a stated outcome). `identify`: someone a text shows without a known name, or something at work that is nobody's own, is told from the people and things of the world. The extension's fight uses both.
+- **New in the ledger**: the `style` entry (how someone acts in a confrontation from now on), `filled` on `link`, and on `name` `passing` (words of the scene, over a scene's length after they were last used) and `removed` (the words do not mean them).
+- **Types and schemas of the interface**: `dist/canon-kernel.d.mts` / `.d.ts` (one file; the engine's own form of a state and of a world is not in it, and a caller written against it alone is type-checked on every build), `schemas/kernel/world.schema.json` and `entry.schema.json`. The command line takes every step (`<step>.prepare` / `<step>.accept`).
+- **Several player characters: the world reacts to each of them.** Contacts, opportunities and small matters were worked out for the leading character only; they are now worked out for each, and a reply offers at most one such matter, to the one reached longest ago.
+- `query.written` gives `perceives` back; the kernel's error type lists only the kind the kernel throws (the game adds its own).
+
 ## 1.62.0 — 2026-12-13
 
 General engine, interface `0.6.0` (adds to `0.5`; every `0.5` request gives the same answer). The extension's own requests and records are unchanged by this release (compared request by request and state by state).

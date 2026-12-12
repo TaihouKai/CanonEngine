@@ -95,6 +95,15 @@ export interface ContactInfo {
   /** What the small matter asked (from the suggestion the GM carried out). */
   job?: string;
 }
+// The game's and its hosts' kinds of error (the kernel throws invalid_input only).
+declare module '../kernel/util' {
+  interface EngineErrorKinds {
+    invalid_pack: true; pack_missing: true; pack_outdated: true; unresolved_start_time: true; conflicting_transcript: true;
+    provider_failure: true; invalid_model_json: true; narrative_validation_failure: true; stale_response: true;
+    incompatible_adapter: true; stale_memory: true; persistence_failure: true; capacity: true; cancelled: true;
+    configuration_conflict: true; busy: true;
+  }
+}
 // The game's fields on the kernel's records and occurrences (the kernel reads none of them).
 declare module '../kernel/types' {
   interface Occurrence {

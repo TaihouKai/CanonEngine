@@ -28,7 +28,7 @@
         },
         "id": {
           "$ref": "#/definitions/Id",
-          "description": "Unique among every ability and setting node of the pack (a fight, a state, a witness refers to it by id)."
+          "description": "Unique among every ability and setting node of the world (a confrontation, a state, a witness refers to it by id)."
         },
         "links": {
           "description": "The setting's nodes it belongs to or depends on (\"属于电击使能力\").",
@@ -533,7 +533,7 @@
         },
         "perceives": {
           "additionalProperties": false,
-          "description": "What the power lets them learn that others cannot (how: its conditions); while it reaches the player character, their secrets are open to it (unless the player turned that off or the Persona shields them).",
+          "description": "What a power of theirs lets them learn that others cannot (how: its conditions). The kernel keeps it and gives it back (query.written); what follows from it is the caller's (the game: while it reaches a player character, that character's secrets are open to it).",
           "properties": {
             "how": {
               "type": "string"

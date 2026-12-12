@@ -1,6 +1,6 @@
 // Canon Engine kernel: the types of its public interface (built from src/core/kernel/api.ts; do not edit by hand).
 interface Ability {
-	/** Unique among every ability and setting node of the pack (a fight, a state, a witness refers to it by id). */
+	/** Unique among every ability and setting node of the world (a confrontation, a state, a witness refers to it by id). */
 	id: Id;
 	name: string;
 	/** One sentence: what it is in a fight (what the analysis gets of it further away). */
@@ -117,8 +117,9 @@ interface NatureVersion {
 	uses: string;
 	others: string;
 	limits: string;
-	/** What the power lets them learn that others cannot (how: its conditions); while it reaches the player character,
-	 *  their secrets are open to it (unless the player turned that off or the Persona shields them). */
+	/** What a power of theirs lets them learn that others cannot (how: its conditions). The kernel keeps it and gives
+	 *  it back (query.written); what follows from it is the caller's (the game: while it reaches a player character,
+	 *  that character's secrets are open to it). */
 	perceives?: {
 		kinds: PerceiveKind[];
 		how?: string;
@@ -247,118 +248,7 @@ interface AddressForm {
 	use: AddressUse;
 	when?: string;
 }
-interface AddressChange {
-	term: string;
-	use: AddressUse | "dropped";
-	when?: string;
-}
-interface RelationViewChange {
-	who: Id;
-	address?: AddressChange[];
-	sees: string;
-}
-interface StoryTime {
-	lo: number;
-	hi: number;
-	precision: "minute" | "day" | "range" | "approx";
-}
-interface SourceSpan {
-	quote: string;
-}
-interface SourceRef {
-	messageId: string;
-	variantId: string;
-	contentHash: string;
-	spans: SourceSpan[];
-}
-type EvidenceKind = "direct" | "attempt" | "quote" | "hypothetical" | "dream" | "belief" | "outcome" | "adjudication" | "bootstrap";
-type FactDelta = {
-	op: "set";
-	entity_id: Id;
-	predicate: Id;
-	value: FactValue;
-	until?: Until;
-} | {
-	op: "unset";
-	entity_id: Id;
-	predicate: Id;
-} | {
-	op: "add" | "remove";
-	entity_id: Id;
-	predicate: Id;
-	value: FactValue;
-	until?: Until;
-};
-type RecordKind = "initial_bootstrap" | "user_assertion" | "enacted_action" | "world_event" | "canon_occurrence" | "canon_disposition" | "authored_intervention" | "time_advance" | "participation_decline" | "runtime_entity" | "configuration_revision" | "persona_seed" | "engagement" | "world_contact" | "player_tie" | "relation" | "scene_frame" | "combat" | "hostility" | "consequence" | "marker" | "naming";
-interface TieInfo {
-	/** One of several things known by the same one about the same one (the kernel's), and the events it comes from. */
-	key?: string;
-	events?: string[];
-	/** Whom the knowledge is about (absent in a game with one player character: that character). */
-	subject?: Id;
-	/** An entity id when they are known to this world, else null (matched by name: a group). */
-	who: Id | null;
-	name: string;
-	/** How much they know now and what. */
-	level: "exists" | "identity" | "secrets";
-	about: string;
-	quote: string;
-	source: "play" | "ui";
-	/** ui: the knower is taken out altogether. */
-	removed?: boolean;
-}
-interface RelationChange {
-	people: [
-		Id,
-		Id
-	];
-	/** What they are to each other now ('' : unchanged). */
-	bond: string;
-	views: RelationViewChange[];
-	together?: string;
-	/** It is over (one of them dead, broken off for good). */
-	ended?: boolean;
-	/** The relation is taken out altogether (the user in the panel, a Persona revision that no longer has it). */
-	removed?: boolean;
-	quote: string;
-	source: "persona" | "play" | "ui" | "event";
-	/** source event: the pack event whose result this works out, and the record that settled it (a change for a result
-	 *  since replaced no longer counts). */
-	event?: Id;
-	eventRecord?: string;
-}
-interface Occurrence {
-	occurrenceId: string;
-	title: string;
-	/** Concise faithful account of what actually happened and its result. */
-	account: string;
-	actors: Id[];
-	affected: Id[];
-	locations: Id[];
-	time: StoryTime;
-	/** Actual outcome facts established by this occurrence. */
-	outcome: FactDelta[];
-	/** Supported actual causal links (occurrence ids). Distinct from source dependency. */
-	causes: string[];
-	/** Reference phrases/aliases by which the occurrence may be mentioned later. */
-	refPhrases: string[];
-	/** Scene grouping: the earlier occurrence (same ongoing scene) this one continues; shown and summarized as one box. */
-	continues?: string;
-	/** Small past a reply invents (backstory) whose time it does not give: some time before `time.hi`, not an event lasting
-	 *  the whole of `time` (live: "last time we went shopping" shown as D0 00:00 – D61 17:14). */
-	undated?: true;
-	origin: "player" | "gm" | "canon" | "offscreen" | "bootstrap" | "intervention";
-	visibility: Visibility;
-}
 type CombatSource = "ui" | "persona" | "play" | "fill";
-interface CombatLinkChange {
-	entity: Id;
-	node: Id;
-	label: string;
-	removed?: boolean;
-	source: CombatSource;
-	quote?: string;
-}
 interface StatusChange {
 	entity: Id;
 	text: string;
@@ -372,133 +262,10 @@ interface StatusChange {
 	 *  thing stops or the fight is over. */
 	while?: Id;
 }
-interface StyleChange {
-	entity: Id;
-	style: Pick<CombatStyleVersion, "start" | "force" | "response" | "limit" | "stop">;
-	source: CombatSource;
-}
-interface FightChange {
-	ongoing: boolean;
-	participants: Id[];
-	source: "player" | "engine" | "ui";
-	why?: string;
-	/** Things of the setting at work in the fight (a device, an object used, a field on the place): the walk starts from them too. */
-	things?: {
-		node: Id;
-		why: string;
-	}[];
-	/** Things at work in the fight that stopped (destroyed, switched off, carried off): no longer in it. */
-	ended?: Id[];
-}
 interface Witnessed {
 	node: Id;
 	part?: AbilityPart | null;
 	who: Id[];
-}
-interface LedgerRecord {
-	recordId: string;
-	commitId: string;
-	branchId: string;
-	sequence: number;
-	kind: RecordKind;
-	storyTime: StoryTime;
-	sourceRefs: SourceRef[];
-	factsSetOrUnset: FactDelta[];
-	eventOccurrenceIds: string[];
-	occurrences?: Occurrence[];
-	visibility: Visibility;
-	summary: string;
-	evidenceKind: EvidenceKind;
-	/** Runtime entity definitions created by this record. */
-	runtimeEntities?: RuntimeEntity[];
-	/** kind player_tie: what someone knows about the player, changed. */
-	tie?: TieInfo;
-	/** Relations as they stand from this record on (kind relation from play or the panel; persona_seed: the player's
-	 *  relations the Persona gives). */
-	relations?: RelationChange[];
-	/** The confrontation state this record changes (confrontation.ts): what someone is linked to in the setting, the
-	 *  states they are in, how they act in a confrontation, a confrontation under way or over, who saw what used. */
-	combatLinks?: CombatLinkChange[];
-	statuses?: StatusChange[];
-	styles?: StyleChange[];
-	fight?: FightChange;
-	witnessed?: Witnessed[];
-	/** What is to come of what happened, as it changes (consequences.ts): taken up, changed, settled. */
-	consequences?: ConsequenceChange[];
-	/** Markers of the world this record settles (reducer.ts Settled): each happened, or was ruled out. */
-	settles?: {
-		marker: Id;
-		happened: boolean;
-	}[];
-	/** Someone the game knew under another name or a description, now named (runtime entities only): the new name
-	 *  becomes their name, the old one an alias. */
-	renames?: {
-		id: Id;
-		name: string;
-	}[];
-	/** 称呼: whom words of the story mean, as a step that read them found (names.ts); kind naming: the panel. */
-	names?: NameBinding[];
-	/** People who came to know of something that happened earlier (told of it, found it out): from this record on
-	 *  they are among those the occurrence is known to. */
-	learned?: {
-		occurrenceId: string;
-		who: Id[];
-	}[];
-}
-interface NameBinding {
-	words: string;
-	id: Id;
-	quote: string;
-	source: "player" | "fight" | "reply" | "ui";
-	why?: string;
-	removed?: boolean;
-}
-interface ConsequenceChange {
-	id: string;
-	kind?: "grudge";
-	key?: string;
-	what: string;
-	because?: string[];
-	by: Id[];
-	to: Id[];
-	informs?: Id[];
-	comes: number;
-	lapses?: number;
-	hostile?: boolean;
-	over?: boolean;
-	ended?: "avenged" | "reconciled" | "ui";
-	quote?: string;
-	source?: "play" | "ui";
-}
-interface RuntimeEntity {
-	id: Id;
-	name: string;
-	aliases: string[];
-	kind: PackEntity["kind"];
-	description: string;
-	/** Aspects of someone the story brought in (the player character's, read from the Persona): read like a pack
-	 *  entity's, by the same readers. */
-	aspects?: Aspects;
-}
-interface CombatIndex {
-	/** none: the pack's reason it has no fighting worth judging (the analysis never runs). */
-	none: string | null;
-	basis: string;
-	/** The setting's nodes, every entity's abilities (owner: the entity) and what an entity is in a fight (id and
-	 *  owner: the entity itself). */
-	nodes: Map<Id, CombatNode>;
-	/** Links between nodes by where they start (the setting's links and an ability's links into the setting). */
-	linksFrom: Map<Id, CombatLink[]>;
-	/** Precedents by the people in them. */
-	precedentsOf: Map<Id, Id[]>;
-}
-interface FrameIndex {
-	frames: Map<Id, PackFrame>;
-	/** Event id -> its frame (events in the main frame are not listed). */
-	eventFrame: Map<Id, Id>;
-	/** Place id -> its frame. */
-	placeFrame: Map<Id, Id>;
-	mainName: string;
 }
 interface Calendar {
 	tick: string;
@@ -517,23 +284,8 @@ export interface World {
 	language: string;
 	/** Where the clock stands before any record. */
 	start: number;
-	predicates: Map<Id, PackPredicate>;
-	entities: Map<Id, PackEntity>;
-	/** Normalized name or alias -> entity ids. */
-	aliasIndex: Map<string, Id[]>;
-	frames: FrameIndex;
-	/** How two people stand with each other from the start, by pair, and each person's pairs. */
-	relations: Map<string, PackRelation>;
-	relationsOf: Map<Id, string[]>;
-	/** The setting graph confrontations are judged by (empty for a world without one). */
-	combat: CombatIndex;
 	/** How this world counts time (time.ts). */
 	calendar: Calendar;
-	/** The world's markers (turning points named ahead of time; reducer.ts Settled), with the time each is over at the
-	 *  latest when nothing settles it earlier (Infinity: none). A history pack's events are such markers. */
-	markers: Map<Id, number>;
-	/** What each marker is called, where the world says (shown to a model that reads a text). */
-	markerTitles?: Map<Id, string>;
 }
 export interface WorldEntityDef {
 	id: Id;
@@ -586,299 +338,10 @@ export interface WorldDef {
 /** A world from a plain definition. Throws (invalid_input) on a definition that contradicts itself: an id used twice,
  *  an unknown kind or value type, a relation or a frame naming what is not there. */
 export declare function createWorld(def?: WorldDef): World;
-type Replayed<T> = T & {
-	recordId: string;
-	seq: number;
-	tick: number;
-};
-interface CombatState {
-	links: Replayed<CombatLinkChange>[];
-	statuses: Replayed<StatusChange>[];
-	styles: Replayed<StyleChange>[];
-	fights: Replayed<FightChange>[];
-	witnessed: Replayed<Witnessed>[];
+interface EngineErrorKinds {
+	invalid_input: true;
 }
-interface NameEntry extends NameBinding {
-	recordId: string;
-	seq: number;
-	tick: number;
-}
-interface NameNow {
-	key: string;
-	words: string;
-	id: Id;
-	source: NameBinding["source"];
-	quote: string;
-	why?: string;
-	since: number;
-	last: number;
-	recordId: string;
-}
-interface NameDenied {
-	words: string;
-	id: Id;
-	recordId: string;
-	since: number;
-}
-interface Transition {
-	tick: number;
-	tickHi: number;
-	seq: number;
-	op: "set" | "unset";
-	value?: FactValue;
-	recordId: string;
-	kind: LedgerRecord["kind"];
-	/** An add/remove as it was given. Its value is the fact as it stands before it with this applied, and is worked
-	 *  out again when a change is put in at an earlier time (a record's time can lie before changes already there). */
-	change?: {
-		op: "add" | "remove";
-		value: FactValue;
-	};
-	/** Over from this tick on (its effect said for how long, or until when); then the fact is what it was before. */
-	end?: number;
-	/** Over once this event is settled, if that comes before `end` (its window end). */
-	untilEvent?: Id;
-}
-interface OccurrenceEntry extends Occurrence {
-	/** Who came to know of it later, and when (records' `learned`). */
-	learned?: {
-		who: Id;
-		tick: number;
-	}[];
-	recordId: string;
-	seq: number;
-	commitId: string;
-	kind: LedgerRecord["kind"];
-	sourceMessageIds: string[];
-}
-interface TieEntry extends TieInfo {
-	recordId: string;
-	seq: number;
-	tick: number;
-}
-interface RelationEntry extends RelationChange {
-	recordId: string;
-	seq: number;
-	tick: number;
-}
-interface Settled {
-	tick: number;
-	seq: number;
-	recordId: string;
-	happened: boolean;
-}
-interface KernelState {
-	packHash: string;
-	facts: Map<string, Transition[]>;
-	/** add/remove changes that change nothing where they stand (not part of a fact's history; one may come to change
-	 *  something when an earlier change is put in before it). */
-	idleChanges: Map<string, Transition[]>;
-	occurrences: Map<string, OccurrenceEntry>;
-	/** The markers settled so far (see Settled). */
-	settled: Map<Id, Settled>;
-	/** The confrontation state (confrontation.ts), replayed in record order. */
-	combat: CombatState;
-	/** Who knows what about whom, as the records changed it (record order). */
-	ties: TieEntry[];
-	/** Relations between two people as the records set them (record order; see WorldIndex.relationNow). */
-	relations: RelationEntry[];
-	/** What is to come of what happened, as the records changed it (consequences.ts), grudges among them. */
-	consequences: (ConsequenceChange & {
-		recordId: string;
-		seq: number;
-		tick: number;
-	})[];
-	runtimeEntities: Map<Id, RuntimeEntity & {
-		recordId: string;
-	}>;
-	/** 称呼: whom words of the story were found to mean, in record order (names.ts; WorldIndex.whoIs reads them). */
-	names: NameEntry[];
-	clock: StoryTime;
-	/** The latest time of each marker of the world: an effect that holds until a marker is over by then. */
-	eventEnds: Map<Id, number>;
-	records: LedgerRecord[];
-	recordById: Map<string, LedgerRecord>;
-	lastSeq: number;
-}
-interface Checkpoint {
-	tick: number;
-	seq?: number;
-}
-interface RelationNow {
-	people: [
-		Id,
-		Id
-	];
-	bond: string;
-	views: RelationView[];
-	together?: string;
-	ended?: boolean;
-	since: number | null;
-	source: "pack" | RelationChange["source"];
-}
-interface HistoryRecordView {
-	occurrenceId: string;
-	title: string;
-	status: "occurred";
-	account: string;
-	time: string;
-	timeTicks: StoryTime;
-	origin: string;
-	actors: string[];
-	affected: string[];
-	locations: string[];
-	outcome: string[];
-	causes: {
-		occurrenceId: string;
-		title: string;
-	}[];
-	consequences: {
-		occurrenceId: string;
-		title: string;
-	}[];
-	laterChanges: string[];
-	visibility: string;
-	evidence: {
-		messageId: string;
-		quote: string;
-	}[];
-}
-interface EntityStateView {
-	entityId: Id;
-	name: string;
-	kind: string;
-	facts: {
-		predicate: Id;
-		value: FactValue;
-		display: string;
-		since: string;
-		supportRecordId?: string;
-		support: string;
-	}[];
-	unknown: Id[];
-	uncertain: string[];
-	parents: {
-		predicate: Id;
-		parentId: Id;
-		parentName: string;
-		parentFacts: string[];
-	}[];
-	historyOccurrenceIds: string[];
-}
-declare class WorldIndex {
-	/** The world the state is about. */
-	readonly world: World;
-	readonly state: KernelState;
-	private byEntity;
-	private reverseCauses;
-	protected phraseIndex: Map<string, Set<string>>;
-	private docTokens;
-	private df;
-	private runtimeAlias;
-	/** Whom a name of `id` found in a text means: that one. A layer above may read it as someone else (a game: a name
-	 *  the player character shares with someone, in a text that names that one by nothing of their own). text:
-	 *  normalized. */
-	protected readAs(id: Id, _text: string): Id;
-	private names;
-	constructor(world: World, state: KernelState);
-	/** The 称呼 entries of the kinds the table holds (names.ts NAMED_KINDS). */
-	private namedOnly;
-	private indexOccurrence;
-	entityName(id: Id): string;
-	/** The short description of an entity (the pack's static description, or a runtime entity's), for analysis
-	 *  inputs; '' when there is none. */
-	entityNote(id: Id): string;
-	allNames(id: Id): string[];
-	/** How far a pair follows the original story's stages in this branch (records before sequence `beforeSeq` only;
-	 *  none: all): the stages in order, each once its from_event has occurred (the first, from_event null, from the
-	 *  start). An event of a stage that went differently or did not happen breaks the line: the original stages after
-	 *  it no longer simply follow (broken). index -1: no stage reached. */
-	protected canonLine(k: string, beforeSeq?: number): {
-		index: number;
-		since: number | null;
-		broken: boolean;
-	};
-	/** This game's changes of a pair, in record order (one that answered an event whose result was since replaced is
-	 *  no longer one). */
-	protected relationChanges(k: string): RelationEntry[];
-	/** The relation in force between two people in this branch. It starts as the original story has it (the pack's
-	 *  stages, as far as they follow here: canonLine) and, from this game's first change of the pair on, is that stage
-	 *  with each change merged into it (mergeRelation) — the original stages after that no longer apply by themselves
-	 *  (what an event of theirs does to the pair is worked out then: relationsDue). null: they do not know each other.
-	 *  since: the story time of the last change (null: the story start). */
-	relationNow(a: Id, b: Id): RelationNow | null;
-	/** Everyone someone has a relation with now (pack pairs and the changes play made), by id. */
-	relationsOf(id: Id): {
-		other: Id;
-		rel: RelationNow;
-	}[];
-	entityExists(id: Id): boolean;
-	entityKind(id: Id): string;
-	/** Exact identity resolution through names/aliases/ids; collisions are reported as ambiguous. */
-	resolveEntity(phrase: string): {
-		ids: Id[];
-		ambiguous: boolean;
-	};
-	/** Find entity mentions inside free text (deterministic name/alias scan, and the words of 称呼 in force). A mention
-	 *  by a name read as someone else (readAs) is that one. */
-	scanEntities(text: string): {
-		id: Id;
-		phrase: string;
-	}[];
-	/** 称呼 as they stand at a story time (now, or later: a text that moves time on). */
-	private namesTable;
-	private namesLater;
-	/** 称呼 in force now (names.ts): whom words of the story mean, the newest first. */
-	namesNow(): NameNow[];
-	/** The words the player said are not someone (and the text may not give them back). */
-	namesDenied(): NameDenied[];
-	/** Whether the words are a name of theirs (as written: their name or an alias). */
-	isNameOf(words: string, id: Id): boolean;
-	/** Whether the player said these words are not this one. */
-	nameDenied(words: string, id: Id): boolean;
-	/** Whom some words of the story mean: the one place a step looks them up (an id, a reference, a name a model wrote).
-	 *  - an id is itself (a runtime id cut short, the one it starts);
-	 *  - words of 称呼 in force (this turn's own first: `extra`, what the steps before found in the same text) are whom
-	 *    they were found to mean;
-	 *  - else by name (resolveEntity; exact: names only, no containment), leaving out whom the player said the words are
-	 *    not, each read through readAs (on the text the words are from and the words themselves).
-	 *  kind: only entities of that kind. readIds: an id a model gave for words of the text is read like a name (readAs): for the analysis of a text, never for a closed list of ids. at: the story time the text is at, when
-	 *  later than now (a reply or message that moves time on: words of the table unused since then are over). More than
-	 *  one id: the words fit several. */
-	whoIs(words: unknown, o?: {
-		text?: string;
-		extra?: readonly NameBinding[];
-		exact?: boolean;
-		kind?: string;
-		readIds?: boolean;
-		at?: number;
-	}): Id[];
-	/** The one entity the words mean, or null (none, or several). */
-	whoOne(words: unknown, o?: Parameters<WorldIndex["whoIs"]>[1]): Id | null;
-	/** Lexical-semantic candidate search over occurrence accounts/evidence (CJK bigrams + words, IDF). */
-	semanticSearch(text: string, k?: number, minScore?: number): {
-		occurrenceId: string;
-		score: number;
-	}[];
-	occurrencesForEntity(id: Id): string[];
-	/** Transitive supported causes (and optionally consequences) of the given occurrences. */
-	causalClosure(ids: string[], { consequences, maxNodes, maxDepth }?: {
-		consequences?: boolean | undefined;
-		maxNodes?: number | undefined;
-		maxDepth?: number | undefined;
-	}): string[];
-	/** Records that established the current values of an entity's facts (state-support causal history). */
-	supportingOccurrences(entityId: Id, cp?: Checkpoint): string[];
-	historyView(id: string, origin?: {
-		y: number;
-		m: number;
-		d: number;
-	} | null): HistoryRecordView | null;
-	entityState(entityId: Id, cp?: Checkpoint, depth?: number): EntityStateView;
-	private predicateRelevantForKind;
-	factKeyExists(entity: Id, predicate: Id): boolean;
-}
-type EngineErrorKind = "invalid_pack" | "pack_missing" | "pack_outdated" | "unresolved_start_time" | "conflicting_transcript" | "provider_failure" | "invalid_model_json" | "narrative_validation_failure" | "stale_response" | "incompatible_adapter" | "stale_memory" | "persistence_failure" | "capacity" | "cancelled" | "configuration_conflict" | "busy" | "invalid_input";
+type EngineErrorKind = keyof EngineErrorKinds;
 export declare class EngineError extends Error {
 	kind: EngineErrorKind;
 	details?: unknown;
@@ -1039,11 +502,17 @@ export type Entry = {
 	part?: AbilityPart;
 }
 /** Words of the story that mean someone ("the tall one" is Kol). */
+/** Words that mean someone. passing: words of the scene (a description a text used: "the woman in the grey coat"),
+ *  over a scene's length after they were last used for that one, and taken by a later entry that gives them to
+ *  someone else; without it the words hold until taken away. removed: the words do not mean this one (any more):
+ *  no passing name gives them back, only an entry that states them again. */
  | {
 	type: "name";
 	at: Time;
 	words: string;
 	entity: Id;
+	passing?: boolean;
+	removed?: boolean;
 }
 /** Something that will come of what happened: what (in words), the events it comes of (because), who will do it
  *  (by; nobody: it happens by itself — a poison takes effect, a fire spreads), whom or what it will reach (to:
@@ -1152,9 +621,6 @@ export interface RelationView_ {
 }
 export interface State {
 	readonly world: World;
-	/** Internal form (not part of the interface). */
-	readonly _state: KernelState;
-	readonly _index: WorldIndex;
 }
 /** The state the entries give in this world. */
 export declare function reduce(world: World, entries: readonly Entry[]): State;
@@ -1271,6 +737,10 @@ export declare const query: {
 			uses: string;
 			others: string;
 			limits: string;
+			perceives?: {
+				kinds: string[];
+				how?: string;
+			};
 		};
 		mind?: MindProfile;
 		style?: {

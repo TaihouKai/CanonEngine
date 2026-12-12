@@ -1,0 +1,173 @@
+// Reference content, part 4: the reasoning steps.
+const st = (name, sig, en, zh, rows, example, more = {}) => ({ id: name, group: 'steps', name, sig, en, zh, rows, example, sample: true, ...more });
+const LANG = ['language', 'string', "The language of the answer. Default: the world's.", '回答所用的语言。默认是世界的语言。'];
+export const STEPS = [
+  { id: 'steps', group: 'steps', title: { en: 'How a step works', zh: '步骤是怎样工作的' },
+    en: `<p>A reasoning step is something a language model does for the kernel. The kernel never calls a model: every step is two functions, and the call between them is yours.</p>
+<ol><li><code>prepare(state, input)</code> gives a <b>Step</b>: <code>messages</code> (<code>[{ role, content }]</code>, to send to any chat model), <code>schema</code> (the JSON Schema of the answer, for a provider that takes one), <code>maxTokens</code> (what the answer itself needs; a model that thinks first needs that on top), <code>task</code>, and <code>context</code> (what <code>accept</code> needs again; opaque, but plain data: a step survives <code>JSON.stringify</code>).</li>
+<li>You send the messages and take the answer as text.</li>
+<li><code>accept(state, step, answer, { cut? })</code> checks the answer against the state and against what the model was shown, and gives the result: entries to append, with <code>notes</code> on everything that was left out and why. <b>accept never trusts the model</b>: a quote must be in the text, an id must exist, a value must be of its type, someone must have reason to know what they act on.</li></ol>
+<p><b>An answer that cannot be used</b> comes back as <code>{ ok: false, problems, retry }</code>: <code>retry</code> is the messages for one more try, with the problems told. <b>An answer that was cut off</b> (empty, or JSON that never closes, or you pass <code>{ cut: true }</code> because the provider said it stopped at the limit) comes back with <code>cut: true</code>, and <code>retry</code> is then the same request, to send again with a larger limit. A cut answer is never taken for "nothing".</p>
+<p>Which model, what it costs, what is logged, whether to retry: all yours. In the examples below the model's answer is written by hand, so that they run here without a model.</p>`,
+    zh: `<p>推理步骤是语言模型替内核做的事。内核从不调用模型：每个步骤是两个函数，中间那次调用由你来做。</p>
+<ol><li><code>prepare(state, input)</code> 给出一个 <b>Step</b>：<code>messages</code>（<code>[{ role, content }]</code>，可以发给任何对话模型）、<code>schema</code>（回答的 JSON Schema，供支持它的服务商使用）、<code>maxTokens</code>（回答本身需要的长度；先思考再作答的模型还要另加思考的份）、<code>task</code>、以及 <code>context</code>（<code>accept</code> 还要用到的东西；不必理解它，但它是普通数据：一个 Step 可以经 <code>JSON.stringify</code> 保存再取回）。</li>
+<li>你把 messages 发出去，拿回文字形式的回答。</li>
+<li><code>accept(state, step, answer, { cut? })</code> 对照状态、对照当初给模型看的内容检查回答，并给出结果：可以直接追加的条目，以及 <code>notes</code>——每一样被去掉的东西和原因。<b>accept 从不相信模型</b>：引文必须在原文里，id 必须存在，取值必须符合类型，一个人必须有理由知道他据以行动的事。</li></ol>
+<p><b>无法使用的回答</b>以 <code>{ ok: false, problems, retry }</code> 返回：<code>retry</code> 是再试一次要发的 messages，里面已经写明了问题。<b>被截断的回答</b>（空的、JSON 没有闭合、或者服务商说它因长度上限而停下，于是你传了 <code>{ cut: true }</code>）会带 <code>cut: true</code> 返回，这时 <code>retry</code> 就是原来的请求，应当用更大的上限重发。被截断的回答绝不会被当成「什么都没有」。</p>
+<p>用哪个模型、花多少钱、记录什么、要不要重试：全由你决定。下面的示例里，模型的回答是手写的，这样不需要模型也能在这里运行。</p>`,
+    sample: true,
+    example: `const step = K.read.prepare(s, { text: 'Harl paced the quay.' });
+const brief = ({ ok, cut, problems }) => ({ ok, cut, problems });
+return {
+  task: step.task, maxTokens: step.maxTokens, messages: step.messages.map((m) => m.role + ', ' + m.content.length + ' characters'),
+  answerFields: Object.keys(step.schema.properties || {}),
+  cutOff: brief(K.read.accept(s, step, '{"events": [{"title": "Harl pa')),
+  noJson: brief(K.read.accept(s, step, 'I cannot help with that.')),
+};` },
+
+  st('read', 'read.prepare(s, input) → Step   ·   read.accept(s, step, answer, { cut? }) → { ok, at, entries, contradictions, notes }',
+    `<p>Reads a text into entries for the ledger, and reports where the text contradicts the ledger.</p>
+<p><b>The entries read</b>: <code>time</code>, <code>entity</code> (someone the text brings in), <code>event</code>, <code>name</code>, <code>grudge</code>, <code>learn</code>, <code>knows</code>, <code>relation</code> (growing close, a falling-out, a new form of address), <code>settle</code> (a marker the text shows coming to pass or made impossible), <code>consequence</code> (settling one that was expected: what it came of is added to the <code>causes</code> of the event in which it happened). Every entry carries the words of the text it rests on (<code>quote</code>).</p>
+<p><b>Who keeps the time.</b> If you do (seconds, turns), pass <code>at</code>: every entry is at it and the model is not asked about time. Otherwise the time is read from the text, by the world's calendar: the model says when the text <b>ends</b> and points at the words that say so (<code>time_evidence</code>: a time stated, an amount of time passed, a skip); code holds the estimate to that evidence. A time that is only spoken of (a plan for tomorrow, a memory) is not time passing; a text with no word of time moves the clock by a small part of a scene at most; a flashback does not move it. Either way <code>result.at</code> is the time the entries are at.</p>
+<p><b>Only those the text speaks of.</b> Whoever did something, was affected, knows, learned or holds a grudge must be spoken of in this text: by a name or alias the ledger has, as the one who says it (<code>by</code>), by words of the text the model pointed at (a pronoun, a description), or as someone this text brings in. Anyone else is left out and named in <code>notes</code>.</p>
+<p><b>A name is one person's.</b> A proper name, a nickname, a title only they bear becomes a <code>name</code> entry; words for what someone is or looks like ("the washerwoman") only show whom the text means and are not kept.</p>
+<p><b>Contradictions</b>: <code>{ quote, entity, predicate, claimed, actual, exact, since, entry, event? | note?, inside? }</code>. Values of a fixed kind (true/false, numbers, entities, <code>allowed_values</code>) are compared by code (<code>exact: true</code>). Free text is judged by the model that read it: two wordings of one thing are no contradiction, and only what cannot both be true is reported (<code>exact: false</code>). The entries are given all the same; whether to keep the text, correct it or ask its author is your decision.</p>`,
+    `<p>把一段文字读成账本条目，并报告文字与账本矛盾的地方。</p>
+<p><b>读出的条目</b>：<code>time</code>、<code>entity</code>（文字里新出现的人或物）、<code>event</code>、<code>name</code>、<code>grudge</code>、<code>learn</code>、<code>knows</code>、<code>relation</code>（走近、闹翻、换了称呼）、<code>settle</code>（文字写到某个转折点成真或再无可能）、<code>consequence</code>（了结一个预期中的后果：它的起因会加进「它在其中发生」的那个事件的 <code>causes</code>）。每条条目都带着它所依据的原文（<code>quote</code>）。</p>
+<p><b>时间由谁掌握。</b>如果由你掌握（按秒、按回合），传 <code>at</code>：所有条目都在这个时刻，也不会问模型时间。否则时间按世界的历法从文字里读：模型说出这段文字<b>结束</b>在什么时候，并指出是哪些字眼说明的（<code>time_evidence</code>：写明的时刻、过去了多久、一次跳跃）；代码把模型的估计约束在这些证据之内。只是被提到的时间（明天的打算、一段回忆）不算时间流逝；完全没提时间的文字，最多把时钟推进一场戏的一小部分；回忆不推进时钟。无论哪种情况，<code>result.at</code> 都是条目所在的时刻。</p>
+<p><b>只取文字提到的人。</b>做了什么的、被波及的、知道的、得知的、怀恨的，都必须在这段文字里被提到：以账本里已有的名字或别名、作为说这段话的人（<code>by</code>）、通过模型指出的原文字眼（代词、描述）、或者作为这段文字新带出来的人。其他人会被去掉，并在 <code>notes</code> 里点名。</p>
+<p><b>名字只属于一个人。</b>专名、绰号、只有此人才有的头衔，会成为 <code>name</code> 条目；说明某人是什么、长什么样的说法（「那个洗衣妇」）只用来表明文字指的是谁，不会被保存。</p>
+<p><b>矛盾</b>：<code>{ quote, entity, predicate, claimed, actual, exact, since, entry, event? | note?, inside? }</code>。固定类型的取值（真假、数字、实体、<code>allowed_values</code>）由代码比较（<code>exact: true</code>）。自由文本由读这段文字的模型判断：同一件事的两种说法不算矛盾，只有不可能同时为真的才报告（<code>exact: false</code>）。条目照样给出；保留这段文字、改正它、还是去问作者，由你决定。</p>`,
+    [['text', 'string', 'The text to read: narration, a message, a report.', '要读的文字：叙述、一条消息、一份报告。'],
+     ['at', 'number', 'The story time of the text, when you keep the time yourself. Not before the clock.', '这段文字的故事时间——当时间由你自己掌握时。不能早于当前时钟。'],
+     ['before', 'string', 'The text that came just before this one and that it answers (a player\'s message before the narrator\'s reply). A time or a skip stated there counts for when this text ends; it is not read itself.', '紧接在这段文字之前、它所回应的那段文字（旁白回复之前的玩家消息）。那里写明的时间或跳跃，计入这段文字结束的时刻；它本身不会被读。'],
+     ['by, kind', "Id, 'narration' | 'speech' | 'report'", 'Who wrote or said it, and what kind of text it is.', '谁写的或谁说的，以及这是哪一类文字。'],
+     ['idPrefix', 'string', 'A prefix for the ids of the events found; make it unique per text (a message id).', '读出的事件 id 的前缀；每段文字用一个唯一的（比如消息 id）。'],
+     ['tick', 'string', 'What one tick is, in words, when it is not what the calendar says.', '一个刻度是什么（用文字说）——当它与历法所说不同时。'],
+     LANG],
+    `const text = 'By dusk of the next day Mara had burned the manifest on the quay. Old Wen watched from his nets and said nothing. "The manifest is safe in my strongbox," Harl told his men that night.';
+const step = K.read.prepare(s, { text, idPrefix: 'm7' });
+const answer = JSON.stringify({   // what a model answers
+  ends: { lo: { day: 5, minute: 1260 }, hi: { day: 5, minute: 1320 } },
+  time_evidence: [{ quote: 'By dusk of the next day', kind: 'now', at: { lo: { day: 5, minute: 1050 }, hi: { day: 5, minute: 1140 } } }],
+  events: [{ ref: 'v1', title: 'Mara burns the manifest', account: 'At dusk Mara burns the manifest on the quay. Old Wen sees it and keeps silent.',
+    actors: ['mara'], affected: ['manifest'], caused_by: ['theft'], quote: 'Mara had burned the manifest', known_to: ['wen'],
+    changes: [{ entity: 'manifest', predicate: 'condition', op: 'set', value: 'burned', lasts: 'lasting' }] }],
+  claims: [{ quote: 'The manifest is safe in my strongbox', entity: 'manifest', predicate: 'holder', value: 'harl' }],
+});
+const r = K.read.accept(s, step, answer);
+if (r.ok) ledger.push(...r.entries);
+return r;`),
+
+  st('foresee', 'foresee.prepare(s, input?) → Step   ·   foresee.accept(s, step, answer, { cut? }) → { ok, entries, notes }',
+    `<p>Asks what will come of events: what will happen, because of which events, who does it (or nobody), whom it reaches, who comes to know of the causes through it (<code>informs</code>), how long from now, after how long it can no longer happen, whether it is meant as harm. The result is <code>consequence</code> entries; someone the ledger does not have yet (a guild, a judge on circuit) comes as an <code>entity</code> entry before the consequence that needs them.</p>
+<p><b>What accept checks.</b> Causes must be events of the ledger. <b>Whoever is to do it must have reason to know of every cause</b>; otherwise the whole of it is left out — what comes first is someone who knows telling them. An empty <code>by</code> is only for what has no doer at all (a substance working, weather, a term running out); knowledge of an event that is not public passes only from one who knows of it. Someone new knows only what everyone knows. Nothing already expected is repeated. Everything left out is in <code>notes</code> with its reason.</p>
+<p>A common turn: <code>read</code> the text → <code>foresee</code> once from the new events → ask <code>due</code> before the next scene. When a later text shows a consequence happening, <code>read</code> settles it.</p>`,
+    `<p>询问事件会引出什么：将发生什么、因为哪些事件、谁来做（或者没有人）、落到谁头上、谁会因此得知起因（<code>informs</code>）、从现在起多久之后、过多久就不会再发生、是否意在加害。结果是 <code>consequence</code> 条目；账本里还没有的人或团体（一个行会、一位巡回法官）会作为 <code>entity</code> 条目排在需要他们的那个后果之前。</p>
+<p><b>accept 检查什么。</b>起因必须是账本里的事件。<b>要去做这件事的人，必须有理由知道每一个起因</b>；否则整条去掉——先发生的应当是某个知情者去告诉他们。<code>by</code> 为空只适用于根本没有行动者的事（物质起作用、天气、期限届满）；对一个不公开事件的知情，只能由知情者传出去。新出现的人只知道人人都知道的事。已经在预期中的不会重复。所有被去掉的都在 <code>notes</code> 里附有原因。</p>
+<p>常见的一回合：<code>read</code> 读文字 → 从新事件 <code>foresee</code> 一次 → 下一幕之前问 <code>due</code>。之后的文字写到某个后果发生时，<code>read</code> 会了结它。</p>`,
+    [['events', 'string[]', 'The events to think from (ids). Default: the latest five.', '据以推演的事件（id）。默认是最近的五个。'],
+     ['background', 'string', 'The world as you describe it, the part the ledger does not hold: the setting, its rules, who has power over what. Given to the model as it is, never shortened. Without it what the model finds is generic.', '你对这个世界的描述，即账本没有记载的那部分：背景、规则、谁管着什么。原样交给模型，绝不缩短。没有它，模型推出的东西会很泛。'],
+     ['guidance', 'string', 'Your own word on what kind of consequences you want (a genre, a measure, what to leave alone).', '你自己对想要哪类后果的说明（类型、分寸、哪些不要碰）。'],
+     ['limit', 'number', 'At most so many. Default 5.', '最多多少条。默认 5。'],
+     ['idPrefix, tick', 'string', 'As for <code>read</code>.', '同 <code>read</code>。'],
+     LANG],
+    `const step = K.foresee.prepare(s, { events: ['theft'], idPrefix: 'f1',
+  background: 'Saltmere is run by its harbour court; a dockmaster who cannot show his manifest loses his post.' });
+const answer = JSON.stringify({ consequences: [
+  { what: 'Harl has the net lofts searched for the manifest', because: ['theft'], by: ['harl'], to: ['mara'], comes_in: 600, lapses_in: 4000, hostile: true },
+  { what: 'Old Wen sells what he saw to the harbour court', because: ['theft'], by: ['wen'], to: ['mara'], comes_in: 1440, lapses_in: null, hostile: false },
+] });
+return K.foresee.accept(s, step, answer);`),
+
+  st('deliberate', 'deliberate.prepare(s, input) → Step   ·   deliberate.accept(s, step, answer, { cut? }) → { ok, minds, notes }',
+    `<p>Given some people and the text of what just happened, asks what each of them makes of it, wants, and does next. <b>Each thinks only from what they know</b>, and what each one knows is listed by the kernel from the ledger, not left to the model: the events that bear on the moment and that this person has reason to know of, what they know about others, how they stand with others, what they already mean to do. What only others know does not appear in their lines.</p>
+<p>Someone with <code>aspects.mind</code> thinks by it; someone without is thought for as an ordinary person of their description. The result is <code>minds</code>: <code>{ who, reads: [{ what, basis?, sure?, surface: 'say' | 'show' | 'keep', purpose? }], wants, move, next? }</code> — their conclusions, each with how it comes out (said, with what saying it does for them; shown without words; kept).</p>
+<p><b>Nothing is written to the ledger</b>: a plan is not something that happened. What they then do is read by <code>read</code> from the text that tells it.</p>`,
+    `<p>给出几个人和刚刚发生之事的文字，询问每个人对此怎么看、想要什么、接下来做什么。<b>每个人只根据自己知道的事来想</b>，而每个人知道什么，是内核从账本里列出来的，不交给模型去猜：与眼前局面有关、且此人有理由知道的事件，此人对别人的所知，此人与别人的关系，此人已经打算做的事。只有别人知道的事，不会出现在此人的材料里。</p>
+<p>写了 <code>aspects.mind</code> 的人按它来思考；没写的，就当作符合其描述的普通人来想。结果是 <code>minds</code>：<code>{ who, reads: [{ what, basis?, sure?, surface: 'say' | 'show' | 'keep', purpose? }], wants, move, next? }</code>——各人的判断，每条都说明它怎样流露（说出来，以及说出来对自己有什么用；不说但表现出来；藏在心里）。</p>
+<p><b>不会往账本里写任何东西</b>：打算不是已经发生的事。他们随后做了什么，由 <code>read</code> 从讲述它的文字里读出。</p>`,
+    [['people', 'Id[]', 'Whom to think for: one to six.', '为谁思考：一到六个人。'],
+     ['text', 'string', 'The text of what just happened.', '刚刚发生之事的文字。'],
+     ['leave', 'Id[]', 'People whose words and choices someone else decides (a played character, another author\'s): no plan decides anything for them.', '言行由别人决定的人（被扮演的角色、别的作者的角色）：任何打算都不替他们做决定。'],
+     ['known', 'boolean', 'Default true: the kernel lists what each one knows. False: you wrote that into <code>background</code> yourself.', '默认 true：由内核列出每个人知道什么。false：你已经自己写进 <code>background</code> 了。'],
+     ['background', 'string', 'The scene, the world, who is where.', '场景、世界、谁在哪里。'],
+     ['rules', 'string[]', 'Rules of your own, a sentence each.', '你自己的规则，每条一句话。'],
+     LANG],
+    `const step = K.deliberate.prepare(s, { people: ['harl', 'wen'], leave: ['mara'],
+  text: 'Mara walks onto the quay in broad daylight and asks Harl whether he has lost something.' });
+const answer = JSON.stringify({ minds: [
+  { id: 'harl', reads: [{ what: 'She knows I know, and she is testing how much.', basis: 'she asks it before my men', sure: 'high', surface: 'keep' }],
+    wants: 'the manifest back before the court asks for it', move: 'smiles and says nothing is missing', next: 'has her followed' },
+] });
+return K.deliberate.accept(s, step, answer);`),
+
+  st('judge', "judge.prepare(s, input) → Step   ·   judge.accept(s, step, answer, { cut? }) → { ok: true, ruling, entries } | { ok: 'again', step, notes }",
+    `<p>Rules one turn of a confrontation by the world's setting. A confrontation must be under way (a <code>confrontation</code> entry); <code>prepare</code> throws otherwise.</p>
+<p><b>What the judge is shown is taken from the ledger by the kernel</b>: those in it with their states, what they hold, what is so of them now, how they act; the part of the setting graph they reach (their abilities, what the objects they hold and the groups they belong to bring, the rules those are linked to), nearest first and within a budget; what each knows of the others' abilities.</p>
+<p><b>Those someone plays</b> (<code>played</code>) do nothing the message does not say, and an outcome the message states for their act <b>stands unless an objective mechanism stops it</b>: a node of the setting, a source's own words, what the ledger says is so of someone now. A ruling that stops one by mere judgement is not taken: <code>accept</code> answers <code>ok: 'again'</code> with a step to send, the same request told that the outcome stands. With nobody played, the judge decides everyone by how they act and what they know.</p>
+<p><b>Every exchange has its basis</b>, held by code to what the judge was shown: a node id, a source <code>ref</code> with its words, <code>style:&lt;id&gt;</code>, <code>world:&lt;id&gt;</code> with words of what is so of them, or <code>judgement</code> (then marked <code>unsupported</code>). Anything else is dropped.</p>
+<p>The result's <code>ruling</code>: <code>{ fighters, exchanges, outcomes, stands, statuses, witnessed, handovers?, joined, ended?, over, overWhy, stopAt, cut, walked, reasoning, notes }</code> (<code>fighters</code>: those in it; <code>stands</code>: the message's words that stand although the judge ruled against them with no objective mechanism; <code>walked</code>: the part of the setting graph the judge was shown; <code>cut</code>: the nodes reached but left out for the budget). Its <code>entries</code> are what the turn changes in the ledger, ready to append: states, what changed hands, who saw which ability, who joined, the end. The turn stops where someone played must decide next (<code>stopAt</code>). What happened is told by the text you have written from the ruling: <code>read</code> that text for its events.</p>`,
+    `<p>按世界的设定裁定对抗的一个回合。必须有一场对抗正在进行（<code>confrontation</code> 条目），否则 <code>prepare</code> 抛出错误。</p>
+<p><b>给裁定者看的内容由内核从账本里取</b>：场上的人及其状态、持有的东西、此刻关于他们成立的事实、他们怎样行事；他们够得着的那部分设定图（自己的能力、所持物件和所属团体带来的东西、与这些相连的规则），由近及远、在预算之内；以及每个人对其他人能力的所知。</p>
+<p><b>被人扮演的角色</b>（<code>played</code>）不会做消息里没写的事；消息为他们的行动写明的结果<b>成立，除非有客观机制拦下它</b>：设定里的一个节点、某份资料的原话、账本里此刻关于某人成立的事实。仅凭主观判断就拦下结果的裁定不被接受：<code>accept</code> 回答 <code>ok: 'again'</code> 并给出一个要重发的 step——同一个请求，但注明了该结果成立。没有人被扮演时，裁定者按各人的行事方式和所知来决定每个人。</p>
+<p><b>每一次交锋都有依据</b>，并由代码约束在裁定者看到的内容之内：一个节点 id、某份资料的 <code>ref</code> 及其原话、<code>style:&lt;id&gt;</code>、<code>world:&lt;id&gt;</code> 及说明其现状的字句、或者 <code>judgement</code>（此时标为 <code>unsupported</code>）。其他一律去掉。</p>
+<p>结果里的 <code>ruling</code>：<code>{ fighters, exchanges, outcomes, stands, statuses, witnessed, handovers?, joined, ended?, over, overWhy, stopAt, cut, walked, reasoning, notes }</code>（<code>fighters</code>：场上的人；<code>stands</code>：裁定者在没有客观机制的情况下否定、但依然成立的消息原话；<code>walked</code>：给裁定者看的那部分设定图；<code>cut</code>：够得着、但因预算而略去的节点）。<code>entries</code> 是这一回合给账本带来的改变，可直接追加：状态、易手的东西、谁看见了哪项能力、谁加入了、对抗的结束。回合停在某个被扮演者必须做下一个决定的地方（<code>stopAt</code>）。发生了什么，由你根据裁定写出的文字来讲述：再用 <code>read</code> 读那段文字，取得其中的事件。</p>`,
+    [['message', 'string', 'What is given as done this turn, in words.', '这一回合被给出的行动，用文字写。'],
+     ['played', 'Id[]', 'Those in the confrontation whose acts the message gives.', '对抗中由这条消息给出其行动的人。'],
+     ['statements', 'string[]', 'What the message establishes as happening and what it only attempts, when you have told them apart.', '消息里哪些是确立为已发生的、哪些只是尝试——如果你已经区分过。'],
+     ['present, places', 'Id[]', 'People here who are not in it (they may join), and the places it is at.', '在场但没参与的人（他们可能加入），以及对抗所在的地点。'],
+     ['sources', '{ ref, text }[]', 'Texts the judge may decide by besides the setting graph, cited by <code>ref</code> with their words.', '设定图之外、裁定者可以依据的文字，引用时写 <code>ref</code> 并带原话。'],
+     ['fixed', '{ ref, entity, predicate, op?, value?, only_by }[]', 'What this turn must not bring about because something later does: an attempt at it falls short.', '这一回合不能造成的结果，因为它要由之后的某件事来造成：对它的尝试会差一点而落空。'],
+     ['recent, time', 'string', 'The end of the story so far, and the time in words.', '到目前为止故事的结尾，以及用文字表示的时间。'],
+     ['budget', '{ maxDepth?, fullDepth?, chars? }', 'How far the setting graph is walked from those here, and how much of it is shown.', '从场上的人出发沿设定图走多远，以及显示多少。'],
+     LANG],
+    `ledger.push({ type: 'confrontation', at: 7300, participants: ['harl', 'mara'], things: [{ node: 'r-planks', why: 'rain on the quay' }] },
+  { type: 'link', at: 7300, who: 'harl', node: 'c-brawler', label: 'is' });
+s = K.reduce(world, ledger);
+const step = K.judge.prepare(s, { played: ['mara'], message: 'Mara ducks under his arm and runs for the end of the quay.' });
+const answer = JSON.stringify({ reasoning: 'Harl is strong but untrained; the planks are wet.',
+  exchanges: [
+    { actor: 'mara', text: 'Mara ducks under his arm and runs.', basis: [{ ref: 'judgement' }], unsupported: true },
+    { actor: 'harl', text: 'Harl lunges after her and goes down hard on the slick planks.', basis: [{ ref: 'c-brawler' }, { ref: 'r-planks' }] }],
+  stated_outcomes: [{ quote: 'ducks under his arm', stands: true }],
+  statuses: [{ who: 'harl', text: 'on the ground, winded', until: { minutes: 5 }, quote: '' }],
+  over: false });
+return K.judge.accept(s, step, answer);`),
+
+  st('fill', 'fill.prepare(s, input?) → Step | null   ·   fill.accept(s, step, answer, { cut? }) → { ok, entries, notes }',
+    `<p>Fills in what the setting does not say of those in a confrontation: someone of whom no link to the setting is written gets the concepts of the setting they come under ("a trained soldier", "an ordinary person"), and someone with no written way of acting gets one. The result is <code>link</code> and <code>style</code> entries marked <code>filled: true</code>.</p>
+<p>What is filled in is the lowest source: <code>judge</code> uses it to picture someone, never to stop an outcome that was stated. Only concepts of the setting are taken; anything else in the answer is left out with a note. <code>prepare</code> gives <code>null</code> when nobody lacks anything, or when the setting has no concepts to fill in from.</p>`,
+    `<p>补上设定没有写到的东西：对抗中的某个人如果没有任何连到设定的线，就给他归入设定里相应的概念（「受过训练的士兵」「普通人」）；没有写明行事方式的，就给他一个。结果是标了 <code>filled: true</code> 的 <code>link</code> 和 <code>style</code> 条目。</p>
+<p>补出来的内容是最低一级的依据：<code>judge</code> 用它来想象这个人，但绝不凭它拦下写明的结果。只接受设定里的概念；回答中其他东西会被去掉并留下说明。没有人缺东西、或者设定里没有可用的概念时，<code>prepare</code> 给出 <code>null</code>。</p>`,
+    [['who', 'Id[]', 'Whom to fill in. Default: those in the confrontation under way.', '给谁补。默认：正在进行的对抗中的人。'],
+     ['played', 'Id[]', 'Those someone plays: how they act is their player\'s, so no way of acting is filled in for them.', '被人扮演的角色：他们怎样行事由扮演者决定，所以不为他们补行事方式。'],
+     ['sources', '{ about, ref, text }[]', 'Texts about them the model may judge by.', '关于这些人的文字，供模型判断时参考。'],
+     ['recent, message', 'string', 'The end of the story so far, and the latest message.', '到目前为止故事的结尾，以及最新的一条消息。'],
+     LANG],
+    `s = K.reduce(world, [...ledger, { type: 'confrontation', at: 7300, participants: ['harl', 'mara'] }]);
+const step = K.fill.prepare(s, { played: ['mara'], sources: [{ about: 'harl', ref: 'notes:harl', text: 'Harl hauled cargo for twenty years before he kept the ledger.' }] });
+const answer = JSON.stringify({ people: [
+  { who: 'harl', links: [{ node: 'c-brawler', label: 'is' }, { node: 'r-planks', label: 'is' }] },
+  { who: 'mara', links: [{ node: 'c-brawler', label: 'is' }], style: { start: 'a', force: 'b', response: 'c', limit: 'd', stop: 'e' } },
+] });
+return K.fill.accept(s, step, answer);`),
+
+  st('identify', 'identify.prepare(s, input) → Step | null   ·   identify.accept(s, step, answer, { cut? }) → { ok, people, things, entries, notes }',
+    `<p>Tells who a text brings in. A text may show someone without a name the world knows ("a woman with a braid of white hair"), or something at work that is nobody's own ("a bronze bell begins to toll"). The kernel finds who and what of the world is like them — by the words, by what is written of people, by who is near — and the model says which of those candidates it is, or that it is someone new.</p>
+<p>The answer is held to the candidates offered: anyone else is left as someone new, with a note. The result names each newcomer that is someone of the world (<code>people</code>: <code>{ name, entity, why }</code>), the nodes of the setting at work (<code>things</code>: <code>{ node, why }</code>), and gives <code>name</code> entries, so that from then on the text's words mean them. <code>prepare</code> gives <code>null</code> when nobody and nothing of the world is like what the text shows.</p>`,
+    `<p>判断一段文字带出来的是谁。文字可能写到一个没有用世界里已知名字称呼的人（「一个梳着白发辫的女人」），或者某样正在起作用、又不属于任何人的东西（「一口铜钟开始鸣响」）。内核按字面、按写在人物身上的内容、按谁在附近，找出世界里与之相像的人和物，再由模型说出是这些候选中的哪一个，或者是一个新人。</p>
+<p>回答被约束在给出的候选之内：选了别人的，一律当作新人，并留下说明。结果列出每个其实是世界里某人的新面孔（<code>people</code>：<code>{ name, entity, why }</code>）、正在起作用的设定节点（<code>things</code>：<code>{ node, why }</code>），并给出 <code>name</code> 条目，使得从此文字里的那个说法就指他们。世界里没有任何人和物与文字所写的相像时，<code>prepare</code> 给出 <code>null</code>。</p>`,
+    [['text', 'string', 'The text that brings them in.', '带出这些人和物的文字。'],
+     ['people', '{ name, description?, words }[]', 'Those it shows without a name the world knows: how it calls them, a line about them, and its words about them (which must be in the text).', '文字里没有用已知名字称呼的人：文字怎样叫他、关于他的一句话、以及文字里写他的原话（必须在原文里）。'],
+     ['things', '{ words, what? }[]', 'What it shows at work in the scene that is nobody\'s own: its words, and what that was read as.', '文字里写到的、在场景中起作用又不属于任何人的东西：原话，以及它被理解成什么。'],
+     ['here, near, played', 'Id[]', '<code>here</code>: those in the scene already (default: those in the confrontation under way) — never the answer. <code>near</code>: people near the story now, always offered. <code>played</code>: those someone plays, never offered.', '<code>here</code>：已经在场的人（默认：正在进行的对抗中的人）——绝不会是答案。<code>near</code>：此刻在故事附近的人，总会列为候选。<code>played</code>：被人扮演的角色，绝不列为候选。'],
+     ['sources', '{ about, text }[]', 'Texts of yours about people of the world (looks, habits), used to find and to tell them.', '你手里关于世界中人物的文字（相貌、习惯），用来寻找和辨认。'],
+     ['time', 'string', 'The time in words. Default: now as the calendar writes it.', '用文字表示的时间。默认：按历法写出的此刻。'],
+     LANG],
+    `const text = 'A net-mender sat hunched over his work at the end of the quay, an old man who seemed to see everything.';
+const step = K.identify.prepare(s, { text, here: ['mara'],
+  people: [{ name: 'the old net-mender', description: 'an old man mending nets who sees everything', words: 'A net-mender sat hunched over his work' }] });
+const answer = JSON.stringify({ people: [{ name: 'the old net-mender', id: 'wen', why: 'a net-mender who sees everything' }], things: [] });
+return K.identify.accept(s, step, answer);`),
+];

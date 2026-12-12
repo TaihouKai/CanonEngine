@@ -1,6 +1,6 @@
 // Builds the GitHub Pages site in site/: the live demo bundled from the engine's own code (site/src/demo.ts →
 // site/js/engine-demo.js), Canon Engine Play (the web host, src/hosts/web → site/play/play.js), the engine panels'
-// stylesheet (style.css → site/css/engine.css) and the example packs they read (examples/ → site/data/). The outputs are not committed; CI runs this before deploying.
+// stylesheet (style.css → site/css/engine.css) the example packs they read (examples/ → site/data/), and the kernel files the API reference runs and offers (dist/, schemas/kernel/ → site/api/kernel/). The outputs are not committed; CI runs this before deploying.
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,4 +37,7 @@ await build({ entryPoints: ['site/src/build-stats.ts'], bundle: true, format: 'e
 await import(pathToFileURL(statsJs).href);
 rmSync(statsJs, { force: true });
 copyFileSync('style.css', 'site/css/engine.css');
-console.log('built site/js/engine-demo.js, site/play/play.js, site/css/engine.css, site/data/ (example packs)');
+// the kernel's reference (site/api/): the kernel itself, for the examples the page runs and for download
+mkdirSync('site/api/kernel', { recursive: true });
+for (const f of ['dist/canon-kernel.mjs', 'dist/canon-kernel.js', 'dist/canon-kernel.d.ts', 'dist/canon-kernel.d.mts', 'dist/canon-kernel-cli.mjs', 'schemas/kernel/world.schema.json', 'schemas/kernel/entry.schema.json']) copyFileSync(f, `site/api/kernel/${f.split('/').pop()}`);
+console.log('built site/js/engine-demo.js, site/play/play.js, site/css/engine.css, site/data/ (example packs), site/api/kernel/');

@@ -6,10 +6,15 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const run = (bin, args) => execFileSync(process.execPath, [bin, ...args], { stdio: ['ignore', 'pipe', 'inherit'] });
-run('node_modules/dts-bundle-generator/dist/bin/dts-bundle-generator.js', ['--project', 'tsconfig.kernel.json', '--no-banner', '--silent', '-o', 'dist/canon-kernel.d.ts', 'src/core/kernel/api.ts']);
+run('node_modules/dts-bundle-generator/dist/bin/dts-bundle-generator.js', ['--project', 'tsconfig.kernel-types.json', '--no-banner', '--silent', '-o', 'dist/canon-kernel.d.ts', 'src/core/kernel/api.ts']);
 const dts = readFileSync('dist/canon-kernel.d.ts', 'utf8').replace(/\r\n/g, '\n');
 writeFileSync('dist/canon-kernel.d.ts', '// Canon Engine kernel: the types of its public interface (built from src/core/kernel/api.ts; do not edit by hand).\n' + dts);
-console.log('built dist/canon-kernel.d.ts');
+// the same next to the module, under the name TypeScript looks for when a caller imports canon-kernel.mjs
+writeFileSync('dist/canon-kernel.d.mts', readFileSync('dist/canon-kernel.d.ts', 'utf8'));
+// the declarations stand by themselves: a caller that knows nothing else type-checks against them, and the engine's
+// own form of a state or a world is not in them
+run('node_modules/typescript/bin/tsc', ['--ignoreConfig', '--noEmit', '--strict', '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler', 'tests/fixtures/kernel/typed-caller.ts']);
+console.log('built dist/canon-kernel.d.ts, dist/canon-kernel.d.mts');
 
 mkdirSync('schemas/kernel', { recursive: true });
 for (const [file, type, out, title] of [

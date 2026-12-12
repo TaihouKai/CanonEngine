@@ -28,7 +28,7 @@ const links = [...document.querySelectorAll('.links a')];
 const secObs = new IntersectionObserver((es) => {
   for (const e of es) if (e.isIntersecting) for (const a of links) a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
 }, { rootMargin: '-45% 0px -50% 0px' });
-for (const a of links) { const s = document.querySelector(a.getAttribute('href')); if (s) secObs.observe(s); }
+for (const a of links) { const h = a.getAttribute('href'); const s = h.startsWith('#') ? document.querySelector(h) : null; if (s) secObs.observe(s); }   // a link to another page (api/) is no section
 
 // reveal on scroll
 const revObs = new IntersectionObserver((es) => {

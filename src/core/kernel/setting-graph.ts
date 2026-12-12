@@ -7,7 +7,7 @@ import { ABILITY_PARTS } from './types';
 import { packAbilities, packSetting } from './aspects';
 
 export interface CombatIndex {
-  /** none: the pack's reason it has no fighting worth judging (the analysis never runs). */
+  /** none: the world's reason it has no confrontations worth judging (nothing is judged). */
   none: string | null;
   basis: string;
   /** The setting's nodes, every entity's abilities (owner: the entity) and what an entity is in a fight (id and

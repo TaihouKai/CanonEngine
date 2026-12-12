@@ -700,7 +700,13 @@ describe('reasoning: fill and identify (what the setting does not say; who a tex
     if (!r.ok) throw new Error('not ok');
     expect(r.people).toEqual([{ name: 'the white-haired woman', entity: 'vey', why: 'the white braid and the scar' }]);
     expect(r.things).toEqual([{ node: 'd-bell', why: 'a bronze bell tolling' }]);
-    expect(r.entries).toEqual([{ type: 'name', at: 10, words: 'the white-haired woman', entity: 'vey' }]);
+    expect(r.entries).toEqual([{ type: 'name', at: 10, words: 'the white-haired woman', entity: 'vey', passing: true }]);
+    // words of the scene: over a scene's length later; a stated name holds, and can be taken away
+    const base = [{ type: 'confrontation', at: 10, participants: ['dorn'] }, ...r.entries] as Entry[];
+    expect(query.who(reduce(fw(), [...base, { type: 'time', at: 10 + 181 }]), 'the white-haired woman')).toEqual([]);
+    const stated = [...base, { type: 'name', at: 20, words: 'the Grey Lady', entity: 'vey' }, { type: 'time', at: 5000 }] as Entry[];
+    expect(query.who(reduce(fw(), stated), 'the Grey Lady')).toEqual(['vey']);
+    expect(query.who(reduce(fw(), [...stated, { type: 'name', at: 5000, words: 'the Grey Lady', entity: 'vey', removed: true }]), 'the Grey Lady')).toEqual([]);
     expect(r.notes).toEqual(['"the white-haired woman" said to be "ilse", which was not offered (left as someone new)', '"r-metal" is not one of the things offered (left out)']);
     // from then on the words mean her
     expect(query.who(reduce(fw(), [{ type: 'confrontation', at: 10, participants: ['dorn'] }, ...r.entries]), 'the white-haired woman')).toEqual(['vey']);

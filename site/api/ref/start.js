@@ -1,0 +1,169 @@
+// Reference content, part 1: what the kernel is, how to get it, the concepts, defining a world.
+// An item: id, group, name (shown as the heading; a code name) or title {en, zh}, sig (a signature line), en / zh
+// (HTML), rows (a table: [name, type, en, zh]), code (shown, not run), example (run on the page against the sample
+// world when sample is true). tests/unit/api-reference.test.ts runs every example and checks nothing is missing.
+export const START = [
+  { id: 'overview', group: 'start', title: { en: 'What it is', zh: '这是什么' },
+    en: `<p>The kernel is the part of Canon Engine that knows nothing of SillyTavern, of an original story, or of a "player". It keeps what happened in a story as a <b>ledger</b> and answers questions about it: what is true now, what was true then, who knows what, how two people stand with each other, what is still to come and for whom, what from the past matters to the scene at hand. With a language model that <b>you</b> call, it also reads a text into the ledger, works out what an event leads to, what people who think make of a moment, and how a confrontation goes by the world's own setting.</p>
+<ul><li><b>Pure functions.</b> Entries in, state and answers out. The kernel stores nothing and calls nothing: no network, no model, no clock.</li>
+<li><b>One file, no dependencies.</b> It asks nothing of where it runs but the JavaScript language itself.</li>
+<li><b>You keep the data and you call the model.</b> A reasoning step is two functions: one builds the request, the other checks the answer and turns it into entries.</li></ul>
+<p>Interface version: <code data-api-version></code>. Everything on this page is that version.</p>`,
+    zh: `<p>内核是 Canon Engine 里不知道 SillyTavern、不知道原作、也不知道「玩家」的那一部分。它把故事里发生过的事记成一本<b>账本</b>，并回答关于它的问题：现在什么是真的、那时什么是真的、谁知道什么、两个人现在是什么关系、还有什么事将要发生、冲着谁、过去的哪些事与眼前这一幕有关。配上一个由<b>你</b>来调用的语言模型，它还能把一段文字读进账本、推演一件事会引出什么、让会思考的人对眼前的局面各自盘算、按世界自己的设定裁定一场对抗。</p>
+<ul><li><b>纯函数。</b>条目进去，状态和答案出来。内核不存任何东西，也不调用任何东西：没有网络、没有模型、没有时钟。</li>
+<li><b>一个文件，没有依赖。</b>除了 JavaScript 语言本身，它对运行环境没有任何要求。</li>
+<li><b>数据你自己存，模型你自己调。</b>每个推理步骤是两个函数：一个生成请求，另一个检查模型的回答并把它变成条目。</li></ul>
+<p>接口版本：<code data-api-version></code>。本页所写的都是这个版本。</p>` },
+
+  { id: 'getting', group: 'start', title: { en: 'Getting it', zh: '取得' },
+    en: `<p>There is no npm package. Take the built file from the repository; it has no dependencies and runs in Node 18+, in browsers, and in an embedded V8 or QuickJS.</p>`,
+    zh: `<p>没有 npm 包。从仓库里取构建好的文件即可；它没有依赖，可以在 Node 18+、浏览器、以及内嵌的 V8 或 QuickJS 里运行。</p>`,
+    rows: [
+      ['dist/canon-kernel.mjs', 'ES module', 'The kernel. <code>import { createWorld, reduce, query, read } from "./canon-kernel.mjs"</code>', '内核本体。<code>import { createWorld, reduce, query, read } from "./canon-kernel.mjs"</code>'],
+      ['dist/canon-kernel.js', 'script', 'The same as a plain script for an engine that runs no modules: it leaves one global, <code>CanonKernel</code>.', '同样的内容，做成普通脚本，给不支持模块的引擎用：运行后留下一个全局量 <code>CanonKernel</code>。'],
+      ['dist/canon-kernel.d.mts', 'types', 'The types of the whole public interface, one file, for TypeScript and editors. Keep it next to <code>canon-kernel.mjs</code> and an import of the module is typed. The same file as <code>canon-kernel.d.ts</code>, which goes with the plain script.', '整个公开接口的类型，一个文件，供 TypeScript 和编辑器使用。把它放在 <code>canon-kernel.mjs</code> 旁边，导入该模块时就带类型。内容与配合普通脚本使用的 <code>canon-kernel.d.ts</code> 相同。'],
+      ['dist/canon-kernel-cli.mjs', 'command line', 'JSON in, JSON out, for callers in any language. See <a href="#cli">Command line</a>.', 'JSON 进、JSON 出，供任何语言的调用方使用。见<a href="#cli">命令行</a>。'],
+      ['schemas/kernel/world.schema.json', 'JSON Schema', 'What <code>createWorld</code> takes.', '<code>createWorld</code> 接受的定义。'],
+      ['schemas/kernel/entry.schema.json', 'JSON Schema', 'An entry of the ledger.', '账本的一条条目。'],
+    ],
+    code: `import * as K from './canon-kernel.mjs';
+console.log(K.API_VERSION);
+
+// an engine without modules, after evaluating canon-kernel.js:
+var s = CanonKernel.reduce(CanonKernel.createWorld(def), entries);` },
+
+  { id: 'first', group: 'start', title: { en: 'First steps', zh: '第一步' },
+    en: `<p>Define a world, keep a ledger, reduce it to a state, ask. The world below is the one every example on this page runs against: a harbour town, a stolen manifest, a dockmaster who was told four days later.</p>
+<p>Examples with a <b>Run</b> button run in your browser, on the kernel itself. In them <code>K</code> is the kernel, and <code>world</code>, <code>ledger</code>, <code>s</code> are the ones defined here.</p>`,
+    zh: `<p>定义一个世界，自己保存一本账本，把账本归并成状态，然后提问。下面这个世界是本页所有示例共用的：一座港口小镇，一份被偷走的货单，一位四天后才被告知的码头总管。</p>
+<p>带<b>运行</b>按钮的示例就在你的浏览器里、在内核本身上运行。示例中 <code>K</code> 是内核，<code>world</code>、<code>ledger</code>、<code>s</code> 就是这里定义的那几个。</p>`,
+    sampleCode: true,
+    example: `return {
+  holder: K.query.fact(s, 'manifest', 'holder'),
+  whatHarlRecalls: K.query.recall(s, { about: ['manifest'], viewer: 'harl' }).map((e) => e.title),
+  whatWenRecalls: K.query.recall(s, { about: ['manifest'], viewer: 'wen' }).map((e) => e.title),
+  comingForMaraOnDay4: K.query.due(s, { to: 'mara' }).length,
+  comingForMaraOnDay6: K.query.due(s, { to: 'mara', at: 8640 }).map((c) => c.by.join() + ': ' + c.what),
+};` },
+
+  { id: 'concepts', group: 'concepts', title: { en: 'World, ledger, state', zh: '世界、账本、状态' },
+    en: `<p><b>World.</b> Who and what there is, and which kinds of facts are kept. You define it once with <code>createWorld</code>. The world does not change; what happens in the story is in the ledger.</p>
+<p><b>Ledger.</b> An array of entries that you keep (in memory, a file, a database row). An entry says one thing: an event happened, a fact changed, time passed, someone learned of something. Entries are applied in order. To undo, drop entries and reduce again.</p>
+<p><b>State.</b> <code>reduce(world, entries)</code> gives the state: everything the queries read. It is derived, so you can always rebuild it, and the same entries always give the same state. It is opaque: read it only through <code>query</code>.</p>`,
+    zh: `<p><b>世界。</b>有哪些人和物，以及记录哪几类事实。用 <code>createWorld</code> 定义一次。世界本身不变；故事里发生的事都在账本里。</p>
+<p><b>账本。</b>一个由你自己保存的条目数组（内存、文件、数据库里的一行都行）。一条条目只说一件事：发生了某事、某个事实变了、时间过去了、某人得知了某事。条目按顺序生效。要撤销，删掉条目重新归并即可。</p>
+<p><b>状态。</b><code>reduce(world, entries)</code> 得到状态，所有查询读的都是它。它是推导出来的，随时可以重建，同样的条目永远得到同样的状态。它不透明：只通过 <code>query</code> 读取。</p>` },
+
+  { id: 'time', group: 'concepts', title: { en: 'Time and the calendar', zh: '时间与历法' },
+    en: `<p>Story time is a whole number of <b>ticks</b>. An entry's <code>at</code> moves the clock forward, never back (an entry at an earlier time is something that comes to light later: it holds from that time, and the clock stays); with a span <code>{ from, to }</code>, what the entry changes holds from <code>from</code> and the clock goes to <code>to</code>.</p>
+<p>What a tick is, and how ticks make days and hours, is the world's <b>calendar</b> (<code>createWorld</code> <code>calendar</code>). By default one tick is one minute, 60 an hour, 1440 a day. A world may count otherwise — a day of ten watches, turns with no days at all — and everything that writes a time for a reader or a model, or reads one from a text, goes by it: <code>query.time</code>, the requests of the reasoning steps, and <code>read</code>'s reading of how far a text moves the clock.</p>`,
+    zh: `<p>故事时间是一个整数，单位叫<b>刻度（tick）</b>。条目的 <code>at</code> 只会把时钟往前拨，不会往回（时间更早的条目是后来才查明的事：它从那个时刻起成立，时钟不动）；写成区间 <code>{ from, to }</code> 时，条目带来的改变从 <code>from</code> 起生效，时钟走到 <code>to</code>。</p>
+<p>一个刻度是多长、多少刻度是一天一小时，由世界的<b>历法</b>决定（<code>createWorld</code> 的 <code>calendar</code>）。默认一个刻度是一分钟，60 个一小时，1440 个一天。世界也可以用别的算法——一天十更，或者只有回合、根本没有「天」——凡是把时间写给人或模型看、或者从文字里读出时间的地方，都按它来：<code>query.time</code>、各推理步骤发给模型的请求、以及 <code>read</code> 对「这段文字把时间推进了多少」的判断。</p>` },
+
+  { id: 'facts-events', group: 'concepts', title: { en: 'Facts and events', zh: '事实与事件' },
+    en: `<p><b>Facts.</b> A fact is <code>entity.predicate = value</code> from some time on. A change may say how long it lasts: <code>'lasting'</code>, <code>{ ticks: n }</code> (after that the fact is what it was before), or <code>{ marker: id }</code> (until that turning point is settled). Every answer about a fact says since when it holds, which entry made it so, and when it is over by itself.</p>
+<p><b>Events.</b> Something that happened: a title, an account, who did it (<code>actors</code>), whom it was done to (<code>affected</code>), where, what it changed, and which earlier events caused it (<code>causes</code>). Causes are what let a consequence be recalled together with what led to it.</p>`,
+    zh: `<p><b>事实。</b>一条事实是「某实体的某项 = 某值」，从某个时刻起成立。一次改变可以说明持续多久：<code>'lasting'</code>（一直），<code>{ ticks: n }</code>（过了这么久就恢复原样），或 <code>{ marker: id }</code>（直到那个转折点有了结果）。关于事实的每个回答都会说明它从何时起成立、是哪一条条目造成的、以及什么时候会自己结束。</p>
+<p><b>事件。</b>发生过的一件事：标题、经过、谁做的（<code>actors</code>）、对谁做的（<code>affected</code>）、在哪里、改变了什么、由之前的哪些事件引起（<code>causes</code>）。正是因果，让一个后果能和它的来由一起被想起。</p>` },
+
+  { id: 'knowing', group: 'concepts', title: { en: 'Who knows what', zh: '谁知道什么' },
+    en: `<p>An event is public, or known to those who did it and those you name (<code>knownTo</code>). Someone it was done to knows only when named: the victim of an unseen theft does not know who did it. Later, a <code>learn</code> entry lets someone come to know of it, from that time on. What someone knows that is no event (a secret, an identity, where a thing is hidden) is a <code>knows</code> entry.</p>
+<p>Queries take a <code>viewer</code> and answer with only what that one has reason to know, as of the time asked. There is no "player" in the kernel: several played characters are simply several entities, and you ask for each.</p>`,
+    zh: `<p>一个事件要么是公开的，要么只有做这件事的人和你指名的人知道（<code>knownTo</code>）。被做了这件事的人，只有被指名才知道：一场没人看见的盗窃，失主并不知道是谁干的。之后，<code>learn</code> 条目可以让某人从那一刻起得知此事。不属于事件的所知（一个秘密、一个身份、某物藏在哪里）用 <code>knows</code> 条目记录。</p>
+<p>查询可以带 <code>viewer</code>，回答里就只有这个人在所问的时刻有理由知道的内容。内核里没有「玩家」：多个被扮演的角色就是多个实体，对每一个分别提问即可。</p>` },
+
+  { id: 'coming', group: 'concepts', title: { en: 'What is to come', zh: '将要发生的事' },
+    en: `<p>A <b>consequence</b> is something that will come of what happened: what, because of which events, who will do it (nobody when it happens by itself), whom or what it reaches, the earliest time, and the time after which it no longer comes. A <b>grudge</b> is one kind of it: one person holds something against one other and means to act.</p>
+<p><code>query.due</code> tells you which have come. How one is staged is yours; you then write down what happened as an event and settle the consequence with <code>over: true</code>. The <code>foresee</code> step lets a model work consequences out from the events that just happened. Nobody acts on what they do not know: a consequence whose doer has no reason to know of its cause does not stand.</p>`,
+    zh: `<p><b>后果</b>是已发生的事将要引出的事：是什么、因为哪些事件、由谁来做（自己发生的就没有人）、落到谁或什么头上、最早什么时候、过了什么时候就不再发生。<b>怨恨</b>是其中一种：一个人对另一个人怀恨在心，并且打算动手。</p>
+<p><code>query.due</code> 告诉你哪些已经到了时候。怎么把它演出来由你决定；之后你把实际发生的事写成事件，再用 <code>over: true</code> 了结这个后果。<code>foresee</code> 步骤让模型从刚发生的事件里推演出后果。没有人会为自己不知道的事采取行动：如果该动手的人没有理由知道起因，这个后果就不成立。</p>` },
+
+  { id: 'createWorld', group: 'world', name: 'createWorld', sig: 'createWorld(def: WorldDef) → World',
+    en: `<p>Defines a world. Throws <code>EngineError</code> (<code>kind: 'invalid_input'</code>) when the definition contradicts itself: an id used twice, an unknown kind or value type, a relation stage from a marker the world does not define.</p>`,
+    zh: `<p>定义一个世界。定义自相矛盾时抛出 <code>EngineError</code>（<code>kind: 'invalid_input'</code>）：同一个 id 用了两次、未知的种类或值类型、关系的某个阶段挂在世界没有定义的转折点上。</p>`,
+    rows: [
+      ['id, title', 'string', 'A name for the world. Optional.', '世界的名字。可省略。'],
+      ['language', 'string', 'The language titles and accounts are written in (the reasoning steps answer in it). Default <code>en</code>.', '标题和叙述所用的语言（推理步骤用它作答）。默认 <code>en</code>。'],
+      ['start', 'number', 'Where the clock starts, in ticks. Default 0.', '时钟的起点（刻度）。默认 0。'],
+      ['predicates', '{ id, value_type, description?, allowed_values? }[]', 'The kinds of facts kept. <code>value_type</code>: <code>boolean</code>, <code>number</code>, <code>string</code>, <code>entity_ref</code> (another entity), <code>entity_set</code> (members). A value of a declared predicate is checked; one the world does not declare is kept as given.', '记录的事实种类。<code>value_type</code>：<code>boolean</code>、<code>number</code>、<code>string</code>、<code>entity_ref</code>（另一个实体）、<code>entity_set</code>（成员集合）。声明过的种类会检查取值；没有声明的照原样保存。'],
+      ['entities', '{ id, name, kind?, aliases?, description?, frame?, aspects? }[]', 'Who and what there is. <code>kind</code>: <code>person</code>, <code>organization</code>, <code>place</code>, <code>object</code>, <code>world</code>, <code>other</code>. See <a href="#aspects">What is written of an entity</a>.', '有哪些人和物。<code>kind</code>：<code>person</code>（人）、<code>organization</code>（组织）、<code>place</code>（地点）、<code>object</code>（物件）、<code>world</code>、<code>other</code>。见<a href="#aspects">写在实体上的内容</a>。'],
+      ['calendar', '{ tick?, day?, hour?, origin?, scene? }', 'How the world counts time. See <a href="#calendar">calendar</a>.', '世界怎样计时。见 <a href="#calendar">calendar</a>。'],
+      ['markers', '{ id, title?, by? }[]', 'Turning points named ahead of time. See <a href="#markers">markers</a>.', '事先命名的转折点。见 <a href="#markers">markers</a>。'],
+      ['relations', '{ people: [id, id], stages[] }[]', 'How pairs of people stand with each other. See <a href="#relations-def">relations</a>.', '两个人之间的关系。见 <a href="#relations-def">relations</a>。'],
+      ['setting', '{ basis, nodes[], links[] } | { none }', 'What confrontations are judged by. See <a href="#setting-def">setting</a>.', '裁定对抗时所依据的设定。见 <a href="#setting-def">setting</a>。'],
+      ['frames', '{ id, name, description, clock }[]', 'Places whose time does not run on the main clock. See <a href="#frames-def">frames</a>.', '时间不走主时钟的地方。见 <a href="#frames-def">frames</a>。'],
+    ],
+    example: `const w = K.createWorld({
+  predicates: [{ id: 'alive', value_type: 'boolean' }],
+  entities: [{ id: 'bell', name: 'Bell', kind: 'person', aliases: ['the miller'] }],
+});
+let error = null;
+try { K.createWorld({ entities: [{ id: 'a', name: 'A' }, { id: 'a', name: 'B' }] }); } catch (e) { error = e.kind + ': ' + e.message; }
+return { language: w.language, calendar: w.calendar, error };` },
+
+  { id: 'calendar', group: 'world', name: 'calendar', sig: 'calendar?: { tick?, day?, hour?, origin?, scene? }',
+    en: `<p>How this world counts time. Leave it out for the standard day.</p>
+<p>The times a model gives and is given follow it: with days, a time is written <code>{ day, minute }</code> where <code>minute</code> is the ticks into the day; without days it is a plain number of ticks.</p>`,
+    zh: `<p>这个世界怎样计时。用标准的一天时可以不写。</p>
+<p>模型看到的时间和它给出的时间都按历法来：有「天」时，一个时刻写作 <code>{ day, minute }</code>，其中 <code>minute</code> 是这一天里的第几个刻度；没有「天」时就是一个刻度数。</p>`,
+    rows: [
+      ['tick', 'string', 'What one tick is, in words: "one minute", "one watch", "one round of the game". Default "one minute".', '一个刻度是什么，用文字说：「一分钟」「一更」「游戏的一轮」。默认「one minute」。'],
+      ['day', 'number | null', 'Ticks in a day. <code>null</code>: the world has no days (a time is shown as <code>t&lt;tick&gt;</code>). Default 1440.', '一天有多少刻度。<code>null</code>：这个世界没有「天」（时间显示为 <code>t&lt;刻度&gt;</code>）。默认 1440。'],
+      ['hour', 'number | null', 'Ticks in an hour; a day is a whole number of hours. Default 60 with the standard day, none otherwise.', '一小时有多少刻度；一天必须是整数个小时。标准的一天默认 60，其他情况默认没有小时。'],
+      ['origin', '{ y, m, d } | null', 'The calendar date of day 0, shown with every time. Only with the standard day.', '第 0 天对应的日历日期，显示时间时一并显示。只能用于标准的一天。'],
+      ['scene', 'number', 'Ticks after which a scene is over: words a text used for someone ("the blond thug") no longer mean them, and a text with no stated time moves the clock by a fraction of it at most. Default: three hours, or an eighth of a day, or 180 ticks.', '一场戏过多久算结束：文字里指代某人的说法（「那个黄毛」）过了这么久就不再指他；没有写明时间的文字，最多把时钟推进它的一小部分。默认：三小时，或一天的八分之一，或 180 个刻度。'],
+    ],
+    example: `const watches = K.reduce(K.createWorld({ calendar: { tick: 'one watch', day: 10 }, start: 23 }), []);
+const turns = K.reduce(K.createWorld({ calendar: { tick: 'one round', day: null } }), [{ type: 'time', at: 7 }]);
+const dated = K.reduce(K.createWorld({ calendar: { origin: { y: 1887, m: 3, d: 1 } } }), [{ type: 'time', at: 2 * 1440 + 990 }]);
+return { standard: K.query.time(s).label, watches: K.query.time(watches).label, turns: K.query.time(turns).label, dated: K.query.time(dated).label };`,
+    sample: true },
+
+  { id: 'aspects', group: 'world', name: 'entities[].aspects', title: { en: 'What is written of an entity', zh: '写在实体上的内容' },
+    en: `<p>Besides a name and a description, the definition may write more of an entity. All of it is optional; the steps that use a part say so. <code>query.written</code> gives it back as it stands now.</p>`,
+    zh: `<p>除了名字和描述，定义里还可以对一个实体多写一些。全部可省略；用到哪一部分的步骤会说明。<code>query.written</code> 按此刻生效的样子把它们取回。</p>`,
+    rows: [
+      ['mind', '{ deliberation, sharpness, approach, thinks_hard_about?, pushed?, notices?, blind?, speaks? }', 'How someone thinks: how much effort they put into thinking before they act (<code>rarely</code> / <code>situational</code> / <code>habitual</code>), how well they reason (<code>plain</code> / <code>sharp</code> / <code>exceptional</code>), how they go about it. Used by <code>deliberate</code>.', '一个人怎样思考：行动前肯花多少心思（<code>rarely</code> / <code>situational</code> / <code>habitual</code>）、推理得多好（<code>plain</code> / <code>sharp</code> / <code>exceptional</code>）、怎样着手。<code>deliberate</code> 会用到。'],
+      ['nature', '{ from_event, habits, uses, others, limits, perceives? }[]', 'What they are like day to day, in versions: a version holds from its marker on. <code>perceives</code>: what a power of theirs lets them learn that others cannot (<code>{ kinds, how? }</code>); the kernel keeps it and gives it back, what follows from it is yours.', '此人平日的样子，可以分版本：每个版本从它的转折点起生效。<code>perceives</code>：此人的某种能力让他能得知别人无从得知的东西（<code>{ kinds, how? }</code>）；内核保存并原样取回，由此引出什么由你决定。'],
+      ['abilities', '{ id, name, gist, text, parts[], visibility?, source_refs }[]', 'What they can do, told in parts (<code>principle</code>, <code>effect</code>, <code>conditions</code>, <code>cost</code>, <code>limits</code>, <code>counters</code>). An ability whose <code>visibility</code> is <code>restricted</code> is known only to who has it and who saw it used. Used by <code>judge</code>.', '此人会什么，分部分写（<code>principle</code> 原理、<code>effect</code> 效果、<code>conditions</code> 条件、<code>cost</code> 代价、<code>limits</code> 限制、<code>counters</code> 克制）。<code>visibility</code> 为 <code>restricted</code> 的能力，只有拥有者和见过它被使用的人知道。<code>judge</code> 会用到。'],
+      ['combat_style', '{ from_event, start, force, response, limit, stop }[]', 'How they act in a confrontation, a sentence each: when they start one, how much force they use, what they do when attacked, what they would risk their life for, when they stop.', '此人在对抗中怎样行事，每项一句话：什么时候动手、用多大的力、被攻击时怎么做、愿意为什么拼命、什么时候停手。'],
+    ] },
+
+  { id: 'markers', group: 'world', name: 'markers', sig: 'markers?: { id, title?, by? }[]',
+    en: `<p>A marker is a turning point the definition names ahead of time, for other things to hang on: a value may last until it is settled (in custody until the hearing), a relation may enter its next stage from it on, a written nature or ability may have a version from it on. The kernel knows three things about a marker: its id, the time it is over at the latest (<code>by</code>, optional), and once settled whether it happened or was ruled out. A <a href="#entry-settle"><code>settle</code></a> entry settles it; <code>read</code> gives one when a text shows it coming to pass.</p>`,
+    zh: `<p>转折点是定义里事先命名的一个节点，供别的东西挂靠：一个取值可以持续到它有了结果为止（羁押到开庭），一段关系可以从它起进入下一阶段，写下的性情或能力可以从它起换一个版本。关于一个转折点，内核只知道三件事：它的 id、最迟什么时候算过去（<code>by</code>，可省略）、有了结果之后是发生了还是被排除了。<a href="#entry-settle"><code>settle</code></a> 条目给它一个结果；文字里写到它成真时，<code>read</code> 会给出这样一条条目。</p>`,
+    sample: true,
+    example: `const held = K.reduce(world, [...ledger,
+  { type: 'facts', at: 6000, changes: [{ entity: 'mara', predicate: 'condition', set: 'held in the harbour lock-up', lasts: { marker: 'hearing' } }] }]);
+const after = K.reduce(world, [...ledger,
+  { type: 'facts', at: 6000, changes: [{ entity: 'mara', predicate: 'condition', set: 'held in the harbour lock-up', lasts: { marker: 'hearing' } }] },
+  { type: 'settle', at: 9000, marker: 'hearing' }]);
+return { before: K.query.fact(held, 'mara', 'condition'), marker: K.query.marker(after, 'hearing'), after: K.query.fact(after, 'mara', 'condition') };` },
+
+  { id: 'relations-def', group: 'world', name: 'relations', sig: 'relations?: { people: [id, id], stages: { from_event, bond, views, together? }[] }[]',
+    en: `<p>How two people stand with each other, in stages. A stage holds from the start (<code>from_event: null</code>) or from a marker on. <code>bond</code>: what the two are to each other. <code>views</code>: how each side sees the other, with the forms of address they use (<code>address: [{ term, use: 'always' | 'usually' | 'sometimes', when? }]</code>). <code>together</code>: how they are when together.</p>
+<p>During the story a <a href="#entry-relation"><code>relation</code></a> entry changes a pair; from then on later stages of the definition no longer apply to it by themselves.</p>`,
+    zh: `<p>两个人之间的关系，分阶段写。一个阶段从一开始就成立（<code>from_event: null</code>），或者从某个转折点起成立。<code>bond</code>：两人是什么关系。<code>views</code>：每一方怎样看对方，以及怎样称呼对方（<code>address: [{ term, use: 'always' | 'usually' | 'sometimes', when? }]</code>）。<code>together</code>：两人在一起时的样子。</p>
+<p>故事进行中，<a href="#entry-relation"><code>relation</code></a> 条目可以改变一对关系；从那以后，定义里后面的阶段不再自动套用到这一对上。</p>`,
+    sample: true,
+    example: `return K.query.relation(s, 'mara', 'harl');` },
+
+  { id: 'setting-def', group: 'world', name: 'setting', sig: "setting?: { basis, nodes: { id, kind, name, gist, text, source_refs }[], links: { from, to, label }[] } | { none: string }",
+    en: `<p>What confrontations in this world are judged by: a graph. <code>basis</code> is what the world runs on by default ("real-world physics"). <b>Nodes</b> belong to no one entity: a <code>concept</code> (a kind of fighter, a school), a <code>rule</code> (how something works), a shared <code>ability</code> (firearms), a <code>precedent</code>, a <code>danger</code> of a place. <b>Links</b> join them ("is subject to", "counters"). What one entity has or is, is written on the entity (<code>aspects.abilities</code>) and joins the graph by itself.</p>
+<p><code>{ none: 'why' }</code> says the story has no confrontations worth judging. Without a setting, <code>judge</code> has nothing to judge by and says so.</p>`,
+    zh: `<p>裁定这个世界里的对抗时所依据的东西：一张图。<code>basis</code> 是世界默认按什么运转（「现实物理」）。<b>节点</b>不属于任何一个实体：<code>concept</code>（一类人、一个流派）、<code>rule</code>（某种东西怎样起作用）、共用的 <code>ability</code>（比如枪械）、<code>precedent</code>（先例）、某个地方的 <code>danger</code>（危险）。<b>连线</b>把它们连起来（「受制于」「克制」）。某个实体自己有的东西写在实体上（<code>aspects.abilities</code>），会自动并入这张图。</p>
+<p><code>{ none: '原因' }</code> 表示这个故事里没有值得裁定的对抗。没有设定时，<code>judge</code> 无从裁定，并会直接说明。</p>`,
+    sample: true,
+    example: `const g = K.query.setting(s);
+return { basis: g.basis, nodes: g.nodes.map((n) => n.kind + ' | ' + n.name + ' | ' + n.gist) };` },
+
+  { id: 'frames-def', group: 'world', name: 'frames', sig: "frames?: { id, name, description, clock: { kind: 'linked', at, local, rate? } | { kind: 'unlinked', label } }[]",
+    en: `<p>A frame is a part of the world whose time does not run on the main clock: another time zone, a pocket world where a day outside is an hour inside, a place with no clock at all. A place belongs to a frame through its entity's <code>frame</code>. A <code>linked</code> clock converts: at main time <code>at</code> (<code>{ day, minute }</code>) the local time is <code>local</code> (a date and time), running <code>rate</code> times as fast. An <code>unlinked</code> clock only has a label. Linked frames need the standard day. <code>query.frames</code> gives the local time of each now.</p>`,
+    zh: `<p>时间框是世界里时间不走主时钟的一部分：另一个时区、外面一天里面一小时的小世界、根本没有时钟的地方。地点通过实体的 <code>frame</code> 归属到某个时间框。<code>linked</code>（联动）的时钟可以换算：主时钟为 <code>at</code>（<code>{ day, minute }</code>）时，当地时间是 <code>local</code>（日期和时刻），流速是主时钟的 <code>rate</code> 倍。<code>unlinked</code>（不联动）的时钟只有一个说明。联动的时间框要求使用标准的一天。<code>query.frames</code> 给出每个时间框此刻的当地时间。</p>`,
+    example: `const w = K.createWorld({
+  entities: [{ id: 'abbey', name: 'the abbey under the hill', kind: 'place', frame: 'under' }],
+  frames: [{ id: 'under', name: 'Under the hill', description: 'A day outside is an hour inside.',
+    clock: { kind: 'linked', at: { day: 0, minute: 0 }, local: '1203-06-01 00:00', rate: 1 / 24 } }],
+});
+return K.query.frames(K.reduce(w, [{ type: 'time', at: 3 * 1440 }]));` },
+];

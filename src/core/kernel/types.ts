@@ -55,8 +55,9 @@ export interface MindProfile {
 export interface NatureVersion {
   from_event: Id | null; until_event?: Id | null; why?: string;
   habits: string; uses: string; others: string; limits: string;
-  /** What the power lets them learn that others cannot (how: its conditions); while it reaches the player character,
-   *  their secrets are open to it (unless the player turned that off or the Persona shields them). */
+  /** What a power of theirs lets them learn that others cannot (how: its conditions). The kernel keeps it and gives
+   *  it back (query.written); what follows from it is the caller's (the game: while it reaches a player character,
+   *  that character's secrets are open to it). */
   perceives?: { kinds: PerceiveKind[]; how?: string };
 }
 export const PERCEIVE_KINDS = ['thoughts', 'memories', 'emotions', 'hidden', 'whereabouts', 'lies', 'past'] as const;
@@ -244,9 +245,10 @@ export interface Occurrence {
   origin: 'player' | 'gm' | 'canon' | 'offscreen' | 'bootstrap' | 'intervention';
   visibility: Visibility;
 }
-/** Where a combat change comes from, highest first: the player's own word or the panel (ui), the Persona, play (an
- *  accepted reply, a combat ruling), and last what the combat analysis filled in where nothing said anything (fill),
- *  which never stands against anything above it. */
+/** Where a change of the confrontation state comes from, highest first: stated by hand (ui), a character sheet a
+ *  host keeps (persona), the story (play: a text read, a ruling), and last what was filled in where nothing said
+ *  anything (fill), which never stands against anything above it. Entries of the public interface are play, or fill
+ *  when marked filled. */
 export type CombatSource = 'ui' | 'persona' | 'play' | 'fill';
 /** A link of someone to a combat node as this game changed it (removed: no longer). Over the pack's links. */
 export interface CombatLinkChange { entity: Id; node: Id; label: string; removed?: boolean; source: CombatSource; quote?: string }

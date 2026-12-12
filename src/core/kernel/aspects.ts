@@ -14,7 +14,7 @@ import { ABILITY_PARTS, PERCEIVE_KINDS } from './types';
  *  an organization are trained in — told in parts (how it works, what it does, conditions, cost, limits, known ways
  *  to beat it), each with who knows it. Holds from its from_event (null: the story start) until its until_event. */
 export interface Ability {
-  /** Unique among every ability and setting node of the pack (a fight, a state, a witness refers to it by id). */
+  /** Unique among every ability and setting node of the world (a confrontation, a state, a witness refers to it by id). */
   id: Id; name: string;
   /** One sentence: what it is in a fight (what the analysis gets of it further away). */
   gist: string;

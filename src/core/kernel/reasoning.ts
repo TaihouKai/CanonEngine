@@ -882,7 +882,7 @@ export const identify = {
     if (!turn) return { ok: true, people: [], things: [], entries: [], notes: [] };
     const r = turn.accept(got.out), at = s._state.clock.hi, idx = s._index;
     const entries: Entry[] = [];
-    for (const p of r.people) { const b = describes(p.of.name) ? bindingFrom(p.of.name, p.id, p.of.quote, 'reply', p.why) : null; if (b) entries.push({ type: 'name', at, words: b.words, entity: p.id }); }
+    for (const p of r.people) { const b = describes(p.of.name) ? bindingFrom(p.of.name, p.id, p.of.quote, 'reply', p.why) : null; if (b) entries.push({ type: 'name', at, words: b.words, entity: p.id, passing: true }); }
     return { ok: true, entries,
       people: r.people.map((p) => ({ name: p.of.name, entity: p.id, why: p.why })), things: r.things.map((t) => ({ node: t.id, why: t.why })),
       notes: r.refused.map((x) => (x.kind === 'person' ? `"${x.name}" said to be "${x.id}", which was not offered (left as someone new)` : `"${x.id}" is not one of the things offered (left out)`)).concat(r.people.filter((p) => !describes(p.of.name)).map((p) => `"${p.of.name}" is ${idx.entityName(p.id)}; the words are too general to mean them from now on`)) };

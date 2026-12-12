@@ -8,3 +8,4 @@ site/css/engine.css
 dist/canon-core.mjs
 site/play/play.js
 tests/e2e/out/copilot-*
+site/api/kernel/

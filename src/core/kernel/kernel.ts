@@ -83,7 +83,11 @@ export type Entry = {
   /** People who saw an ability (or one part of it) used: they know it from then on. */
   | { type: 'saw'; at: Time; who: Id[]; node: Id; part?: AbilityPart }
   /** Words of the story that mean someone ("the tall one" is Kol). */
-  | { type: 'name'; at: Time; words: string; entity: Id }
+  /** Words that mean someone. passing: words of the scene (a description a text used: "the woman in the grey coat"),
+   *  over a scene's length after they were last used for that one, and taken by a later entry that gives them to
+   *  someone else; without it the words hold until taken away. removed: the words do not mean this one (any more):
+   *  no passing name gives them back, only an entry that states them again. */
+  | { type: 'name'; at: Time; words: string; entity: Id; passing?: boolean; removed?: boolean }
   /** Something that will come of what happened: what (in words), the events it comes of (because), who will do it
    *  (by; nobody: it happens by itself — a poison takes effect, a fire spreads), whom or what it will reach (to:
    *  people, a group, a place; nobody in particular: none), the earliest time it comes (default: at once) and, when
@@ -119,8 +123,9 @@ export interface RelationView_ { people: [Id, Id]; bond: string; views: { who: I
 
 export interface State {
   readonly world: World;
-  /** Internal form (not part of the interface). */
+  /** @internal the engine's own form: not part of the interface, and left out of the published types. */
   readonly _state: KernelState;
+  /** @internal */
   readonly _index: WorldIndex;
 }
 
@@ -266,7 +271,7 @@ function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
       push(i, '', { kind: 'authored_intervention', storyTime: st, summary: typeof e.note === 'string' ? e.note : '', factsSetOrUnset: (e.changes || []).map((c) => delta(c, where, world, known)) });
     } else if (e.type === 'name') {
       if (typeof e.words !== 'string' || !e.words.trim() || !known(e.entity)) bad(`${where}: a name has words and a known entity`);
-      push(i, '', { kind: 'naming', storyTime: st, summary: `Named: ${e.words}`, names: [{ words: e.words, id: e.entity, quote: '', source: 'ui' }] });
+      push(i, '', { kind: 'naming', storyTime: st, summary: `Named: ${e.words}`, names: [{ words: e.words, id: e.entity, quote: '', source: e.passing ? 'reply' : 'ui', ...(e.removed ? { removed: true } : {}) }] });
     } else if (e.type === 'grudge') {
       if (!known(e.holder) || !known(e.target)) bad(`${where}: a grudge has a holder and a target that are known entities`);
       if (e.comes !== undefined && !Number.isInteger(e.comes)) bad(`${where}: "comes" is a whole number of ticks`);
@@ -420,13 +425,13 @@ export const query = {
    *  they are (habits, how they use what they can do, how they are with others, limits); mind: how they think;
    *  style: how they act in a confrontation; abilities: what they can do, told in parts; fighting: what a thing or
    *  a group is in a confrontation. */
-  written(s: State, id: Id): { nature?: { habits: string; uses: string; others: string; limits: string }; mind?: MindProfile; style?: { start: string; force: string; response: string; limit: string; stop: string };
+  written(s: State, id: Id): { nature?: { habits: string; uses: string; others: string; limits: string; perceives?: { kinds: string[]; how?: string } }; mind?: MindProfile; style?: { start: string; force: string; response: string; limit: string; stop: string };
     abilities: { id: Id; name: string; gist: string; text: string; parts: { part: string; text: string }[] }[]; fighting?: { gist: string; text: string } } {
     there(s, id, 'written');
     const a = WRITTEN({ pack: s.world, state: s._state }, id);
     // (how they act in a confrontation: as it stands now, with what entries wrote or filled in over the definition)
     const n = a.nature?.version, c = styleOf(s.world, s._state, id)?.style ?? a.combat_style?.version;
-    return { ...(n ? { nature: { habits: n.habits, uses: n.uses, others: n.others, limits: n.limits } } : {}), ...(a.mind ? { mind: a.mind } : {}),
+    return { ...(n ? { nature: { habits: n.habits, uses: n.uses, others: n.others, limits: n.limits, ...(n.perceives ? { perceives: { kinds: [...n.perceives.kinds], ...(n.perceives.how ? { how: n.perceives.how } : {}) } } : {}) } } : {}), ...(a.mind ? { mind: a.mind } : {}),
       ...(c ? { style: { start: c.start, force: c.force, response: c.response, limit: c.limit, stop: c.stop } } : {}),
       abilities: a.abilities.map((x) => ({ id: x.id, name: x.name, gist: x.gist, text: x.text, parts: (x.parts || []).map((p) => ({ part: p.part, text: p.text })) })),
       ...(a.fighting ? { fighting: { gist: a.fighting.gist, text: a.fighting.text } } : {}) };
