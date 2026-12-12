@@ -5,12 +5,16 @@
 // Request:  { "world": <WorldDef>, "entries": [<Entry>...], "ask": [ { "op": "<name>", "args": [...] }, ... ] }
 // Answer:   { "api": "<API_VERSION>", "ok": true, "now": <clock>, "answers": [ ... one per ask ... ] }
 //           { "api": "<API_VERSION>", "ok": false, "error": { "code": "...", "message": "..." } }
-// ops: every function of `query` by its name (fact, history, entity, who, event, recall, grudges, consequences, due,
-// knowsOf, knowledge, now) with the arguments after the state; "read.prepare" (args: [ReadInput]) gives the step to send to a model,
-// "read.accept" (args: [step, the model's answer, {cut: true} when the provider said it stopped at the token limit]) gives entries to append; "foresee.prepare" (args: [ForeseeInput])
-// and "foresee.accept" likewise, for what will come of events.
+// ops: every function of `query` by its name (fact, history, entity, who, event, recall, time, grudges, consequences,
+// due, knowsOf, knowledge, now, ...) with the arguments after the state; and every reasoning step — read, foresee,
+// deliberate, judge, fill, identify — as "<step>.prepare" (args: [the step's input]; gives the step to send to a
+// model, or null when there is nothing to ask) and "<step>.accept" (args: [step, the model's answer, {cut: true} when
+// the provider said it stopped at the token limit]; gives entries to append).
 import { readFileSync } from 'node:fs';
-import { API_VERSION, createWorld, reduce, query, read, foresee, type Entry, type WorldDef } from '../core/kernel/api';
+import { API_VERSION, createWorld, reduce, query, read, foresee, deliberate, judge, fill, identify, type Entry, type WorldDef } from '../core/kernel/api';
+
+type AnyStep = { prepare(s: unknown, input: unknown): unknown; accept(s: unknown, step: unknown, answer: string, how: unknown): unknown };
+const STEPS: Record<string, AnyStep> = { read, foresee, deliberate, judge, fill, identify } as unknown as Record<string, AnyStep>;
 
 interface Ask { op: string; args?: unknown[] }
 function run(text: string): unknown {
@@ -18,10 +22,10 @@ function run(text: string): unknown {
   const state = reduce(createWorld(req.world || {}), req.entries || []);
   const answers = (req.ask || []).map((a) => {
     const args = Array.isArray(a.args) ? a.args : [];
-    if (a.op === 'read.prepare') return read.prepare(state, args[0] as Parameters<typeof read.prepare>[1]);
-    if (a.op === 'read.accept') return read.accept(state, args[0] as Parameters<typeof read.accept>[1], String(args[1] ?? ''), (args[2] || {}) as Parameters<typeof read.accept>[3]);
-    if (a.op === 'foresee.prepare') return foresee.prepare(state, (args[0] || {}) as Parameters<typeof foresee.prepare>[1]);
-    if (a.op === 'foresee.accept') return foresee.accept(state, args[0] as Parameters<typeof foresee.accept>[1], String(args[1] ?? ''), (args[2] || {}) as Parameters<typeof foresee.accept>[3]);
+    const [name, half] = a.op.split('.');
+    const step = half && Object.prototype.hasOwnProperty.call(STEPS, name) ? STEPS[name] : null;
+    if (step && half === 'prepare') return step.prepare(state, args[0] ?? {}) ?? null;
+    if (step && half === 'accept') return step.accept(state, args[0], String(args[1] ?? ''), args[2] || {});
     const f = (query as unknown as Record<string, (...x: unknown[]) => unknown>)[a.op];
     if (typeof f !== 'function' || !Object.prototype.hasOwnProperty.call(query, a.op)) throw Object.assign(new Error(`unknown op "${a.op}"`), { code: 'invalid_input' });
     return f(state, ...args) ?? null;

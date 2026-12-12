@@ -1,0 +1,1036 @@
+{
+  "$id": "urn:canon-engine:kernel:world",
+  "title": "The definition of a world (what createWorld takes)",
+  "$ref": "#/definitions/WorldDef",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Ability": {
+      "additionalProperties": false,
+      "description": "能力: something the entity can do — a person's power, technique or skill, what an object does, what members of an organization are trained in — told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each with who knows it. Holds from its from_event (null: the story start) until its until_event.",
+      "properties": {
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "generated": {
+          "description": "Written by a model where the sources say nothing (reviewed by a person like the rest).",
+          "type": "boolean"
+        },
+        "gist": {
+          "description": "One sentence: what it is in a fight (what the analysis gets of it further away).",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/definitions/Id",
+          "description": "Unique among every ability and setting node of the pack (a fight, a state, a witness refers to it by id)."
+        },
+        "links": {
+          "description": "The setting's nodes it belongs to or depends on (\"属于电击使能力\").",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "to": {
+                "$ref": "#/definitions/Id"
+              }
+            },
+            "required": [
+              "to",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "of": {
+          "$ref": "#/definitions/Id",
+          "description": "用法: this is a use of another ability of the same entity (光子振动炮 of 万光统御; 反射 of 一方通行). It tells only what is its own; the power's conditions, cost, limits and counters hold for it too. One level only, and it holds only while its power does."
+        },
+        "parts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "part": {
+                "$ref": "#/definitions/AbilityPart"
+              },
+              "text": {
+                "type": "string"
+              },
+              "visibility": {
+                "$ref": "#/definitions/Visibility"
+              }
+            },
+            "required": [
+              "part",
+              "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source_refs": {
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "type": "array"
+        },
+        "text": {
+          "description": "The whole of it in a few sentences.",
+          "type": "string"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "visibility": {
+          "$ref": "#/definitions/Visibility",
+          "description": "Who knows it at all (absent: public; its owner always knows it)."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "gist",
+        "text",
+        "parts",
+        "source_refs"
+      ],
+      "type": "object"
+    },
+    "AbilityPart": {
+      "enum": [
+        "principle",
+        "effect",
+        "conditions",
+        "cost",
+        "limits",
+        "counters"
+      ],
+      "type": "string"
+    },
+    "AddressForm": {
+      "additionalProperties": false,
+      "description": "A form by which one side addresses or refers to the other that a reader could not guess from the other's full name (a nickname, a title, an honorific, an insult, an endearment, the surname or the given name alone). The plain full name is never one: with no form given, people use the name as the story would.",
+      "properties": {
+        "term": {
+          "type": "string"
+        },
+        "use": {
+          "$ref": "#/definitions/AddressUse"
+        },
+        "when": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "use"
+      ],
+      "type": "object"
+    },
+    "AddressUse": {
+      "description": "How often a form of address is used: always — the only one they use for the other; usually — the common one; sometimes — now and then, in the situation `when` says.",
+      "enum": [
+        "always",
+        "usually",
+        "sometimes"
+      ],
+      "type": "string"
+    },
+    "Aspects": {
+      "additionalProperties": false,
+      "properties": {
+        "abilities": {
+          "description": "能力: what it can do.",
+          "items": {
+            "$ref": "#/definitions/Ability"
+          },
+          "type": "array"
+        },
+        "combat_style": {
+          "description": "对抗倾向: how the person acts in a confrontation, in versions.",
+          "items": {
+            "$ref": "#/definitions/CombatStyleVersion"
+          },
+          "type": "array"
+        },
+        "fighting": {
+          "$ref": "#/definitions/Fighting",
+          "description": "战斗中: what it is in a fight (not a person: a person is their abilities and kinds)."
+        },
+        "mind": {
+          "$ref": "#/definitions/MindProfile",
+          "description": "思考方式: how the person thinks."
+        },
+        "nature": {
+          "description": "常态: how a person's power, condition or non-human body shows in everyday scenes, in versions.",
+          "items": {
+            "$ref": "#/definitions/NatureVersion"
+          },
+          "type": "array"
+        },
+        "setting": {
+          "description": "设定归属: its links into the setting.",
+          "items": {
+            "$ref": "#/definitions/SettingLink"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "CombatLink": {
+      "additionalProperties": false,
+      "description": "A link between two nodes of the setting (an entity's ability among them), with what it is (\"属于\", \"依赖\", \"克制\"): the setting, always in force. An entity's own links are its aspects (设定归属).",
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/Id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "to": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "label"
+      ],
+      "type": "object"
+    },
+    "CombatNode": {
+      "additionalProperties": false,
+      "description": "One node. gist: one sentence (what the analysis gets for a node further away); text: the whole of it — a concept's description, a rule with when it applies, a precedent's result and the reason the story gives. An ability is told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each with who knows it; a precedent names who fought whom and the event. Nodes are public unless their visibility says otherwise; a person always knows their own abilities. The combat index also holds every entity's abilities and what an entity is in a fight as nodes (owner: that entity; never written so in a pack).",
+      "properties": {
+        "event_id": {
+          "$ref": "#/definitions/Id"
+        },
+        "frequency": {
+          "$ref": "#/definitions/DangerFrequency"
+        },
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In the combat index only, for the timing of an entity's ability: from_event / until_event as written."
+        },
+        "generated": {
+          "description": "Written by a model where the sources say nothing (reviewed by a person like the rest).",
+          "type": "boolean"
+        },
+        "gist": {
+          "type": "string"
+        },
+        "hours": {
+          "additionalProperties": false,
+          "description": "A danger: the hours it happens in (from–to, may cross midnight; absent: any time) and how often someone there then meets it. Linked from the places (or organizations) it belongs to.",
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "$ref": "#/definitions/Id"
+        },
+        "kind": {
+          "$ref": "#/definitions/CombatNodeKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "of": {
+          "$ref": "#/definitions/Id",
+          "description": "In the combat index only: the ability this one is a use of (its owner's; see Ability.of)."
+        },
+        "owner": {
+          "$ref": "#/definitions/Id",
+          "description": "In the combat index only: the entity whose ability this is, or the entity itself (what it is in a fight)."
+        },
+        "parts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "part": {
+                "$ref": "#/definitions/AbilityPart"
+              },
+              "text": {
+                "type": "string"
+              },
+              "visibility": {
+                "$ref": "#/definitions/Visibility"
+              }
+            },
+            "required": [
+              "part",
+              "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source_refs": {
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "type": "array"
+        },
+        "text": {
+          "type": "string"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "visibility": {
+          "$ref": "#/definitions/Visibility"
+        },
+        "who": {
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "gist",
+        "text",
+        "source_refs"
+      ],
+      "type": "object"
+    },
+    "CombatNodeKind": {
+      "enum": [
+        "concept",
+        "rule",
+        "ability",
+        "precedent",
+        "danger"
+      ],
+      "type": "string"
+    },
+    "CombatStyleVersion": {
+      "additionalProperties": false,
+      "description": "对抗倾向: how a person acts in a confrontation, the same five things for anyone in any setting, a sentence each. What holds toward one person only (a friend whose shocks are play) is part of the two people's relation, not this. \"照常人\" says nothing sets them apart. Versions as 常态: the first holds at the start, a later one from its event.",
+      "properties": {
+        "force": {
+          "description": "下手: how much of their strength they use, whether they kill, when they go all out.",
+          "type": "string"
+        },
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "generated": {
+          "description": "Written by a model where the sources say nothing (reviewed by a person like the rest).",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "底线: whom or what they would risk their life or give themselves up for.",
+          "type": "string"
+        },
+        "response": {
+          "description": "应对: what they do when attacked: fight back, dodge, flee, take it.",
+          "type": "string"
+        },
+        "start": {
+          "description": "出手: when they start a fight themselves.",
+          "type": "string"
+        },
+        "stop": {
+          "description": "收手: when they give up, retreat or stop.",
+          "type": "string"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_event",
+        "start",
+        "force",
+        "response",
+        "limit",
+        "stop"
+      ],
+      "type": "object"
+    },
+    "DangerFrequency": {
+      "enum": [
+        "common",
+        "occasional",
+        "rare"
+      ],
+      "type": "string"
+    },
+    "FactValue": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ]
+    },
+    "Fighting": {
+      "additionalProperties": false,
+      "description": "战斗中: what an organization, object or other thing is in a fight (a unit of nuns fighting by numbers; a powered suit) — reached through who belongs to it or holds it.",
+      "properties": {
+        "gist": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/definitions/Visibility"
+        }
+      },
+      "required": [
+        "gist",
+        "text"
+      ],
+      "type": "object"
+    },
+    "Id": {
+      "type": "string"
+    },
+    "MindProfile": {
+      "additionalProperties": false,
+      "description": "How a person thinks: how much effort they put into thinking before they act and how well they reason when they do are separate (a brawler can be sharp and rarely bother). Those who think before they act get their moves planned each turn they are in the scene (the engine's 角色盘算); the game master plays everyone by it.",
+      "properties": {
+        "approach": {
+          "type": "string"
+        },
+        "blind": {
+          "type": "string"
+        },
+        "deliberation": {
+          "enum": [
+            "rarely",
+            "situational",
+            "habitual"
+          ],
+          "type": "string"
+        },
+        "notices": {
+          "type": "string"
+        },
+        "pushed": {
+          "type": "string"
+        },
+        "sharpness": {
+          "enum": [
+            "plain",
+            "sharp",
+            "exceptional"
+          ],
+          "type": "string"
+        },
+        "speaks": {
+          "type": "string"
+        },
+        "thinks_hard_about": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "deliberation",
+        "sharpness",
+        "approach"
+      ],
+      "type": "object"
+    },
+    "NatureVersion": {
+      "additionalProperties": false,
+      "description": "One version of a 常态. The first (from_event null) holds at the story start; a later one once its from_event has occurred in the branch, until its until_event has. Written as patterns, never as story.",
+      "properties": {
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "habits": {
+          "type": "string"
+        },
+        "limits": {
+          "type": "string"
+        },
+        "others": {
+          "type": "string"
+        },
+        "perceives": {
+          "additionalProperties": false,
+          "description": "What the power lets them learn that others cannot (how: its conditions); while it reaches the player character, their secrets are open to it (unless the player turned that off or the Persona shields them).",
+          "properties": {
+            "how": {
+              "type": "string"
+            },
+            "kinds": {
+              "items": {
+                "$ref": "#/definitions/PerceiveKind"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kinds"
+          ],
+          "type": "object"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_event",
+        "habits",
+        "uses",
+        "others",
+        "limits"
+      ],
+      "type": "object"
+    },
+    "PackCombat": {
+      "additionalProperties": false,
+      "description": "What confrontations in this world are judged by. Either `none` (the story has no fighting worth judging: the reason) or the rest: `basis`, what the world runs on by default (\"real-world physics\"), and the setting: nodes that belong to no one entity — concepts, rules, shared abilities (firearms), precedents, dangers — joined by links. What an entity has or is (its own abilities, its kinds, what it is in a fight) is written on the entity (aspects); the combat analysis takes what is linked from those in a fight, outward.",
+      "properties": {
+        "basis": {
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/definitions/CombatLink"
+          },
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/definitions/CombatNode"
+          },
+          "type": "array"
+        },
+        "none": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PackFrame": {
+      "additionalProperties": false,
+      "description": "A part of the world that keeps its own local time. The story clock is always the main clock; a frame says how local time reads there: linked (local = `local` at main time `at`, running `rate` local minutes per main minute) or unlinked (no conversion; `label` says how local time reads).",
+      "properties": {
+        "clock": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "$ref": "#/definitions/PackTime"
+                },
+                "kind": {
+                  "const": "linked",
+                  "type": "string"
+                },
+                "local": {
+                  "type": "string"
+                },
+                "rate": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "at",
+                "local"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "unlinked",
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "label"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/definitions/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "clock"
+      ],
+      "type": "object"
+    },
+    "PackTime": {
+      "additionalProperties": false,
+      "properties": {
+        "day": {
+          "type": "number"
+        },
+        "minute": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "day",
+        "minute"
+      ],
+      "type": "object"
+    },
+    "PerceiveKind": {
+      "enum": [
+        "thoughts",
+        "memories",
+        "emotions",
+        "hidden",
+        "whereabouts",
+        "lies",
+        "past"
+      ],
+      "type": "string"
+    },
+    "RelationStage": {
+      "additionalProperties": false,
+      "properties": {
+        "bond": {
+          "type": "string"
+        },
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "together": {
+          "type": "string"
+        },
+        "views": {
+          "items": {
+            "$ref": "#/definitions/RelationView"
+          },
+          "type": "array"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_event",
+        "bond",
+        "views"
+      ],
+      "type": "object"
+    },
+    "RelationView": {
+      "additionalProperties": false,
+      "description": "One side of a relation: how `who` addresses the other (address) and regards and treats them (sees).",
+      "properties": {
+        "address": {
+          "items": {
+            "$ref": "#/definitions/AddressForm"
+          },
+          "type": "array"
+        },
+        "sees": {
+          "type": "string"
+        },
+        "who": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "required": [
+        "who",
+        "sees"
+      ],
+      "type": "object"
+    },
+    "SettingLink": {
+      "additionalProperties": false,
+      "description": "设定归属: what kind of being it is in the setting, and the setting's shared things it has or belongs to — a power level, 魔术师, an ordinary person, firearms; for a place, a danger met there. Holds in versions like an ability.",
+      "properties": {
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "node": {
+          "$ref": "#/definitions/Id"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "node",
+        "label"
+      ],
+      "type": "object"
+    },
+    "Visibility": {
+      "additionalProperties": false,
+      "properties": {
+        "knower_ids": {
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "type": "array"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "restricted",
+            "secret"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "knower_ids"
+      ],
+      "type": "object"
+    },
+    "WorldDef": {
+      "additionalProperties": false,
+      "properties": {
+        "calendar": {
+          "additionalProperties": false,
+          "description": "How the world counts time, when it is not the standard day: what one tick is in words (tick), the ticks in a day (day; null: the world has no days) and in an hour (hour; null: none), and the calendar date of day 0 (origin, only with the standard day), and after how many ticks a scene is over (scene; default: three hours, or an eighth of a day, or 180 ticks). Default: one tick is one minute, 60 an hour, 1440 a day.",
+          "properties": {
+            "day": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "hour": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "origin": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "d": {
+                      "type": "number"
+                    },
+                    "m": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "y",
+                    "m",
+                    "d"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scene": {
+              "type": "number"
+            },
+            "tick": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "entities": {
+          "items": {
+            "$ref": "#/definitions/WorldEntityDef"
+          },
+          "type": "array"
+        },
+        "frames": {
+          "items": {
+            "$ref": "#/definitions/PackFrame"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "markers": {
+          "description": "Turning points other things hang on: a value may last until one is settled (Lasts {marker}), a relation may have a stage from one on (stages[].from_event), a written nature or ability a version (from_event / until_event). by: the time it is over at the latest when no entry settles it earlier.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "by": {
+                "type": "number"
+              },
+              "id": {
+                "$ref": "#/definitions/Id"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "predicates": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "allowed_values": {
+                "items": {
+                  "$ref": "#/definitions/FactValue"
+                },
+                "type": "array"
+              },
+              "description": {
+                "type": "string"
+              },
+              "id": {
+                "$ref": "#/definitions/Id"
+              },
+              "value_type": {
+                "enum": [
+                  "boolean",
+                  "number",
+                  "string",
+                  "entity_ref",
+                  "entity_set"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "value_type"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "relations": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "people": {
+                "items": {
+                  "$ref": "#/definitions/Id"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "stages": {
+                "items": {
+                  "$ref": "#/definitions/RelationStage"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "people",
+              "stages"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "setting": {
+          "$ref": "#/definitions/PackCombat"
+        },
+        "start": {
+          "description": "Where the clock starts (ticks; default 0).",
+          "type": "number"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "WorldEntityDef": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "aspects": {
+          "$ref": "#/definitions/Aspects"
+        },
+        "description": {
+          "type": "string"
+        },
+        "frame": {
+          "$ref": "#/definitions/Id",
+          "description": "A place in a time frame of its own."
+        },
+        "id": {
+          "$ref": "#/definitions/Id"
+        },
+        "kind": {
+          "enum": [
+            "person",
+            "organization",
+            "place",
+            "object",
+            "world",
+            "other"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    }
+  }
+}

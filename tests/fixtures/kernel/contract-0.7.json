@@ -579,11 +579,21 @@
    {
     "op": "frames",
     "args": []
+   },
+   {
+    "op": "time",
+    "args": []
+   },
+   {
+    "op": "time",
+    "args": [
+     0
+    ]
    }
   ]
  },
  "answer": {
-  "api": "0.6.0",
+  "api": "0.7.0",
   "ok": true,
   "now": 6000,
   "answers": [
@@ -1198,7 +1208,35 @@
     ],
     "memberOf": []
    },
-   []
+   [],
+   {
+    "tick": 6000,
+    "day": 4,
+    "of_day": 240,
+    "label": "D4 04:00",
+    "ago": "today",
+    "calendar": {
+     "tick": "one minute",
+     "day": 1440,
+     "hour": 60,
+     "origin": null,
+     "scene": 180
+    }
+   },
+   {
+    "tick": 0,
+    "day": 0,
+    "of_day": 0,
+    "label": "D0 00:00",
+    "ago": "4 days ago",
+    "calendar": {
+     "tick": "one minute",
+     "day": 1440,
+     "hour": 60,
+     "origin": null,
+     "scene": 180
+    }
+   }
   ]
  }
 }

@@ -1,0 +1,1407 @@
+{
+  "$id": "urn:canon-engine:kernel:entry",
+  "title": "An entry of the ledger (what reduce takes a list of)",
+  "$ref": "#/definitions/Entry",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Ability": {
+      "additionalProperties": false,
+      "description": "能力: something the entity can do — a person's power, technique or skill, what an object does, what members of an organization are trained in — told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each with who knows it. Holds from its from_event (null: the story start) until its until_event.",
+      "properties": {
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "generated": {
+          "description": "Written by a model where the sources say nothing (reviewed by a person like the rest).",
+          "type": "boolean"
+        },
+        "gist": {
+          "description": "One sentence: what it is in a fight (what the analysis gets of it further away).",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/definitions/Id",
+          "description": "Unique among every ability and setting node of the pack (a fight, a state, a witness refers to it by id)."
+        },
+        "links": {
+          "description": "The setting's nodes it belongs to or depends on (\"属于电击使能力\").",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "to": {
+                "$ref": "#/definitions/Id"
+              }
+            },
+            "required": [
+              "to",
+              "label"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "of": {
+          "$ref": "#/definitions/Id",
+          "description": "用法: this is a use of another ability of the same entity (光子振动炮 of 万光统御; 反射 of 一方通行). It tells only what is its own; the power's conditions, cost, limits and counters hold for it too. One level only, and it holds only while its power does."
+        },
+        "parts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "part": {
+                "$ref": "#/definitions/AbilityPart"
+              },
+              "text": {
+                "type": "string"
+              },
+              "visibility": {
+                "$ref": "#/definitions/Visibility"
+              }
+            },
+            "required": [
+              "part",
+              "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source_refs": {
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "type": "array"
+        },
+        "text": {
+          "description": "The whole of it in a few sentences.",
+          "type": "string"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "visibility": {
+          "$ref": "#/definitions/Visibility",
+          "description": "Who knows it at all (absent: public; its owner always knows it)."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "gist",
+        "text",
+        "parts",
+        "source_refs"
+      ],
+      "type": "object"
+    },
+    "AbilityPart": {
+      "enum": [
+        "principle",
+        "effect",
+        "conditions",
+        "cost",
+        "limits",
+        "counters"
+      ],
+      "type": "string"
+    },
+    "Aspects": {
+      "additionalProperties": false,
+      "properties": {
+        "abilities": {
+          "description": "能力: what it can do.",
+          "items": {
+            "$ref": "#/definitions/Ability"
+          },
+          "type": "array"
+        },
+        "combat_style": {
+          "description": "对抗倾向: how the person acts in a confrontation, in versions.",
+          "items": {
+            "$ref": "#/definitions/CombatStyleVersion"
+          },
+          "type": "array"
+        },
+        "fighting": {
+          "$ref": "#/definitions/Fighting",
+          "description": "战斗中: what it is in a fight (not a person: a person is their abilities and kinds)."
+        },
+        "mind": {
+          "$ref": "#/definitions/MindProfile",
+          "description": "思考方式: how the person thinks."
+        },
+        "nature": {
+          "description": "常态: how a person's power, condition or non-human body shows in everyday scenes, in versions.",
+          "items": {
+            "$ref": "#/definitions/NatureVersion"
+          },
+          "type": "array"
+        },
+        "setting": {
+          "description": "设定归属: its links into the setting.",
+          "items": {
+            "$ref": "#/definitions/SettingLink"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Change": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "entity": {
+              "$ref": "#/definitions/Id"
+            },
+            "lasts": {
+              "$ref": "#/definitions/Lasts"
+            },
+            "predicate": {
+              "$ref": "#/definitions/Id"
+            },
+            "set": {
+              "$ref": "#/definitions/FactValue"
+            }
+          },
+          "required": [
+            "entity",
+            "predicate",
+            "set"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "clear": {
+              "const": true,
+              "type": "boolean"
+            },
+            "entity": {
+              "$ref": "#/definitions/Id"
+            },
+            "predicate": {
+              "$ref": "#/definitions/Id"
+            }
+          },
+          "required": [
+            "entity",
+            "predicate",
+            "clear"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "add": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "entity": {
+              "$ref": "#/definitions/Id"
+            },
+            "lasts": {
+              "$ref": "#/definitions/Lasts"
+            },
+            "predicate": {
+              "$ref": "#/definitions/Id"
+            }
+          },
+          "required": [
+            "entity",
+            "predicate",
+            "add"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "drop": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "entity": {
+              "$ref": "#/definitions/Id"
+            },
+            "predicate": {
+              "$ref": "#/definitions/Id"
+            }
+          },
+          "required": [
+            "entity",
+            "predicate",
+            "drop"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "One change of a fact. set: the value from now on. clear: nothing is recorded any more. add / drop: members joining or leaving a set of entities (an organization's members)."
+    },
+    "CombatStyleVersion": {
+      "additionalProperties": false,
+      "description": "对抗倾向: how a person acts in a confrontation, the same five things for anyone in any setting, a sentence each. What holds toward one person only (a friend whose shocks are play) is part of the two people's relation, not this. \"照常人\" says nothing sets them apart. Versions as 常态: the first holds at the start, a later one from its event.",
+      "properties": {
+        "force": {
+          "description": "下手: how much of their strength they use, whether they kill, when they go all out.",
+          "type": "string"
+        },
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "generated": {
+          "description": "Written by a model where the sources say nothing (reviewed by a person like the rest).",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "底线: whom or what they would risk their life or give themselves up for.",
+          "type": "string"
+        },
+        "response": {
+          "description": "应对: what they do when attacked: fight back, dodge, flee, take it.",
+          "type": "string"
+        },
+        "start": {
+          "description": "出手: when they start a fight themselves.",
+          "type": "string"
+        },
+        "stop": {
+          "description": "收手: when they give up, retreat or stop.",
+          "type": "string"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_event",
+        "start",
+        "force",
+        "response",
+        "limit",
+        "stop"
+      ],
+      "type": "object"
+    },
+    "Entry": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "entity": {
+              "$ref": "#/definitions/WorldEntityDef"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "type": {
+              "const": "entity",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "entity",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "account": {
+              "type": "string"
+            },
+            "actors": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "affected": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "causes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "changes": {
+              "items": {
+                "$ref": "#/definitions/Change"
+              },
+              "type": "array"
+            },
+            "id": {
+              "type": "string"
+            },
+            "knownTo": {
+              "$ref": "#/definitions/KnownTo"
+            },
+            "phrases": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "places": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "type": {
+              "const": "event",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "title",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "changes": {
+              "items": {
+                "$ref": "#/definitions/Change"
+              },
+              "type": "array"
+            },
+            "note": {
+              "type": "string"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "type": {
+              "const": "facts",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "changes",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "type": {
+              "const": "time",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "happened": {
+              "type": "boolean"
+            },
+            "marker": {
+              "$ref": "#/definitions/Id"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "type": {
+              "const": "settle",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "marker",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "ended": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "over": {
+              "type": "boolean"
+            },
+            "participants": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "things": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "node": {
+                    "$ref": "#/definitions/Id"
+                  },
+                  "why": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "node"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "type": {
+              "const": "confrontation",
+              "type": "string"
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "participants",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "count": {
+              "type": "number"
+            },
+            "lasts": {
+              "anyOf": [
+                {
+                  "const": "lasting",
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ticks": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "ticks"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "node": {
+              "$ref": "#/definitions/Id"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "removed": {
+              "type": "boolean"
+            },
+            "text": {
+              "type": "string"
+            },
+            "type": {
+              "const": "state",
+              "type": "string"
+            },
+            "while": {
+              "$ref": "#/definitions/Id",
+              "description": "A thing at work in the confrontation the state lasts as long as: it ends when that thing stops or the confrontation is over."
+            },
+            "who": {
+              "$ref": "#/definitions/Id"
+            }
+          },
+          "required": [
+            "at",
+            "text",
+            "type",
+            "who"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "filled": {
+              "description": "Filled in where the setting says nothing (the fill step): the lowest source — a ruling never stops a stated outcome by it.",
+              "type": "boolean"
+            },
+            "label": {
+              "type": "string"
+            },
+            "node": {
+              "$ref": "#/definitions/Id"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "removed": {
+              "type": "boolean"
+            },
+            "type": {
+              "const": "link",
+              "type": "string"
+            },
+            "who": {
+              "$ref": "#/definitions/Id"
+            }
+          },
+          "required": [
+            "at",
+            "label",
+            "node",
+            "type",
+            "who"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "filled": {
+              "type": "boolean"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "style": {
+              "additionalProperties": false,
+              "properties": {
+                "force": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "string"
+                },
+                "response": {
+                  "type": "string"
+                },
+                "start": {
+                  "type": "string"
+                },
+                "stop": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "start",
+                "force",
+                "response",
+                "limit",
+                "stop"
+              ],
+              "type": "object"
+            },
+            "type": {
+              "const": "style",
+              "type": "string"
+            },
+            "who": {
+              "$ref": "#/definitions/Id"
+            }
+          },
+          "required": [
+            "at",
+            "style",
+            "type",
+            "who"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "node": {
+              "$ref": "#/definitions/Id"
+            },
+            "part": {
+              "$ref": "#/definitions/AbilityPart"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "type": {
+              "const": "saw",
+              "type": "string"
+            },
+            "who": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "at",
+            "node",
+            "type",
+            "who"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "entity": {
+              "$ref": "#/definitions/Id"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "type": {
+              "const": "name",
+              "type": "string"
+            },
+            "words": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "entity",
+            "type",
+            "words"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "because": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "by": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "comes": {
+              "type": "number"
+            },
+            "hostile": {
+              "type": "boolean"
+            },
+            "id": {
+              "type": "string"
+            },
+            "informs": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "lapses": {
+              "type": "number"
+            },
+            "over": {
+              "type": "boolean"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "to": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
+            "type": {
+              "const": "consequence",
+              "type": "string"
+            },
+            "what": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "because": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "comes": {
+              "type": "number"
+            },
+            "holder": {
+              "$ref": "#/definitions/Id"
+            },
+            "id": {
+              "type": "string"
+            },
+            "over": {
+              "type": "boolean"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "target": {
+              "$ref": "#/definitions/Id"
+            },
+            "type": {
+              "const": "grudge",
+              "type": "string"
+            },
+            "why": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "holder",
+            "target",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "bond": {
+              "type": "string"
+            },
+            "ended": {
+              "type": "boolean"
+            },
+            "people": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "together": {
+              "type": "string"
+            },
+            "type": {
+              "const": "relation",
+              "type": "string"
+            },
+            "views": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "address": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "term": {
+                          "type": "string"
+                        },
+                        "use": {
+                          "enum": [
+                            "always",
+                            "usually",
+                            "sometimes",
+                            "dropped"
+                          ],
+                          "type": "string"
+                        },
+                        "when": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "term",
+                        "use"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "sees": {
+                    "type": "string"
+                  },
+                  "who": {
+                    "$ref": "#/definitions/Id"
+                  }
+                },
+                "required": [
+                  "who"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "at",
+            "people",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "event": {
+              "type": "string"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "type": {
+              "const": "learn",
+              "type": "string"
+            },
+            "who": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "at",
+            "event",
+            "type",
+            "who"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "about": {
+              "type": "string"
+            },
+            "at": {
+              "$ref": "#/definitions/Time"
+            },
+            "events": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "forgotten": {
+              "type": "boolean"
+            },
+            "id": {
+              "type": "string"
+            },
+            "knower": {
+              "$ref": "#/definitions/Id"
+            },
+            "quote": {
+              "description": "The words an entry rests on, when it was read from a text (read gives them). Kept with the entry by the caller; the ledger does not use them.",
+              "type": "string"
+            },
+            "subject": {
+              "$ref": "#/definitions/Id"
+            },
+            "type": {
+              "const": "knows",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "knower",
+            "subject",
+            "type"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "One entry of the ledger. Entries are applied in the order given; `at` never moves the clock back."
+    },
+    "FactValue": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ]
+    },
+    "Fighting": {
+      "additionalProperties": false,
+      "description": "战斗中: what an organization, object or other thing is in a fight (a unit of nuns fighting by numbers; a powered suit) — reached through who belongs to it or holds it.",
+      "properties": {
+        "gist": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/definitions/Visibility"
+        }
+      },
+      "required": [
+        "gist",
+        "text"
+      ],
+      "type": "object"
+    },
+    "Id": {
+      "type": "string"
+    },
+    "KnownTo": {
+      "anyOf": [
+        {
+          "const": "public",
+          "type": "string"
+        },
+        {
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "Who knows of something that happened: everyone, or only those named and the ones who did it. Someone it was done to knows only when named (a theft is done to its victim, who need not know of it)."
+    },
+    "Lasts": {
+      "anyOf": [
+        {
+          "const": "lasting",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ticks": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "ticks"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "marker": {
+              "$ref": "#/definitions/Id"
+            }
+          },
+          "required": [
+            "marker"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "How long a value holds: until a later change of the same fact, for so many ticks, or until a marker of the world is over. When it is over the fact is what it was before."
+    },
+    "MindProfile": {
+      "additionalProperties": false,
+      "description": "How a person thinks: how much effort they put into thinking before they act and how well they reason when they do are separate (a brawler can be sharp and rarely bother). Those who think before they act get their moves planned each turn they are in the scene (the engine's 角色盘算); the game master plays everyone by it.",
+      "properties": {
+        "approach": {
+          "type": "string"
+        },
+        "blind": {
+          "type": "string"
+        },
+        "deliberation": {
+          "enum": [
+            "rarely",
+            "situational",
+            "habitual"
+          ],
+          "type": "string"
+        },
+        "notices": {
+          "type": "string"
+        },
+        "pushed": {
+          "type": "string"
+        },
+        "sharpness": {
+          "enum": [
+            "plain",
+            "sharp",
+            "exceptional"
+          ],
+          "type": "string"
+        },
+        "speaks": {
+          "type": "string"
+        },
+        "thinks_hard_about": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "deliberation",
+        "sharpness",
+        "approach"
+      ],
+      "type": "object"
+    },
+    "NatureVersion": {
+      "additionalProperties": false,
+      "description": "One version of a 常态. The first (from_event null) holds at the story start; a later one once its from_event has occurred in the branch, until its until_event has. Written as patterns, never as story.",
+      "properties": {
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "habits": {
+          "type": "string"
+        },
+        "limits": {
+          "type": "string"
+        },
+        "others": {
+          "type": "string"
+        },
+        "perceives": {
+          "additionalProperties": false,
+          "description": "What the power lets them learn that others cannot (how: its conditions); while it reaches the player character, their secrets are open to it (unless the player turned that off or the Persona shields them).",
+          "properties": {
+            "how": {
+              "type": "string"
+            },
+            "kinds": {
+              "items": {
+                "$ref": "#/definitions/PerceiveKind"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "kinds"
+          ],
+          "type": "object"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uses": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_event",
+        "habits",
+        "uses",
+        "others",
+        "limits"
+      ],
+      "type": "object"
+    },
+    "PerceiveKind": {
+      "enum": [
+        "thoughts",
+        "memories",
+        "emotions",
+        "hidden",
+        "whereabouts",
+        "lies",
+        "past"
+      ],
+      "type": "string"
+    },
+    "SettingLink": {
+      "additionalProperties": false,
+      "description": "设定归属: what kind of being it is in the setting, and the setting's shared things it has or belongs to — a power level, 魔术师, an ordinary person, firearms; for a place, a danger met there. Holds in versions like an ability.",
+      "properties": {
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "node": {
+          "$ref": "#/definitions/Id"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "node",
+        "label"
+      ],
+      "type": "object"
+    },
+    "Time": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "number"
+            },
+            "to": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span."
+    },
+    "Visibility": {
+      "additionalProperties": false,
+      "properties": {
+        "knower_ids": {
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "type": "array"
+        },
+        "mode": {
+          "enum": [
+            "public",
+            "restricted",
+            "secret"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "knower_ids"
+      ],
+      "type": "object"
+    },
+    "WorldEntityDef": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "aspects": {
+          "$ref": "#/definitions/Aspects"
+        },
+        "description": {
+          "type": "string"
+        },
+        "frame": {
+          "$ref": "#/definitions/Id",
+          "description": "A place in a time frame of its own."
+        },
+        "id": {
+          "$ref": "#/definitions/Id"
+        },
+        "kind": {
+          "enum": [
+            "person",
+            "organization",
+            "place",
+            "object",
+            "world",
+            "other"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": "object"
+    }
+  }
+}

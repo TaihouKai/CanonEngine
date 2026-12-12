@@ -1648,7 +1648,7 @@ var CanonKernel = (() => {
   }
 
   // src/core/kernel/kernel.ts
-  var API_VERSION = "0.6.0";
+  var API_VERSION = "0.7.0";
   var bad = (m) => {
     throw new EngineError("invalid_input", m);
   };

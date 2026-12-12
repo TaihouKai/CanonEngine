@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.6.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.7.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -20,13 +20,26 @@ describe('the public interface holds', () => {
   });
 
   it('CT2 the exported names are these', () => {
-    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'createWorld', 'deliberate', 'foresee', 'judge', 'query', 'read', 'reduce']);
+    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'query', 'read', 'reduce']);
     expect(Object.keys(api.query).sort()).toEqual(['confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'knowledge', 'knowsOf', 'links', 'marker', 'now', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.foresee).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.deliberate).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.judge).sort()).toEqual(['accept', 'prepare']);
-    expect(api.API_VERSION).toMatch(/^0[.]6[.]\d+$/);   // the fixture is contract-0.6: a new minor (0.x) or major brings a new fixture
+    expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
+    expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
+    expect(api.API_VERSION).toMatch(/^0[.]7[.]\d+$/);   // the fixture is contract-0.7: a new minor (0.x) or major brings a new fixture
+  });
+
+  it('CT2b every reasoning step is reachable through the command line', () => {
+    const world = { entities: [{ id: 'a', name: 'Anna', kind: 'person' }, { id: 'b', name: 'Bo', kind: 'person' }], setting: { basis: 'x', nodes: [{ id: 'c', kind: 'concept', name: 'Ordinary', gist: 'No training.', text: 'No training.', source_refs: [] }], links: [] } };
+    const entries = [{ type: 'event', at: 4, id: 'e1', title: 'Bo robs Anna', actors: ['b'], affected: ['a'] }, { type: 'confrontation', at: 5, participants: ['a', 'b'] }];
+    const ask = [{ op: 'read.prepare', args: [{ text: 'Anna waits.' }] }, { op: 'foresee.prepare', args: [{}] }, { op: 'deliberate.prepare', args: [{ people: ['a'], text: 'Bo lies to Anna.' }] }, { op: 'judge.prepare', args: [{ message: 'Anna swings.' }] }, { op: 'fill.prepare', args: [{}] }, { op: 'identify.prepare', args: [{ text: 'Zzz.' }] }];
+    const out = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask }), encoding: 'utf8' }));
+    expect(out.ok).toBe(true);
+    expect(out.answers.map((x: any) => x && x.task)).toEqual(['read', 'foresee', 'deliberate', 'judge', 'fill', null]);
+    const back = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask: [{ op: 'fill.accept', args: [out.answers[4], JSON.stringify({ people: [{ who: 'a', links: [{ node: 'c', label: 'is' }], style: null }] })] }] }), encoding: 'utf8' }));
+    expect(back.answers[0]).toMatchObject({ ok: true, entries: [{ type: 'link', who: 'a', node: 'c', filled: true }] });
   });
 
   it('CT3 a request that cannot be answered says why, as JSON, with a failing exit code', () => {
@@ -58,5 +71,35 @@ describe('the kernel runs in a bare engine', () => {
 
   it('CT5 text is turned into bytes as the standard has it', () => {
     for (const t of ['', 'plain', 'é ñ ß', '贝尔从村口的井里打水', '日本語 한국어', '😀 𝒳 👨‍👩‍👧', 'a\ud800b', '\udc00', 'end\ud83d']) expect([...utf8(t)]).toEqual([...new TextEncoder().encode(t)]);
+  });
+});
+
+// CT6–CT7: what a caller in another language, or with a type checker, reads
+import Ajv2020 from 'ajv/dist/2020';
+import Ajv from 'ajv';
+describe('the schemas and the types of the public interface', () => {
+  it('CT6 the JSON Schemas take what the engine takes: the golden world and entries, the example host, every kind of entry', () => {
+    const ajv = new Ajv({ strict: false, allErrors: true });
+    const entry = ajv.compile(JSON.parse(readFileSync(join(ROOT, 'schemas/kernel/entry.schema.json'), 'utf8')));
+    const world = ajv.compile(JSON.parse(readFileSync(join(ROOT, 'schemas/kernel/world.schema.json'), 'utf8')));
+    expect(world(golden.request.world), JSON.stringify(world.errors)).toBe(true);
+    for (const e of golden.request.entries) expect(entry(e), JSON.stringify([e, entry.errors])).toBe(true);
+    const more = [
+      { type: 'time', at: 3 }, { type: 'style', at: 3, who: 'a', style: { start: 'a', force: 'b', response: 'c', limit: 'd', stop: 'e' }, filled: true },
+      { type: 'link', at: 3, who: 'a', node: 'n', label: 'is', filled: true }, { type: 'confrontation', at: 3, participants: ['a'] },
+      { type: 'state', at: 3, who: 'a', text: 'winded', lasts: { ticks: 30 } }, { type: 'name', at: 3, words: 'the tall one', entity: 'a' },
+    ];
+    for (const e of more) expect(entry(e), JSON.stringify([e, entry.errors])).toBe(true);
+    expect(entry({ type: 'nothing', at: 3 })).toBe(false);
+    expect(entry({ type: 'time' })).toBe(false);
+    expect(world({ entities: [{ id: 'a', name: 'A', kind: 'person' }], calendar: { tick: 'one turn', day: null } })).toBe(true);
+    expect(world({ entities: 'x' })).toBe(false);
+    expect(Ajv2020).toBeDefined();
+  });
+
+  it('CT7 the declaration file names what the interface exports', () => {
+    const dts = readFileSync(join(ROOT, 'dist/canon-kernel.d.ts'), 'utf8');
+    for (const n of Object.keys(api)) expect(dts).toMatch(new RegExp(`export declare (const|function|class) ${n}\\b`));
+    for (const t of ['Entry', 'WorldDef', 'State', 'Step', 'ReadInput', 'JudgeInput', 'FillInput', 'IdentifyInput']) expect(dts).toMatch(new RegExp(`export (interface|type) ${t}\\b`));
   });
 });
