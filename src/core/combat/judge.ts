@@ -7,7 +7,7 @@
 //   player's Persona; the model rules the turn (combat), the code checks it: the player's words stand unless an
 //   objective mechanism (a node the fighters reach without filled-in links, a lorebook entry or the Persona, quoted)
 //   stops them; states and who saw what become records of the reply.
-import { type CombatLinkChange, type FactDelta, type Id, type JudgeKeys, type JudgeOut, type RulingCore, type RulingExchange as KernelExchange, type StatedOutcome, type StoryTime, type StyleChange, judgeTurn, normalizeName, uniq } from '../kernel';
+import { type CombatLinkChange, type FactDelta, type Id, type JudgeKeys, type JudgeOut, type RulingCore, type RulingExchange as KernelExchange, type StatedOutcome, type StoryTime, type StyleChange, type FillOut, fillTurn, judgeTurn, normalizeName, uniq } from '../kernel';
 import { nearHard, pendingHard } from '../game/schedule';
 import { eventTime } from '../game/pack';
 import type { GameIndex } from '../game/game-index';
@@ -15,7 +15,7 @@ import { keyMatch, type LoreEntry } from '../runtime/lore';
 import { callStructured, type ModelPort } from '../runtime/model';
 import { PROMPTS } from '../runtime/prompts';
 import type { RecordDraft } from '../runtime/types';
-import { combatNodes, comingHolders, fightNow, linksOf, styleOf } from './state';
+import { comingHolders, fightNow } from './state';
 import { combatRecord as rec } from './record';
 
 export type RulingExchange = KernelExchange;
@@ -32,8 +32,6 @@ export interface Ruling extends RulingCore {
   /** What was filled in for fighters the setting says nothing about. */
   filled: { links: CombatLinkChange[]; styles: StyleChange[] };
 }
-
-interface FillOut { people: { who: string; links: { node: string; label: string }[]; style?: { start: string; force: string; response: string; limit: string; stop: string } | null }[] }
 
 /** Lorebook entries about someone: an entry whose title is their name, or one of whose keys is in a name of theirs. */
 export function loreAbout(entries: LoreEntry[], names: string[]): LoreEntry[] {
@@ -58,7 +56,6 @@ export async function judgeFight(a: {
 }): Promise<Ruling | null> {
   const L = a.index.pack;
   if (L.combat.none !== null) return null;
-  const N = combatNodes(L, a.index.state);
   const now = fightNow(a.index.state);
   if (!now.ongoing) return null;
   const fighters = now.participants.filter((id) => a.index.entityExists(id));
@@ -75,29 +72,14 @@ export async function judgeFight(a: {
   // 1. what nothing says: filled in from the setting's concepts (lowest source, kept with the reply)
   let index = a.index;
   const filled: Ruling['filled'] = { links: [], styles: [] };
-  const lacking = fighters.filter((id) => !linksOf(L, index.state, id).length || (!pcOf.has(id) && !styleOf(L, index.state, id)));
-  const concepts = [...N.values()].filter((n) => n.kind === 'concept');
-  if (lacking.length && concepts.length) {
-    const out = await callStructured<FillOut>(a.port, 'combat_fill', PROMPTS.combat_fill, {
-      concepts: concepts.map((n) => `${n.id} | ${n.name} | ${n.gist}`),
-      people: lacking.map((id) => ({
-        who: id, name: name(id), description: describe(id),
-        sources: pcOf.has(id) ? [{ ref: pcOf.get(id)!.ref, text: pcOf.get(id)!.text.slice(0, 4000) }] : (loreOf.get(id) || []).slice(0, 4).map((e) => ({ ref: loreRef(e), text: e.content.slice(0, 1500) })),
-        needs_style: !pcOf.has(id) && !styleOf(L, index.state, id),
-        has_links: linksOf(L, index.state, id).length > 0,
-      })),
-      scene: a.recent.slice(-1500), player_message: a.playerMessage,
-    }, { signal: a.signal, operationId: a.operationId, log: a.log });
-    for (const p of out.people || []) {
-      if (!lacking.includes(p.who)) continue;
-      if (!linksOf(L, index.state, p.who).length) for (const l of (p.links || []).slice(0, 3)) {
-        if (N.get(l.node)?.kind !== 'concept') { notes.push(`fill: "${l.node}" is not a concept of the setting (left out)`); continue; }
-        filled.links.push({ entity: p.who, node: l.node, label: String(l.label || '是').slice(0, 40), source: 'fill' });
-      }
-      const s = p.style;
-      if (!pcOf.has(p.who) && s && !styleOf(L, index.state, p.who) && [s.start, s.force, s.response, s.limit, s.stop].every((x) => typeof x === 'string' && x.trim()))
-        filled.styles.push({ entity: p.who, style: { start: s.start.trim(), force: s.force.trim(), response: s.response.trim(), limit: s.limit.trim(), stop: s.stop.trim() }, source: 'fill' });
-    }
+  // (kernel/filling.ts; this game gives the Persona of a player's character, the lorebook entries about anyone else)
+  const fill = fillTurn({
+    world: L, index, who: fighters, played: pcOf, recent: a.recent, message: a.playerMessage, keys: { message: 'player_message' },
+    sources: (id) => (pcOf.has(id) ? [{ ref: pcOf.get(id)!.ref, text: pcOf.get(id)!.text.slice(0, 4000) }] : (loreOf.get(id) || []).slice(0, 4).map((e) => ({ ref: loreRef(e), text: e.content.slice(0, 1500) }))),
+  });
+  if (fill) {
+    const got = fill.accept(await callStructured<FillOut>(a.port, 'combat_fill', PROMPTS.combat_fill, fill.input, { signal: a.signal, operationId: a.operationId, log: a.log }));
+    filled.links.push(...got.links); filled.styles.push(...got.styles); notes.push(...got.notes);
     if (filled.links.length || filled.styles.length) index = a.overlay([rec({ lo: a.index.state.clock.lo, hi: a.index.state.clock.lo, precision: 'minute' }, [], 'filled in', { combatLinks: filled.links, styles: filled.styles })]);
   }
 

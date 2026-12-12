@@ -91,7 +91,7 @@ describe('条目的属性', () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync('scripts/check-boundary.mjs', 'utf8');
     expect(src).toMatch(/reads an entity's aspects directly; use a reader/);
-    for (const f of ['src/core/kernel/confrontation.ts', 'src/core/combat/who.ts', 'src/core/runtime/context.ts', 'src/core/hostility/state.ts', 'src/core/runtime/integration.ts'])
+    for (const f of ['src/core/kernel/confrontation.ts', 'src/core/kernel/identifying.ts', 'src/core/runtime/context.ts', 'src/core/hostility/state.ts', 'src/core/runtime/integration.ts'])
       expect(readFileSync(f, 'utf8')).toMatch(/aspectReader\(\[/);
   });
 });

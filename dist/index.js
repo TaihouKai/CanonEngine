@@ -6495,6 +6495,191 @@ function deliberateSystem(o) {
   return [DELIBERATE_HEAD, `TASK: ${o.task}`, DELIBERATE_RULES[0], o.knowledge, ...o.rules || [], DELIBERATE_RULES[1], DELIBERATE_RULES[2].replace("LANGUAGE", o.language), DELIBERATE_SHAPE].join("\n");
 }
 
+// src/core/kernel/filling.ts
+var FILL_TASK = `TASK: The people listed are in a fight, and nothing in the setting says what they are as fighters. For each, choose from concepts (the setting's: id | name | gist) those that describe them in a fight \u2014 at most 3, with a short label ("\u662F") \u2014 judging only by their description, the sources given for them and the scene. Choose nothing that nothing supports: an ordinary passer-by is an ordinary person, not a fighter. A concept only when they are what its gist says, not because something they do looks like it (live, a Level 5 who shapes light into armor-like shields was filled in as powered armor). Never two that contradict each other: whoever has an ability, magic or training is not one without any (live, a Level 5 was also filled in as an ordinary person). When needs_style is true, also write their \u5BF9\u6297\u503E\u5411 from the same evidence, a sentence each: start (when they start a fight), force (how much strength they use, whether they kill), response (what they do when attacked), limit (whom or what they would risk their life for), stop (when they give up or stop); "\u7167\u5E38\u4EBA" where nothing sets them apart. needs_style false: style null.
+SHAPE: {"people":[{"who":"","links":[{"node":"","label":""}],"style":{"start":"","force":"","response":"","limit":"","stop":""}}]}`;
+var FILL_KEYS = { message: "message" };
+function lacking(world, index, who, played2) {
+  return who.filter((id) => !linksOf(world, index.state, id).length || !played2.has(id) && !styleOf(world, index.state, id));
+}
+function fillTurn(a) {
+  const L = a.world, index = a.index, keys = a.keys || FILL_KEYS;
+  const N = combatNodes(L, index.state);
+  const lack = lacking(L, index, a.who, a.played);
+  const concepts = [...N.values()].filter((n) => n.kind === "concept");
+  if (!lack.length || !concepts.length) return null;
+  const name2 = (id) => a.played.get(id)?.name || index.entityName(id);
+  const describe = (id) => (L.entities.get(id)?.static_description || index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
+  const input = {
+    concepts: concepts.map((n) => `${n.id} | ${n.name} | ${n.gist}`),
+    people: lack.map((id) => ({
+      who: id,
+      name: name2(id),
+      description: describe(id),
+      sources: a.sources(id),
+      needs_style: !a.played.has(id) && !styleOf(L, index.state, id),
+      has_links: linksOf(L, index.state, id).length > 0
+    })),
+    scene: a.recent.slice(-1500),
+    [keys.message]: a.message
+  };
+  return {
+    input,
+    who: lack,
+    accept(out) {
+      const links = [], styles = [], notes = [];
+      for (const p of out.people || []) {
+        if (!lack.includes(p.who)) continue;
+        if (!linksOf(L, index.state, p.who).length) for (const l of (p.links || []).slice(0, 3)) {
+          if (N.get(l.node)?.kind !== "concept") {
+            notes.push(`fill: "${l.node}" is not a concept of the setting (left out)`);
+            continue;
+          }
+          links.push({ entity: p.who, node: l.node, label: String(l.label || "\u662F").slice(0, 40), source: "fill" });
+        }
+        const s = p.style;
+        if (!a.played.has(p.who) && s && !styleOf(L, index.state, p.who) && [s.start, s.force, s.response, s.limit, s.stop].every((x) => typeof x === "string" && x.trim()))
+          styles.push({ entity: p.who, style: { start: s.start.trim(), force: s.force.trim(), response: s.response.trim(), limit: s.limit.trim(), stop: s.stop.trim() }, source: "fill" });
+      }
+      return { links, styles, notes };
+    }
+  };
+}
+
+// src/core/kernel/identifying.ts
+var READ2 = aspectReader(["nature"]);
+var PER_PERSON = 8;
+var MAX_CANDIDATES = 16;
+var PER_THING = 5;
+var MAX_THINGS = 10;
+function grams(s, singles = false) {
+  const t2 = s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
+  const out = /* @__PURE__ */ new Set();
+  for (const w of t2.split(" ")) {
+    for (let i = 0; i + 1 < w.length; i++) out.add(w.slice(i, i + 2));
+    if (singles) {
+      for (const ch of w) if (/\p{Script=Han}/u.test(ch)) out.add("#" + ch);
+    }
+  }
+  return out;
+}
+function ranked(texts, words, n, things = false) {
+  const df = /* @__PURE__ */ new Map();
+  for (const g of texts.values()) for (const x of g) df.set(x, (df.get(x) || 0) + 1);
+  const N = texts.size || 1;
+  const q = grams(words, things);
+  return [...texts.entries()].map(([id, g]) => {
+    let s = 0;
+    for (const x of q) if (g.has(x)) s += (x.startsWith("#") ? 0.5 : 1) * Math.log(1 + N / (df.get(x) || 1));
+    return { id, s: things ? s / Math.sqrt(Math.sqrt(g.size || 1)) : s };
+  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.id);
+}
+function personText(index, id, x) {
+  const L = index.world;
+  const e = L.entities.get(id);
+  const n = READ2({ pack: index.world, state: index.state }, id).nature?.version;
+  const nodes = linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((x2) => !!x2).map((x2) => `${x2.name} ${x2.gist}`);
+  const lo = x.extra ? x.extra(id).slice(0, 2).map((t2) => t2.slice(0, 1500)) : [];
+  const held = heldBy(L, index.state, id, x.coming).map((o) => `${index.entityName(o)} ${L.entities.get(o)?.static_description || ""}`);
+  return [e.name, ...e.aliases || [], e.static_description || "", n ? `${n.habits || ""} ${n.uses || ""} ${n.others || ""}` : "", ...nodes, ...held, ...lo].join("\n");
+}
+function whoCandidates(index, words, x = {}, near = []) {
+  const L = index.world;
+  const texts = new Map([...L.entities.values()].filter((e) => e.kind === "person").map((e) => [e.id, grams(personText(index, e.id, x))]));
+  const lists = words.map((w) => ranked(texts, w, PER_PERSON));
+  const picked = [];
+  for (let i = 0; i < PER_PERSON; i++) for (const l of lists) if (l[i]) picked.push(l[i]);
+  const nearPeople = near.filter((id) => index.entityKind(id) === "person" && (L.entities.has(id) || index.state.runtimeEntities.has(id) && !x.played?.has(id)));
+  const max = Math.max(MAX_CANDIDATES, Math.min(MAX_CANDIDATES / 2, nearPeople.length) + 4 * lists.length);
+  return uniq([...nearPeople.slice(0, MAX_CANDIDATES / 2), ...picked]).slice(0, max);
+}
+function thingCandidates(index, things, fighters, inFight = []) {
+  const L = index.world;
+  if (!things.length) return [];
+  const theirs = new Set(fighters.flatMap((f) => linksOf(L, index.state, f).map((l) => l.node)));
+  const texts = new Map([...combatNodes(L, index.state).values()].filter((n) => (n.kind === "ability" || n.kind === "danger") && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(" ")}`, true)]));
+  return uniq(things.flatMap((w) => ranked(texts, w, PER_THING, true))).slice(0, MAX_THINGS);
+}
+function ownNames(index, id) {
+  const L = index.world, N = combatNodes(L, index.state);
+  return uniq(linksOf(L, index.state, id).map((l) => l.via && l.node === l.via ? index.entityName(l.via) : N.get(l.node)?.kind === "ability" ? N.get(l.node).name : "")).filter(Boolean).slice(0, 10);
+}
+var identifyTask = (w) => `TASK: ${w.Msg} brings people into the scene (often a fight). Say what in it is of this world, though ${w.msg} does not name it.
+1. people: for each of new_people (people ${w.msg} brings in without a name: how it calls them, its words about them), whether they are one of the candidates \u2014 people of this world, with what the setting and ${w.sources} say about them. id: a candidate's id when ${w.msg}'s words clearly fit that person: their looks, the ability or equipment ${w.msg} shows, what they do or say, together with the time and the place, where that person could be then. null when nobody fits clearly, when two candidates fit as well, or when the words fit anyone (a thug, a passer-by, a girl in a uniform): ${w.madeUp} stays a stranger, and a common look alone never makes them someone known. why: one short sentence.
+2. things: for each of seen (n: ${w.msg}'s words about something at work in the fight, and what it was read as), which of things (id | name | gist, of the setting; none is any fighter's own: fighters lists what each has) it is. id: one of things when the words clearly fit it (what it does, how it looks or sounds) and it is at work in this fight \u2014 a device running, a weapon or object someone uses, a field or effect on the place. null when none fits clearly, when it is only talked about, when it is what a fighter does with their own powers${w.playedToo}, or when it is what a fighter has or a candidate you name has (their own weapon or device comes with them: a thing that only looks like it is not meant). why: one short sentence.
+SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,"why":""}]}`;
+var IDENTIFY_KEYS = { message: "text", source: "source" };
+function identifyTurn(a) {
+  const index = a.index, L = index.world, x = a.ctx || {}, keys = a.keys || IDENTIFY_KEYS;
+  const people = a.people.length ? whoCandidates(index, a.people.map((p) => `${p.name} ${p.description || ""} ${p.quote}`), x, a.near).filter((id) => !a.fighters.includes(id)) : [];
+  const things = thingCandidates(index, a.shown.map((t2) => `${t2.what || ""} ${t2.quote}`), a.fighters, a.inScene);
+  if (!people.length && !things.length) return null;
+  const input = {
+    [keys.message]: a.text,
+    time: a.timeLabel,
+    // what each fighter has: a thing the text shows that is theirs comes with them (live, a fighter's own
+    // flashlight was matched to someone else's flashlight weapon)
+    fighters: a.fighters.map((id) => {
+      const has = ownNames(index, id);
+      return `${id} | ${index.entityName(id)}${has.length ? ` | has: ${has.join(", ")}` : ""}`;
+    }),
+    new_people: a.people.map((p) => ({ name: p.name, description: p.description || "", words: p.quote })),
+    candidates: people.map((id) => {
+      const r = index.state.runtimeEntities.get(id);
+      if (!L.entities.has(id) && r) return { id, name: r.name, aliases: (r.aliases || []).slice(0, 6), description: (r.description || "").slice(0, 300), introduced: "earlier in this story" };
+      const e = L.entities.get(id);
+      const n = READ2({ pack: index.world, state: index.state }, id).nature?.version;
+      const src = a.source?.(id);
+      const held = heldBy(L, index.state, id, x.coming);
+      return {
+        id,
+        name: e.name,
+        aliases: (e.aliases || []).slice(0, 6),
+        description: (e.static_description || "").slice(0, 300),
+        ...n?.habits ? { habits: n.habits.slice(0, 300) } : {},
+        // what they have in hand now (the world's facts): a gun in the text's hands may be theirs
+        ...held.length ? { holds: held.map((o) => index.entityName(o)) } : {},
+        abilities: linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((v) => v && v.kind === "ability").slice(0, 6).map((v) => `${v.name}: ${v.gist}`.slice(0, 160)),
+        ...src ? { [keys.source]: src.slice(0, 500) } : {}
+      };
+    }),
+    // each seen gets an answer, null allowed (asked for a list of the things at work, live the model listed ones it
+    // said were not: "read as an ability application, not a device")
+    ...things.length ? { seen: a.shown.map((t2, i) => ({ n: i + 1, words: t2.quote, what: t2.what })), things: things.map((id) => {
+      const n = combatNodes(L, index.state).get(id);
+      return `${id} | ${n.name} | ${n.gist}`;
+    }) } : {}
+  };
+  return {
+    input,
+    people,
+    things,
+    accept(out) {
+      const got = [], th = [], refused = [];
+      const taken = /* @__PURE__ */ new Set();
+      for (const r of out.people || []) {
+        const p = a.people.find((v) => normalizeName(v.name) === normalizeName(r.name || ""));
+        if (!p || !r.id) continue;
+        if (!people.includes(r.id) || taken.has(r.id)) {
+          refused.push({ kind: "person", name: String(r.name), id: r.id });
+          continue;
+        }
+        taken.add(r.id);
+        got.push({ of: p, id: r.id, why: String(r.why || "") });
+      }
+      for (const t2 of out.things || []) {
+        if (!t2.id) continue;
+        if (!things.includes(t2.id)) {
+          refused.push({ kind: "thing", name: "", id: t2.id });
+          continue;
+        }
+        if (!th.some((v) => v.id === t2.id)) th.push({ id: t2.id, why: String(t2.why || "") });
+      }
+      return { people: got, things: th, refused };
+    }
+  };
+}
+
 // src/core/game/when.ts
 function whenToStoryTime(w) {
   if (!w.earliest || !w.latest) return null;
@@ -36028,7 +36213,7 @@ function loadPinnedPack(pack2) {
 }
 
 // src/core/hostility/state.ts
-var READ2 = aspectReader(["setting"]);
+var READ3 = aspectReader(["setting"]);
 var WRITTEN2 = aspectWritten(["setting"]);
 var emptyHostilityState = () => ({ dangers: [] });
 function applyHostility(hs, rec, tick) {
@@ -36059,7 +36244,7 @@ function inHours(n, tick) {
 function dangersAt(L, state, from, tick, anyHour = false) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const e of from) for (const l of READ2({ pack: L, state }, e).setting) {
+  for (const e of from) for (const l of READ3({ pack: L, state }, e).setting) {
     const n = L.combat.nodes.get(l.node);
     if (!n || n.kind !== "danger" || seen.has(n.id)) continue;
     if (!anyHour && !inHours(n, tick)) continue;
@@ -36708,6 +36893,21 @@ var GameIndex = class extends WorldIndex {
     this.pack = pack2;
     this.playerIds = played(state);
     this.playerId = this.playerIds[0] ?? null;
+  }
+  views;
+  /** The game as it concerns one of the player's characters: the same world, with only the decisions that one made
+   *  and the contacts that reached that one (a record that names nobody is the lead's). The world's reaction is worked
+   *  out for each of them apart, on this. With one character: this index itself. */
+  forPlayer(id) {
+    if (this.playerIds.length < 2 || !this.playerIds.includes(id)) return this;
+    const had = (this.views ||= /* @__PURE__ */ new Map()).get(id);
+    if (had) return had;
+    const lead = this.playerIds[0], mine = (w) => (w ?? lead) === id;
+    const state = { ...this.state, engagements: this.state.engagements.filter((e) => mine(e.who)), contacts: this.state.contacts.filter((c) => mine(c.who)) };
+    const view = Object.create(this, { state: { value: state, enumerable: true }, views: { value: /* @__PURE__ */ new Map([[id, null]]), writable: true } });
+    view.views = /* @__PURE__ */ new Map([[id, view]]);
+    this.views.set(id, view);
+    return view;
   }
   /** Whether this is a player character. */
   isPlayer(id) {
@@ -42001,12 +42201,8 @@ var EVAL_COMBAT = `   statuses: notable states of a person this reply (or player
    fight (only when fight_ruling is not given, for a pack with combat): when the reply itself starts a confrontation the player character is in or sees \u2014 someone attacks, a fight breaks out \u2014: starts true, participants (ids or new_entities refs), quote; resolved_unruled true when the reply then goes on to decide it (blows land, someone wins or loses) instead of stopping where it begins. null when the reply has none.
    ruling_conflicts (only when fight_ruling is given): every place the reply changes what the ruling decided \u2014 another result, someone hit or hurt who was not (or not hit who was), an attack, dodge or escape the ruling does not have, someone arriving or leaving, the fight carried past its stop_at, the player character doing what the player did not write \u2014: quote and why. NOT a conflict: embellishment \u2014 how it looks, sounds and feels, what people say, their taunts, looks, gestures and thoughts \u2014 as long as no result changes; a canon event of the story coming into the scene (canon_events_now, a companion's event that comes without warning): its people arriving and what is said with them \u2014 the story brings them, not the fight; and following the ruling where it rules against the player's message (the ruling has already decided that: its result stands, not the player's words).`;
 var COMBAT_TASK = judgeTask({ "writer": "The game master writes the reply from your ruling and may only embellish it", "prose": "the game master writes the prose", "sources": "sources (lorebook entries and the player's Persona, each with a ref)", "ownSource": `(the player character's abilities are nodes like anyone's, read from their Persona; the Persona itself is the source "persona": cite it with its words)`, "messageIs": "(the player's own words this turn)", "liveJoin": ' (live: a thief who had run off came back at the player with a knife, and her friend beside her, who zaps robbers, was ruled to stay out because "he had given up")', "steps": "a \u98CE\u7EAA\u59D4\u5458 stops a fight", "before": "in the original story", "anOutcome": "a player's outcome", "kMessage": "player_message", "kOutcomes": "player_outcomes", "kFixed": "canon_fixed", "msg": "the player's message", "Played": "The player character", "played": "the player character", "author": "the player" });
-var COMBAT_WHO_TASK = `TASK: The player's message brings people into the scene (often a fight). Say what in it is of this world, though the message does not name it.
-1. people: for each of new_people (people the message brings in without a name: how it calls them, its words about them), whether they are one of the candidates \u2014 people of this world, with what the setting and the user's lorebook say about them. id: a candidate's id when the message's words clearly fit that person: their looks, the ability or equipment the message shows, what they do or say, together with the time and the place, where that person could be then. null when nobody fits clearly, when two candidates fit as well, or when the words fit anyone (a thug, a passer-by, a girl in a uniform): a stranger the player made up stays a stranger, and a common look alone never makes them someone known. why: one short sentence.
-2. things: for each of seen (n: the message's words about something at work in the fight, and what it was read as), which of things (id | name | gist, of the setting; none is any fighter's own: fighters lists what each has) it is. id: one of things when the words clearly fit it (what it does, how it looks or sounds) and it is at work in this fight \u2014 a device running, a weapon or object someone uses, a field or effect on the place. null when none fits clearly, when it is only talked about, when it is what a fighter does with their own powers (the player character's too), or when it is what a fighter has or a candidate you name has (their own weapon or device comes with them: a thing that only looks like it is not meant). why: one short sentence.
-SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,"why":""}]}`;
-var COMBAT_FILL_TASK = `TASK: The people listed are in a fight, and nothing in the setting says what they are as fighters. For each, choose from concepts (the setting's: id | name | gist) those that describe them in a fight \u2014 at most 3, with a short label ("\u662F") \u2014 judging only by their description, the sources given for them and the scene. Choose nothing that nothing supports: an ordinary passer-by is an ordinary person, not a fighter. A concept only when they are what its gist says, not because something they do looks like it (live, a Level 5 who shapes light into armor-like shields was filled in as powered armor). Never two that contradict each other: whoever has an ability, magic or training is not one without any (live, a Level 5 was also filled in as an ordinary person). When needs_style is true, also write their \u5BF9\u6297\u503E\u5411 from the same evidence, a sentence each: start (when they start a fight), force (how much strength they use, whether they kill), response (what they do when attacked), limit (whom or what they would risk their life for), stop (when they give up or stop); "\u7167\u5E38\u4EBA" where nothing sets them apart. needs_style false: style null.
-SHAPE: {"people":[{"who":"","links":[{"node":"","label":""}],"style":{"start":"","force":"","response":"","limit":"","stop":""}}]}`;
+var COMBAT_WHO_TASK = identifyTask({ "Msg": "The player's message", "msg": "the message", "sources": "the user's lorebook", "madeUp": "a stranger the player made up", "playedToo": " (the player character's too)" });
+var COMBAT_FILL_TASK = FILL_TASK;
 
 // src/core/hostility/prompts.ts
 var EVAL_HOSTILITY = `   grudges: everyone who in this reply (or player_action_scope) comes to hold a grudge against the PLAYER CHARACTER and means to come for them: they vow revenge, swear to get even, threaten to come back (with others), or \u2014 beaten, robbed or humiliated by the player character \u2014 leave plainly bent on paying it back. who (registry id or new_entities ref), why (one short line: what the player character did to them), quote (verbatim), comes ({"day","minute"} when the text says when they will come \u2014 "tonight", "tomorrow after school" \u2014 computed from current_time; else null). Not someone merely annoyed, scared off or arrested and led away, nor a canon event's own conflict. grudges_now lists the grudges already held: give one again only with a new time. [] when none.
@@ -43150,7 +43346,8 @@ function checkOpportunities(out, index, profile2, candidates, tick, quiet = fals
       dropped.push({ id: ref, reason: "no known actor" });
       continue;
     }
-    const id = "opp_" + sha256(`${scopeKind}|${scopeRef}|${kind}|${[...actors].sort().join(",")}${isJob ? `|${o.contact || ""}` : ""}`).slice(0, 10);
+    const other = index.playerIds.length > 1 && profile2.playerId !== index.playerIds[0] ? profile2.playerId : null;
+    const id = "opp_" + sha256(`${scopeKind}|${scopeRef}|${kind}|${[...actors].sort().join(",")}${isJob ? `|${o.contact || ""}` : ""}`).slice(0, 10) + (other ? `@${other}` : "");
     if (st.contacts.some((x) => x.opportunityId === id)) {
       dropped.push({ id: ref, reason: "already made" });
       continue;
@@ -43184,7 +43381,8 @@ function checkOpportunities(out, index, profile2, candidates, tick, quiet = fals
       // a side job is only for a quiet day and never about a canonical event
       ...isJob ? { sideJob: true, latest: Math.min(latest ?? Infinity, Math.floor(tick / 1440) * 1440 + JOB_DONE_BY), ...newcomers.length ? { newcomers } : {} } : {},
       // required needs a reason in the player's own position, and is never a small job
-      ...o.required && o.required_basis?.trim() && !isJob ? { required: true, requiredBasis: o.required_basis.trim().slice(0, 300) } : {}
+      ...o.required && o.required_basis?.trim() && !isJob ? { required: true, requiredBasis: o.required_basis.trim().slice(0, 300) } : {},
+      ...other ? { forPlayer: other } : {}
     });
   }
   return { valid, dropped };
@@ -43277,7 +43475,7 @@ function requiredSection(index, list, origin) {
   if (!list.length) return "";
   const lines = list.map((o) => {
     const t2 = o.targetEventId ? index.pack.timeIndex.find((x) => x.id === o.targetEventId) : null;
-    return `- ${opportunityBy(index, o).join(", ")}: ${o.contact} Why it must reach them: ${o.requiredBasis || o.motivation}. What they know about the player: ${o.knowledge}${t2 ? ` ${o.scopeLabel} begins ${formatTick(t2.lo, origin)}.` : ""}`;
+    return `- ${toWhom(index, o)}${opportunityBy(index, o).join(", ")}: ${o.contact} Why it must reach them: ${o.requiredBasis || o.motivation}. What they know about the player: ${o.knowledge}${t2 ? ` ${o.scopeLabel} begins ${formatTick(t2.lo, origin)}.` : ""}`;
   });
   return `WORLD REACTION \u2014 REQUIRED (the player's own position binds them to this; it reaches them in THIS reply, wherever they are and whatever they are doing: a call, a message or someone arriving. Bring it after what the player does in this reply; when the matter begins before that would end, it interrupts. Keep everyone in character; whether and how the player answers or goes is up to the player \u2014 never decide it for them):
 ${lines.join("\n")}`;
@@ -43377,6 +43575,7 @@ function decisionsSection(lines) {
   return lines.length ? `PLAYER'S DECISIONS (binding; from the player's own words or actions \u2014 they decide what they get drawn into):
 ${lines.map((l) => "- " + l).join("\n")}` : "";
 }
+var toWhom = (index, o) => o.forPlayer ? `(this reaches ${index.entityName(o.forPlayer)}, the player's character it is for; where the text says "the player", it means them) ` : "";
 function opportunityBy(index, o) {
   return [...o.actors.map((a) => index.entityName(a)), ...o.newcomers || []];
 }
@@ -43385,7 +43584,7 @@ function worldReactionSection(index, o, origin) {
   const when2 = o.earliest !== null ? ` It can happen from ${formatTick(o.earliest, origin)}${o.latest !== null ? ` until ${formatTick(o.latest, origin)}` : ""}; if this reply ends before then, it has not happened yet.` : "";
   const head = o.sideJob ? "WORLD REACTION (optional: a small matter the player may take up today. It does not mean the player is free today \u2014 their own plans and the current scene come first. Bring it in only at a natural pause or change of scene; never interrupt a private, intimate or continuous scene with it (no message, call or knock arriving mid-scene); if it does not fit this reply, leave it out without comment \u2014 it stays available for later today. NOT history; keep everyone in character; whether and when to look at it or answer it is up to the player: a message may simply arrive and stay unanswered)" : "WORLD REACTION (optional for this reply \u2014 NOT history; use it only if it fits the scene and its time; never interrupt a private, intimate or continuous scene with it; keep everyone in character and leave the player's answer to the player; not using it is fine, without comment)";
   return `${head}:
-- ${who}: ${o.contact} Why: ${o.motivation} What they know about the player: ${o.knowledge}${o.establishes.length ? ` May establish: ${o.establishes.join("; ")}.` : ""}${when2}`;
+- ${toWhom(index, o)}${who}: ${o.contact} Why: ${o.motivation} What they know about the player: ${o.knowledge}${o.establishes.length ? ` May establish: ${o.establishes.join("; ")}.` : ""}${when2}`;
 }
 function engagementRecord(s0, index, tick, src) {
   let s = s0;
@@ -43784,9 +43983,6 @@ function comingHolders(L, state) {
 function holderOf2(L, state, obj) {
   return holderOf(L, state, obj, comingHolders(L, state));
 }
-function heldBy2(L, state, who) {
-  return heldBy(L, state, who, comingHolders(L, state));
-}
 
 // src/core/combat/record.ts
 var combatRecord = (st, src, summary, extra) => ({
@@ -43865,7 +44061,6 @@ var loreRef = (e) => `lore:${e.book}/${e.uid}`;
 async function judgeFight(a) {
   const L = a.index.pack;
   if (L.combat.none !== null) return null;
-  const N = combatNodes(L, a.index.state);
   const now = fightNow(a.index.state);
   if (!now.ongoing) return null;
   const fighters = now.participants.filter((id) => a.index.entityExists(id));
@@ -43883,35 +44078,21 @@ async function judgeFight(a) {
   const describe = (id) => (L.entities.get(id)?.static_description || a.index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
   let index = a.index;
   const filled = { links: [], styles: [] };
-  const lacking = fighters.filter((id) => !linksOf(L, index.state, id).length || !pcOf.has(id) && !styleOf(L, index.state, id));
-  const concepts = [...N.values()].filter((n) => n.kind === "concept");
-  if (lacking.length && concepts.length) {
-    const out2 = await callStructured(a.port, "combat_fill", PROMPTS.combat_fill, {
-      concepts: concepts.map((n) => `${n.id} | ${n.name} | ${n.gist}`),
-      people: lacking.map((id) => ({
-        who: id,
-        name: name2(id),
-        description: describe(id),
-        sources: pcOf.has(id) ? [{ ref: pcOf.get(id).ref, text: pcOf.get(id).text.slice(0, 4e3) }] : (loreOf.get(id) || []).slice(0, 4).map((e) => ({ ref: loreRef(e), text: e.content.slice(0, 1500) })),
-        needs_style: !pcOf.has(id) && !styleOf(L, index.state, id),
-        has_links: linksOf(L, index.state, id).length > 0
-      })),
-      scene: a.recent.slice(-1500),
-      player_message: a.playerMessage
-    }, { signal: a.signal, operationId: a.operationId, log: a.log });
-    for (const p of out2.people || []) {
-      if (!lacking.includes(p.who)) continue;
-      if (!linksOf(L, index.state, p.who).length) for (const l of (p.links || []).slice(0, 3)) {
-        if (N.get(l.node)?.kind !== "concept") {
-          notes.push(`fill: "${l.node}" is not a concept of the setting (left out)`);
-          continue;
-        }
-        filled.links.push({ entity: p.who, node: l.node, label: String(l.label || "\u662F").slice(0, 40), source: "fill" });
-      }
-      const s = p.style;
-      if (!pcOf.has(p.who) && s && !styleOf(L, index.state, p.who) && [s.start, s.force, s.response, s.limit, s.stop].every((x) => typeof x === "string" && x.trim()))
-        filled.styles.push({ entity: p.who, style: { start: s.start.trim(), force: s.force.trim(), response: s.response.trim(), limit: s.limit.trim(), stop: s.stop.trim() }, source: "fill" });
-    }
+  const fill = fillTurn({
+    world: L,
+    index,
+    who: fighters,
+    played: pcOf,
+    recent: a.recent,
+    message: a.playerMessage,
+    keys: { message: "player_message" },
+    sources: (id) => pcOf.has(id) ? [{ ref: pcOf.get(id).ref, text: pcOf.get(id).text.slice(0, 4e3) }] : (loreOf.get(id) || []).slice(0, 4).map((e) => ({ ref: loreRef(e), text: e.content.slice(0, 1500) }))
+  });
+  if (fill) {
+    const got = fill.accept(await callStructured(a.port, "combat_fill", PROMPTS.combat_fill, fill.input, { signal: a.signal, operationId: a.operationId, log: a.log }));
+    filled.links.push(...got.links);
+    filled.styles.push(...got.styles);
+    notes.push(...got.notes);
     if (filled.links.length || filled.styles.length) index = a.overlay([combatRecord({ lo: a.index.state.clock.lo, hi: a.index.state.clock.lo, precision: "minute" }, [], "filled in", { combatLinks: filled.links, styles: filled.styles })]);
   }
   const turn = judgeTurn({
@@ -43956,63 +44137,15 @@ function rulingRecord(r, st, names) {
 }
 
 // src/core/combat/who.ts
-var READ3 = aspectReader(["nature"]);
-var PER_PERSON = 8;
-var MAX_CANDIDATES = 16;
-var PER_THING = 5;
-var MAX_THINGS = 10;
-function grams(s, singles = false) {
-  const t2 = s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
-  const out = /* @__PURE__ */ new Set();
-  for (const w of t2.split(" ")) {
-    for (let i = 0; i + 1 < w.length; i++) out.add(w.slice(i, i + 2));
-    if (singles) {
-      for (const ch of w) if (/\p{Script=Han}/u.test(ch)) out.add("#" + ch);
-    }
-  }
-  return out;
-}
-function ranked(texts, words, n, things = false) {
-  const df = /* @__PURE__ */ new Map();
-  for (const g of texts.values()) for (const x of g) df.set(x, (df.get(x) || 0) + 1);
-  const N = texts.size || 1;
-  const q = grams(words, things);
-  return [...texts.entries()].map(([id, g]) => {
-    let s = 0;
-    for (const x of q) if (g.has(x)) s += (x.startsWith("#") ? 0.5 : 1) * Math.log(1 + N / (df.get(x) || 1));
-    return { id, s: things ? s / Math.sqrt(Math.sqrt(g.size || 1)) : s };
-  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.id);
-}
-function personText(index, id, lore) {
-  const L = index.pack;
-  const e = L.entities.get(id);
-  const n = READ3(index, id).nature?.version;
-  const nodes = linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((x) => !!x).map((x) => `${x.name} ${x.gist}`);
-  const lo = loreAbout(lore, [e.name, ...e.aliases || []]).slice(0, 2).map((x) => x.content.slice(0, 1500));
-  const held = heldBy2(L, index.state, id).map((o) => `${index.entityName(o)} ${L.entities.get(o)?.static_description || ""}`);
-  return [e.name, ...e.aliases || [], e.static_description || "", n ? `${n.habits || ""} ${n.uses || ""} ${n.others || ""}` : "", ...nodes, ...held, ...lo].join("\n");
-}
-function whoCandidates(index, words, lore, near = []) {
-  const L = index.pack;
-  const texts = new Map([...L.entities.values()].filter((e) => e.kind === "person").map((e) => [e.id, grams(personText(index, e.id, lore))]));
-  const lists = words.map((w) => ranked(texts, w, PER_PERSON));
-  const picked = [];
-  for (let i = 0; i < PER_PERSON; i++) for (const l of lists) if (l[i]) picked.push(l[i]);
-  const nearPeople = near.filter((id) => index.entityKind(id) === "person" && (L.entities.has(id) || index.state.runtimeEntities.has(id) && !index.isPlayer(id)));
-  const max = Math.max(MAX_CANDIDATES, Math.min(MAX_CANDIDATES / 2, nearPeople.length) + 4 * lists.length);
-  return uniq([...nearPeople.slice(0, MAX_CANDIDATES / 2), ...picked]).slice(0, max);
-}
-function thingCandidates(index, things, fighters, inFight = []) {
-  const L = index.pack;
-  if (!things.length) return [];
-  const theirs = new Set(fighters.flatMap((f) => linksOf(L, index.state, f).map((l) => l.node)));
-  const texts = new Map([...combatNodes(L, index.state).values()].filter((n) => (n.kind === "ability" || n.kind === "danger") && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(" ")}`, true)]));
-  return uniq(things.flatMap((w) => ranked(texts, w, PER_THING, true))).slice(0, MAX_THINGS);
-}
-function ownNames(index, id) {
-  const L = index.pack, N = combatNodes(L, index.state);
-  return uniq(linksOf(L, index.state, id).map((l) => l.via && l.node === l.via ? index.entityName(l.via) : N.get(l.node)?.kind === "ability" ? N.get(l.node).name : "")).filter(Boolean).slice(0, 10);
-}
+var ctxOf = (index, lore) => ({
+  extra: (id) => {
+    const e = index.pack.entities.get(id);
+    return e ? loreAbout(lore, [e.name, ...e.aliases || []]).map((x) => x.content) : [];
+  },
+  played: new Set(index.playerIds),
+  coming: comingHolders(index.pack, index.state)
+});
+var KEYS2 = { message: "message", source: "lorebook" };
 async function identifyInFight(a) {
   const f = a.fight;
   const L = a.index.pack;
@@ -44052,81 +44185,52 @@ async function identifyInFight(a) {
   }
   const fresh = (f.new_people || []).filter((p) => String(p.name || "").trim() && quoteInText(p.quote, a.text) && a.index.whoIs(p.name, { text: a.text, extra: a.known, at: a.at, kind: "person" }).length !== 1);
   const fighters = uniq([...a.player ? [a.player.id] : [], ...(f.participants || []).map(String).filter((x) => a.index.entityExists(x)), ...f.state === "continues" && now.ongoing ? now.participants : []]);
-  const people = fresh.length ? whoCandidates(a.index, fresh.map((p) => `${p.name} ${p.description || ""} ${p.quote}`), a.lore, a.near).filter((id) => !fighters.includes(id)) : [];
   const shown = fighting ? (f.things || []).filter((t2) => quoteInText(t2.quote, a.text)).slice(0, 12) : [];
-  const things = thingCandidates(a.index, shown.map((t2) => `${t2.what || ""} ${t2.quote}`), fighters, now.ongoing ? now.things.map((t2) => t2.node) : []);
-  if (!people.length && !things.length) return { notes, names };
+  const turn = identifyTurn({
+    index: a.index,
+    text: a.text,
+    timeLabel: a.timeLabel,
+    people: fresh.map((p) => ({ name: p.name, description: p.description, quote: p.quote })),
+    shown: shown.map((t2) => ({ quote: t2.quote, what: t2.what })),
+    fighters,
+    near: a.near,
+    inScene: now.ongoing ? now.things.map((t2) => t2.node) : [],
+    ctx: ctxOf(a.index, a.lore),
+    keys: KEYS2,
+    source: (id) => {
+      const e = L.entities.get(id);
+      return e ? loreAbout(a.lore, [e.name, ...e.aliases || []])[0]?.content : void 0;
+    }
+  });
+  if (!turn) return { notes, names };
   let out;
   try {
-    out = await callStructured(a.port, "combat_who", PROMPTS.combat_who, {
-      message: a.text,
-      time: a.timeLabel,
-      // what each fighter has: a thing the message shows that is theirs comes with them (live, a fighter's own
-      // flashlight was matched to someone else's flashlight weapon)
-      fighters: fighters.map((id) => {
-        const has = ownNames(a.index, id);
-        return `${id} | ${a.index.entityName(id)}${has.length ? ` | has: ${has.join(", ")}` : ""}`;
-      }),
-      new_people: fresh.map((p) => ({ name: p.name, description: p.description || "", words: p.quote })),
-      candidates: people.map((id) => {
-        const r = a.index.state.runtimeEntities.get(id);
-        if (!L.entities.has(id) && r) return { id, name: r.name, aliases: (r.aliases || []).slice(0, 6), description: (r.description || "").slice(0, 300), introduced: "earlier in this story" };
-        const e = L.entities.get(id);
-        const n = READ3(a.index, id).nature?.version;
-        const lore = loreAbout(a.lore, [e.name, ...e.aliases || []])[0];
-        return {
-          id,
-          name: e.name,
-          aliases: (e.aliases || []).slice(0, 6),
-          description: (e.static_description || "").slice(0, 300),
-          ...n?.habits ? { habits: n.habits.slice(0, 300) } : {},
-          // what they have in hand now (the world's facts): a gun in the message's hands may be theirs
-          ...heldBy2(L, a.index.state, id).length ? { holds: heldBy2(L, a.index.state, id).map((o) => a.index.entityName(o)) } : {},
-          abilities: linksOf(L, a.index.state, id).map((l) => combatNodes(L, a.index.state).get(l.node)).filter((x) => x && x.kind === "ability").slice(0, 6).map((x) => `${x.name}: ${x.gist}`.slice(0, 160)),
-          ...lore ? { lorebook: lore.content.slice(0, 500) } : {}
-        };
-      }),
-      // each seen gets an answer, null allowed (asked for a list of the things at work, live the model listed ones it
-      // said were not: "read as an ability application, not a device")
-      ...things.length ? { seen: shown.map((t2, i) => ({ n: i + 1, words: t2.quote, what: t2.what })), things: things.map((id) => {
-        const n = combatNodes(L, a.index.state).get(id);
-        return `${id} | ${n.name} | ${n.gist}`;
-      }) } : {}
-    }, { signal: a.signal, operationId: a.operationId, log: a.log });
+    out = await callStructured(a.port, "combat_who", PROMPTS.combat_who, turn.input, { signal: a.signal, operationId: a.operationId, log: a.log });
   } catch (e) {
     if (a.signal?.aborted) throw e;
     return { notes: [...notes, `fight: who and what the message brings in was not decided (${String(e.message || e).slice(0, 160)})`], names };
   }
-  const taken = /* @__PURE__ */ new Set();
-  for (const r of out.people || []) {
-    const p = fresh.find((x) => normalizeName(x.name) === normalizeName(r.name || ""));
-    if (!p || !r.id) continue;
-    if (!people.includes(r.id) || taken.has(r.id)) {
-      notes.push(`fight: "${r.name}" said to be "${r.id}", not a candidate (kept as a newcomer)`);
-      continue;
-    }
-    taken.add(r.id);
+  const got = turn.accept(out);
+  for (const r of got.refused) if (r.kind === "person") notes.push(`fight: "${r.name}" said to be "${r.id}", not a candidate (kept as a newcomer)`);
+  for (const r of got.people) {
+    const p = fresh.find((x) => normalizeName(x.name) === normalizeName(r.of.name));
     f.participants = (f.participants || []).map((x) => normalizeName(String(x)) === normalizeName(p.name) ? r.id : x);
     if (!f.participants.includes(r.id)) f.participants.push(r.id);
     f.new_people = (f.new_people || []).filter((x) => x !== p);
-    call(p, r.id, String(r.why || ""));
-    notes.push(`fight: "${p.name}" is ${a.index.entityName(r.id)} (${String(r.why || "").slice(0, 160)})`);
+    call(p, r.id, r.why);
+    notes.push(`fight: "${p.name}" is ${a.index.entityName(r.id)} (${r.why.slice(0, 160)})`);
   }
   const owner = (id) => (f.participants || []).map(String).find((p) => a.index.entityExists(p) && linksOf(L, a.index.state, p).some((l) => l.node === id));
-  for (const t2 of out.things || []) {
-    if (!t2.id) continue;
-    if (!things.includes(t2.id)) {
-      notes.push(`fight: "${t2.id}" is not one of the things offered (left out)`);
-      continue;
-    }
+  for (const r of got.refused) if (r.kind === "thing") notes.push(`fight: "${r.id}" is not one of the things offered (left out)`);
+  for (const t2 of got.things) {
     const o = owner(t2.id);
     if (o) {
       notes.push(`fight: ${combatNodes(L, a.index.state).get(t2.id).name} comes with ${a.index.entityName(o)} (not a thing of its own)`);
       continue;
     }
     if (f.nodes?.some((x) => x.node === t2.id)) continue;
-    f.nodes = [...f.nodes || [], { node: t2.id, why: String(t2.why || "").slice(0, 300) }];
-    notes.push(`fight: ${combatNodes(L, a.index.state).get(t2.id).name} is in it (${String(t2.why || "").slice(0, 160)})`);
+    f.nodes = [...f.nodes || [], { node: t2.id, why: t2.why.slice(0, 300) }];
+    notes.push(`fight: ${combatNodes(L, a.index.state).get(t2.id).name} is in it (${t2.why.slice(0, 160)})`);
   }
   return { notes, names };
 }
@@ -45874,6 +45978,7 @@ function runGate(g) {
     const req = (g.required || []).find((o) => k.opportunity_id === o.id || reached(index.state, o, [{ scopeKind, scopeRef, actors }]));
     const opp = req ? req.id : g.offered && k.opportunity_id === g.offered.id && g.offered.scopeKind === scopeKind && g.offered.scopeRef === scopeRef ? g.offered.id : null;
     const job = !!g.offered?.sideJob && g.offered.scopeKind === scopeKind && g.offered.scopeRef === scopeRef;
+    const reachedWho = (req || (opp || job ? g.offered : null))?.forPlayer;
     records.push({
       recordId: newId("rec"),
       kind: "world_contact",
@@ -45884,7 +45989,7 @@ function runGate(g) {
       visibility: { mode: "public", knower_ids: [] },
       summary: `Contact (${k.kind}) about ${label}: ${k.quote.slice(0, 120)}`,
       evidenceKind: "direct",
-      contact: { scopeKind, scopeRef, scopeLabel: label.slice(0, 300), opportunityId: opp ?? (job ? g.offered.id : null), contactKind: k.kind, actors, quote: k.quote.slice(0, 300), ...job ? { sideJob: true, expires: Math.floor(sceneEnd.lo / 1440) * 1440 + 1440, job: g.offered.contact.slice(0, 300) } : {} }
+      contact: { ...reachedWho ? { who: reachedWho } : {}, scopeKind, scopeRef, scopeLabel: label.slice(0, 300), opportunityId: opp ?? (job ? g.offered.id : null), contactKind: k.kind, actors, quote: k.quote.slice(0, 300), ...job ? { sideJob: true, expires: Math.floor(sceneEnd.lo / 1440) * 1440 + 1440, job: g.offered.contact.slice(0, 300) } : {} }
     });
   }
   const evidence = (q) => hasQuote(q) || quoteInText(q || "", g.userText || "");
@@ -45995,7 +46100,7 @@ function runGate(g) {
     const inEvent = new Set(ev.occurrences.filter((o) => o.pack_event_id).map((o) => o.pack_event_id));
     for (const o of g.required || []) {
       if (made.some((m) => m.opportunityId === o.id) || reached(index.state, o, made) || o.targetEventId && inEvent.has(o.targetEventId)) continue;
-      violations.push(`The world must reach the player character in this reply about "${o.scopeLabel}" (${o.requiredBasis || o.motivation}), but the reply does not show it: ${opportunityBy(index, o).join(", ")} reach them \u2014 ${o.contact} Wherever they are and whatever they are doing: after what the player does in this reply, or interrupting it when the matter begins first. Leave their answer to the player.`);
+      violations.push(`The world must reach ${o.forPlayer ? `${index.entityName(o.forPlayer)} (a player character)` : "the player character"} in this reply about "${o.scopeLabel}" (${o.requiredBasis || o.motivation}), but the reply does not show it: ${opportunityBy(index, o).join(", ")} reach them \u2014 ${o.contact} Wherever they are and whatever they are doing: after what the player does in this reply, or interrupting it when the matter begins first. Leave their answer to the player.`);
     }
   }
   const sceneEntities = uniq((ev.scene_entities || []).map(resolveId).filter(Boolean));
@@ -47879,7 +47984,10 @@ var CanonEngine = class {
         declines.push(s.event_id);
         records.push({ recordId: newId("rec"), kind: "participation_decline", storyTime: st, sourceRefs: src, factsSetOrUnset: [], eventOccurrenceIds: [], visibility: { mode: "public", knower_ids: [] }, summary: `Player declined to take part in ${pack2.events.get(s.event_id).title}`, evidenceKind: "direct", declinedEventId: s.event_id });
       } else if (s.kind === "engagement") {
+        const decider = this.speaksFor(index, entry);
+        const whose = decider?.length === 1 && decider[0] !== index.playerIds[0] ? decider[0] : null;
         const rec = engagementRecord(s, index, tick, src);
+        if (rec && whose && rec.engagement) rec.engagement.who = whose;
         if (rec) records.push(rec);
         else warnings.push(`engagement statement ignored (unknown scope ${s.scope_kind}:${s.scope_ref}): ${s.summary}`);
         intents.push({ quote: s.quote, summary: `[${s.stance || "engagement"}] ${s.summary}` });
@@ -48443,8 +48551,8 @@ var CanonEngine = class {
       ...this.manyPcs(index, a.userEntry),
       grudges_now: grudgesForReview(index),
       engagement: decisions,
-      ...a.required?.length ? { required_contacts: a.required.map((o) => ({ opportunity_id: o.id, scope_kind: o.scopeKind, scope_ref: o.scopeRef, about: o.scopeLabel, actors: o.actors, kind: o.kind, contact: o.contact })) } : {},
-      offered_contact: a.offered ? { opportunity_id: a.offered.id, scope_kind: a.offered.scopeKind, scope_ref: a.offered.scopeRef, about: a.offered.scopeLabel, actors: a.offered.actors, kind: a.offered.kind, contact: a.offered.contact, direct_impact: a.offered.directImpact, cleared_by_engine: true } : null,
+      ...a.required?.length ? { required_contacts: a.required.map((o) => ({ opportunity_id: o.id, scope_kind: o.scopeKind, scope_ref: o.scopeRef, about: o.scopeLabel, actors: o.actors, kind: o.kind, contact: o.contact, ...o.forPlayer ? { reaches: index.entityName(o.forPlayer) } : {} })) } : {},
+      offered_contact: a.offered ? { ...a.offered.forPlayer ? { reaches: index.entityName(a.offered.forPlayer) } : {}, opportunity_id: a.offered.id, scope_kind: a.offered.scopeKind, scope_ref: a.offered.scopeRef, about: a.offered.scopeLabel, actors: a.offered.actors, kind: a.offered.kind, contact: a.offered.contact, direct_impact: a.offered.directImpact, cleared_by_engine: true } : null,
       recent_contacts: index.state.contacts.slice(-6).map((k) => ({ id: k.recordId, kind: k.contactKind, about: k.scopeLabel, scope: `${k.scopeKind}:${k.scopeRef}`, quote: k.quote, ...jobLapsed(index.state, k, tick) ? { lapsed: true } : {} })),
       canon_events_now: this.canonNow(index, tick, a.jumpTo ?? this.jumpOf(a.userEntry, tick)),
       ...this.framesInput(index, tick, a.text + " " + (a.userEntry?.text || ""), [...retrieval.canonEvents, ...this.canonNow(index, tick).map((c2) => c2.id)]),
@@ -48854,9 +48962,17 @@ var CanonEngine = class {
           this.rejects.push(`integrate: no world reaction this turn (${e.message.slice(0, 160)})`);
           return null;
         }) : Promise.resolve(null);
+        const marked = this.speaksFor(index, fresh ? userEntry : null);
+        const others = prof && !leapTo && !privateScene ? this.pcProfiles(index).slice(1) : [];
+        const othersP = Promise.all(others.map((p) => this.integrate(index, p, fresh ? userEntry : null, jumpTo, abort.signal, operationId).catch((e) => {
+          if (e instanceof EngineError && e.kind === "cancelled") throw e;
+          this.rejects.push(`integrate: no world reaction for ${p.personaName} this turn (${e.message.slice(0, 160)})`);
+          return null;
+        })));
         let planInfo = await this.ensurePlan(index, abort.signal, operationId);
         let plan2 = planInfo.plan;
         const integ = await integP;
+        const integOthers = await othersP;
         this.checkFences(fences, excludeLast);
         if (leapTo) this.setStatus("planning", "Planning the time leap\u2026");
         const lp = leapTo ? await this.stageLeap(index, userEntry, leapTo, userInterp?.leapFinal ?? null, abort.signal, operationId) : null;
@@ -48865,8 +48981,16 @@ var CanonEngine = class {
         const cp = leapTo ?? ctxClock;
         const eng = engagementView(index.state, pack2);
         const busy = [...index.state.occurrences.values()].some((o) => o.inProgressOf && !index.state.settled.has(o.inProgressOf));
-        const offered = prof && !leapTo && !privateScene ? selectOpportunity(integ, index, jumpTo ?? clock, busy, new Set(c.preferredScopes || []), new Set(c.avoidedScopes || [])) : null;
-        const required = prof && !leapTo && !privateScene ? dueRequired(integ, index, clock, jumpTo, new Set(c.avoidedScopes || [])) : [];
+        let offered = prof && !leapTo && !privateScene ? selectOpportunity(integ, index.forPlayer(prof.profile.playerId), jumpTo ?? clock, busy, new Set(c.preferredScopes || []), new Set(c.avoidedScopes || [])) : null;
+        if (others.length) {
+          const lastReached = (id) => Math.max(-Infinity, ...index.forPlayer(id).state.contacts.map((k) => k.tick));
+          const picks = [{ id: prof.profile.playerId, o: offered }, ...others.map((p, i) => ({ id: p.playerId, o: selectOpportunity(integOthers[i], index.forPlayer(p.playerId), jumpTo ?? clock, busy, new Set(c.preferredScopes || []), new Set(c.avoidedScopes || [])) }))].filter((x) => !!x.o && (!marked || marked.includes(x.id)));
+          offered = picks.sort((a, b) => lastReached(a.id) - lastReached(b.id))[0]?.o ?? null;
+        }
+        const required = prof && !leapTo && !privateScene ? [
+          ...dueRequired(integ, index.forPlayer(prof.profile.playerId), clock, jumpTo, new Set(c.avoidedScopes || [])),
+          ...others.flatMap((p, i) => dueRequired(integOthers[i], index.forPlayer(p.playerId), clock, jumpTo, new Set(c.avoidedScopes || [])))
+        ] : [];
         const horaeScene = this.host.sceneTracker?.status().scene;
         const horaeSceneIds = horaeScene ? uniq([horaeScene.location || "", ...horaeScene.characters || []].flatMap((n) => n ? index.whoIs(n) : [])) : [];
         const userRefs = userInterp?.refs || [];
@@ -49927,6 +50051,7 @@ ${lines.join("\n")}`;
     await this.readAlso(persona, also, last2 ? last2.messageId : null, tick, void 0, "identity");
     delete c.personaKeptHash;
     delete c.integrationCache;
+    delete c.integrationOthers;
     c.configRevisions.push({ at: this.host.now(), summary: `player identity updated from the Persona "${persona.name}" (revision ${rev})` });
     await this.checkWorld(void 0, "identity");
     await this.flushMemo();
@@ -49944,8 +50069,10 @@ ${lines.join("\n")}`;
     try {
       this.setStatus("planning", "Re-evaluating how the world may reach the player\u2026");
       const cache = await this.integrate(this.current.index, prof.profile, null, null, abort.signal, "refresh_integration", true);
+      let n = cache?.opportunities.length ?? 0;
+      for (const p of this.pcProfiles(this.current.index).slice(1)) n += (await this.integrate(this.current.index, p, null, null, abort.signal, "refresh_integration", true))?.opportunities.length ?? 0;
       await this.host.save();
-      return cache?.opportunities.length ?? 0;
+      return n;
     } finally {
       this.opActive = null;
       this.setStatus("idle", "");
@@ -49995,19 +50122,22 @@ ${lines.join("\n")}`;
   }
   /** How the world may react to the player now: candidates -> integrate task (cached by what it depends on) ->
    *  checked suggestions. Failures leave this turn without a suggestion; the player's decisions still apply. */
-  async integrate(index, profile2, userEntry, jumpTo, signal, operationId, force = false) {
+  async integrate(index0, profile2, userEntry, jumpTo, signal, operationId, force = false) {
     const c = this.campaign();
+    const other = index0.playerIds.length > 1 && profile2.playerId !== index0.playerIds[0];
+    const index = index0.forPlayer(profile2.playerId);
+    const had = other ? c.integrationOthers?.[profile2.playerId] : c.integrationCache;
     const tick = index.state.clock.lo;
     const focus = c.focusEvents || [];
     const candidates = integrationCandidates(index, profile2, tick, { jumpTo, focus });
     const quiet = this.settings.quietDayJobs && !jumpTo && quietDay(index, tick);
     const key2 = integrationKey(index, profile2, candidates, focus, jumpTo, quiet);
-    if (!force && c.integrationCache?.key === key2) return c.integrationCache;
+    if (!force && had?.key === key2) return had;
     const eng = engagementView(index.state, index.pack);
     const withIds = uniq(candidates.flatMap((x) => x.event.entity_ids));
     const underWay = underWayEvents(index.state);
     const pref = new Set(c.preferredScopes || []);
-    const kept = force ? (c.integrationCache?.opportunities || []).filter((o) => (aboutUnderWay(o, index, underWay) || pref.has(`${o.scopeKind}:${o.scopeRef}`)) && !index.state.contacts.some((x) => x.opportunityId === o.id) && !(o.latest !== null && o.latest < tick) && !(o.targetEventId && index.state.settled.has(o.targetEventId)) && !eng.blockedBy({ eventId: o.targetEventId, scopeKind: o.scopeKind, scopeRef: o.scopeRef, actors: o.actors }, tick)) : [];
+    const kept = force ? (had?.opportunities || []).filter((o) => (aboutUnderWay(o, index, underWay) || pref.has(`${o.scopeKind}:${o.scopeRef}`)) && !index.state.contacts.some((x) => x.opportunityId === o.id) && !(o.latest !== null && o.latest < tick) && !(o.targetEventId && index.state.settled.has(o.targetEventId)) && !eng.blockedBy({ eventId: o.targetEventId, scopeKind: o.scopeKind, scopeRef: o.scopeRef, actors: o.actors }, tick)) : [];
     const keptScopes = new Set(kept.map((o) => `${o.scopeKind}:${o.scopeRef}`));
     const recentJobs = index.state.contacts.filter((k) => k.sideJob).slice(-8).map((k) => `${k.actors.map((a) => index.entityName(a)).join(", ") || k.scopeLabel}: ${k.job || k.quote}`.slice(0, 300));
     const out = await this.withTimeout(callStructured(this.host.model, "integrate", PROMPTS.integrate, {
@@ -50031,7 +50161,8 @@ ${lines.join("\n")}`;
     const dropped = [...checked.dropped, ...checked.valid.filter((o) => keptScopes.has(`${o.scopeKind}:${o.scopeRef}`)).map((o) => ({ id: o.id, reason: `${o.scopeLabel} is kept as it was` }))];
     const valid = withRequired([...kept, ...checked.valid.filter((o) => !keptScopes.has(`${o.scopeKind}:${o.scopeRef}`))], index, profile2, candidates, tick);
     const cache = { key: key2, at: this.host.now(), tick, opportunities: valid, assessments: (out.assessments || []).slice(0, 30), dropped };
-    c.integrationCache = cache;
+    if (other) (c.integrationOthers ||= {})[profile2.playerId] = cache;
+    else c.integrationCache = cache;
     this.debugLog("integration", { candidates: candidates.map((x) => `${x.event.id}:${x.status}`), valid: valid.map((o) => `${o.id} ${o.kind} ${o.scopeLabel}`), dropped });
     return cache;
   }
@@ -50922,7 +51053,10 @@ ${lines.join("\n")}`;
         return m ? { scopeKind: m.scopeKind, scopeRef: m.scopeRef, scopeLabel: m.label } : {};
       })() : {} })).map((k) => ({ recordId: k.recordId, scope: `${k.scopeKind}:${k.scopeRef}`, label: lab(k.scopeKind, k.scopeLabel), kind: k.contactKind, by: k.actors.map((a) => idx.entityName(a)), quote: k.quote, time: formatTick(k.tick, origin), answer: k.answer, inPlay: k.inPlay, ...k.sideJob ? { sideJob: true, lapsed: jobLapsed(s, k, s.clock.lo) } : {} })),
       unanswered: unanswered(s, s.clock.lo).map((k) => k.recordId),
-      suggestions: spoilers || this.settings.debug ? liveSuggestions(c.integrationCache || null, idx, s.clock.lo, new Set(c.preferredScopes || [])).map((o) => ({ id: o.id, scope: `${o.scopeKind}:${o.scopeRef}`, current: o.current, preferred: (c.preferredScopes || []).includes(`${o.scopeKind}:${o.scopeRef}`), avoided: (c.avoidedScopes || []).includes(`${o.scopeKind}:${o.scopeRef}`), about: o.scopeLabel, kind: o.kind, by: opportunityBy(idx, o), contact: o.contact, direct: o.directImpact, sideJob: !!o.sideJob })) : null,
+      suggestions: spoilers || this.settings.debug ? [
+        ...liveSuggestions(c.integrationCache || null, idx.playerId ? idx.forPlayer(idx.playerId) : idx, s.clock.lo, new Set(c.preferredScopes || [])),
+        ...idx.playerIds.slice(1).flatMap((id) => liveSuggestions(c.integrationOthers?.[id] || null, idx.forPlayer(id), s.clock.lo, new Set(c.preferredScopes || [])))
+      ].map((o) => ({ id: o.id, scope: `${o.scopeKind}:${o.scopeRef}`, current: o.current, preferred: (c.preferredScopes || []).includes(`${o.scopeKind}:${o.scopeRef}`), avoided: (c.avoidedScopes || []).includes(`${o.scopeKind}:${o.scopeRef}`), about: o.scopeLabel, kind: o.kind, by: opportunityBy(idx, o), contact: (o.forPlayer ? `[\u2192 ${idx.entityName(o.forPlayer)}] ` : "") + o.contact, direct: o.directImpact, sideJob: !!o.sideJob })) : null,
       dropped: this.settings.debug ? c.integrationCache?.dropped || [] : null
     };
   }

@@ -33410,6 +33410,9 @@ var CLOCK_READING_SLACK = clockReadingSlack();
 // src/core/kernel/reasoning.ts
 var READ_MIND = aspectReader(["mind", "nature"]);
 
+// src/core/kernel/identifying.ts
+var READ2 = aspectReader(["nature"]);
+
 // src/core/game/types.ts
 var EXACT_PRECISIONS = ["minute", "range"];
 
