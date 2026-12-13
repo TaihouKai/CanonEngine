@@ -639,6 +639,39 @@ describe('reasoning: judge rules a turn of a confrontation by the setting graph'
   ];
   const ruling = (o: object) => answer({ reasoning: 'r', exchanges: [{ actor: 'rook', text: 'Rook swings.', basis: [{ ref: 'iron-skin' }] }, { actor: 'vey', text: 'Vey calls lightning.', basis: [{ ref: 'nowhere' }] }], statuses: [], over: false, ...o });
 
+  it('J0 query.reach: the part of the setting some people reach, by depth and within a budget — the walk the judge is shown', () => {
+    const s = reduce(jw(), [...before, { type: 'link', at: 10, who: 'bel', node: 'r-metal', label: 'may know', filled: true }]);
+    const r = query.reach(s, { from: ['rook', 'vey'] });
+    expect(r.nodes.map((n) => [n.id, n.depth, n.from, n.through])).toEqual([
+      ['iron-skin', 1, ['rook'], { from: 'rook', label: expect.any(String) }],
+      ['storm-call', 1, ['vey'], { from: 'vey', label: expect.any(String) }],
+      ['r-metal', 2, ['rook'], { from: 'iron-skin', label: 'is subject to' }],
+    ]);
+    expect(r.nodes[0]).toMatchObject({ kind: 'ability', name: 'Iron skin', owner: 'rook', full: true, gist: 'His skin turns to iron.', text: 'His skin turns to iron: blades do not cut it.', parts: [{ part: 'effect', text: 'Blades do not cut him.' }, { part: 'counters', text: 'Lightning passes through.' }] });
+    expect(r.left).toEqual([]);
+    expect(r.chars).toBeGreaterThan(0);
+    // the same nodes, in the same order, as the judge's request holds for the same people
+    const shown = JSON.parse(judge.prepare(s, { message: 'Rook swings.' })!.messages[1].content.replace(/^[^\n]*\n/, '')).nodes.map((n: { id: string }) => n.id);
+    expect(r.nodes.map((n) => n.id)).toEqual(shown);
+    // how far, how much of it whole, how much in all
+    expect(query.reach(s, { from: ['rook'], maxDepth: 1 }).nodes.map((n) => n.id)).toEqual(['iron-skin']);
+    const far = query.reach(s, { from: ['rook'], fullDepth: 1 }).nodes[1];
+    expect(far).toMatchObject({ id: 'r-metal', full: false, gist: 'Lightning passes through metal.' });
+    expect(far.text).toBeUndefined();
+    const tight = query.reach(s, { from: ['rook', 'vey'], chars: 150 });
+    expect(tight.nodes.map((n) => n.id)).toEqual(['iron-skin']);
+    expect(tight.left).toEqual(['storm-call', 'r-metal']);
+    expect(query.reach(s, { from: ['rook', 'vey'], chars: null }).left).toEqual([]);
+    // from a node of the graph itself; and a link that is a guess, with it and without
+    expect(query.reach(s, { from: ['iron-skin'] }).nodes.map((n) => [n.id, n.depth])).toEqual([['iron-skin', 1], ['r-metal', 2]]);
+    expect(query.reach(s, { from: ['bel'] }).nodes.map((n) => n.id)).toEqual(['r-metal']);
+    expect(query.reach(s, { from: ['bel'], filled: false }).nodes).toEqual([]);
+    expect(query.reach(s, { from: ['spear'] }).nodes).toEqual([]);
+    expect(() => query.reach(s, { from: [] })).toThrow(/at least one/);
+    expect(() => query.reach(s, { from: ['ghost'] })).toThrow(/unknown entity or node "ghost"/);
+    expect(() => query.reach(s, { from: ['rook'], maxDepth: 0 })).toThrow(/"maxDepth" is a whole number/);
+    expect(() => query.reach(s, { from: ['rook'], chars: 0 })).toThrow(/"chars"/);
+  });
   it('J1 the confrontation state is written and asked like any other: under way, states, links, the setting', () => {
     const s = reduce(jw(), before);
     expect(query.confrontation(s)).toEqual({ under_way: true, participants: ['rook', 'vey'], since: 10, things: [] });

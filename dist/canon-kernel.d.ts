@@ -348,7 +348,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.2";
+export declare const API_VERSION = "0.7.3";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -826,6 +826,43 @@ export declare const query: {
 			to: Id;
 			label: string;
 		}[];
+	};
+	/** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
+	 *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
+	 *  then outward along the links between nodes up to maxDepth (default 3). The walk never goes into another entity.
+	 *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist. In the order of what
+	 *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
+	 *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
+	 *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own. */
+	reach(s: State, o: {
+		from: Id[];
+		maxDepth?: number;
+		fullDepth?: number;
+		chars?: number | null;
+		filled?: boolean;
+	}): {
+		nodes: {
+			id: Id;
+			kind: string;
+			name: string;
+			owner?: Id;
+			depth: number; /** which of `from` reach it. */
+			from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a precedent it was in). */
+			through: {
+				from: Id;
+				label: string | null;
+			};
+			full: boolean;
+			gist: string;
+			text?: string;
+			parts?: {
+				part: string;
+				text: string;
+			}[];
+			who?: Id[];
+		}[];
+		left: Id[];
+		chars: number;
 	};
 	/** A marker of the world: whether it is settled (by an entry, at `at`; happened, or ruled out), and the time it is
 	 *  over at the latest when nothing settles it (by). */

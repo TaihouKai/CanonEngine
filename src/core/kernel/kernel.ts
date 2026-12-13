@@ -8,7 +8,7 @@ import { aspectReader } from './aspects';
 import { localTime } from './frames';
 import { tiesOf } from './confrontation';
 import type { MindProfile } from './types';
-import { combatNodes, fightNow, linksOf, statusesOf, styleOf } from './confrontation';
+import { combatNodes, fightNow, linksOf, statusesOf, styleOf, walkCombat } from './confrontation';
 import { ABILITY_PARTS, type AbilityPart } from './types';
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './world';
 import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './reducer';
@@ -19,7 +19,7 @@ import { EngineError } from './util';
 import { agoLabel, formatTick, fromTick } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.7.2';
+export const API_VERSION = '0.7.3';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -475,6 +475,31 @@ export const query = {
     const N = combatNodes(s.world, s._state);
     return { basis: s.world.combat.basis, nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...(n.owner ? { owner: n.owner } : {}) })),
       links: [...s.world.combat.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label })) };
+  },
+  /** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
+   *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
+   *  then outward along the links between nodes up to maxDepth (default 3). The walk never goes into another entity.
+   *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist. In the order of what
+   *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
+   *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
+   *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own. */
+  reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean }): {
+    nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; /** which of `from` reach it. */ from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a precedent it was in). */ through: { from: Id; label: string | null };
+      full: boolean; gist: string; text?: string; parts?: { part: string; text: string }[]; who?: Id[] }[];
+    left: Id[]; chars: number;
+  } {
+    if (!o || !Array.isArray(o.from) || !o.from.length) throw new EngineError('invalid_input', 'query.reach: "from" is a list of entities or nodes, at least one');
+    const N = combatNodes(s.world, s._state);
+    for (const id of o.from) if (typeof id !== 'string' || !(N.has(id) || s._index.entityExists(id))) throw new EngineError('invalid_input', `query.reach: unknown entity or node "${String(id)}"`);
+    const depth = (v: unknown, what: string, d: number) => { if (v === undefined) return d; if (!Number.isInteger(v) || (v as number) < 1) throw new EngineError('invalid_input', `query.reach: "${what}" is a whole number, 1 or more`); return v as number; };
+    if (o.chars !== undefined && o.chars !== null && !(typeof o.chars === 'number' && o.chars > 0)) throw new EngineError('invalid_input', 'query.reach: "chars" is a number above 0, or null for no bound');
+    const maxDepth = depth(o.maxDepth, 'maxDepth', 3);
+    const w = walkCombat(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}) });
+    return {
+      nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, full: x.full, gist: x.node.gist,
+        ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), ...(x.node.who ? { who: x.node.who } : {}) })),
+      left: w.cut, chars: w.chars,
+    };
   },
   /** A marker of the world: whether it is settled (by an entry, at `at`; happened, or ruled out), and the time it is
    *  over at the latest when nothing settles it (by). */

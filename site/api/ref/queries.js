@@ -112,6 +112,35 @@ return K.query.states(s, 'harl');`),
     `<p>某人此刻拥有设定里的什么：自己的能力、<code>link</code> 条目给的、以及经由所持物件或所属团体带来的（<code>via</code>、<code>how</code>）。</p>`,
     `s = K.reduce(world, [...ledger, { type: 'link', at: 5760, who: 'harl', node: 'c-brawler', label: 'is' }]);
 return K.query.links(s, 'harl');`),
+  q('reach', 'query.reach(s, { from, maxDepth?, fullDepth?, chars?, filled? }) → { nodes, left, chars }',
+    `<p>The part of the setting graph that some people and things reach, for a model of your own: the walk <code>judge</code> shows its model, without a confrontation and without a ruling. Between the whole graph (<code>setting</code>) and what one person is linked to directly (<code>links</code>).</p>
+<p>From each of <code>from</code> — entities (people, a place, an object) or nodes of the graph themselves — the walk takes what they are linked to (their abilities, what an object they hold or a group they belong to brings, <code>link</code> entries) and the precedents they were in, then goes outward along the links between nodes. It never goes into another entity: from "magic" it does not reach every mage.</p>
+<p><b>Order</b>, which is what the budget keeps first: what the starts are linked to; precedents two or more of the starts share; one step further; further still; other precedents, a few of each. Within each the starts take turns, so one person's long history does not crowd out another's. Once a node does not fit, it and everything after it is in <code>left</code>.</p>
+<p>Each node: <code>{ id, kind, name, owner?, depth, from, through: { from, label }, full, gist, text?, parts?, who? }</code>. <code>from</code>: which of your starts reach it. <code>through</code>: what it was reached from (a start or a node) and by which link (<code>label</code> null: the start itself, or a precedent it was in). <code>full</code>: within <code>fullDepth</code>, so <code>text</code> and an ability's <code>parts</code> are there; further out only the <code>gist</code>.</p>`,
+    `<p>某些人和物在设定图里够得着的那一部分，供你自己的模型使用：就是 <code>judge</code> 给它的模型看的那一段图，但不需要有对抗，也不做裁定。它介于整张图（<code>setting</code>）和某人直接连着的节点（<code>links</code>）之间。</p>
+<p>从 <code>from</code> 里的每一项出发——实体（人、地点、物件）或图里的节点本身——先取它们连着的东西（自己的能力、所持物件或所属团体带来的、<code>link</code> 条目给的）和它们参与过的先例，再沿节点之间的连线向外走。它不会走进别的实体：从「魔法」不会走到每一个会魔法的人。</p>
+<p><b>顺序</b>，也就是预算优先保留什么：起点直接连着的；两个以上起点共同的先例；再远一步的；更远的；其他先例（每个起点各取几条）。每一层里各起点轮流，所以一个人很长的经历不会把另一个人的挤掉。一旦有节点放不下，它和它之后的全部进 <code>left</code>。</p>
+<p>每个节点：<code>{ id, kind, name, owner?, depth, from, through: { from, label }, full, gist, text?, parts?, who? }</code>。<code>from</code>：你给的起点里哪些够得着它。<code>through</code>：它是从什么（起点或节点）、经哪条连线到达的（<code>label</code> 为 null：起点本身，或它参与过的先例）。<code>full</code>：在 <code>fullDepth</code> 之内，这时带 <code>text</code> 和能力的 <code>parts</code>；更远的只有 <code>gist</code>。</p>`,
+    `const w = K.createWorld({
+  setting: { basis: 'Steel and a few born gifts.',
+    nodes: [
+      { id: 'r-metal', kind: 'rule', name: 'Metal carries lightning', gist: 'Lightning passes through metal.', text: 'Lightning passes through any metal and into whoever touches it.', source_refs: [] },
+      { id: 'c-storm', kind: 'concept', name: 'Storms', gist: 'Lightning comes only from a clouded sky.', text: 'Lightning can be called only under cloud; under a clear sky nothing answers.', source_refs: [] },
+    ],
+    links: [{ from: 'iron-skin', to: 'r-metal', label: 'is subject to' }, { from: 'r-metal', to: 'c-storm', label: 'depends on' }] },
+  entities: [
+    { id: 'rook', name: 'Rook', kind: 'person', aspects: { abilities: [{ id: 'iron-skin', name: 'Iron skin', gist: 'His skin turns to iron.', text: 'His skin turns to iron: blades do not cut it.', source_refs: [] }] } },
+    { id: 'vey', name: 'Vey', kind: 'person' },
+  ],
+});
+const st = K.reduce(w, [{ type: 'link', at: 0, who: 'vey', node: 'c-storm', label: 'has studied' }]);
+const brief = (r) => ({ nodes: r.nodes.map((n) => n.id + ' (depth ' + n.depth + ', ' + (n.full ? 'whole' : 'gist') + ', from ' + n.from.join('+') + ', through ' + n.through.from + ')'), left: r.left, chars: r.chars });
+return { both: brief(K.query.reach(st, { from: ['rook', 'vey'] })), near: brief(K.query.reach(st, { from: ['rook'], maxDepth: 2, fullDepth: 1 })), tight: brief(K.query.reach(st, { from: ['rook', 'vey'], chars: 160 })) };`,
+    { rows: [['from', 'Id[]', 'Where to start: entities or nodes, at least one.', '从哪里出发：实体或节点，至少一个。'],
+     ['maxDepth', 'number', 'How far to go. 1: only what the starts are linked to. Default 3.', '走多远。1：只取起点直接连着的。默认 3。'],
+     ['fullDepth', 'number', 'Up to which depth a node comes whole. Default 2.', '到哪一层为止节点给全文。默认 2。'],
+     ['chars', 'number | null', 'The budget, in characters of the nodes\' texts. Default 9000; null: no bound.', '预算，按节点文字的字符数计。默认 9000；null：不限。'],
+     ['filled', 'boolean', 'False: leave out links that are a guess (a <code>link</code> entry with <code>filled</code>). Default true.', 'false：不走靠猜测补上的连线（带 <code>filled</code> 的 <code>link</code> 条目）。默认 true。']] }),
   q('setting', 'query.setting(s) → { basis, nodes, links }',
     `<p>The setting graph as it stands: the nodes of the definition and every entity's abilities (with <code>owner</code>), and the links between them.</p>`,
     `<p>当前的设定图：定义里的节点和每个实体的能力（带 <code>owner</code>），以及它们之间的连线。</p>`,

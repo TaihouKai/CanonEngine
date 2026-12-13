@@ -1752,7 +1752,7 @@ var CanonKernel = (() => {
   }
 
   // src/core/kernel/kernel.ts
-  var API_VERSION = "0.7.2";
+  var API_VERSION = "0.7.3";
   var bad = (m) => {
     throw new EngineError("invalid_input", m);
   };
@@ -2165,6 +2165,43 @@ var CanonKernel = (() => {
         basis: s.world.combat.basis,
         nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...n.owner ? { owner: n.owner } : {} })),
         links: [...s.world.combat.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label }))
+      };
+    },
+    /** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
+     *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
+     *  then outward along the links between nodes up to maxDepth (default 3). The walk never goes into another entity.
+     *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist. In the order of what
+     *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
+     *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
+     *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own. */
+    reach(s, o) {
+      if (!o || !Array.isArray(o.from) || !o.from.length) throw new EngineError("invalid_input", 'query.reach: "from" is a list of entities or nodes, at least one');
+      const N = combatNodes(s.world, s._state);
+      for (const id of o.from) if (typeof id !== "string" || !(N.has(id) || s._index.entityExists(id))) throw new EngineError("invalid_input", `query.reach: unknown entity or node "${String(id)}"`);
+      const depth = (v, what, d) => {
+        if (v === void 0) return d;
+        if (!Number.isInteger(v) || v < 1) throw new EngineError("invalid_input", `query.reach: "${what}" is a whole number, 1 or more`);
+        return v;
+      };
+      if (o.chars !== void 0 && o.chars !== null && !(typeof o.chars === "number" && o.chars > 0)) throw new EngineError("invalid_input", 'query.reach: "chars" is a number above 0, or null for no bound');
+      const maxDepth = depth(o.maxDepth, "maxDepth", 3);
+      const w = walkCombat(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, "fullDepth", 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9e3, ...o.filled === false ? { objective: true } : {} });
+      return {
+        nodes: w.nodes.map((x) => ({
+          id: x.node.id,
+          kind: x.node.kind,
+          name: x.node.name,
+          ...x.node.owner ? { owner: x.node.owner } : {},
+          depth: x.depth,
+          from: x.from,
+          through: { from: x.viaFrom, label: x.viaLabel },
+          full: x.full,
+          gist: x.node.gist,
+          ...x.full ? { text: x.node.text, ...x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {} } : {},
+          ...x.node.who ? { who: x.node.who } : {}
+        })),
+        left: w.cut,
+        chars: w.chars
       };
     },
     /** A marker of the world: whether it is settled (by an entry, at `at`; happened, or ruled out), and the time it is

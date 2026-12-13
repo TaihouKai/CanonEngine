@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.63.3 — 2026-12-14
+
+Interface `0.7.3`. The extension's own requests are unchanged.
+
+- **`query.reach`**: the part of the setting graph that some people and things reach — from them (or from nodes of the graph) what they are linked to and the precedents they were in, then outward along the links, by depth and within a budget of characters, nearest first, with what did not fit named. It is the walk `judge` shows its model, now open to a host that asks a model of its own: before, the interface had only the whole graph (`query.setting`) and what one person is linked to directly (`query.links`).
+
 ## 1.63.2 — 2026-12-13
 
 Interface `0.7.2`. The extension's own requests are unchanged.
