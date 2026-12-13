@@ -348,7 +348,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.0";
+export declare const API_VERSION = "0.7.1";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1060,7 +1060,8 @@ export declare const foresee: {
 };
 export interface DeliberateInput {
 	/** Who thinks: people of the world. One with a written way of thinking (the `mind` aspect) thinks by it; one without
-	 *  is thought for as an ordinary person of their description. At most 6. */
+	 *  is thought for as an ordinary person of their description. Any number: all are asked in one request, and the
+	 *  step's maxTokens grows with them. */
 	people: Id[];
 	/** The moment they face: the text of what just happened (the end of the story so far). */
 	text: string;

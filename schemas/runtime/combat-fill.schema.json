@@ -3,7 +3,6 @@
  "properties": {
   "people": {
    "type": "array",
-   "maxItems": 12,
    "items": {
     "type": "object",
     "properties": {

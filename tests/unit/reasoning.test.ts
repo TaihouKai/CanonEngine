@@ -455,6 +455,22 @@ describe('reasoning: deliberate (what people who think make of a moment)', () =>
     expect(() => deliberate.prepare(s, { people: ['ghost'], text: 'x' })).toThrow(/unknown entity "ghost"/);
     expect(() => deliberate.prepare(s, { people: ['anna'], text: ' ' })).toThrow(/"text" is the moment/);
   });
+  it('DL3 no fixed number of people or of consequences: one request for all, and room for the answer grows with them', () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, name: `Person ${i}`, kind: 'person' as const, description: 'a villager' }));
+    const s = reduce(createWorld({ entities: many }), [{ type: 'event', at: 10, id: 'bell', title: 'The bell rings', knownTo: 'public' }]);
+    const ids = many.map((p) => p.id);
+    const step = deliberate.prepare(s, { people: [...ids, 'p0'], text: 'The bell rings over the square.' });
+    expect(body(step).people.map((p: { id: string }) => p.id)).toEqual(ids);          // each once
+    expect(step.maxTokens).toBe(20000);
+    expect(deliberate.prepare(s, { people: ['p0'], text: 'x' }).maxTokens).toBe(6000);
+    expect(() => deliberate.prepare(s, { people: [], text: 'x' })).toThrow(/at least one/);
+    const r = deliberate.accept(s, step, JSON.stringify({ minds: ids.map((id) => ({ id, reads: [], wants: 'to see', move: 'looks up' })) }));
+    expect(r.ok && r.minds.map((m) => m.who)).toEqual(ids);
+    const f = foresee.prepare(s, { limit: 30 });
+    expect(body(f).limit).toBe(30);
+    expect(f.maxTokens).toBe(9000);
+    expect(foresee.prepare(s).maxTokens).toBe(4096);
+  });
   it('DL2 the answer: one mind per person asked, others left out; an unusable answer says why', () => {
     const s = st();
     const step = deliberate.prepare(s, { people: ['anna'], text: 'Kol sets a basket of loom weights on his stall.' });

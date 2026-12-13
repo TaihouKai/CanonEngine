@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.63.1 — 2026-12-13
+
+Interface `0.7.1`. The extension's own requests are unchanged.
+
+- **No fixed numbers in the kernel's steps.** `deliberate` took at most six people, a number carried over from the extension's scenes; it takes any number now, all in one request, and the room for the answer (`maxTokens`) grows with them. Likewise `foresee` takes any `limit` (it stopped at twelve without saying so), `fill` uses every source given and each whole (four a person and 4000 characters each before), `identify` every thing the text shows (twelve before). The checks on a model's answer no longer refuse one for the length of a list (six minds, twelve exchanges or twenty states of a ruling, eight relations of a text and the like).
+
 ## 1.63.0 — 2026-12-13
 
 General engine, interface `0.7.0`. With this release nothing of the move to a general engine is left open. The extension's own requests and records are unchanged, except in a game with several player characters (below).
