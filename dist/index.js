@@ -1094,21 +1094,21 @@ function walkSetting(L, state, starts, opts) {
     for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
       const next = [];
       for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
-        if (!N.has(l.to)) continue;
+        if (!N.has(l.to) || opts.follow && !opts.follow(e, N.get(l.to))) continue;
         const before = seen.get(l.to)?.from.has(e);
         reach(l.to, d, e, n, l.label);
         if (!before) next.push(l.to);
       }
       frontier = next;
     }
-    if (opts.inward && N.has(e) && opts.maxDepth >= 2) {
-      for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
+    if ((opts.inward === true || Array.isArray(opts.inward) && opts.inward.includes(e)) && N.has(e) && opts.maxDepth >= 2) {
+      for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from).owner && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
     }
   }
   const startSet = new Set(starts);
   const startAt = new Map(starts.map((x, i) => [x, i]));
   const when2 = (n) => n.event_id && opts.when ? opts.when(n.event_id) : null;
-  const tierOf = (n, depth) => n.kind === "precedent" ? (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
+  const tierOf = (n, depth, inward) => inward ? 3 : n.kind === "precedent" ? (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
   const all = [...seen.entries()].map(([id, s]) => {
     const node = N.get(id);
     const from = [...s.from].sort((a, b) => startAt.get(a) - startAt.get(b));
@@ -1122,7 +1122,7 @@ function walkSetting(L, state, starts, opts) {
       viaLabel: s.viaLabel,
       ...s.inward ? { inward: true } : {},
       via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
-      tier: tierOf(node, s.depth),
+      tier: tierOf(node, s.depth, s.inward),
       order: s.order,
       // precedents: over in the story before now first, then the nearest in time
       past: t2 && t2.hi <= tick ? 0 : 1,
@@ -47157,20 +47157,36 @@ var NSFW_SECTION = "PRIVATE SCENE: the player character is in an intimate scene.
 // src/core/setting/read.ts
 var DEFAULT_SETTING_READ = { budgetChars: 2500 };
 var NAMED_MAX = 8;
+var spokenOf = (index, text) => uniq(index.scanEntities(text).map((m) => m.id)).filter((id) => index.entityExists(id));
 function namedNow(index, texts, owners) {
   const text = texts.filter(Boolean).join("\n");
   if (index.pack.setting.none !== null || !text.trim()) return [];
-  const inPlay = uniq([...owners, ...index.scanEntities(text).map((m) => m.id)]).filter((id) => index.entityExists(id));
-  return namedInText(index, text, inPlay).slice(0, NAMED_MAX);
+  return namedInText(index, text, uniq([...owners.filter((id) => index.entityExists(id)), ...spokenOf(index, text)])).slice(0, NAMED_MAX);
 }
-var HEAD = `SETTING IN PLAY (\u8BBE\u5B9A: what this world's setting says of the things the player's message or the scene names. Rules of the world, not events: nothing in it happened, and none of it is a cue to bring something up). Where the reply touches these things it holds to them \u2014 what a power does and cannot do, what it needs, what it costs, what stops it. First the things named, whole; then what they are tied to, in a line each ("A \u2014how\u2192 B"). Never recite it. A character knows of it what they would know; a part marked not public, only those named with it.`;
+var HEAD = `SETTING IN PLAY (\u8BBE\u5B9A: what this world's setting says of the things the player's message or the scene names, and of what those acting are in it. Rules of the world, not events: nothing in it happened, and none of it is a cue to bring something up). Where the reply touches these things it holds to them \u2014 what a power does and cannot do, what it needs, what it costs, what stops it, what happens to someone of one kind who touches a thing of another. First the things named and what those acting are, whole; then what they are tied to, in a line each ("A \u2014how\u2192 B"). Never recite it. A character knows of it what they would know; a part marked not public, only those named with it.`;
 var REVIEW = "For the review: a reply that plainly goes against an entry here with no cause in the story (a power doing what its text rules out) is reported in violations with blocking=false \u2014 noted, not a reason to rewrite. What the setting does not say is free.";
 function settingInPlay(index, a) {
   const named = namedNow(index, a.texts, a.owners);
   if (!named.length) return null;
   const L = index.pack, st = index.state;
   const N = settingNodes(L, st);
-  const walk2 = walkSetting(L, st, uniq(named.map((n) => n.node)), { maxDepth: 2, fullDepth: 1, budgetChars: a.settings?.budgetChars ?? DEFAULT_SETTING_READ.budgetChars, inward: true });
+  const starts = uniq(named.map((n) => n.node));
+  const are = /* @__PURE__ */ new Map();
+  for (const who of uniq([...(a.actors || []).filter((id) => index.entityExists(id)), ...spokenOf(index, a.texts.filter(Boolean).join("\n"))])) {
+    if (index.entityKind(who) !== "person") continue;
+    for (const l of linksOf(L, st, who)) {
+      const n = N.get(l.node);
+      if (n && !n.owner && (n.kind === "concept" || n.kind === "rule") && !starts.includes(n.id) && !are.has(n.id)) are.set(n.id, { who, label: l.label });
+    }
+  }
+  const walk2 = walkSetting(L, st, [...starts, ...are.keys()], {
+    maxDepth: 2,
+    fullDepth: 1,
+    budgetChars: a.settings?.budgetChars ?? DEFAULT_SETTING_READ.budgetChars,
+    inward: starts,
+    // from what someone is, only the rules it comes under
+    follow: (start, n) => !are.has(start) || n.kind === "rule"
+  });
   if (!walk2.nodes.length) return null;
   const words = new Map(named.map((n) => [n.node, n.words]));
   const label = (id) => N.get(id)?.name || (index.entityExists(id) ? index.entityName(id) : id);
@@ -47178,13 +47194,13 @@ function settingInPlay(index, a) {
   const secret = (v) => v && v.mode !== "public" ? ` (not public: known only to ${v.knower_ids.map((k) => index.entityName(k)).join(", ") || "its owner"} and whoever has seen it)` : "";
   const lines = walk2.nodes.map((w) => {
     const n = w.node;
-    const tie = words.has(n.id) ? `named: \xAB${words.get(n.id)}\xBB` : w.inward ? `${n.name} \u2014${w.viaLabel}\u2192 ${label(w.viaFrom)}` : `${label(w.viaFrom)} \u2014${w.viaLabel ?? "has"}\u2192 ${n.name}`;
+    const tie = words.has(n.id) ? `named: \xAB${words.get(n.id)}\xBB` : are.has(n.id) && w.depth === 1 ? `${index.entityName(are.get(n.id).who)} \u2014${are.get(n.id).label}\u2192 ${n.name}` : w.inward ? `${n.name} \u2014${w.viaLabel}\u2192 ${label(w.viaFrom)}` : `${label(w.viaFrom)} \u2014${w.viaLabel ?? "has"}\u2192 ${n.name}`;
     if (!w.full) return `- ${n.name} [${n.id}] (${what(n)}; ${tie}): ${n.gist}${secret(n.visibility)}`;
     return [`- ${n.name} [${n.id}] (${what(n)}; ${tie})${secret(n.visibility)}: ${n.text}`, ...(n.parts || []).filter((p) => p.text.trim()).map((p) => `    ${p.part}: ${p.text}${secret(p.visibility)}`)].join("\n");
   });
   return {
     section: [HEAD, ...a.review ? [REVIEW] : [], ...lines].join("\n"),
-    read: { named, nodes: walk2.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...w.inward ? { inward: true } : {}, from: w.viaFrom })), left: walk2.cut, chars: walk2.chars }
+    read: { named, are: [...are].filter(([id]) => walk2.nodes.some((w) => w.node.id === id)).map(([node, x]) => ({ node, who: x.who })), nodes: walk2.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...w.inward ? { inward: true } : {}, from: w.viaFrom })), left: walk2.cut, chars: walk2.chars }
   };
 }
 
@@ -49175,7 +49191,7 @@ var CanonEngine = class {
       decisions: decisionsSection(decisions) || void 0,
       states: statesSection(index, uniq([...prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : [], ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || void 0,
       // 设定: what the player's message and the reply itself name of the setting
-      setting: this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : "", a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), review: true, settings: { budgetChars: this.settings.settingBudgetChars } })?.section || void 0
+      setting: this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : "", a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, review: true, settings: { budgetChars: this.settings.settingBudgetChars } })?.section || void 0
     });
     const due = pendingHard(pack2, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
@@ -49711,7 +49727,7 @@ var CanonEngine = class {
         if (turnCombat.failed) this.rejects.push(`combat: the fight was not judged this turn (${turnCombat.failed})`);
         packetArgs.combat = turnCombat.section ?? void 0;
         const settingOwners = uniq([...rIndex.playerIds, ...prevGmInterp?.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]);
-        const inPlay = fresh && !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: [this.ooc(userEntry.text).story], owners: settingOwners, settings: { budgetChars: this.settings.settingBudgetChars } }) : null;
+        const inPlay = fresh && !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: [this.ooc(userEntry.text).story], owners: settingOwners, actors: rIndex.playerIds, settings: { budgetChars: this.settings.settingBudgetChars } }) : null;
         const settingRead = inPlay?.read ?? null;
         packetArgs.setting = inPlay?.section;
         if (settingRead) this.debugLog("setting", settingRead);

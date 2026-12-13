@@ -1497,7 +1497,7 @@ export class CanonEngine {
       decisions: decisionsSection(decisions) || undefined,
       states: statesSection(index, uniq([...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || undefined,
       // 设定: what the player's message and the reply itself name of the setting
-      setting: (this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : '', a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), review: true, settings: { budgetChars: this.settings.settingBudgetChars } })?.section) || undefined,
+      setting: (this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : '', a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, review: true, settings: { budgetChars: this.settings.settingBudgetChars } })?.section) || undefined,
     });
     const due = pendingHard(pack, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
@@ -1974,7 +1974,7 @@ export class CanonEngine {
         packetArgs.combat = turnCombat.section ?? undefined;
         // 设定 (setting/read.ts): what the setting says of the things the player's message names, fight or no fight
         const settingOwners = uniq([...rIndex.playerIds, ...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]);
-        const inPlay = fresh && !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: [this.ooc(userEntry!.text).story], owners: settingOwners, settings: { budgetChars: this.settings.settingBudgetChars } }) : null;
+        const inPlay = fresh && !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: [this.ooc(userEntry!.text).story], owners: settingOwners, actors: rIndex.playerIds, settings: { budgetChars: this.settings.settingBudgetChars } }) : null;
         const settingRead: SettingRead | null = inPlay?.read ?? null;
         (packetArgs as { setting?: string }).setting = inPlay?.section;
         if (settingRead) this.debugLog('setting', settingRead);

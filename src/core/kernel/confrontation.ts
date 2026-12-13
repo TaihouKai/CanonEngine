@@ -235,8 +235,10 @@ export interface Walk { nodes: WalkedNode[]; /** reached but left out for the bu
  *  abilities. Past the budget the rest is left out (listed in cut). */
 export const PRECEDENTS_EACH = 3;
 export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { maxDepth: number; fullDepth: number; budgetChars: number; tick?: number; /** only what holds without filled-in links (what can stand against the player's words). */ objective?: boolean;
-  /** From a start that is a node, also the nodes that link to it (one step, after what it links to): what depends on
-   *  it, what is made of it, what counters it. For reading by what a text names; a fight's walk does not. */ inward?: boolean;
+  /** From a start that is a node (true: every such start; or those listed), also the nodes that link to it — one
+   *  step, after everything reached along the links, and never into what belongs to one entity: what depends on it,
+   *  what is made of it, what counters it. For reading by what a text names; a fight's walk does not. */ inward?: boolean | readonly Id[];
+  /** Which of the nodes beyond a start's own are taken from that start (none given: all). */ follow?: (start: Id, node: SettingNode) => boolean;
   /** When a node's event is, for a world that has events in time (precedents are told in their order). */ when?: (eventId: Id) => { lo: number; hi: number; exact: boolean } | null }): Walk {
   const tick = opts.tick ?? state.clock.lo;
   const N = settingNodes(L, state);
@@ -257,7 +259,7 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
       const next: Id[] = [];
       for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
-        if (!N.has(l.to)) continue;
+        if (!N.has(l.to) || (opts.follow && !opts.follow(e, N.get(l.to)!))) continue;
         const before = seen.get(l.to)?.from.has(e);
         reach(l.to, d, e, n, l.label);
         if (!before) next.push(l.to);
@@ -265,18 +267,18 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
       frontier = next;
     }
     // what links to a node the walk started from (not followed further)
-    if (opts.inward && N.has(e) && opts.maxDepth >= 2) for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
+    if ((opts.inward === true || (Array.isArray(opts.inward) && opts.inward.includes(e))) && N.has(e) && opts.maxDepth >= 2) for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from)!.owner && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
   }
   const startSet = new Set(starts);
   const startAt = new Map(starts.map((x, i) => [x, i]));
   const when = (n: SettingNode) => (n.event_id && opts.when ? opts.when(n.event_id) : null);
-  const tierOf = (n: SettingNode, depth: number) =>
-    n.kind === 'precedent' ? ((n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4) : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
+  const tierOf = (n: SettingNode, depth: number, inward?: true) =>
+    inward ? 3 : n.kind === 'precedent' ? ((n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4) : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
   const all = [...seen.entries()].map(([id, s]) => {
     const node = N.get(id)!;
     const from = [...s.from].sort((a, b) => startAt.get(a)! - startAt.get(b)!);
     const t = when(node);
-    return { node, depth: s.depth, full: s.depth <= opts.fullDepth, from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? 'was in it'}`, tier: tierOf(node, s.depth), order: s.order,
+    return { node, depth: s.depth, full: s.depth <= opts.fullDepth, from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? 'was in it'}`, tier: tierOf(node, s.depth, s.inward), order: s.order,
       // precedents: over in the story before now first, then the nearest in time
       past: t && t.hi <= tick ? 0 : 1, distance: t ? Math.abs(t.lo - tick) : Infinity };
   });

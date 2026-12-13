@@ -984,21 +984,21 @@ function walkSetting(L, state, starts, opts) {
     for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
       const next = [];
       for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
-        if (!N.has(l.to)) continue;
+        if (!N.has(l.to) || opts.follow && !opts.follow(e, N.get(l.to))) continue;
         const before = seen.get(l.to)?.from.has(e);
         reach(l.to, d, e, n, l.label);
         if (!before) next.push(l.to);
       }
       frontier = next;
     }
-    if (opts.inward && N.has(e) && opts.maxDepth >= 2) {
-      for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
+    if ((opts.inward === true || Array.isArray(opts.inward) && opts.inward.includes(e)) && N.has(e) && opts.maxDepth >= 2) {
+      for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from).owner && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
     }
   }
   const startSet = new Set(starts);
   const startAt = new Map(starts.map((x, i) => [x, i]));
   const when2 = (n) => n.event_id && opts.when ? opts.when(n.event_id) : null;
-  const tierOf = (n, depth) => n.kind === "precedent" ? (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
+  const tierOf = (n, depth, inward) => inward ? 3 : n.kind === "precedent" ? (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
   const all = [...seen.entries()].map(([id, s]) => {
     const node = N.get(id);
     const from = [...s.from].sort((a, b) => startAt.get(a) - startAt.get(b));
@@ -1012,7 +1012,7 @@ function walkSetting(L, state, starts, opts) {
       viaLabel: s.viaLabel,
       ...s.inward ? { inward: true } : {},
       via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
-      tier: tierOf(node, s.depth),
+      tier: tierOf(node, s.depth, s.inward),
       order: s.order,
       // precedents: over in the story before now first, then the nearest in time
       past: t && t.hi <= tick ? 0 : 1,
@@ -2204,8 +2204,9 @@ var query = {
    *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
    *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
    *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
-   *  inward: from a start that is a node, also the nodes that link to it (one step, marked `inward`): what depends on
-   *  it, what is made of it, what counters it — for reading around what a text names (`named`). */
+   *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
+   *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
+   *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`). */
   reach(s, o) {
     if (!o || !Array.isArray(o.from) || !o.from.length) throw new EngineError("invalid_input", 'query.reach: "from" is a list of entities or nodes, at least one');
     const N = settingNodes(s.world, s._state);
@@ -2217,7 +2218,7 @@ var query = {
     };
     if (o.chars !== void 0 && o.chars !== null && !(typeof o.chars === "number" && o.chars > 0)) throw new EngineError("invalid_input", 'query.reach: "chars" is a number above 0, or null for no bound');
     const maxDepth = depth(o.maxDepth, "maxDepth", 3);
-    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, "fullDepth", 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9e3, ...o.filled === false ? { objective: true } : {}, ...o.inward ? { inward: true } : {} });
+    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, "fullDepth", 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9e3, ...o.filled === false ? { objective: true } : {}, ...o.inward ? { inward: o.inward } : {} });
     return {
       nodes: w.nodes.map((x) => ({
         id: x.node.id,

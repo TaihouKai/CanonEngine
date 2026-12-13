@@ -847,15 +847,16 @@ export declare const query: {
 	 *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
 	 *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
 	 *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
-	 *  inward: from a start that is a node, also the nodes that link to it (one step, marked `inward`): what depends on
-	 *  it, what is made of it, what counters it — for reading around what a text names (`named`). */
+	 *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
+	 *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
+	 *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`). */
 	reach(s: State, o: {
 		from: Id[];
 		maxDepth?: number;
 		fullDepth?: number;
 		chars?: number | null;
 		filled?: boolean;
-		inward?: boolean;
+		inward?: boolean | Id[];
 	}): {
 		nodes: {
 			id: Id;

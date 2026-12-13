@@ -495,9 +495,10 @@ export const query = {
    *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
    *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
    *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
-   *  inward: from a start that is a node, also the nodes that link to it (one step, marked `inward`): what depends on
-   *  it, what is made of it, what counters it — for reading around what a text names (`named`). */
-  reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean; inward?: boolean }): {
+   *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
+   *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
+   *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`). */
+  reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean; inward?: boolean | Id[] }): {
     nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; /** which of `from` reach it. */ from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a precedent it was in). */ through: { from: Id; label: string | null };
       /** it links to `through.from` (the walk went against the link). */ inward?: true;
       full: boolean; gist: string; text?: string; parts?: { part: string; text: string }[]; who?: Id[] }[];
@@ -509,7 +510,7 @@ export const query = {
     const depth = (v: unknown, what: string, d: number) => { if (v === undefined) return d; if (!Number.isInteger(v) || (v as number) < 1) throw new EngineError('invalid_input', `query.reach: "${what}" is a whole number, 1 or more`); return v as number; };
     if (o.chars !== undefined && o.chars !== null && !(typeof o.chars === 'number' && o.chars > 0)) throw new EngineError('invalid_input', 'query.reach: "chars" is a number above 0, or null for no bound');
     const maxDepth = depth(o.maxDepth, 'maxDepth', 3);
-    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}), ...(o.inward ? { inward: true } : {}) });
+    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}), ...(o.inward ? { inward: o.inward } : {}) });
     return {
       nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, ...(x.inward ? { inward: true as const } : {}), full: x.full, gist: x.node.gist,
         ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), ...(x.node.who ? { who: x.node.who } : {}) })),

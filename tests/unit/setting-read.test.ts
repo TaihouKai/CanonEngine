@@ -66,6 +66,11 @@ describe('设定: what a text names of the setting graph', () => {
     // without it, the walk as a fight has it; and nothing inward of an entity
     expect(query.reach(s, { from: ['gift'], maxDepth: 2 }).nodes.map((x) => x.id)).toEqual(['gift', 'r-two']);
     expect(query.reach(s, { from: ['rook'], maxDepth: 2, inward: true }).nodes.map((x) => x.id)).toEqual(['iron-skin', 'r-metal', 'p1']);
+    // only from the starts listed; and never into what belongs to one entity (Rook's iron skin links to the rule)
+    expect(query.reach(s, { from: ['gift', 'r-two'], maxDepth: 2, inward: ['r-two'] }).nodes.map((x) => [x.id, x.inward ?? false])).toEqual([['gift', false], ['r-two', false], ['ox', false]]);
+    expect(query.reach(s, { from: ['r-metal'], maxDepth: 2, inward: true }).nodes.map((x) => x.id)).toEqual(['r-metal']);
+    // what is reached along the links comes before what is reached against them
+    expect(query.reach(s, { from: ['gift', 'r-two'], maxDepth: 2, inward: true, chars: 200 }).left.at(-1)).toBe('gifted');
     // a node reached both ways is told the way the link runs
     expect(query.reach(s, { from: ['r-two', 'gift'], maxDepth: 2, inward: true }).nodes.find((x) => x.id === 'gift')).toMatchObject({ depth: 1 });
   });
@@ -136,5 +141,35 @@ describe('设定: a turn that names something of the setting gets that part of t
     expect(tight.read.left.length).toBeGreaterThan(0);
     expect(tight.read.nodes.length + tight.read.left.length).toBe(all.read.nodes.length);
     expect(settingInPlay(index, { texts: ['Bread and rain.'], owners: [] })).toBeNull();
+  });
+
+  it('SR7 with what is named goes what those acting are, and the rules that kind comes under — not their abilities, not the rest', async () => {
+    const raw = demoRaw() as any;
+    raw.setting.nodes.push({ id: 'cb-medic', kind: 'concept', name: 'Field medic', gist: 'Trained to treat wounds.', text: 'Trained to treat wounds under fire.', generated: true, source_refs: [] },
+      { id: 'cb-oath', kind: 'rule', name: 'Medic oath', gist: 'A medic carries no weapon.', text: 'A medic who takes up a weapon loses the protection of the mark.', generated: true, source_refs: [] });
+    raw.setting.links.push({ from: 'cb-medic', to: 'cb-oath', label: 'is bound by' }, { from: 'cb-medic', to: 'cb-ordinary', label: 'is otherwise' });
+    const mira = raw.entities.find((e: any) => e.id === 'mira');
+    mira.aspects.setting = [...(mira.aspects.setting || []).filter((l: any) => l.node !== 'cb-medic'), { node: 'cb-medic', label: 'is' }];
+    const x = makeEngine();
+    (x.host as any).persona = () => ({ name: 'Ash', description: 'Ash, a dock worker.' });
+    x.model.on('profile', null, PROFILE);
+    await x.engine.bind(JSON.stringify(raw), { startTick: tick(1, 6, 0), mode: 'new' });
+    await x.engine.reconcile('test');
+    const index = x.engine.current!.index;
+    // Mira is spoken of: what she is comes with the firearms named, and the rule a medic is under
+    const r = settingInPlay(index, { texts: ['I hand Mira one of the firearms.'], owners: [] })!;
+    expect(r.read.named.map((n) => n.node)).toEqual(['cb-firearms']);
+    expect(r.read.are).toContainEqual({ node: 'cb-medic', who: 'mira' });
+    const ids = r.read.nodes.map((n) => n.id);
+    expect(ids).toContain('cb-oath');
+    expect(r.section).toContain('(concept; Mira —is→ Field medic)');
+    expect(r.section).toContain('(rule; Field medic —is bound by→ Medic oath): A medic carries no weapon.');
+    // from what she is, only rules: not the other concept it links to, and not her abilities
+    expect(ids.filter((i) => i === 'cb-ordinary' && !r.read.are.some((a) => a.node === i))).toEqual([]);
+    expect(r.section).not.toContain('Emergency care');
+    // nobody acting whom the text speaks of: only what is named
+    expect(settingInPlay(index, { texts: ['I look at the firearms.'], owners: [] })!.read.are).toEqual([]);
+    // named nothing: what someone is does not come by itself
+    expect(settingInPlay(index, { texts: ['I talk to Mira.'], owners: [], actors: ['mira'] })).toBeNull();
   });
 });
