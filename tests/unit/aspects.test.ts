@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { reduce } from '../../src/core/game/ledger';
 import { aspectReader, aspectWritten, ASPECTS, ASPECT_KEYS } from '../../src/core/kernel/aspects';
 import { GameIndex } from '../../src/core/game/game-index';
-import { combatNodes, fightNow, knowsNode, linksOf, tiesOf, walkCombat } from '../../src/core/combat/state';
+import { settingNodes, fightNow, knowsNode, linksOf, tiesOf, walkSetting } from '../../src/core/combat/state';
 import type { LedgerRecord } from '../../src/core/kernel/types';
 import type { CanonPack } from '../../src/core/game/types';
 import { makeEngine, tick, at } from './fake';
@@ -58,8 +58,8 @@ describe('条目的属性', () => {
     // a display gets every version as written
     expect(aspectWritten(['nature'] as const)(idx, 'mira').nature).toHaveLength(2);
     // the combat index takes every entity's abilities in, with their owner
-    expect(L.combat.nodes.get('hook-swing')).toMatchObject({ kind: 'ability', owner: 'hook' });
-    expect(L.combat.nodes.get('guild')).toMatchObject({ kind: 'concept', owner: 'guild', gist: 'Dockers who fight in crowds with hooks.' });
+    expect(L.setting.nodes.get('hook-swing')).toMatchObject({ kind: 'ability', owner: 'hook' });
+    expect(L.setting.nodes.get('guild')).toMatchObject({ kind: 'concept', owner: 'guild', gist: 'Dockers who fight in crowds with hooks.' });
   });
 
   it('AS2 what someone holds and belongs to are facts: what comes with them reaches whoever holds or belongs, and goes when they no longer do', () => {
@@ -82,7 +82,7 @@ describe('条目的属性', () => {
     expect(at12.some((l) => l.node === 'hook-swing')).toBe(false);
     expect(linksOf(L, st, 'council', T(0, 12)).some((l) => l.node === 'hook-swing' && l.via === 'hook')).toBe(true);
     // the walk takes what she holds and belongs to, at depth 1, from her
-    const w = walkCombat(L, st, ['mira'], { maxDepth: 2, fullDepth: 1, budgetChars: 10000, tick: T(0, 10) });
+    const w = walkSetting(L, st, ['mira'], { maxDepth: 2, fullDepth: 1, budgetChars: 10000, tick: T(0, 10) });
     expect(w.nodes.find((n) => n.node.id === 'hook-swing')).toMatchObject({ depth: 1, viaFrom: 'mira' });
     expect(w.nodes.find((n) => n.node.id === 'guild')).toMatchObject({ depth: 1 });
   });
@@ -136,7 +136,7 @@ describe('the player character has the same aspects', () => {
     expect(prof.notes.join(' ')).toMatch(/ability "Bad" left out[^]*setting link "hook-swing" left out[^]*setting link "ghost" left out/);
     // the combat graph has it, as the player's own (source persona); who may know its secret part
     const L = x.engine.current!.index.pack, st = x.engine.current!.replay.state;
-    expect(combatNodes(L, st).get(`${pid}.right-hook`)).toMatchObject({ kind: 'ability', owner: pid });
+    expect(settingNodes(L, st).get(`${pid}.right-hook`)).toMatchObject({ kind: 'ability', owner: pid });
     expect(linksOf(L, st, pid).map((l) => `${l.node}:${l.source}`)).toEqual(['cb-ordinary:persona', `${pid}.right-hook:persona`]);
     expect(knowsNode(L, st, 'council', `${pid}.right-hook`, 'effect')).toBe(true);
     expect(knowsNode(L, st, 'council', `${pid}.right-hook`, 'limits')).toBe(false);
@@ -214,7 +214,7 @@ describe('uses in a pack', () => {
     expect(READ2(new GameIndex(L, reduce(L, [])), 'mira').abilities.map((a) => a.id)).toEqual(['cb-emergency-care']);
     const st = reduce(L, [rec(T(0, 9), { kind: 'canon_occurrence', packEventId: 'conflict-begins', disposition: 'occurred' })]);
     expect(READ2(new GameIndex(L, st), 'mira').abilities.map((a) => a.id)).toEqual(['cb-power', 'cb-move', 'cb-emergency-care']);
-    expect(L.combat.nodes.get('cb-move')).toMatchObject({ of: 'cb-power', owner: 'mira' });
+    expect(L.setting.nodes.get('cb-move')).toMatchObject({ of: 'cb-power', owner: 'mira' });
   });
 });
 
@@ -380,7 +380,7 @@ describe('a thing the story keeps is not destroyed in a fight', () => {
     const raw = harbor();
     raw.predicates.push({ id: 'condition', description: 'its state', value_type: 'string' });
     raw.entities.push({ id: 'the-crane', name: 'The harbor crane', aliases: [], kind: 'object', static_description: 'The one crane of the harbor.', source_refs: ['example-source'], aspects: { setting: [{ node: 'cb-crane', label: 'is' }] } });
-    (raw.combat as any).nodes.push({ id: 'cb-crane', kind: 'ability', name: 'Dock crane', gist: 'A dock crane a gunman fires down from.', text: 'A dock crane: high ground a gunman fires down from.', parts: [{ part: 'effect', text: 'High ground for a gunman.' }], source_refs: ['example-source'] });
+    (raw.setting as any).nodes.push({ id: 'cb-crane', kind: 'ability', name: 'Dock crane', gist: 'A dock crane a gunman fires down from.', text: 'A dock crane: high ground a gunman fires down from.', parts: [{ part: 'effect', text: 'High ground for a gunman.' }], source_refs: ['example-source'] });
     const ev = raw.events.find((e) => e.id === 'conflict-begins')!;
     ev.entity_ids.push('the-crane');
     ev.outcomes.push({ entity_id: 'the-crane', predicate: 'condition', value: 'wrecked' });

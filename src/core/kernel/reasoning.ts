@@ -754,7 +754,7 @@ function judgeOf(s: State, input: JudgeInput) {
     fixed: (input.fixed || []).map((f) => ({ ref: String(f.ref), outcome: { entity_id: f.entity, predicate: f.predicate, ...(f.op ? { op: f.op } : {}), ...(f.value !== undefined ? { value: f.value } : {}) }, onlyBy: String(f.only_by || '') })),
     settings: { maxDepth: input.budget?.maxDepth ?? 3, fullDepth: input.budget?.fullDepth ?? 2, budgetChars: input.budget?.chars ?? 9000 },
   });
-  if (!turn) throw new EngineError('invalid_input', s.world.combat.none !== null ? 'judge: the world has no setting to judge by (createWorld "setting")' : 'judge: no confrontation is under way (write a "confrontation" entry first)');
+  if (!turn) throw new EngineError('invalid_input', s.world.setting.none !== null ? 'judge: the world has no setting to judge by (createWorld "setting")' : 'judge: no confrontation is under way (write a "confrontation" entry first)');
   return turn;
 }
 function judgeStep(s: State, input: JudgeInput, extra: Record<string, unknown> | null): Step {

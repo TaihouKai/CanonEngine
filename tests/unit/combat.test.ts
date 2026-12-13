@@ -11,32 +11,34 @@ describe('combat section of a pack', () => {
     expect(d.warnings.filter((w) => /combat/.test(w))).toEqual([]);
     expect(msgs(unrelatedRaw()).ok).toBe(true);
     const r = validatePack(demoRaw());
-    expect(r.loaded!.combat.none).toBe(null);
+    expect(r.loaded!.setting.none).toBe(null);
     // Mira's own ability is written on her (aspects) and is a node of the index, hers
-    expect(r.loaded!.combat.nodes.get('cb-emergency-care')).toMatchObject({ kind: 'ability', owner: 'mira' });
-    expect(r.loaded!.pack.combat.nodes!.some((n) => n.id === 'cb-emergency-care')).toBe(false);
+    expect(r.loaded!.setting.nodes.get('cb-emergency-care')).toMatchObject({ kind: 'ability', owner: 'mira' });
+    expect(r.loaded!.pack.setting.nodes!.some((n) => n.id === 'cb-emergency-care')).toBe(false);
     expect(r.loaded!.entities.get('mira')!.aspects!.setting).toEqual([{ node: 'cb-ordinary', label: 'is, in a fight' }]);
-    expect(r.loaded!.combat.linksFrom.get('mira')).toBeUndefined();
-    expect(r.loaded!.combat.precedentsOf.get('mira')).toEqual(['cb-ambush']);
+    expect(r.loaded!.setting.linksFrom.get('mira')).toBeUndefined();
+    expect(r.loaded!.setting.precedentsOf.get('mira')).toEqual(['cb-ambush']);
     // the old format is refused with what to do
     expect(msgs({ ...demoRaw(), schema_version: '1.0.0' }).errors.join('\n')).toMatch(/old format \(schema_version 1\.0\.0\)[^]*Rebuild it/);
+    // the format before this one: its setting graph was the section "combat"
+    expect(msgs({ ...demoRaw(), schema_version: '2.0.0' }).errors.join(' ')).toMatch(/before 3[.]0[.]0[^]*section "setting" now/);
   });
 
   it('CB2 a pack without the section, or with none and nodes, or with no reason, is refused', () => {
-    const p = demoRaw() as any; delete p.combat;
-    expect(msgs(p).errors.join('\n')).toMatch(/required property 'combat'/);
-    const q = demoRaw() as any; q.combat.none = 'nobody fights';
-    expect(msgs(q).errors.join('\n')).toMatch(/combat.none gives no basis/);
-    const r = unrelatedRaw() as any; r.combat.none = ' ';
+    const p = demoRaw() as any; delete p.setting;
+    expect(msgs(p).errors.join('\n')).toMatch(/required property 'setting'/);
+    const q = demoRaw() as any; q.setting.none = 'nobody fights';
+    expect(msgs(q).errors.join('\n')).toMatch(/setting.none gives no basis/);
+    const r = unrelatedRaw() as any; r.setting.none = ' ';
     expect(msgs(r).errors.join('\n')).toMatch(/gives the reason/);
   });
 
   it('CB3 nodes and links that do not hold together are refused', () => {
     const p = demoRaw() as any;
-    p.combat.nodes.push({ id: 'mira', kind: 'concept', name: 'x', gist: 'x', text: 'x', source_refs: ['example-source'] });
-    p.combat.nodes.push({ id: 'cb-bad-ability', kind: 'ability', name: 'x', gist: 'x', text: 'x', parts: [{ part: 'cost', text: 'x' }], source_refs: [] });
-    p.combat.nodes.push({ id: 'cb-bad-rule', kind: 'rule', name: 'x', gist: 'x', text: 'x', who: ['mira'], source_refs: ['nowhere'] });
-    p.combat.links.push({ from: 'council', to: 'cb-ordinary', label: 'x' }, { from: 'cb-firearms', to: 'harbor', label: 'x' }, { from: 'ghost', to: 'cb-ordinary', label: 'x' });
+    p.setting.nodes.push({ id: 'mira', kind: 'concept', name: 'x', gist: 'x', text: 'x', source_refs: ['example-source'] });
+    p.setting.nodes.push({ id: 'cb-bad-ability', kind: 'ability', name: 'x', gist: 'x', text: 'x', parts: [{ part: 'cost', text: 'x' }], source_refs: [] });
+    p.setting.nodes.push({ id: 'cb-bad-rule', kind: 'rule', name: 'x', gist: 'x', text: 'x', who: ['mira'], source_refs: ['nowhere'] });
+    p.setting.links.push({ from: 'council', to: 'cb-ordinary', label: 'x' }, { from: 'cb-firearms', to: 'harbor', label: 'x' }, { from: 'ghost', to: 'cb-ordinary', label: 'x' });
     p.entities.find((e: any) => e.id === 'harbor').aspects = { setting: [{ node: 'council', label: 'x' }, { node: 'nowhere-node', label: 'x' }] };
     p.entities.find((e: any) => e.id === 'union').aspects = { abilities: [{ id: 'cb-emergency-care', name: 'x', gist: 'x', text: 'x', parts: [{ part: 'effect', text: 'x' }], source_refs: ['example-source'] }] };
     const e = msgs(p).errors.join('\n');
@@ -58,12 +60,12 @@ describe('combat section of a pack', () => {
   it('CB3b what an organization or object is in a fight (战斗中) is a node too: links may go to it, not from it', () => {
     const p = demoRaw() as any;
     p.entities.find((e: any) => e.id === 'union').aspects = { fighting: { gist: 'dock workers who fight in crowds', text: 'They fight with numbers and hooks.' } };
-    p.combat.links.push({ from: 'cb-soldier', to: 'union', label: 'like' });
+    p.setting.links.push({ from: 'cb-soldier', to: 'union', label: 'like' });
     p.entities.find((e: any) => e.id === 'mira').aspects.setting.push({ node: 'union', label: 'trained with' });
     const r = validatePack(p);
     expect(r.errors).toEqual([]);
-    expect(r.loaded!.combat.nodes.get('union')).toMatchObject({ kind: 'concept', name: r.loaded!.entities.get('union')!.name, gist: 'dock workers who fight in crowds', owner: 'union' });
-    p.combat.links.push({ from: 'union', to: 'cb-soldier', label: 'x' });
+    expect(r.loaded!.setting.nodes.get('union')).toMatchObject({ kind: 'concept', name: r.loaded!.entities.get('union')!.name, gist: 'dock workers who fight in crowds', owner: 'union' });
+    p.setting.links.push({ from: 'union', to: 'cb-soldier', label: 'x' });
     expect(msgs(p).errors.join('\n')).toMatch(/"union" is an entity: what it is linked to is written on it/);
     // 战斗中 is not for a person
     p.entities.find((e: any) => e.id === 'mira').aspects.fighting = { gist: 'x', text: 'x' };
@@ -73,7 +75,7 @@ describe('combat section of a pack', () => {
   it('CB4 every person has 对抗倾向; a node nobody reaches and a person linked to nothing are warnings', () => {
     const p = demoRaw() as any;
     p.entities.push({ id: 'tomas', name: 'Tomas', aliases: [], kind: 'person', static_description: 'A docker.', source_refs: ['example-source'] });
-    p.combat.nodes.push({ id: 'cb-lonely', kind: 'rule', name: 'x', gist: 'x', text: 'x', generated: true, source_refs: [] });
+    p.setting.nodes.push({ id: 'cb-lonely', kind: 'rule', name: 'x', gist: 'x', text: 'x', generated: true, source_refs: [] });
     const m = msgs(p);
     expect(m.errors.join('\n')).toMatch(/entities\/\d+\/aspects\/combat_style every person has 对抗倾向/);
     expect(m.warnings.join('\n')).toMatch(/no entity reaches "cb-lonely"/);
@@ -88,7 +90,7 @@ describe('combat section of a pack', () => {
 });
 
 import { reduce } from '../../src/core/game/ledger';
-import { fightNow, knowsNode, linksOf, statusesOf, styleOf, walkCombat } from '../../src/core/combat';
+import { fightNow, knowsNode, linksOf, statusesOf, styleOf, walkSetting } from '../../src/core/combat';
 import type { LedgerRecord } from '../../src/core/kernel/types';
 import { load, T } from './helpers';
 
@@ -167,13 +169,13 @@ describe('combat as this game has it', () => {
   it('CS5 the walk: from the fighters outward, never into another entity; near nodes whole, far ones as gist; the budget cuts the furthest', () => {
     const L = load(demoRaw());
     const st = reduce(L, []);
-    const w = walkCombat(L, st, ['mira', 'union'], { maxDepth: 3, fullDepth: 1, budgetChars: 10000 });
+    const w = walkSetting(L, st, ['mira', 'union'], { maxDepth: 3, fullDepth: 1, budgetChars: 10000 });
     // the fighters' own links first, taking turns; then further out; an original fight of only one of them last
     expect(w.nodes.map((n) => `${n.node.id}@${n.depth}${n.full ? '' : '~'}`)).toEqual(['cb-ordinary@1', 'cb-soldier@1', 'cb-emergency-care@1', 'cb-firearms@2~', 'cb-ambush@1']);
     // a fight between two of the fighters comes right after their links
-    expect(walkCombat(L, st, ['mira', 'council'], { maxDepth: 3, fullDepth: 1, budgetChars: 10000 }).nodes.map((n) => n.node.id).indexOf('cb-ambush')).toBeLessThanOrEqual(3);
-    expect(walkCombat(L, st, ['mira'], { maxDepth: 1, fullDepth: 1, budgetChars: 10000 }).nodes.map((n) => n.node.id)).not.toContain('cb-firearms');
-    const tight = walkCombat(L, st, ['mira', 'union'], { maxDepth: 3, fullDepth: 1, budgetChars: 400 });
+    expect(walkSetting(L, st, ['mira', 'council'], { maxDepth: 3, fullDepth: 1, budgetChars: 10000 }).nodes.map((n) => n.node.id).indexOf('cb-ambush')).toBeLessThanOrEqual(3);
+    expect(walkSetting(L, st, ['mira'], { maxDepth: 1, fullDepth: 1, budgetChars: 10000 }).nodes.map((n) => n.node.id)).not.toContain('cb-firearms');
+    const tight = walkSetting(L, st, ['mira', 'union'], { maxDepth: 3, fullDepth: 1, budgetChars: 400 });
     expect(tight.cut.length).toBeGreaterThan(0);
     expect(tight.cut).toContain('cb-firearms');
   });
@@ -181,24 +183,24 @@ describe('combat as this game has it', () => {
   it('CS5b a long history does not crowd out another fighter: a few other fights each, past ones first, after the abilities of everyone', () => {
     const raw = demoRaw();
     const ev = raw.events.map((e) => e.id);
-    for (let i = 0; i < 30; i++) raw.combat!.nodes!.push({ id: `cb-fight-${String(i).padStart(2, '0')}`, kind: 'precedent', name: `Fight ${i}`, gist: 'x'.repeat(40), text: 'y'.repeat(400), who: ['mira'], event_id: ev[i % ev.length], source_refs: ['example-source'] } as never);
+    for (let i = 0; i < 30; i++) raw.setting!.nodes!.push({ id: `cb-fight-${String(i).padStart(2, '0')}`, kind: 'precedent', name: `Fight ${i}`, gist: 'x'.repeat(40), text: 'y'.repeat(400), who: ['mira'], event_id: ev[i % ev.length], source_refs: ['example-source'] } as never);
     const L = load(raw);
     const st = reduce(L, []);
-    const w = walkCombat(L, st, ['mira', 'union'], { maxDepth: 3, fullDepth: 1, budgetChars: 1800 });
+    const w = walkSetting(L, st, ['mira', 'union'], { maxDepth: 3, fullDepth: 1, budgetChars: 1800 });
     const ids = w.nodes.map((n) => n.node.id);
     expect(ids).toContain('cb-soldier');   // union's own, not crowded out by mira's thirty fights
-    const all = walkCombat(L, st, ['mira', 'union'], { maxDepth: 3, fullDepth: 1, budgetChars: Infinity }).nodes.filter((n) => n.node.kind === 'precedent');
+    const all = walkSetting(L, st, ['mira', 'union'], { maxDepth: 3, fullDepth: 1, budgetChars: Infinity }).nodes.filter((n) => n.node.kind === 'precedent');
     expect(all.length).toBe(3);
   });
 
   it('CS5c many fights of the same two people: a few come first, the rest after what is further out (live: fights of allies cut the rules)', () => {
     const raw = demoRaw();
     const ev = raw.events.map((e) => e.id);
-    raw.combat!.nodes!.push({ id: 'cb-triage', kind: 'rule', name: 'Triage', gist: 'The worst hurt first.', text: 'The worst hurt first.', source_refs: ['example-source'] } as never);
-    raw.combat!.links!.push({ from: 'cb-emergency-care', to: 'cb-triage', label: 'follows' } as never);
-    for (let i = 0; i < 8; i++) raw.combat!.nodes!.push({ id: `cb-pair-${i}`, kind: 'precedent', name: `Pair ${i}`, gist: 'x', text: 'y'.repeat(100), who: ['mira', 'council'], event_id: ev[i % ev.length], source_refs: ['example-source'] } as never);
+    raw.setting!.nodes!.push({ id: 'cb-triage', kind: 'rule', name: 'Triage', gist: 'The worst hurt first.', text: 'The worst hurt first.', source_refs: ['example-source'] } as never);
+    raw.setting!.links!.push({ from: 'cb-emergency-care', to: 'cb-triage', label: 'follows' } as never);
+    for (let i = 0; i < 8; i++) raw.setting!.nodes!.push({ id: `cb-pair-${i}`, kind: 'precedent', name: `Pair ${i}`, gist: 'x', text: 'y'.repeat(100), who: ['mira', 'council'], event_id: ev[i % ev.length], source_refs: ['example-source'] } as never);
     const L = load(raw);
-    const w = walkCombat(L, reduce(L, []), ['mira', 'council'], { maxDepth: 3, fullDepth: 1, budgetChars: Infinity });
+    const w = walkSetting(L, reduce(L, []), ['mira', 'council'], { maxDepth: 3, fullDepth: 1, budgetChars: Infinity });
     const ids = w.nodes.map((n) => n.node.id);
     const pairs = ids.map((id, i) => [id, i] as const).filter(([id]) => id.startsWith('cb-pair-') || id === 'cb-ambush');
     // three right after the links, then depth 2 (the rule her care follows), then the rest

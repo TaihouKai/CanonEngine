@@ -2,10 +2,10 @@
 // start, where the clock starts. Nothing here knows of an original story: a history pack is one source of a world
 // (pack.ts builds one, with its timeline beside it); createWorld builds one from a plain definition, and an empty
 // definition is a world too (entities and facts then come with the records).
-import { indexCombat, type CombatIndex } from './setting-graph';
+import { indexSetting, type SettingIndex } from './setting-graph';
 import { indexFrames, type FrameIndex } from './frames';
 import type { Aspects } from './aspects';
-import type { WorldSource, Id, PackCombat, PackEntity, PackFrame, PackPredicate, PackRelation } from './types';
+import type { WorldSource, Id, PackSetting, PackEntity, PackFrame, PackPredicate, PackRelation } from './types';
 import { STANDARD_CALENDAR, isStandard, toTick, type Calendar } from './time';
 import { EngineError, hashObject } from './util';
 import { normalizeName, pairKey } from './values';
@@ -33,7 +33,7 @@ export interface World {
   /** @internal */
   relationsOf: Map<Id, string[]>;
   /** @internal The setting graph confrontations are judged by (empty for a world without one). */
-  combat: CombatIndex;
+  setting: SettingIndex;
   /** @internal The world's markers (turning points named ahead of time; reducer.ts Settled), with the time each is
    *  over at the latest when nothing settles it earlier (Infinity: none). A history pack's events are such markers. */
   markers: Map<Id, number>;
@@ -55,7 +55,7 @@ export interface WorldDef {
   entities?: WorldEntityDef[];
   frames?: PackFrame[];
   relations?: Pick<PackRelation, 'people' | 'stages'>[];
-  setting?: PackCombat;
+  setting?: PackSetting;
   /** How the world counts time, when it is not the standard day: what one tick is in words (tick), the ticks in a
    *  day (day; null: the world has no days) and in an hour (hour; null: none), and the calendar date of day 0
    *  (origin, only with the standard day), and after how many ticks a scene is over (scene; default: three hours,
@@ -126,7 +126,7 @@ export function createWorld(def: WorldDef = {}): World {
   if (!isStandard(calendar) && (def.frames || []).some((f) => f.clock?.kind === 'linked')) bad('a frame whose clock is linked to the main one needs the standard day (its local time is a calendar date)');
   const at = { day: Math.floor(start / 1440), minute: ((start % 1440) + 1440) % 1440 };
   const pack = {
-    schema_version: '2.0.0', pack_id: def.id || 'world', pack_version: '0', title: def.title || def.id || 'world', language: def.language || 'en', description: '',
+    schema_version: '3.0.0', pack_id: def.id || 'world', pack_version: '0', title: def.title || def.id || 'world', language: def.language || 'en', description: '',
     calendar: { system: 'relative_day', origin_label: '', day_length_minutes: 1440, time_zone_label: '', notes: '' },
     ...(def.frames?.length ? { frames: def.frames } : {}),
     coverage: { start: at, end: at, notes: '' },
@@ -137,7 +137,7 @@ export function createWorld(def: WorldDef = {}): World {
     initial_state: { at, facts: [] },
     arcs: [], events: [], edges: [],
     ...(def.relations?.length ? { relations: def.relations.map((r) => ({ people: r.people, stages: r.stages, source_refs: [] })) } : {}),
-    combat: def.setting || { none: '' },
+    setting: def.setting || { none: '' },
     ...(def.markers?.length ? { markers: def.markers.map((m) => ({ id: m.id, ...(m.title ? { title: m.title } : {}), ...(m.by !== undefined ? { by: m.by } : {}) })) } : {}),
     // (in the identity only when it is not the default: worlds defined before calendars keep their hash)
     ...(c ? { world_calendar: calendar } : {}),
@@ -166,5 +166,5 @@ export function indexWorld(pack: WorldSource): Omit<World, 'hash' | 'markers'> {
     for (const id of r.people) relationsOf.set(id, [...(relationsOf.get(id) || []), k]);
   }
   return { language: pack.language, start: toTick(pack.coverage.start), predicates: new Map(pack.predicates.map((p) => [p.id, p])), entities: new Map(pack.entities.map((e) => [e.id, e])), aliasIndex,
-    frames: indexFrames(pack), relations, relationsOf, combat: indexCombat(pack), calendar: STANDARD_CALENDAR };
+    frames: indexFrames(pack), relations, relationsOf, setting: indexSetting(pack), calendar: STANDARD_CALENDAR };
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "../schemas/canon-pack.schema.json",
-  "schema_version": "2.0.0",
+  "schema_version": "3.0.0",
   "pack_id": "demo-harbor",
   "pack_version": "1.0.0",
   "title": "Harbor Convergence — Synthetic Example",
@@ -745,7 +745,7 @@
       "note": "The conflict begins before its end."
     }
   ],
-  "combat": {
+  "setting": {
     "basis": "Real-world physics and medicine: people are hurt, bleed and die as people do; there is no magic.",
     "nodes": [
       {

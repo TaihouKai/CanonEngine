@@ -2,7 +2,7 @@
 // ledger, kind grudge) and the dangers of
 // the setting that came to the player, replayed in record order; and the dangers that belong where the player is.
 // Pure: pack + replayed state in, answers out.
-import { type CombatNode, type ConsequenceChange, type Id, type LedgerRecord, grudgeId, factAt, aspectReader, aspectWritten } from '../kernel';
+import { type SettingNode, type ConsequenceChange, type Id, type LedgerRecord, grudgeId, factAt, aspectReader, aspectWritten } from '../kernel';
 import type { LoadedPack } from '../game/pack';
 import { type WorldState } from '../game/ledger';
 
@@ -35,7 +35,7 @@ export const grudgeChange = (g: GrudgeChange): ConsequenceChange => ({ id: grudg
 const hm = (x: string) => { const [h, m] = x.split(':').map(Number); return h * 60 + m; };
 
 /** Whether a danger's hours hold at `tick` (no hours: any time; from > to: across midnight). */
-export function inHours(n: Pick<CombatNode, 'hours'>, tick: number): boolean {
+export function inHours(n: Pick<SettingNode, 'hours'>, tick: number): boolean {
   if (!n.hours) return true;
   const m = ((tick % 1440) + 1440) % 1440, a = hm(n.hours.from), b = hm(n.hours.to);
   return a < b ? m >= a && m < b : m >= a || m < b;
@@ -44,11 +44,11 @@ export function inHours(n: Pick<CombatNode, 'hours'>, tick: number): boolean {
 
 /** The dangers of the pack linked from these places or organizations now (in its versions), whose hours hold at
  *  `tick` (anyHour: at whatever hour), with where each comes from. */
-export function dangersAt(L: LoadedPack, state: WorldState, from: Id[], tick: number, anyHour = false): { node: CombatNode; from: Id }[] {
-  const out: { node: CombatNode; from: Id }[] = [];
+export function dangersAt(L: LoadedPack, state: WorldState, from: Id[], tick: number, anyHour = false): { node: SettingNode; from: Id }[] {
+  const out: { node: SettingNode; from: Id }[] = [];
   const seen = new Set<Id>();
   for (const e of from) for (const l of READ({ pack: L, state }, e).setting) {
-    const n = L.combat.nodes.get(l.node);
+    const n = L.setting.nodes.get(l.node);
     if (!n || n.kind !== 'danger' || seen.has(n.id)) continue;
     if (!anyHour && !inHours(n, tick)) continue;
     seen.add(n.id);
@@ -62,6 +62,6 @@ export function dangersAt(L: LoadedPack, state: WorldState, from: Id[], tick: nu
 export function dangerSources(L: LoadedPack): Id[] {
   const out = new Set<Id>();
   const src = { pack: L, state: { runtimeEntities: new Map(), settled: new Map() } };
-  for (const id of L.entities.keys()) if ((WRITTEN(src, id).setting || []).some((l) => L.combat.nodes.get(l.node)?.kind === 'danger')) out.add(id);
+  for (const id of L.entities.keys()) if ((WRITTEN(src, id).setting || []).some((l) => L.setting.nodes.get(l.node)?.kind === 'danger')) out.add(id);
   return [...out];
 }

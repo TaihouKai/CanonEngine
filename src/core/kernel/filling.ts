@@ -5,7 +5,7 @@
 import type { CombatLinkChange, Id, StyleChange } from './types';
 import type { World } from './world';
 import type { WorldIndex } from './world-query';
-import { combatNodes, linksOf, styleOf } from './confrontation';
+import { settingNodes, linksOf, styleOf } from './confrontation';
 
 /** The task (tuned on live fights). */
 export const FILL_TASK = `TASK: The people listed are in a fight, and nothing in the setting says what they are as fighters. For each, choose from concepts (the setting's: id | name | gist) those that describe them in a fight — at most 3, with a short label ("是") — judging only by their description, the sources given for them and the scene. Choose nothing that nothing supports: an ordinary passer-by is an ordinary person, not a fighter. A concept only when they are what its gist says, not because something they do looks like it (live, a Level 5 who shapes light into armor-like shields was filled in as powered armor). Never two that contradict each other: whoever has an ability, magic or training is not one without any (live, a Level 5 was also filled in as an ordinary person). When needs_style is true, also write their 对抗倾向 from the same evidence, a sentence each: start (when they start a fight), force (how much strength they use, whether they kill), response (what they do when attacked), limit (whom or what they would risk their life for), stop (when they give up or stop); "照常人" where nothing sets them apart. needs_style false: style null.
@@ -30,7 +30,7 @@ export function fillTurn(a: {
   sources: (id: Id) => { ref: string; text: string }[]; recent: string; message: string; keys?: FillKeys;
 }): { input: Record<string, unknown>; who: Id[]; accept(out: FillOut): { links: CombatLinkChange[]; styles: StyleChange[]; notes: string[] } } | null {
   const L = a.world, index = a.index, keys = a.keys || FILL_KEYS;
-  const N = combatNodes(L, index.state);
+  const N = settingNodes(L, index.state);
   const lack = lacking(L, index, a.who, a.played);
   const concepts = [...N.values()].filter((n) => n.kind === 'concept');
   if (!lack.length || !concepts.length) return null;

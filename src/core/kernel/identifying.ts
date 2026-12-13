@@ -6,7 +6,7 @@
 import type { Id } from './types';
 import type { WorldIndex } from './world-query';
 import { aspectReader } from './aspects';
-import { combatNodes, heldBy, linksOf, type ComingHolder } from './confrontation';
+import { settingNodes, heldBy, linksOf, type ComingHolder } from './confrontation';
 import { normalizeName } from './values';
 import { uniq } from './util';
 
@@ -57,7 +57,7 @@ function personText(index: WorldIndex, id: Id, x: Ctx): string {
   const L = index.world;
   const e = L.entities.get(id)!;
   const n = READ({ pack: index.world, state: index.state }, id).nature?.version;
-  const nodes = linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((x) => !!x).map((x) => `${x!.name} ${x!.gist}`);
+  const nodes = linksOf(L, index.state, id).map((l) => settingNodes(L, index.state).get(l.node)).filter((x) => !!x).map((x) => `${x!.name} ${x!.gist}`);
   const lo = x.extra ? x.extra(id).slice(0, 2).map((t) => t.slice(0, 1500)) : [];
   // what they have on them now is seen too (live: the girl in a white habit with gold trim was not offered as 茵蒂克丝,
   // who wears the 移动教会, "the white habit 茵蒂克丝 wears")
@@ -89,13 +89,13 @@ export function thingCandidates(index: WorldIndex, things: string[], fighters: I
   const L = index.world;
   if (!things.length) return [];
   const theirs = new Set(fighters.flatMap((f) => linksOf(L, index.state, f).map((l) => l.node)));
-  const texts = new Map([...combatNodes(L, index.state).values()].filter((n) => (n.kind === 'ability' || n.kind === 'danger') && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(' ')}`, true)]));
+  const texts = new Map([...settingNodes(L, index.state).values()].filter((n) => (n.kind === 'ability' || n.kind === 'danger') && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(' ')}`, true)]));
   return uniq(things.flatMap((w) => ranked(texts, w, PER_THING, true))).slice(0, MAX_THINGS);
 }
 
 /** The names of what someone has now: their abilities, and what they hold or belong to. */
 export function ownNames(index: WorldIndex, id: Id): string[] {
-  const L = index.world, N = combatNodes(L, index.state);
+  const L = index.world, N = settingNodes(L, index.state);
   return uniq(linksOf(L, index.state, id).map((l) => (l.via && l.node === l.via ? index.entityName(l.via) : N.get(l.node)?.kind === 'ability' ? N.get(l.node)!.name : ''))).filter(Boolean).slice(0, 10);
 }
 
@@ -148,13 +148,13 @@ export function identifyTurn(a: {
         ...(n?.habits ? { habits: n.habits.slice(0, 300) } : {}),
         // what they have in hand now (the world's facts): a gun in the text's hands may be theirs
         ...(held.length ? { holds: held.map((o) => index.entityName(o)) } : {}),
-        abilities: linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((v) => v && v.kind === 'ability').slice(0, 6).map((v) => `${v!.name}: ${v!.gist}`.slice(0, 160)),
+        abilities: linksOf(L, index.state, id).map((l) => settingNodes(L, index.state).get(l.node)).filter((v) => v && v.kind === 'ability').slice(0, 6).map((v) => `${v!.name}: ${v!.gist}`.slice(0, 160)),
         ...(src ? { [keys.source]: src.slice(0, 500) } : {}),
       };
     }),
     // each seen gets an answer, null allowed (asked for a list of the things at work, live the model listed ones it
     // said were not: "read as an ability application, not a device")
-    ...(things.length ? { seen: a.shown.map((t, i) => ({ n: i + 1, words: t.quote, what: t.what })), things: things.map((id) => { const n = combatNodes(L, index.state).get(id)!; return `${id} | ${n.name} | ${n.gist}`; }) } : {}),
+    ...(things.length ? { seen: a.shown.map((t, i) => ({ n: i + 1, words: t.quote, what: t.what })), things: things.map((id) => { const n = settingNodes(L, index.state).get(id)!; return `${id} | ${n.name} | ${n.gist}`; }) } : {}),
   };
   return {
     input, people, things,

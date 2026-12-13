@@ -196,160 +196,6 @@
       },
       "type": "object"
     },
-    "CombatLink": {
-      "additionalProperties": false,
-      "description": "A link between two nodes of the setting (an entity's ability among them), with what it is (\"属于\", \"依赖\", \"克制\"): the setting, always in force. An entity's own links are its aspects (设定归属).",
-      "properties": {
-        "from": {
-          "$ref": "#/definitions/Id"
-        },
-        "label": {
-          "type": "string"
-        },
-        "to": {
-          "$ref": "#/definitions/Id"
-        }
-      },
-      "required": [
-        "from",
-        "to",
-        "label"
-      ],
-      "type": "object"
-    },
-    "CombatNode": {
-      "additionalProperties": false,
-      "description": "One node. gist: one sentence (what the analysis gets for a node further away); text: the whole of it — a concept's description, a rule with when it applies, a precedent's result and the reason the story gives. An ability is told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each with who knows it; a precedent names who fought whom and the event. Nodes are public unless their visibility says otherwise; a person always knows their own abilities. The combat index also holds every entity's abilities and what an entity is in a fight as nodes (owner: that entity; never written so in a pack).",
-      "properties": {
-        "event_id": {
-          "$ref": "#/definitions/Id"
-        },
-        "frequency": {
-          "$ref": "#/definitions/DangerFrequency"
-        },
-        "from_event": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/Id"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "In the combat index only, for the timing of an entity's ability: from_event / until_event as written."
-        },
-        "generated": {
-          "description": "Written by a model where the sources say nothing (reviewed by a person like the rest).",
-          "type": "boolean"
-        },
-        "gist": {
-          "type": "string"
-        },
-        "hours": {
-          "additionalProperties": false,
-          "description": "A danger: the hours it happens in (from–to, may cross midnight; absent: any time) and how often someone there then meets it. Linked from the places (or organizations) it belongs to.",
-          "properties": {
-            "from": {
-              "type": "string"
-            },
-            "to": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "from",
-            "to"
-          ],
-          "type": "object"
-        },
-        "id": {
-          "$ref": "#/definitions/Id"
-        },
-        "kind": {
-          "$ref": "#/definitions/CombatNodeKind"
-        },
-        "name": {
-          "type": "string"
-        },
-        "of": {
-          "$ref": "#/definitions/Id",
-          "description": "In the combat index only: the ability this one is a use of (its owner's; see Ability.of)."
-        },
-        "owner": {
-          "$ref": "#/definitions/Id",
-          "description": "In the combat index only: the entity whose ability this is, or the entity itself (what it is in a fight)."
-        },
-        "parts": {
-          "items": {
-            "additionalProperties": false,
-            "properties": {
-              "part": {
-                "$ref": "#/definitions/AbilityPart"
-              },
-              "text": {
-                "type": "string"
-              },
-              "visibility": {
-                "$ref": "#/definitions/Visibility"
-              }
-            },
-            "required": [
-              "part",
-              "text"
-            ],
-            "type": "object"
-          },
-          "type": "array"
-        },
-        "source_refs": {
-          "items": {
-            "$ref": "#/definitions/Id"
-          },
-          "type": "array"
-        },
-        "text": {
-          "type": "string"
-        },
-        "until_event": {
-          "anyOf": [
-            {
-              "$ref": "#/definitions/Id"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "visibility": {
-          "$ref": "#/definitions/Visibility"
-        },
-        "who": {
-          "items": {
-            "$ref": "#/definitions/Id"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "id",
-        "kind",
-        "name",
-        "gist",
-        "text",
-        "source_refs"
-      ],
-      "type": "object"
-    },
-    "CombatNodeKind": {
-      "enum": [
-        "concept",
-        "rule",
-        "ability",
-        "precedent",
-        "danger"
-      ],
-      "type": "string"
-    },
     "CombatStyleVersion": {
       "additionalProperties": false,
       "description": "对抗倾向: how a person acts in a confrontation, the same five things for anyone in any setting, a sentence each. What holds toward one person only (a friend whose shocks are play) is part of the two people's relation, not this. \"照常人\" says nothing sets them apart. Versions as 常态: the first holds at the start, a later one from its event.",
@@ -576,31 +422,6 @@
       ],
       "type": "object"
     },
-    "PackCombat": {
-      "additionalProperties": false,
-      "description": "What confrontations in this world are judged by. Either `none` (the story has no fighting worth judging: the reason) or the rest: `basis`, what the world runs on by default (\"real-world physics\"), and the setting: nodes that belong to no one entity — concepts, rules, shared abilities (firearms), precedents, dangers — joined by links. What an entity has or is (its own abilities, its kinds, what it is in a fight) is written on the entity (aspects); the combat analysis takes what is linked from those in a fight, outward.",
-      "properties": {
-        "basis": {
-          "type": "string"
-        },
-        "links": {
-          "items": {
-            "$ref": "#/definitions/CombatLink"
-          },
-          "type": "array"
-        },
-        "nodes": {
-          "items": {
-            "$ref": "#/definitions/CombatNode"
-          },
-          "type": "array"
-        },
-        "none": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
     "PackFrame": {
       "additionalProperties": false,
       "description": "A part of the world that keeps its own local time. The story clock is always the main clock; a frame says how local time reads there: linked (local = `local` at main time `at`, running `rate` local minutes per main minute) or unlinked (no conversion; `label` says how local time reads).",
@@ -669,6 +490,31 @@
         "description",
         "clock"
       ],
+      "type": "object"
+    },
+    "PackSetting": {
+      "additionalProperties": false,
+      "description": "What confrontations in this world are judged by. Either `none` (the story has no fighting worth judging: the reason) or the rest: `basis`, what the world runs on by default (\"real-world physics\"), and the setting: nodes that belong to no one entity — concepts, rules, shared abilities (firearms), precedents, dangers — joined by links. What an entity has or is (its own abilities, its kinds, what it is in a fight) is written on the entity (aspects); the combat analysis takes what is linked from those in a fight, outward.",
+      "properties": {
+        "basis": {
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/definitions/SettingNodeLink"
+          },
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/definitions/SettingNode"
+          },
+          "type": "array"
+        },
+        "none": {
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "PackTime": {
@@ -791,6 +637,160 @@
       },
       "required": [
         "node",
+        "label"
+      ],
+      "type": "object"
+    },
+    "SettingNode": {
+      "additionalProperties": false,
+      "description": "One node. gist: one sentence (what the analysis gets for a node further away); text: the whole of it — a concept's description, a rule with when it applies, a precedent's result and the reason the story gives. An ability is told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each with who knows it; a precedent names who fought whom and the event. Nodes are public unless their visibility says otherwise; a person always knows their own abilities. The setting index also holds every entity's abilities and what an entity is in a fight as nodes (owner: that entity; never written so in a pack).",
+      "properties": {
+        "event_id": {
+          "$ref": "#/definitions/Id"
+        },
+        "frequency": {
+          "$ref": "#/definitions/DangerFrequency"
+        },
+        "from_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In the setting index only, for the timing of an entity's ability: from_event / until_event as written."
+        },
+        "generated": {
+          "description": "Written by a model where the sources say nothing (reviewed by a person like the rest).",
+          "type": "boolean"
+        },
+        "gist": {
+          "type": "string"
+        },
+        "hours": {
+          "additionalProperties": false,
+          "description": "A danger: the hours it happens in (from–to, may cross midnight; absent: any time) and how often someone there then meets it. Linked from the places (or organizations) it belongs to.",
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "$ref": "#/definitions/Id"
+        },
+        "kind": {
+          "$ref": "#/definitions/SettingNodeKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "of": {
+          "$ref": "#/definitions/Id",
+          "description": "In the setting index only: the ability this one is a use of (its owner's; see Ability.of)."
+        },
+        "owner": {
+          "$ref": "#/definitions/Id",
+          "description": "In the setting index only: the entity whose ability this is, or the entity itself (what it is in a fight)."
+        },
+        "parts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "part": {
+                "$ref": "#/definitions/AbilityPart"
+              },
+              "text": {
+                "type": "string"
+              },
+              "visibility": {
+                "$ref": "#/definitions/Visibility"
+              }
+            },
+            "required": [
+              "part",
+              "text"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "source_refs": {
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "type": "array"
+        },
+        "text": {
+          "type": "string"
+        },
+        "until_event": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "visibility": {
+          "$ref": "#/definitions/Visibility"
+        },
+        "who": {
+          "items": {
+            "$ref": "#/definitions/Id"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "gist",
+        "text",
+        "source_refs"
+      ],
+      "type": "object"
+    },
+    "SettingNodeKind": {
+      "enum": [
+        "concept",
+        "rule",
+        "ability",
+        "precedent",
+        "danger"
+      ],
+      "type": "string"
+    },
+    "SettingNodeLink": {
+      "additionalProperties": false,
+      "description": "A link between two nodes of the setting (an entity's ability among them), with what it is (\"属于\", \"依赖\", \"克制\"): the setting, always in force. An entity's own links are its aspects (设定归属).",
+      "properties": {
+        "from": {
+          "$ref": "#/definitions/Id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "to": {
+          "$ref": "#/definitions/Id"
+        }
+      },
+      "required": [
+        "from",
+        "to",
         "label"
       ],
       "type": "object"
@@ -977,7 +977,7 @@
           "type": "array"
         },
         "setting": {
-          "$ref": "#/definitions/PackCombat"
+          "$ref": "#/definitions/PackSetting"
         },
         "start": {
           "description": "Where the clock starts (ticks; default 0).",

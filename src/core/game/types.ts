@@ -1,7 +1,7 @@
 // What a history pack and a game on its timeline add to the general engine's types (../kernel/types.ts): the pack's
 // events, arcs and edges, and the fields a game's records carry beside the kernel's (the disposition of an original
 // event, the player's decisions, contacts, the combat changes). Runtime schemas: docs/RUNTIME_SCHEMAS.md.
-import type { AbilityPart, CombatStyleVersion, Fact, FactValue, Id, PackCombat, PackEntity, PackFrame, PackPredicate, PackRelation, PackTime, Until, Visibility } from '../kernel';
+import type { AbilityPart, CombatStyleVersion, Fact, FactValue, Id, PackSetting, PackEntity, PackFrame, PackPredicate, PackRelation, PackTime, Until, Visibility } from '../kernel';
 
 export type Condition =
   | { all: Condition[] }
@@ -36,7 +36,7 @@ export interface PackEdge { id: Id; from: Id; to: Id; relation: 'enables' | 'mot
 export interface PackArc { id: Id; title: string; summary: string; event_ids: Id[] }
 export interface CanonPack {
   $schema?: string;
-  schema_version: '2.0.0';
+  schema_version: '3.0.0';
   pack_id: Id; pack_version: string; title: string; language: string; description: string;
   calendar: { system: 'relative_day'; origin_label: string; day_length_minutes: 1440; time_zone_label: string; notes: string; main_frame_name?: string };
   /** Time frames (optional): places that keep their own local time. */
@@ -51,8 +51,8 @@ export interface CanonPack {
   edges: PackEdge[];
   /** How two people stand with each other, in stages (see PackRelation). */
   relations?: PackRelation[];
-  /** 战斗: what a confrontation is judged by (see PackCombat). Every pack says it, if only that it has none. */
-  combat: PackCombat;
+  /** 战斗: what a confrontation is judged by (see PackSetting). Every pack says it, if only that it has none. */
+  setting: PackSetting;
 }
 /** What a player decision or a contact is about. event/arc: pack ids; faction: an organization entity id;
  *  contact: a world_contact record id; storyline: a free label (out-of-character "stop this line"). */

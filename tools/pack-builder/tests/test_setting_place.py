@@ -1,4 +1,4 @@
-"""The verified combat pool in the pack's shape (combat.place, combat.attach): what belongs to one entity is written on it,
+"""The verified setting pool in the pack's shape (setting.place, setting.attach): what belongs to one entity is written on it,
 the setting keeps what belongs to no one, who holds an object or belongs to an organization is a fact.
 Run: python -m unittest discover -s tests"""
 import json
@@ -9,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from cpb import combat  # noqa: E402
+from cpb import setting  # noqa: E402
 
 P = lambda part='effect', text='x': {'part': part, 'text': text}  # noqa: E731
 
@@ -44,14 +44,14 @@ class PlaceTest(unittest.TestCase):
     def run_place(self, review, the_pool=None):
         d = tempfile.mkdtemp()
         proj = type('P', (), {'name': 'x', 'p': lambda self, *a: os.path.join(d, *a)})()
-        os.makedirs(os.path.join(d, 'combat'), exist_ok=True)
-        with open(combat.pool_path(proj), 'w', encoding='utf8') as f:
+        os.makedirs(os.path.join(d, 'setting'), exist_ok=True)
+        with open(setting.pool_path(proj), 'w', encoding='utf8') as f:
             json.dump(the_pool or pool(), f, ensure_ascii=False)
-        combat.review_path = lambda project: os.path.join(d, 'review.json')
-        combat.golden_path = lambda project: os.path.join(d, 'golden.json')
+        setting.review_path = lambda project: os.path.join(d, 'review.json')
+        setting.golden_path = lambda project: os.path.join(d, 'golden.json')
         with open(os.path.join(d, 'review.json'), 'w', encoding='utf8') as f:
             json.dump(review, f, ensure_ascii=False)
-        return combat.place(proj, pack())
+        return setting.place(proj, pack())
 
     def test_named_like_an_entity_must_be_decided(self):
         with self.assertRaises(SystemExit) as c:
@@ -86,14 +86,14 @@ class PlaceTest(unittest.TestCase):
         self.assertEqual(E['cy']['setting'], [{'node': 'rifle', 'label': '使用'}, {'node': 'war-cry', 'label': '能力'}])
         # into the pack: aspects on the entities, holders as effects of their event (lasting, or until an event)
         pk = pack()
-        report = combat.attach(pk, g, 's')
+        report = setting.attach(pk, g, 's')
         self.assertIn('1 holders', report)
         ents = {e['id']: e for e in pk['entities']}
         self.assertEqual(ents['ann']['aspects']['abilities'][0]['source_refs'], ['s'])
         self.assertEqual(ents['ann']['aspects']['combat_style'][0]['start'], 'a')
         self.assertEqual(pk['events'][0]['canonical_effects'][-1], {'op': 'set', 'fact': {'entity_id': 'sword', 'predicate': 'holder', 'value': 'ann'}, 'until': {'event': 'e3'}})
         self.assertIn('sword', pk['events'][0]['entity_ids'])
-        self.assertEqual(combat.problems(pk, g)[:1], ['combat: bo (bo) has no verified 对抗倾向'])
+        self.assertEqual(setting.problems(pk, g)[:1], ['setting: bo (bo) has no verified 对抗倾向'])
 
     def test_member_of_a_member_organization_counts(self):
         # cy joins the order's guild through the order: a member of a member organization is in the larger one
@@ -120,7 +120,7 @@ class PlaceTest(unittest.TestCase):
                 self.run_place({**base, 'uses': bad}, p)
             self.assertIn(msg, str(c.exception))
         pk = pack()
-        combat.attach(pk, g, 's')
+        setting.attach(pk, g, 's')
         ann = next(e for e in pk['entities'] if e['id'] == 'ann')
         self.assertEqual([a.get('of') for a in ann['aspects']['abilities']], [None, 'blade-art', None])
 
@@ -130,17 +130,17 @@ class PeopleTest(unittest.TestCase):
         # two people wrote an ability under the same id: the second gets a number, and its own use must point to that one
         d = tempfile.mkdtemp()
         proj = type('P', (), {'name': 'x', 'p': lambda self, *a: os.path.join(d, *a)})()
-        os.makedirs(os.path.join(d, 'combat', 'people'), exist_ok=True)
+        os.makedirs(os.path.join(d, 'setting', 'people'), exist_ok=True)
         ab = lambda i, of=None: {'id': i, 'name': i, 'gist': 'g', 'text': 't', 'parts': [P()], **({'of': of} if of else {})}  # noqa: E731
         st = [{'from_event': None, 'start': 'a', 'force': 'a', 'response': 'a', 'limit': 'a', 'stop': 'a'}]
         review = {'people': {i: {'edit': {'links': [], 'abilities': [ab('trace'), ab('twin-swords', 'trace')], 'style': st}} for i in ('ann', 'bo')}}
         review['people']['cy'] = {'edit': {'links': [], 'abilities': [], 'style': st}}
-        combat.review_path = lambda project: os.path.join(d, 'review.json')
+        setting.review_path = lambda project: os.path.join(d, 'review.json')
         with open(os.path.join(d, 'review.json'), 'w', encoding='utf8') as f:
             json.dump(review, f, ensure_ascii=False)
-        with open(combat.pool_path(proj), 'w', encoding='utf8') as f:
+        with open(setting.pool_path(proj), 'w', encoding='utf8') as f:
             json.dump({'basis': 'b', 'nodes': [], 'links': []}, f)
-        g = combat.golden_people(proj, pack())
+        g = setting.golden_people(proj, pack())
         of = {(n['owner_ids'][0], n['id']): n.get('of') for n in g['nodes']}
         self.assertEqual(of, {('ann', 'trace'): None, ('ann', 'twin-swords'): 'trace', ('bo', 'trace-2'): None, ('bo', 'twin-swords-2'): 'trace-2'})
 

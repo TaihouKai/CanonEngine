@@ -1,29 +1,29 @@
-// 战斗: the pack's combat graph — the setting's nodes (concepts, rules, shared abilities, precedents, dangers) joined
+// 设定图: the pack's setting graph — the setting's nodes (concepts, rules, shared abilities, precedents, dangers) joined
 // by links, and what the entities are written to have (their aspects: own abilities, links into the setting, what an
 // organization or object is in a fight) — and each person's 对抗倾向. Lint and indexes; the walk that takes what a
 // fight needs is in state.ts.
-import type { WorldSource, CombatLink, CombatNode, Id } from './types';
+import type { WorldSource, SettingNodeLink, SettingNode, Id } from './types';
 import { ABILITY_PARTS } from './types';
 import { packAbilities, packSetting } from './aspects';
 
-export interface CombatIndex {
+export interface SettingIndex {
   /** none: the world's reason it has no confrontations worth judging (nothing is judged). */
   none: string | null;
   basis: string;
   /** The setting's nodes, every entity's abilities (owner: the entity) and what an entity is in a fight (id and
    *  owner: the entity itself). */
-  nodes: Map<Id, CombatNode>;
+  nodes: Map<Id, SettingNode>;
   /** Links between nodes by where they start (the setting's links and an ability's links into the setting). */
-  linksFrom: Map<Id, CombatLink[]>;
+  linksFrom: Map<Id, SettingNodeLink[]>;
   /** Precedents by the people in them. */
   precedentsOf: Map<Id, Id[]>;
 }
 
-export function indexCombat(pack: WorldSource): CombatIndex {
-  const c = pack.combat || { none: '' };
+export function indexSetting(pack: WorldSource): SettingIndex {
+  const c = pack.setting || { none: '' };
   const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
-  const linksFrom = new Map<Id, CombatLink[]>();
-  const link = (l: CombatLink) => linksFrom.set(l.from, [...(linksFrom.get(l.from) || []), l]);
+  const linksFrom = new Map<Id, SettingNodeLink[]>();
+  const link = (l: SettingNodeLink) => linksFrom.set(l.from, [...(linksFrom.get(l.from) || []), l]);
   for (const l of c.links || []) link(l);
   if (c.none === undefined) {
     for (const { owner, ability: a } of packAbilities(pack)) {
@@ -44,28 +44,28 @@ export function indexCombat(pack: WorldSource): CombatIndex {
 
 type Report = (p: string, m: string) => void;
 
-/** The combat section: either none (with its reason) or basis + the setting's nodes and links that hold together
- *  with what the entities have; every person has 对抗倾向 when the pack has combat. */
-export function lintCombat(pack: WorldSource, err: Report, warn: Report): void {
-  const c = pack.combat;
-  if (!c) { err('/combat', 'the pack says what confrontations are judged by: combat.none with the reason it has none, or combat.basis with nodes and links'); return; }
+/** The setting section: either none (with its reason) or basis + the setting's nodes and links that hold together
+ *  with what the entities have; every person has 对抗倾向 when the pack has a setting graph. */
+export function lintSetting(pack: WorldSource, err: Report, warn: Report): void {
+  const c = pack.setting;
+  if (!c) { err('/setting', 'the pack has its setting graph: setting.none with the reason it has none, or setting.basis with nodes and links'); return; }
   const ents = new Map(pack.entities.map((e) => [e.id, e]));
   const evs = new Set((pack.events || []).map((e) => e.id));
   const sources = new Set((pack.sources || []).map((s) => s.id));
   const people = pack.entities.map((e, i) => ({ e, i })).filter((x) => x.e.kind === 'person');
   const withCombat = pack.entities.map((e, i) => ({ e, i })).filter((x) => x.e.aspects && (x.e.aspects.combat_style || x.e.aspects.abilities || x.e.aspects.setting || x.e.aspects.fighting));
   if (c.none !== undefined) {
-    if (!c.none.trim()) err('/combat/none', 'none gives the reason the story has no fighting worth judging');
-    if (c.basis !== undefined || c.nodes?.length || c.links?.length) err('/combat', 'a pack with combat.none gives no basis, nodes or links');
-    for (const { i } of withCombat) warn(`/entities/${i}/aspects`, 'combat aspects (对抗倾向, 能力, 设定归属, 战斗中) in a pack without combat (combat.none)');
+    if (!c.none.trim()) err('/setting/none', 'none gives the reason the pack has no setting graph (e.g. the story has no fighting worth judging and no powers to keep straight)');
+    if (c.basis !== undefined || c.nodes?.length || c.links?.length) err('/setting', 'a pack with setting.none gives no basis, nodes or links');
+    for (const { i } of withCombat) warn(`/entities/${i}/aspects`, 'aspects of the setting graph (对抗倾向, 能力, 设定归属, 战斗中) in a pack without one (setting.none)');
     return;
   }
-  if (!c.basis?.trim()) err('/combat/basis', 'basis says what the world runs on by default (e.g. real-world physics)');
+  if (!c.basis?.trim()) err('/setting/basis', 'basis says what the world runs on by default (e.g. real-world physics)');
   const nodes = c.nodes || [];
-  if (!nodes.length) err('/combat/nodes', 'a pack with combat has nodes (or says combat.none)');
+  if (!nodes.length) err('/setting/nodes', 'a setting graph has nodes (or the pack says setting.none)');
   const ids = new Set<string>();
   nodes.forEach((n, i) => {
-    const at = `/combat/nodes/${i}`;
+    const at = `/setting/nodes/${i}`;
     if (ids.has(n.id)) err(`${at}/id`, `duplicate node id "${n.id}"`);
     if (ents.has(n.id)) err(`${at}/id`, `"${n.id}" is also an entity id: what belongs to one entity is written on it (aspects), and nodes need their own ids`);
     ids.add(n.id);
@@ -91,7 +91,7 @@ export function lintCombat(pack: WorldSource, err: Report, warn: Report): void {
   // what the entities have: their abilities are nodes too (ids unique with the setting's), their links go to nodes
   const abilities = packAbilities(pack);
   const abilityIds = new Set(abilities.map((x) => x.ability.id));
-  for (const id of abilityIds) if (ids.has(id)) err('/combat/nodes', `"${id}" is both a node of the setting and an entity's ability`);
+  for (const id of abilityIds) if (ids.has(id)) err('/setting/nodes', `"${id}" is both a node of the setting and an entity's ability`);
   // what an organization, object or other entity is in a fight (战斗中) is a node too: its id is the entity's
   const fighting = new Set(pack.entities.filter((e) => e.aspects?.fighting).map((e) => e.id));
   const isNode = (id: Id) => ids.has(id) || abilityIds.has(id) || fighting.has(id);
@@ -99,7 +99,7 @@ export function lintCombat(pack: WorldSource, err: Report, warn: Report): void {
   const out = new Map<string, string[]>();
   const seen = new Set<string>();
   (c.links || []).forEach((l, i) => {
-    const at = `/combat/links/${i}`;
+    const at = `/setting/links/${i}`;
     if (!isNode(l.from) || fighting.has(l.from)) err(`${at}/from`, ents.has(l.from) ? `"${l.from}" is an entity: what it is linked to is written on it (aspects.setting)` : `unknown node "${l.from}"`);
     if (!isNode(l.to)) err(`${at}/to`, ents.has(l.to) ? `"${l.to}" is an entity that says nothing of what it is in a fight (aspects.fighting): a link goes to a node` : `unknown node "${l.to}"`);
     if (l.from === l.to) err(`${at}`, 'a link to itself');
@@ -123,10 +123,10 @@ export function lintCombat(pack: WorldSource, err: Report, warn: Report): void {
   for (const n of nodes) if (n.kind === 'precedent' && n.who?.some((w) => ents.has(w))) reached.add(n.id);
   const queue = [...reached];
   while (queue.length) for (const t of out.get(queue.shift()!) || []) if (!reached.has(t)) { reached.add(t); queue.push(t); }
-  nodes.forEach((n, i) => { if (n.kind === 'danger' && !fromEntities.has(n.id)) err(`/combat/nodes/${i}`, `the danger "${n.id}" is linked from no place or organization: nobody ever meets it`); });
-  nodes.forEach((n, i) => { if (!reached.has(n.id)) warn(`/combat/nodes/${i}`, `no entity reaches "${n.id}" through links: a fight never gets it`); });
+  nodes.forEach((n, i) => { if (n.kind === 'danger' && !fromEntities.has(n.id)) err(`/setting/nodes/${i}`, `the danger "${n.id}" is linked from no place or organization: nobody ever meets it`); });
+  nodes.forEach((n, i) => { if (!reached.has(n.id)) warn(`/setting/nodes/${i}`, `no entity reaches "${n.id}" through links: a fight never gets it`); });
   for (const { e, i } of people) {
-    if (!e.aspects?.combat_style) err(`/entities/${i}/aspects/combat_style`, 'every person has 对抗倾向 in a pack with combat (start, force, response, limit, stop; "照常人" when nothing sets them apart)');
+    if (!e.aspects?.combat_style) err(`/entities/${i}/aspects/combat_style`, 'every person has 对抗倾向 in a pack with a setting graph (start, force, response, limit, stop; "照常人" when nothing sets them apart)');
     if (!e.aspects?.setting?.length && !e.aspects?.abilities?.length) warn(`/entities/${i}`, `"${e.id}" has no abilities and links to nothing of the setting: a fight knows nothing of what they are (link at least what kind of person they are)`);
   }
 }

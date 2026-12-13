@@ -234,7 +234,7 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
     expect(s.focus).toMatchObject({ id: 'cb-soldier', entity: false, out: [{ node: 'cb-firearms', name: 'Firearms', label: 'fights with' }], in: [{ id: 'union', label: 'its fighters are', source: 'pack' }] });
     expect(depth(s)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1 });    expect(x.engine.combatView(false, '', 'cb-emergency-care')!.setting.focus!.parts.map((p) => p.part)).toEqual(['effect', 'conditions', 'limits']);
     // a query finds nodes by their text and people by name
-    const care2 = L(x).combat.nodes.get('cb-emergency-care')!;
+    const care2 = L(x).setting.nodes.get('cb-emergency-care')!;
     expect(x.engine.combatView(false, care2.parts![0].text.slice(0, 12))!.setting.found).toEqual([{ id: 'cb-emergency-care', name: 'Emergency care', kind: 'ability' }]);
     expect(x.engine.combatView(false, 'mir')!.setting.found).toEqual(expect.arrayContaining([{ id: 'mira', name: 'Mira', kind: 'person' }]));
     // spoilers: the precedent still to come is no focus without them, and drawn with them
@@ -248,8 +248,8 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
   it('CF6c the large window\'s graph goes one step further out (three), the panel\'s stays at two', async () => {
     const raw = demoRaw() as any;
     const node = (id: string, kind: string) => ({ id, kind, name: id, gist: id, text: id, source_refs: ['example-source'] });
-    raw.combat.nodes.push(node('cb-cover', 'rule'), node('cb-wall', 'concept'), node('cb-far', 'concept'));
-    raw.combat.links.push({ from: 'cb-firearms', to: 'cb-cover', label: 'stopped by' }, { from: 'cb-cover', to: 'cb-wall', label: 'such as' }, { from: 'cb-wall', to: 'cb-far', label: 'such as' });
+    raw.setting.nodes.push(node('cb-cover', 'rule'), node('cb-wall', 'concept'), node('cb-far', 'concept'));
+    raw.setting.links.push({ from: 'cb-firearms', to: 'cb-cover', label: 'stopped by' }, { from: 'cb-cover', to: 'cb-wall', label: 'such as' }, { from: 'cb-wall', to: 'cb-far', label: 'such as' });
     const x = await setup(raw);
     const s = x.engine.combatView(false, '', 'cb-soldier')!.setting;
     const depth = (g: typeof s.graph) => Object.fromEntries(g.nodes.map((p) => [p.id, p.depth]));
@@ -279,7 +279,7 @@ describe('someone here joins', () => {
 
   it('CF9 a thing at work stops when the ruling says so; a state that lasts while it goes on ends with it; a part of it cited is it', async () => {
     const raw = demoRaw() as any;
-    raw.combat.nodes.push({ id: 'cb-gas', kind: 'ability', name: 'Tear gas canister', gist: 'A canister of tear gas that blinds and chokes everyone near it.', text: 'A canister of tear gas that blinds and chokes everyone near it.', parts: [{ part: 'effect', text: 'Blinds and chokes everyone near it.' }], source_refs: raw.combat.nodes[0].source_refs });
+    raw.setting.nodes.push({ id: 'cb-gas', kind: 'ability', name: 'Tear gas canister', gist: 'A canister of tear gas that blinds and chokes everyone near it.', text: 'A canister of tear gas that blinds and chokes everyone near it.', parts: [{ part: 'effect', text: 'Blinds and chokes everyone near it.' }], source_refs: raw.setting.nodes[0].source_refs });
     raw.entities.find((e: any) => e.id === 'council').aspects.setting.push({ node: 'cb-gas', label: 'keeps' });
     const x = await setup(raw);
     const msg = 'A thug grins as a canister of tear gas hisses open at my feet. I hit him.';

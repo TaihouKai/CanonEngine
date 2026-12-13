@@ -21,10 +21,10 @@ export const T = (day: number, h: number, m = 0) => day * 1440 + h * 60 + m;
 export function ordinary(p: CanonPack): CanonPack {
   const plain = '照常人';
   for (const e of p.entities) {
-    if (e.kind !== 'person' || !p.combat || p.combat.none !== undefined) continue;
+    if (e.kind !== 'person' || !p.setting || p.setting.none !== undefined) continue;
     const a = (e.aspects ||= {});
     a.combat_style ||= [{ from_event: null, start: plain, force: plain, response: plain, limit: plain, stop: plain }];
-    const node = p.combat.nodes?.find((n) => n.kind === 'concept')?.id;
+    const node = p.setting.nodes?.find((n) => n.kind === 'concept')?.id;
     if (node && !a.setting?.length && !a.abilities?.length) a.setting = [{ node, label: 'is, in a fight' }];
   }
   return p;

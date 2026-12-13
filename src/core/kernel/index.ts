@@ -11,7 +11,7 @@ export { checkClaim, claimsRule } from './claims';
 export { whoIsNew } from './newcomers';
 export { setDifference } from './reducer';
 export { cleanUntil, judgeTask, judgeTurn, type JudgeKeys, type JudgeOut, type RulingCore, type RulingExchange, type StatedOutcome } from './judging';
-export { applyCombat, combatNodes, emptyCombatState, fightNow, heldBy, holderOf, knowsNode, linksOf, statusesOf, styleOf, tiesOf, walkCombat, PRECEDENTS_EACH,
+export { applyCombat, settingNodes, emptyCombatState, fightNow, heldBy, holderOf, knowsNode, linksOf, statusesOf, styleOf, tiesOf, walkSetting, PRECEDENTS_EACH,
   type CombatState, type ComingHolder, type LinkNow, type Replayed, type StatusNow, type Style, type Walk, type WalkedNode } from './confrontation';
 export { PERCEIVE_KINDS, UNKNOWN } from './types';
 export type * from './types';
@@ -22,8 +22,8 @@ export { MAIN_FRAME, conversionText, frameName, indexFrames, localTime, parseLoc
 export type { FrameIndex } from './frames';
 export { ASPECTS, aspectReader, aspectWritten, holdsNow, lintAspects } from './aspects';
 export type { Ability, AspectKey, Aspects, Fighting, SettingLink } from './aspects';
-export { indexCombat, lintCombat } from './setting-graph';
-export type { CombatIndex } from './setting-graph';
+export { indexSetting, lintSetting } from './setting-graph';
+export type { SettingIndex } from './setting-graph';
 export { indexWorld } from './world';
 export type { World } from './world';
 export { applyChange, deltaText } from './delta';

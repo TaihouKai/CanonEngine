@@ -1,11 +1,11 @@
 // Two pages of the inspector from the combat module's data (combat/panel.ts):
 // - 战斗: the fight now (with the player's correction), the last rulings, each person's states (editable), 对抗倾向
 //   (editable) and links;
-// - 设定: the pack's setting — its basis, a graph around one focus (combat-graph.ts) with the focus in full under it,
+// - 设定: the pack's setting — its basis, a graph around one focus (setting-graph.ts) with the focus in full under it,
 //   and chips to move the focus (a node's name on either page does too). Its own page under 世界 (user, 2026-11-20:
 //   the setting is not part of fighting; 主动敌对's dangers and the player's abilities hang on it too).
 import type { CombatChange, CombatViewData as CombatView } from '../combat';
-import { kindColor, mountCombatGraph } from './combat-graph';
+import { kindColor, mountSettingGraph } from './setting-graph';
 import { t } from './i18n';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -123,7 +123,7 @@ export function settingHtml(v: CombatView | null, tip: (k: string) => string): {
     const c = root.querySelector<HTMLCanvasElement>('canvas.ci-cbgraph');
     // in the large window (this page's own markup): three steps out, the names written larger
     const inBig = !!c?.closest('.ci-big');
-    if (c && S.focus) mountCombatGraph(c, inBig ? wide.g : small.g, { pick, fought: t('cbFought'), text: inBig ? 1.25 : 1 });
+    if (c && S.focus) mountSettingGraph(c, inBig ? wide.g : small.g, { pick, fought: t('cbFought'), text: inBig ? 1.25 : 1 });
   };
   return { html, secs: [], big, mount };
 }

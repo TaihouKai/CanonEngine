@@ -196,7 +196,7 @@ export interface PersonaAbilitiesOut {
 /** The setting's nodes the Persona read may link the player to: concepts, rules and the shared abilities (not
  *  another entity's own). */
 export function personaSettingMenu(pack: LoadedPack): string[] {
-  return [...pack.combat.nodes.values()].filter((n) => !n.owner && (n.kind === 'concept' || n.kind === 'rule' || n.kind === 'ability')).map((n) => `${n.id} | ${n.kind} | ${n.name} | ${n.gist}`.slice(0, 220));
+  return [...pack.setting.nodes.values()].filter((n) => !n.owner && (n.kind === 'concept' || n.kind === 'rule' || n.kind === 'ability')).map((n) => `${n.id} | ${n.kind} | ${n.name} | ${n.gist}`.slice(0, 220));
 }
 
 /** The player's abilities and links into the setting from the persona_abilities reply, onto the player's entity: an
@@ -207,7 +207,7 @@ export function applyPersonaAbilities(out: PersonaAbilitiesOut, built: { profile
   const pid = built.profile.playerId;
   const ent = built.runtimeEntities.find((e) => e.id === pid);
   if (!ent) return notes;
-  const setting = new Set([...pack.combat.nodes.values()].filter((n) => !n.owner && n.kind !== 'precedent').map((n) => n.id));
+  const setting = new Set([...pack.setting.nodes.values()].filter((n) => !n.owner && n.kind !== 'precedent').map((n) => n.id));
   const secretKnowers = uniq(built.profile.knowers.filter((k) => k.level === 'secrets' && k.entityId).map((k) => k.entityId!));
   const secret = { mode: 'secret' as const, knower_ids: secretKnowers };
   const PARTS = ['principle', 'effect', 'conditions', 'cost', 'limits', 'counters'];

@@ -24,7 +24,7 @@ export function hostilityView(idx: GameIndex, origin: { y: number; m: number; d:
   return {
     grudges: grudgesNow(st, tick).map((g) => ({ holder: g.holder, name: idx.entityName(g.holder), why: g.why, quote: g.quote, since: formatTick(g.since, origin), comes: formatTick(g.comes, origin), due: g.comes <= tick, source: g.source })),
     here: anyHour.map((d) => ({ node: d.node.id, name: d.node.name, gist: d.node.gist, frequency: d.node.frequency || 'rare', hours: d.node.hours ? `${d.node.hours.from}–${d.node.hours.to}` : '', now: nowIds.has(d.node.id), from: idx.entityName(d.from) })),
-    came: st.hostility.dangers.slice().reverse().slice(0, 10).map((d) => ({ name: idx.pack.combat.nodes.get(d.node)?.name || d.node, when: formatTick(d.tick, origin), place: d.place ? idx.entityName(d.place) : '' })),
+    came: st.hostility.dangers.slice().reverse().slice(0, 10).map((d) => ({ name: idx.pack.setting.nodes.get(d.node)?.name || d.node, when: formatTick(d.tick, origin), place: d.place ? idx.entityName(d.place) : '' })),
   };
 }
 

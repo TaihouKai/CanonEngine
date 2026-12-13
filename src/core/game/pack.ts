@@ -1,6 +1,6 @@
 // Pack loading: JSON Schema validation, semantic lint, immutable Graph A with indexes.
 import * as V from '../generated/validators.js';
-import { type Fact, type FactValue, type Id, type PackPredicate, type PackRelation, applyChange, toTick, deepClone, hashObject, normalizeName, normalizeValue, pairKey, valuesEqual, MAIN_FRAME, indexFrames, parseLocal, type FrameIndex, ADDRESS_USES, cleanAddress, indexCombat, lintCombat, type CombatIndex, lintAspects, indexWorld, type World } from '../kernel';
+import { type Fact, type FactValue, type Id, type PackPredicate, type PackRelation, applyChange, toTick, deepClone, hashObject, normalizeName, normalizeValue, pairKey, valuesEqual, MAIN_FRAME, indexFrames, parseLocal, type FrameIndex, ADDRESS_USES, cleanAddress, indexSetting, lintSetting, type SettingIndex, lintAspects, indexWorld, type World } from '../kernel';
 import { type Effect, EXACT_PRECISIONS } from './types';
 import { whenToStoryTime } from './when';
 import { effectTarget, effectToDelta } from './effects';
@@ -41,10 +41,13 @@ function looksLikeWorldInfo(raw: unknown): boolean {
 }
 
 export const WORLD_INFO_ERROR =
-  'This file is a SillyTavern World Info (lorebook) export. Canon Engine accepts only the new .canon.json history-pack format (schema_version 2.0.0) and has no lorebook importer. Author a new pack with HISTORY_PACK_AUTHORING_GUIDE.md and schemas/canon-pack.schema.json.';
+  'This file is a SillyTavern World Info (lorebook) export. Canon Engine accepts only the new .canon.json history-pack format (schema_version 3.0.0) and has no lorebook importer. Author a new pack with HISTORY_PACK_AUTHORING_GUIDE.md and schemas/canon-pack.schema.json.';
 
 export const OLD_PACK_ERROR =
-  'This pack is in the old format (schema_version 1.0.0): what an entity has (常态, 思考方式, 对抗倾向, abilities) now lives in its aspects, and the combat section holds only the setting. Rebuild it with the pack builder.';
+  'This pack is in the old format (schema_version 1.0.0): what an entity has (常态, 思考方式, 对抗倾向, abilities) now lives in its aspects, and the setting graph is the section "setting". Rebuild it with the pack builder.';
+
+export const PACK_2_ERROR =
+  'This pack is in the format before 3.0.0 (schema_version 2.0.0): the setting graph, the section it calls "combat", is the section "setting" now. Rename the section and set schema_version to "3.0.0", or rebuild the pack with the pack builder.';
 
 export interface PackValidationResult {
   ok: boolean;
@@ -70,6 +73,9 @@ export function validatePack(raw: unknown): PackValidationResult {
   }
   if (raw && typeof raw === 'object' && (raw as { schema_version?: unknown }).schema_version === '1.0.0') {
     return { ok: false, errors: [{ level: 'error', path: '/schema_version', message: OLD_PACK_ERROR }], warnings: [] };
+  }
+  if (raw && typeof raw === 'object' && (raw as { schema_version?: unknown }).schema_version === '2.0.0') {
+    return { ok: false, errors: [{ level: 'error', path: '/schema_version', message: PACK_2_ERROR }], warnings: [] };
   }
   // a pack Canon already loaded (a pinned snapshot) carries its structured summary as `sections`: back to the authored form
   if (raw && typeof raw === 'object' && Array.isArray((raw as { events?: unknown[] }).events)) {
@@ -480,7 +486,7 @@ export function lintPack(input: CanonPack): { errors: LintIssue[]; warnings: Lin
   lintFrames(pack, entities, err, warn);
   lintAspects(pack, err, warn);
   lintRelations(pack, err, warn);
-  lintCombat(pack, err, warn);
+  lintSetting(pack, err, warn);
   return { errors: dedupeIssues(errors), warnings: dedupeIssues(warnings) };
 }
 

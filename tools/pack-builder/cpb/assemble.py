@@ -1726,7 +1726,7 @@ def build(project, out_path=None, raw=False):
     src = c['source']
     tl = project.get('timeline', {})
     pack = {
-        'schema_version': '2.0.0',
+        'schema_version': '3.0.0',
         'pack_id': cfg_pack.get('pack_id', project.name),
         'pack_version': cfg_pack.get('pack_version', '0.1.0'),
         'title': cfg_pack.get('title', project.name),
@@ -1800,8 +1800,8 @@ def build(project, out_path=None, raw=False):
         if marks_of.get(e['id']):
             e['review'] = '；'.join(marks_of[e['id']])
     cover(pack)
-    # 战斗: none until a person has verified it (the build attaches projects/<project>.combat.json over this)
-    pack.setdefault('combat', {'none': 'combat data not verified yet'})
+    # 设定图: none until a person has verified it (the build attaches projects/<project>.setting.json over this)
+    pack.setdefault('setting', {'none': 'setting data not verified yet'})
     out_path = out_path or project.p('out', f'{pack["pack_id"]}.canon.json')
     pack = spelled(project, pack)
     write_json(out_path, pack, indent=1)

@@ -910,11 +910,11 @@ function applyCombat(cs, rec, tick) {
 }
 var RANK = { ui: 5, persona: 4, play: 3, pack: 2, fill: 1 };
 var nodeCache = /* @__PURE__ */ new WeakMap();
-function combatNodes(L, state) {
+function settingNodes(L, state) {
   let m = nodeCache.get(state);
   if (m) return m;
   const extra = runtimeAbilities(state);
-  m = extra.length ? new Map(L.combat.nodes) : L.combat.nodes;
+  m = extra.length ? new Map(L.setting.nodes) : L.setting.nodes;
   for (const { owner, ability: a } of extra) m.set(a.id, { id: a.id, kind: "ability", name: a.name, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
   nodeCache.set(state, m);
   return m;
@@ -976,7 +976,7 @@ function linksOf(L, state, entity, tick = state.clock.lo) {
   };
   own(entity, base);
   const ties = tiesOf(state, entity, tick);
-  const nodes = combatNodes(L, state);
+  const nodes = settingNodes(L, state);
   for (const [ids, how, label] of [[ties.holds, "holds", "holds"], [ties.memberOf, "member", "belongs to"]]) for (const id of ids) {
     if (nodes.has(id) && !now.has(id)) now.set(id, { node: id, label, source: "pack", via: id, how });
     own(id, "pack", { id, how });
@@ -1046,7 +1046,7 @@ function fightNow(state) {
   return { ongoing: f.ongoing, participants: f.participants, source: f.source, since: f.tick, things: f.ongoing ? things.reverse() : [] };
 }
 function knowsNode(L, state, who, nodeId, part) {
-  const n = combatNodes(L, state).get(nodeId);
+  const n = settingNodes(L, state).get(nodeId);
   if (!n) return false;
   const vis = part && n.parts?.find((p) => p.part === part)?.visibility || n.visibility;
   if (!vis || vis.mode === "public") return true;
@@ -1055,9 +1055,9 @@ function knowsNode(L, state, who, nodeId, part) {
   return state.combat.witnessed.some((w) => w.node === nodeId && (!w.part || !part || w.part === part) && w.who.includes(who));
 }
 var PRECEDENTS_EACH = 3;
-function walkCombat(L, state, starts, opts) {
+function walkSetting(L, state, starts, opts) {
   const tick = opts.tick ?? state.clock.lo;
-  const N = combatNodes(L, state);
+  const N = settingNodes(L, state);
   const seen = /* @__PURE__ */ new Map();
   const reach = (node, depth, from, viaFrom, viaLabel) => {
     const s = seen.get(node);
@@ -1085,13 +1085,13 @@ function walkCombat(L, state, starts, opts) {
       reach(l.node, 1, e, e, l.via && l.via !== l.node ? `${l.label} (through ${l.via}, which they ${l.how === "holds" ? "hold" : "belong to"})` : l.label);
       frontier.push(l.node);
     }
-    for (const p of L.combat.precedentsOf.get(e) || []) {
+    for (const p of L.setting.precedentsOf.get(e) || []) {
       reach(p, 1, e, e, null);
       frontier.push(p);
     }
     for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
       const next = [];
-      for (const n of frontier) for (const l of L.combat.linksFrom.get(n) || []) {
+      for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
         if (!N.has(l.to)) continue;
         const before = seen.get(l.to)?.from.has(e);
         reach(l.to, d, e, n, l.label);
@@ -1161,8 +1161,8 @@ function walkCombat(L, state, starts, opts) {
 }
 
 // src/core/kernel/setting-graph.ts
-function indexCombat(pack2) {
-  const c = pack2.combat || { none: "" };
+function indexSetting(pack2) {
+  const c = pack2.setting || { none: "" };
   const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
   const linksFrom = /* @__PURE__ */ new Map();
   const link = (l) => linksFrom.set(l.from, [...linksFrom.get(l.from) || [], l]);
@@ -1183,10 +1183,10 @@ function indexCombat(pack2) {
   for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
   return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, precedentsOf };
 }
-function lintCombat(pack2, err, warn) {
-  const c = pack2.combat;
+function lintSetting(pack2, err, warn) {
+  const c = pack2.setting;
   if (!c) {
-    err("/combat", "the pack says what confrontations are judged by: combat.none with the reason it has none, or combat.basis with nodes and links");
+    err("/setting", "the pack has its setting graph: setting.none with the reason it has none, or setting.basis with nodes and links");
     return;
   }
   const ents = new Map(pack2.entities.map((e) => [e.id, e]));
@@ -1195,17 +1195,17 @@ function lintCombat(pack2, err, warn) {
   const people = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.kind === "person");
   const withCombat = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.aspects && (x.e.aspects.combat_style || x.e.aspects.abilities || x.e.aspects.setting || x.e.aspects.fighting));
   if (c.none !== void 0) {
-    if (!c.none.trim()) err("/combat/none", "none gives the reason the story has no fighting worth judging");
-    if (c.basis !== void 0 || c.nodes?.length || c.links?.length) err("/combat", "a pack with combat.none gives no basis, nodes or links");
-    for (const { i } of withCombat) warn(`/entities/${i}/aspects`, "combat aspects (\u5BF9\u6297\u503E\u5411, \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D) in a pack without combat (combat.none)");
+    if (!c.none.trim()) err("/setting/none", "none gives the reason the pack has no setting graph (e.g. the story has no fighting worth judging and no powers to keep straight)");
+    if (c.basis !== void 0 || c.nodes?.length || c.links?.length) err("/setting", "a pack with setting.none gives no basis, nodes or links");
+    for (const { i } of withCombat) warn(`/entities/${i}/aspects`, "aspects of the setting graph (\u5BF9\u6297\u503E\u5411, \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D) in a pack without one (setting.none)");
     return;
   }
-  if (!c.basis?.trim()) err("/combat/basis", "basis says what the world runs on by default (e.g. real-world physics)");
+  if (!c.basis?.trim()) err("/setting/basis", "basis says what the world runs on by default (e.g. real-world physics)");
   const nodes = c.nodes || [];
-  if (!nodes.length) err("/combat/nodes", "a pack with combat has nodes (or says combat.none)");
+  if (!nodes.length) err("/setting/nodes", "a setting graph has nodes (or the pack says setting.none)");
   const ids = /* @__PURE__ */ new Set();
   nodes.forEach((n, i) => {
-    const at = `/combat/nodes/${i}`;
+    const at = `/setting/nodes/${i}`;
     if (ids.has(n.id)) err(`${at}/id`, `duplicate node id "${n.id}"`);
     if (ents.has(n.id)) err(`${at}/id`, `"${n.id}" is also an entity id: what belongs to one entity is written on it (aspects), and nodes need their own ids`);
     ids.add(n.id);
@@ -1230,14 +1230,14 @@ function lintCombat(pack2, err, warn) {
   });
   const abilities = packAbilities(pack2);
   const abilityIds = new Set(abilities.map((x) => x.ability.id));
-  for (const id of abilityIds) if (ids.has(id)) err("/combat/nodes", `"${id}" is both a node of the setting and an entity's ability`);
+  for (const id of abilityIds) if (ids.has(id)) err("/setting/nodes", `"${id}" is both a node of the setting and an entity's ability`);
   const fighting = new Set(pack2.entities.filter((e) => e.aspects?.fighting).map((e) => e.id));
   const isNode = (id) => ids.has(id) || abilityIds.has(id) || fighting.has(id);
   const reached2 = /* @__PURE__ */ new Set();
   const out = /* @__PURE__ */ new Map();
   const seen = /* @__PURE__ */ new Set();
   (c.links || []).forEach((l, i) => {
-    const at = `/combat/links/${i}`;
+    const at = `/setting/links/${i}`;
     if (!isNode(l.from) || fighting.has(l.from)) err(`${at}/from`, ents.has(l.from) ? `"${l.from}" is an entity: what it is linked to is written on it (aspects.setting)` : `unknown node "${l.from}"`);
     if (!isNode(l.to)) err(`${at}/to`, ents.has(l.to) ? `"${l.to}" is an entity that says nothing of what it is in a fight (aspects.fighting): a link goes to a node` : `unknown node "${l.to}"`);
     if (l.from === l.to) err(`${at}`, "a link to itself");
@@ -1269,13 +1269,13 @@ function lintCombat(pack2, err, warn) {
     queue.push(t2);
   }
   nodes.forEach((n, i) => {
-    if (n.kind === "danger" && !fromEntities.has(n.id)) err(`/combat/nodes/${i}`, `the danger "${n.id}" is linked from no place or organization: nobody ever meets it`);
+    if (n.kind === "danger" && !fromEntities.has(n.id)) err(`/setting/nodes/${i}`, `the danger "${n.id}" is linked from no place or organization: nobody ever meets it`);
   });
   nodes.forEach((n, i) => {
-    if (!reached2.has(n.id)) warn(`/combat/nodes/${i}`, `no entity reaches "${n.id}" through links: a fight never gets it`);
+    if (!reached2.has(n.id)) warn(`/setting/nodes/${i}`, `no entity reaches "${n.id}" through links: a fight never gets it`);
   });
   for (const { e, i } of people) {
-    if (!e.aspects?.combat_style) err(`/entities/${i}/aspects/combat_style`, 'every person has \u5BF9\u6297\u503E\u5411 in a pack with combat (start, force, response, limit, stop; "\u7167\u5E38\u4EBA" when nothing sets them apart)');
+    if (!e.aspects?.combat_style) err(`/entities/${i}/aspects/combat_style`, 'every person has \u5BF9\u6297\u503E\u5411 in a pack with a setting graph (start, force, response, limit, stop; "\u7167\u5E38\u4EBA" when nothing sets them apart)');
     if (!e.aspects?.setting?.length && !e.aspects?.abilities?.length) warn(`/entities/${i}`, `"${e.id}" has no abilities and links to nothing of the setting: a fight knows nothing of what they are (link at least what kind of person they are)`);
   }
 }
@@ -1308,7 +1308,7 @@ function indexWorld(pack2) {
     frames: indexFrames(pack2),
     relations,
     relationsOf,
-    combat: indexCombat(pack2),
+    setting: indexSetting(pack2),
     calendar: STANDARD_CALENDAR
   };
 }
@@ -6709,7 +6709,7 @@ function lacking(world, index, who, played2) {
 }
 function fillTurn(a) {
   const L = a.world, index = a.index, keys = a.keys || FILL_KEYS;
-  const N = combatNodes(L, index.state);
+  const N = settingNodes(L, index.state);
   const lack = lacking(L, index, a.who, a.played);
   const concepts = [...N.values()].filter((n) => n.kind === "concept");
   if (!lack.length || !concepts.length) return null;
@@ -6783,7 +6783,7 @@ function personText(index, id, x) {
   const L = index.world;
   const e = L.entities.get(id);
   const n = READ2({ pack: index.world, state: index.state }, id).nature?.version;
-  const nodes = linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((x2) => !!x2).map((x2) => `${x2.name} ${x2.gist}`);
+  const nodes = linksOf(L, index.state, id).map((l) => settingNodes(L, index.state).get(l.node)).filter((x2) => !!x2).map((x2) => `${x2.name} ${x2.gist}`);
   const lo = x.extra ? x.extra(id).slice(0, 2).map((t2) => t2.slice(0, 1500)) : [];
   const held = heldBy(L, index.state, id, x.coming).map((o) => `${index.entityName(o)} ${L.entities.get(o)?.static_description || ""}`);
   return [e.name, ...e.aliases || [], e.static_description || "", n ? `${n.habits || ""} ${n.uses || ""} ${n.others || ""}` : "", ...nodes, ...held, ...lo].join("\n");
@@ -6802,11 +6802,11 @@ function thingCandidates(index, things, fighters, inFight = []) {
   const L = index.world;
   if (!things.length) return [];
   const theirs = new Set(fighters.flatMap((f) => linksOf(L, index.state, f).map((l) => l.node)));
-  const texts = new Map([...combatNodes(L, index.state).values()].filter((n) => (n.kind === "ability" || n.kind === "danger") && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(" ")}`, true)]));
+  const texts = new Map([...settingNodes(L, index.state).values()].filter((n) => (n.kind === "ability" || n.kind === "danger") && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(" ")}`, true)]));
   return uniq(things.flatMap((w) => ranked(texts, w, PER_THING, true))).slice(0, MAX_THINGS);
 }
 function ownNames(index, id) {
-  const L = index.world, N = combatNodes(L, index.state);
+  const L = index.world, N = settingNodes(L, index.state);
   return uniq(linksOf(L, index.state, id).map((l) => l.via && l.node === l.via ? index.entityName(l.via) : N.get(l.node)?.kind === "ability" ? N.get(l.node).name : "")).filter(Boolean).slice(0, 10);
 }
 var identifyTask = (w) => `TASK: ${w.Msg} brings people into the scene (often a fight). Say what in it is of this world, though ${w.msg} does not name it.
@@ -6844,14 +6844,14 @@ function identifyTurn(a) {
         ...n?.habits ? { habits: n.habits.slice(0, 300) } : {},
         // what they have in hand now (the world's facts): a gun in the text's hands may be theirs
         ...held.length ? { holds: held.map((o) => index.entityName(o)) } : {},
-        abilities: linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((v) => v && v.kind === "ability").slice(0, 6).map((v) => `${v.name}: ${v.gist}`.slice(0, 160)),
+        abilities: linksOf(L, index.state, id).map((l) => settingNodes(L, index.state).get(l.node)).filter((v) => v && v.kind === "ability").slice(0, 6).map((v) => `${v.name}: ${v.gist}`.slice(0, 160)),
         ...src ? { [keys.source]: src.slice(0, 500) } : {}
       };
     }),
     // each seen gets an answer, null allowed (asked for a list of the things at work, live the model listed ones it
     // said were not: "read as an ability application, not a device")
     ...things.length ? { seen: a.shown.map((t2, i) => ({ n: i + 1, words: t2.quote, what: t2.what })), things: things.map((id) => {
-      const n = combatNodes(L, index.state).get(id);
+      const n = settingNodes(L, index.state).get(id);
       return `${id} | ${n.name} | ${n.gist}`;
     }) } : {}
   };
@@ -6901,8 +6901,8 @@ var cleanUntil = (u) => {
 };
 function judgeTurn(a) {
   const L = a.world, index = a.index, K2 = a.keys || JUDGE_KEYS;
-  if (L.combat.none !== null) return null;
-  const N = combatNodes(L, index.state);
+  if (L.setting.none !== null) return null;
+  const N = settingNodes(L, index.state);
   const now = fightNow(index.state);
   if (!now.ongoing) return null;
   const fighters = now.participants.filter((id) => index.entityExists(id));
@@ -6922,8 +6922,8 @@ function judgeTurn(a) {
   const describe = (id) => (L.entities.get(id)?.static_description || index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
   const inFight = now.things.map((t2) => t2.node).filter((x) => N.has(x));
   const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight]);
-  const walk2 = walkCombat(L, index.state, starts, { ...a.settings, when: a.when });
-  const objective = new Set(walkCombat(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
+  const walk2 = walkSetting(L, index.state, starts, { ...a.settings, when: a.when });
+  const objective = new Set(walkSetting(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
   const sourceText = new Map((a.sources || []).map((x) => [x.ref, x.text]));
   const at = index.state.clock.hi;
   const here = /* @__PURE__ */ new Set([...fighters, ...bystanders, ...[...fighters, ...bystanders].flatMap((id) => heldBy(L, index.state, id, a.coming))]);
@@ -6950,7 +6950,7 @@ function judgeTurn(a) {
     return w.length ? { called: w } : {};
   };
   const input = {
-    basis: L.combat.basis,
+    basis: L.setting.basis,
     time: a.timeLabel,
     fighters: fighters.map((id) => ({
       id,
@@ -7553,7 +7553,7 @@ function sceneRoot(occs, id) {
 
 // src/core/generated/validators.js
 var pack = validate202;
-var schema312 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:pack:2.0.0", "title": "Canon Engine v1 History Pack", "description": "Structural validation only. Semantic validation is specified in HISTORY_PACK_AUTHORING_GUIDE.md.", "type": "object", "properties": { "$schema": { "type": "string" }, "schema_version": { "const": "2.0.0" }, "pack_id": { "$ref": "#/$defs/id" }, "pack_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }, "title": { "type": "string", "minLength": 1 }, "language": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 1 }, "calendar": { "type": "object", "properties": { "system": { "const": "relative_day" }, "origin_label": { "type": "string", "minLength": 1 }, "day_length_minutes": { "const": 1440 }, "time_zone_label": { "type": "string", "minLength": 1 }, "notes": { "type": "string" }, "main_frame_name": { "type": "string", "minLength": 1 } }, "required": ["system", "origin_label", "day_length_minutes", "time_zone_label", "notes"], "additionalProperties": false }, "frames": { "type": "array", "items": { "$ref": "#/$defs/frame" } }, "coverage": { "type": "object", "properties": { "start": { "$ref": "#/$defs/time" }, "end": { "$ref": "#/$defs/time" }, "notes": { "type": "string" } }, "required": ["start", "end", "notes"], "additionalProperties": false }, "sources": { "type": "array", "items": { "$ref": "#/$defs/source" }, "minItems": 1 }, "predicates": { "type": "array", "items": { "$ref": "#/$defs/predicate" }, "minItems": 1 }, "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" }, "minItems": 1 }, "initial_state": { "type": "object", "properties": { "at": { "$ref": "#/$defs/time" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/initial_fact" } } }, "required": ["at", "facts"], "additionalProperties": false }, "arcs": { "type": "array", "items": { "$ref": "#/$defs/arc" } }, "events": { "type": "array", "items": { "$ref": "#/$defs/event" }, "minItems": 1 }, "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }, "relations": { "description": "How two people of the story stand with each other, in stages that begin at events. The engine shows the stage in force for the pairs in a scene; play changes them from there.", "type": "array", "items": { "$ref": "#/$defs/relation" } }, "combat": { "description": "\u6218\u6597: what confrontations are judged by. Either none (the reason the story has no fighting worth judging) or basis (what the world runs on by default) with the setting: nodes that belong to no one entity, and links between nodes. What an entity has or is, is written on it (aspects).", "type": "object", "properties": { "none": { "type": "string", "minLength": 1 }, "basis": { "type": "string", "minLength": 1 }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/combat_node" } }, "links": { "type": "array", "items": { "$ref": "#/$defs/combat_link" } } }, "additionalProperties": false } }, "required": ["schema_version", "pack_id", "pack_version", "title", "language", "description", "calendar", "coverage", "sources", "predicates", "entities", "initial_state", "arcs", "events", "edges", "combat"], "additionalProperties": false, "$defs": { "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]*$" }, "relation": { "type": "object", "properties": { "people": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 2, "maxItems": 2, "uniqueItems": true }, "stages": { "description": "In story order. A stage holds once its from_event has occurred in the branch (from_event null: from the story start), until the next stage starts. Before the first stage holds, they do not know each other. Each stage is the whole relation then; a later one also says what changed there (why).", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "description": "Stage 1: how they came to know each other. A later stage: what changes there and why, as a change (a game where the pair already went otherwise applies it to the relation it has).", "type": "string" }, "bond": { "description": "What they are to each other, one phrase.", "type": "string", "minLength": 1 }, "views": { "description": "Each side: how they address the other and how they regard and treat them.", "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/relation_view" } }, "together": { "description": "How they are when together; what is touchy between them.", "type": "string" } }, "required": ["from_event", "bond", "views"], "additionalProperties": false } }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["people", "stages", "source_refs"], "additionalProperties": false }, "relation_view": { "type": "object", "properties": { "who": { "$ref": "#/$defs/id" }, "address": { "type": "array", "items": { "type": "object", "properties": { "term": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The form itself, as the story's language writes it (\u59D0\u59D0\u5927\u4EBA, \u90A3\u4E2A\u7B28\u86CB): no brackets or explanation." }, "use": { "enum": ["always", "usually", "sometimes"], "description": "always: the only form this side uses for the other; usually: the common one; sometimes: now and then, in the situation `when` says." }, "when": { "type": "string", "description": "In what situation the form is used (to their face, speaking of them to others, when teasing...). Needed for sometimes." } }, "required": ["term", "use"], "additionalProperties": false }, "description": "The forms by which this side addresses or refers to the other that a reader could not guess from the other's full name (a nickname, a title, an honorific, an insult, an endearment, the surname or given name alone). Never the plain full name; none: people use the name as the story would. 'always' only as the one form." }, "sees": { "description": "How they regard the other and act toward them.", "type": "string", "minLength": 1 } }, "required": ["who", "sees"], "additionalProperties": false }, "time": { "type": "object", "properties": { "day": { "type": "integer" }, "minute": { "type": "integer", "minimum": 0, "maximum": 1439 } }, "required": ["day", "minute"], "additionalProperties": false }, "value": { "oneOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }, { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }] }, "fact": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "outcome": { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "effect": { "oneOf": [{ "type": "object", "properties": { "op": { "const": "set" }, "fact": { "$ref": "#/$defs/fact" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "fact"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "const": "unset" }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" } }, "required": ["op", "entity_id", "predicate"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "entity_id", "predicate", "value"], "additionalProperties": false }] }, "condition": { "oneOf": [{ "type": "object", "properties": { "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } } }, "required": ["all"], "additionalProperties": false }, { "type": "object", "properties": { "any": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 } }, "required": ["any"], "additionalProperties": false }, { "type": "object", "properties": { "not": { "$ref": "#/$defs/condition" } }, "required": ["not"], "additionalProperties": false }, { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" } }, "required": ["fact"], "additionalProperties": false }, { "type": "object", "properties": { "occurred": { "$ref": "#/$defs/id" } }, "required": ["occurred"], "additionalProperties": false }] }, "source": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "locator": { "type": "string", "minLength": 1 }, "kind": { "enum": ["primary", "secondary", "editorial", "example"] }, "notes": { "type": "string" } }, "required": ["id", "title", "locator", "kind", "notes"], "additionalProperties": false }, "predicate": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "description": { "type": "string", "minLength": 1 }, "value_type": { "enum": ["boolean", "number", "string", "entity_ref", "entity_set"] }, "allowed_values": { "type": "array", "items": { "$ref": "#/$defs/value" }, "minItems": 1, "uniqueItems": true } }, "required": ["id", "description", "value_type"], "additionalProperties": false }, "entity": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "kind": { "enum": ["person", "organization", "place", "object", "world", "other"] }, "static_description": { "type": "string", "minLength": 1 }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "frame_id": { "$ref": "#/$defs/id" }, "aspects": { "$ref": "#/$defs/aspects" } }, "required": ["id", "name", "aliases", "kind", "static_description", "source_refs"], "additionalProperties": false }, "when": { "type": "object", "properties": { "earliest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "latest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year", "unknown"] }, "label": { "type": "string", "minLength": 1 }, "basis": { "enum": ["documented", "editorial", "unknown"] }, "notes": { "type": "string" } }, "required": ["earliest", "latest", "precision", "label", "basis", "notes"], "additionalProperties": false }, "visibility": { "type": "object", "properties": { "mode": { "enum": ["public", "restricted", "secret"] }, "knower_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["mode", "knower_ids"], "additionalProperties": false }, "participation": { "type": "object", "properties": { "offer": { "enum": ["when_relevant", "never"] }, "hook": { "type": "string" } }, "required": ["offer", "hook"], "additionalProperties": false }, "event": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "object", "properties": { "background": { "type": "string", "minLength": 1 }, "trigger": { "type": "string", "minLength": 1 }, "motives": { "type": "array", "items": { "type": "object", "properties": { "who": { "type": "string", "minLength": 1 }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" } }, "motive": { "type": "string", "minLength": 1 } }, "required": ["who", "entity_ids", "motive"], "additionalProperties": false } }, "course": { "type": "string", "minLength": 1 }, "result": { "type": "string", "minLength": 1 }, "aftermath": { "type": "string", "minLength": 1 }, "impact": { "type": "string", "minLength": 1 }, "note": { "type": "string", "minLength": 1 } }, "required": ["course"], "additionalProperties": false }] }, "classification": { "enum": ["HARD", "SOFT", "FREE"] }, "required_description": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }, "when": { "$ref": "#/$defs/when" }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "location_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "arc_id": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "canonical_preconditions": { "$ref": "#/$defs/condition" }, "outcomes": { "type": "array", "items": { "$ref": "#/$defs/outcome" } }, "canonical_effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } }, "visibility": { "$ref": "#/$defs/visibility" }, "participation": { "$ref": "#/$defs/participation" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "author_note": { "type": "string" }, "cast": { "type": "array", "items": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "at": { "$ref": "#/$defs/time" }, "role": { "type": "string", "minLength": 1 } }, "required": ["entity_id", "at", "role"], "additionalProperties": false } }, "frame_id": { "$ref": "#/$defs/id" }, "review": { "type": "string", "minLength": 1 } }, "required": ["id", "title", "summary", "classification", "required_description", "when", "entity_ids", "location_ids", "arc_id", "canonical_preconditions", "outcomes", "canonical_effects", "visibility", "participation", "source_refs", "author_note"], "additionalProperties": false, "allOf": [{ "if": { "properties": { "classification": { "const": "HARD" } }, "required": ["classification"] }, "then": { "properties": { "required_description": { "type": "string", "minLength": 1 }, "outcomes": { "minItems": 1 }, "when": { "properties": { "earliest": { "$ref": "#/$defs/time" }, "latest": { "$ref": "#/$defs/time" }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year"] }, "basis": { "enum": ["documented", "editorial"] } } } } }, "else": { "properties": { "required_description": { "type": "null" } } } }] }, "edge": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "relation": { "enum": ["enables", "motivates", "precedes", "related"] }, "basis": { "enum": ["documented", "inferred", "editorial"] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string", "minLength": 1 } }, "required": ["id", "from", "to", "relation", "basis", "source_refs", "note"], "additionalProperties": false }, "arc": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "type": "string", "minLength": 1 }, "event_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["id", "title", "summary", "event_ids"], "additionalProperties": false }, "initial_fact": { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string" } }, "required": ["fact", "source_refs", "note"], "additionalProperties": false }, "frame": { "type": "object", "description": "A time frame: a part of the world that keeps its own local time (a past era reached by time travel, another world, a realm where time flows differently). The story clock stays the main clock; a frame only says how its local time reads.", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "description": { "type": "string" }, "clock": { "oneOf": [{ "type": "object", "description": "Local time follows the main clock: at main time `at` the local time is `local`; afterwards local time runs `rate` local minutes per main minute (default 1).", "properties": { "kind": { "const": "linked" }, "at": { "$ref": "#/$defs/time" }, "local": { "type": "string", "pattern": "^-?\\d{1,6}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$" }, "rate": { "type": "number", "exclusiveMinimum": 0 } }, "required": ["kind", "at", "local"], "additionalProperties": false }, { "type": "object", "description": "Local time cannot be converted (no calendar, unknown era, time stands still): `label` says how local time reads.", "properties": { "kind": { "const": "unlinked" }, "label": { "type": "string", "minLength": 1 } }, "required": ["kind", "label"], "additionalProperties": false }] }, "notes": { "type": "string" } }, "required": ["id", "name", "description", "clock"], "additionalProperties": false }, "until": { "oneOf": [{ "const": "lasting" }, { "type": "object", "properties": { "minutes": { "type": "integer", "minimum": 1 } }, "required": ["minutes"], "additionalProperties": false }, { "type": "object", "properties": { "event": { "$ref": "#/$defs/id" } }, "required": ["event"], "additionalProperties": false }] }, "combat_style": { "description": '\u5BF9\u6297\u503E\u5411: how the person acts in a confrontation \u2014 the same five things for anyone, a sentence each ("\u7167\u5E38\u4EBA" when nothing sets them apart). Versions as nature: the first (from_event null) holds at the story start.', "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "start": { "type": "string", "minLength": 1 }, "force": { "type": "string", "minLength": 1 }, "response": { "type": "string", "minLength": 1 }, "limit": { "type": "string", "minLength": 1 }, "stop": { "type": "string", "minLength": 1 }, "generated": { "type": "boolean" } }, "required": ["from_event", "start", "force", "response", "limit", "stop"], "additionalProperties": false } }, "combat_node": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "kind": { "enum": ["concept", "rule", "ability", "precedent", "danger"] }, "name": { "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "who": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "event_id": { "$ref": "#/$defs/id" }, "hours": { "type": "object", "properties": { "from": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, "to": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" } }, "required": ["from", "to"], "additionalProperties": false }, "frequency": { "enum": ["common", "occasional", "rare"] }, "visibility": { "$ref": "#/$defs/visibility" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" } }, "required": ["id", "kind", "name", "gist", "text", "source_refs"], "additionalProperties": false }, "combat_link": { "type": "object", "properties": { "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["from", "to", "label"], "additionalProperties": false, "description": "A link between two nodes of the setting (an entity's ability among them): always in force." }, "aspects": { "description": "What the world knows of the entity, in fixed kinds (src/core/kernel/aspects.ts): \u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411 (people), \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.", "type": "object", "properties": { "nature": { "description": "\u5E38\u6001: how the person's power, condition or non-human body shows in everyday scenes. Version 1 (from_event null) holds at the story start; a later version holds once its from_event has occurred in the branch, until its until_event has.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "habits": { "type": "string" }, "uses": { "type": "string" }, "others": { "type": "string" }, "limits": { "type": "string" }, "perceives": { "description": "What the power lets the person learn that others cannot; while it reaches someone, their secrets are open to it.", "type": "object", "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string" } }, "required": ["kinds"], "additionalProperties": false } }, "required": ["from_event", "habits", "uses", "others", "limits"], "additionalProperties": false } }, "mind": { "description": "\u601D\u8003\u65B9\u5F0F: how the person thinks \u2014 how much effort they put into thinking before they act (deliberation), how well they reason when they do (sharpness), and how they go about a problem. The engine plans the moves of those who think before they act; the game master plays everyone by it. Patterns, never story.", "type": "object", "properties": { "deliberation": { "enum": ["rarely", "situational", "habitual"] }, "sharpness": { "enum": ["plain", "sharp", "exceptional"] }, "approach": { "type": "string" }, "thinks_hard_about": { "type": "string" }, "pushed": { "type": "string" }, "notices": { "type": "string" }, "blind": { "type": "string" }, "speaks": { "type": "string" } }, "required": ["deliberation", "sharpness", "approach"], "additionalProperties": false }, "combat_style": { "$ref": "#/$defs/combat_style" }, "abilities": { "description": "\u80FD\u529B: what the entity can do (a person's power, technique or skill; what an object does; what members of an organization are trained in), told in parts.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ability" } }, "setting": { "description": "\u8BBE\u5B9A\u5F52\u5C5E: what kind of being it is in the setting and the setting's shared things it has or belongs to (a power level, \u9B54\u672F\u5E08, firearms; for a place, a danger met there).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setting_link" } }, "fighting": { "$ref": "#/$defs/fighting" } }, "additionalProperties": false }, "ability": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "visibility": { "$ref": "#/$defs/visibility" }, "links": { "type": "array", "items": { "type": "object", "properties": { "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["to", "label"], "additionalProperties": false } }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" }, "of": { "description": "\u7528\u6CD5: the id of another ability of the same entity this one is a use of (one level). It tells only what is its own; the power's conditions, cost, limits and counters hold for it too.", "$ref": "#/$defs/id" } }, "required": ["id", "name", "gist", "text", "parts", "source_refs"], "additionalProperties": false }, "setting_link": { "type": "object", "properties": { "node": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] } }, "required": ["node", "label"], "additionalProperties": false }, "fighting": { "description": "\u6218\u6597\u4E2D: what an organization, object or other thing is in a fight, reached through who belongs to it or holds it.", "type": "object", "properties": { "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["gist", "text"], "additionalProperties": false } } };
+var schema312 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:pack:3.0.0", "title": "Canon Engine v1 History Pack", "description": "Structural validation only. Semantic validation is specified in HISTORY_PACK_AUTHORING_GUIDE.md.", "type": "object", "properties": { "$schema": { "type": "string" }, "schema_version": { "const": "3.0.0" }, "pack_id": { "$ref": "#/$defs/id" }, "pack_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }, "title": { "type": "string", "minLength": 1 }, "language": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 1 }, "calendar": { "type": "object", "properties": { "system": { "const": "relative_day" }, "origin_label": { "type": "string", "minLength": 1 }, "day_length_minutes": { "const": 1440 }, "time_zone_label": { "type": "string", "minLength": 1 }, "notes": { "type": "string" }, "main_frame_name": { "type": "string", "minLength": 1 } }, "required": ["system", "origin_label", "day_length_minutes", "time_zone_label", "notes"], "additionalProperties": false }, "frames": { "type": "array", "items": { "$ref": "#/$defs/frame" } }, "coverage": { "type": "object", "properties": { "start": { "$ref": "#/$defs/time" }, "end": { "$ref": "#/$defs/time" }, "notes": { "type": "string" } }, "required": ["start", "end", "notes"], "additionalProperties": false }, "sources": { "type": "array", "items": { "$ref": "#/$defs/source" }, "minItems": 1 }, "predicates": { "type": "array", "items": { "$ref": "#/$defs/predicate" }, "minItems": 1 }, "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" }, "minItems": 1 }, "initial_state": { "type": "object", "properties": { "at": { "$ref": "#/$defs/time" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/initial_fact" } } }, "required": ["at", "facts"], "additionalProperties": false }, "arcs": { "type": "array", "items": { "$ref": "#/$defs/arc" } }, "events": { "type": "array", "items": { "$ref": "#/$defs/event" }, "minItems": 1 }, "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }, "relations": { "description": "How two people of the story stand with each other, in stages that begin at events. The engine shows the stage in force for the pairs in a scene; play changes them from there.", "type": "array", "items": { "$ref": "#/$defs/relation" } }, "setting": { "description": "\u8BBE\u5B9A\u56FE: the setting as a graph, read whenever the story touches it (a confrontation is judged by it). Either none (the reason the pack has no setting graph) or basis (what the world runs on by default) with the setting: nodes that belong to no one entity, and links between nodes. What an entity has or is, is written on it (aspects).", "type": "object", "properties": { "none": { "type": "string", "minLength": 1 }, "basis": { "type": "string", "minLength": 1 }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/setting_node" } }, "links": { "type": "array", "items": { "$ref": "#/$defs/setting_node_link" } } }, "additionalProperties": false } }, "required": ["schema_version", "pack_id", "pack_version", "title", "language", "description", "calendar", "coverage", "sources", "predicates", "entities", "initial_state", "arcs", "events", "edges", "setting"], "additionalProperties": false, "$defs": { "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]*$" }, "relation": { "type": "object", "properties": { "people": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 2, "maxItems": 2, "uniqueItems": true }, "stages": { "description": "In story order. A stage holds once its from_event has occurred in the branch (from_event null: from the story start), until the next stage starts. Before the first stage holds, they do not know each other. Each stage is the whole relation then; a later one also says what changed there (why).", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "description": "Stage 1: how they came to know each other. A later stage: what changes there and why, as a change (a game where the pair already went otherwise applies it to the relation it has).", "type": "string" }, "bond": { "description": "What they are to each other, one phrase.", "type": "string", "minLength": 1 }, "views": { "description": "Each side: how they address the other and how they regard and treat them.", "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/relation_view" } }, "together": { "description": "How they are when together; what is touchy between them.", "type": "string" } }, "required": ["from_event", "bond", "views"], "additionalProperties": false } }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["people", "stages", "source_refs"], "additionalProperties": false }, "relation_view": { "type": "object", "properties": { "who": { "$ref": "#/$defs/id" }, "address": { "type": "array", "items": { "type": "object", "properties": { "term": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The form itself, as the story's language writes it (\u59D0\u59D0\u5927\u4EBA, \u90A3\u4E2A\u7B28\u86CB): no brackets or explanation." }, "use": { "enum": ["always", "usually", "sometimes"], "description": "always: the only form this side uses for the other; usually: the common one; sometimes: now and then, in the situation `when` says." }, "when": { "type": "string", "description": "In what situation the form is used (to their face, speaking of them to others, when teasing...). Needed for sometimes." } }, "required": ["term", "use"], "additionalProperties": false }, "description": "The forms by which this side addresses or refers to the other that a reader could not guess from the other's full name (a nickname, a title, an honorific, an insult, an endearment, the surname or given name alone). Never the plain full name; none: people use the name as the story would. 'always' only as the one form." }, "sees": { "description": "How they regard the other and act toward them.", "type": "string", "minLength": 1 } }, "required": ["who", "sees"], "additionalProperties": false }, "time": { "type": "object", "properties": { "day": { "type": "integer" }, "minute": { "type": "integer", "minimum": 0, "maximum": 1439 } }, "required": ["day", "minute"], "additionalProperties": false }, "value": { "oneOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }, { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }] }, "fact": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "outcome": { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "effect": { "oneOf": [{ "type": "object", "properties": { "op": { "const": "set" }, "fact": { "$ref": "#/$defs/fact" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "fact"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "const": "unset" }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" } }, "required": ["op", "entity_id", "predicate"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "entity_id", "predicate", "value"], "additionalProperties": false }] }, "condition": { "oneOf": [{ "type": "object", "properties": { "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } } }, "required": ["all"], "additionalProperties": false }, { "type": "object", "properties": { "any": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 } }, "required": ["any"], "additionalProperties": false }, { "type": "object", "properties": { "not": { "$ref": "#/$defs/condition" } }, "required": ["not"], "additionalProperties": false }, { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" } }, "required": ["fact"], "additionalProperties": false }, { "type": "object", "properties": { "occurred": { "$ref": "#/$defs/id" } }, "required": ["occurred"], "additionalProperties": false }] }, "source": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "locator": { "type": "string", "minLength": 1 }, "kind": { "enum": ["primary", "secondary", "editorial", "example"] }, "notes": { "type": "string" } }, "required": ["id", "title", "locator", "kind", "notes"], "additionalProperties": false }, "predicate": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "description": { "type": "string", "minLength": 1 }, "value_type": { "enum": ["boolean", "number", "string", "entity_ref", "entity_set"] }, "allowed_values": { "type": "array", "items": { "$ref": "#/$defs/value" }, "minItems": 1, "uniqueItems": true } }, "required": ["id", "description", "value_type"], "additionalProperties": false }, "entity": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "kind": { "enum": ["person", "organization", "place", "object", "world", "other"] }, "static_description": { "type": "string", "minLength": 1 }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "frame_id": { "$ref": "#/$defs/id" }, "aspects": { "$ref": "#/$defs/aspects" } }, "required": ["id", "name", "aliases", "kind", "static_description", "source_refs"], "additionalProperties": false }, "when": { "type": "object", "properties": { "earliest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "latest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year", "unknown"] }, "label": { "type": "string", "minLength": 1 }, "basis": { "enum": ["documented", "editorial", "unknown"] }, "notes": { "type": "string" } }, "required": ["earliest", "latest", "precision", "label", "basis", "notes"], "additionalProperties": false }, "visibility": { "type": "object", "properties": { "mode": { "enum": ["public", "restricted", "secret"] }, "knower_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["mode", "knower_ids"], "additionalProperties": false }, "participation": { "type": "object", "properties": { "offer": { "enum": ["when_relevant", "never"] }, "hook": { "type": "string" } }, "required": ["offer", "hook"], "additionalProperties": false }, "event": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "object", "properties": { "background": { "type": "string", "minLength": 1 }, "trigger": { "type": "string", "minLength": 1 }, "motives": { "type": "array", "items": { "type": "object", "properties": { "who": { "type": "string", "minLength": 1 }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" } }, "motive": { "type": "string", "minLength": 1 } }, "required": ["who", "entity_ids", "motive"], "additionalProperties": false } }, "course": { "type": "string", "minLength": 1 }, "result": { "type": "string", "minLength": 1 }, "aftermath": { "type": "string", "minLength": 1 }, "impact": { "type": "string", "minLength": 1 }, "note": { "type": "string", "minLength": 1 } }, "required": ["course"], "additionalProperties": false }] }, "classification": { "enum": ["HARD", "SOFT", "FREE"] }, "required_description": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }, "when": { "$ref": "#/$defs/when" }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "location_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "arc_id": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "canonical_preconditions": { "$ref": "#/$defs/condition" }, "outcomes": { "type": "array", "items": { "$ref": "#/$defs/outcome" } }, "canonical_effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } }, "visibility": { "$ref": "#/$defs/visibility" }, "participation": { "$ref": "#/$defs/participation" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "author_note": { "type": "string" }, "cast": { "type": "array", "items": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "at": { "$ref": "#/$defs/time" }, "role": { "type": "string", "minLength": 1 } }, "required": ["entity_id", "at", "role"], "additionalProperties": false } }, "frame_id": { "$ref": "#/$defs/id" }, "review": { "type": "string", "minLength": 1 } }, "required": ["id", "title", "summary", "classification", "required_description", "when", "entity_ids", "location_ids", "arc_id", "canonical_preconditions", "outcomes", "canonical_effects", "visibility", "participation", "source_refs", "author_note"], "additionalProperties": false, "allOf": [{ "if": { "properties": { "classification": { "const": "HARD" } }, "required": ["classification"] }, "then": { "properties": { "required_description": { "type": "string", "minLength": 1 }, "outcomes": { "minItems": 1 }, "when": { "properties": { "earliest": { "$ref": "#/$defs/time" }, "latest": { "$ref": "#/$defs/time" }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year"] }, "basis": { "enum": ["documented", "editorial"] } } } } }, "else": { "properties": { "required_description": { "type": "null" } } } }] }, "edge": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "relation": { "enum": ["enables", "motivates", "precedes", "related"] }, "basis": { "enum": ["documented", "inferred", "editorial"] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string", "minLength": 1 } }, "required": ["id", "from", "to", "relation", "basis", "source_refs", "note"], "additionalProperties": false }, "arc": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "type": "string", "minLength": 1 }, "event_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["id", "title", "summary", "event_ids"], "additionalProperties": false }, "initial_fact": { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string" } }, "required": ["fact", "source_refs", "note"], "additionalProperties": false }, "frame": { "type": "object", "description": "A time frame: a part of the world that keeps its own local time (a past era reached by time travel, another world, a realm where time flows differently). The story clock stays the main clock; a frame only says how its local time reads.", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "description": { "type": "string" }, "clock": { "oneOf": [{ "type": "object", "description": "Local time follows the main clock: at main time `at` the local time is `local`; afterwards local time runs `rate` local minutes per main minute (default 1).", "properties": { "kind": { "const": "linked" }, "at": { "$ref": "#/$defs/time" }, "local": { "type": "string", "pattern": "^-?\\d{1,6}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$" }, "rate": { "type": "number", "exclusiveMinimum": 0 } }, "required": ["kind", "at", "local"], "additionalProperties": false }, { "type": "object", "description": "Local time cannot be converted (no calendar, unknown era, time stands still): `label` says how local time reads.", "properties": { "kind": { "const": "unlinked" }, "label": { "type": "string", "minLength": 1 } }, "required": ["kind", "label"], "additionalProperties": false }] }, "notes": { "type": "string" } }, "required": ["id", "name", "description", "clock"], "additionalProperties": false }, "until": { "oneOf": [{ "const": "lasting" }, { "type": "object", "properties": { "minutes": { "type": "integer", "minimum": 1 } }, "required": ["minutes"], "additionalProperties": false }, { "type": "object", "properties": { "event": { "$ref": "#/$defs/id" } }, "required": ["event"], "additionalProperties": false }] }, "combat_style": { "description": '\u5BF9\u6297\u503E\u5411: how the person acts in a confrontation \u2014 the same five things for anyone, a sentence each ("\u7167\u5E38\u4EBA" when nothing sets them apart). Versions as nature: the first (from_event null) holds at the story start.', "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "start": { "type": "string", "minLength": 1 }, "force": { "type": "string", "minLength": 1 }, "response": { "type": "string", "minLength": 1 }, "limit": { "type": "string", "minLength": 1 }, "stop": { "type": "string", "minLength": 1 }, "generated": { "type": "boolean" } }, "required": ["from_event", "start", "force", "response", "limit", "stop"], "additionalProperties": false } }, "setting_node": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "kind": { "enum": ["concept", "rule", "ability", "precedent", "danger"] }, "name": { "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "who": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "event_id": { "$ref": "#/$defs/id" }, "hours": { "type": "object", "properties": { "from": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, "to": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" } }, "required": ["from", "to"], "additionalProperties": false }, "frequency": { "enum": ["common", "occasional", "rare"] }, "visibility": { "$ref": "#/$defs/visibility" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" } }, "required": ["id", "kind", "name", "gist", "text", "source_refs"], "additionalProperties": false }, "setting_node_link": { "type": "object", "properties": { "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["from", "to", "label"], "additionalProperties": false, "description": "A link between two nodes of the setting (an entity's ability among them): always in force." }, "aspects": { "description": "What the world knows of the entity, in fixed kinds (src/core/kernel/aspects.ts): \u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411 (people), \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.", "type": "object", "properties": { "nature": { "description": "\u5E38\u6001: how the person's power, condition or non-human body shows in everyday scenes. Version 1 (from_event null) holds at the story start; a later version holds once its from_event has occurred in the branch, until its until_event has.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "habits": { "type": "string" }, "uses": { "type": "string" }, "others": { "type": "string" }, "limits": { "type": "string" }, "perceives": { "description": "What the power lets the person learn that others cannot; while it reaches someone, their secrets are open to it.", "type": "object", "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string" } }, "required": ["kinds"], "additionalProperties": false } }, "required": ["from_event", "habits", "uses", "others", "limits"], "additionalProperties": false } }, "mind": { "description": "\u601D\u8003\u65B9\u5F0F: how the person thinks \u2014 how much effort they put into thinking before they act (deliberation), how well they reason when they do (sharpness), and how they go about a problem. The engine plans the moves of those who think before they act; the game master plays everyone by it. Patterns, never story.", "type": "object", "properties": { "deliberation": { "enum": ["rarely", "situational", "habitual"] }, "sharpness": { "enum": ["plain", "sharp", "exceptional"] }, "approach": { "type": "string" }, "thinks_hard_about": { "type": "string" }, "pushed": { "type": "string" }, "notices": { "type": "string" }, "blind": { "type": "string" }, "speaks": { "type": "string" } }, "required": ["deliberation", "sharpness", "approach"], "additionalProperties": false }, "combat_style": { "$ref": "#/$defs/combat_style" }, "abilities": { "description": "\u80FD\u529B: what the entity can do (a person's power, technique or skill; what an object does; what members of an organization are trained in), told in parts.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ability" } }, "setting": { "description": "\u8BBE\u5B9A\u5F52\u5C5E: what kind of being it is in the setting and the setting's shared things it has or belongs to (a power level, \u9B54\u672F\u5E08, firearms; for a place, a danger met there).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setting_link" } }, "fighting": { "$ref": "#/$defs/fighting" } }, "additionalProperties": false }, "ability": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "visibility": { "$ref": "#/$defs/visibility" }, "links": { "type": "array", "items": { "type": "object", "properties": { "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["to", "label"], "additionalProperties": false } }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" }, "of": { "description": "\u7528\u6CD5: the id of another ability of the same entity this one is a use of (one level). It tells only what is its own; the power's conditions, cost, limits and counters hold for it too.", "$ref": "#/$defs/id" } }, "required": ["id", "name", "gist", "text", "parts", "source_refs"], "additionalProperties": false }, "setting_link": { "type": "object", "properties": { "node": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] } }, "required": ["node", "label"], "additionalProperties": false }, "fighting": { "description": "\u6218\u6597\u4E2D: what an organization, object or other thing is in a fight, reached through who belongs to it or holds it.", "type": "object", "properties": { "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["gist", "text"], "additionalProperties": false } } };
 var func12 = Object.prototype.hasOwnProperty;
 var func2 = require_ucs2length().default;
 var pattern4 = new RegExp("^[a-z][a-z0-9_.-]*$", "u");
@@ -15970,8 +15970,8 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
       }
       errors++;
     }
-    if (data.combat === void 0) {
-      const err15 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "combat" }, message: "must have required property 'combat'" };
+    if (data.setting === void 0) {
+      const err15 = { instancePath, schemaPath: "#/required", keyword: "required", params: { missingProperty: "setting" }, message: "must have required property 'setting'" };
       if (vErrors === null) {
         vErrors = [err15];
       } else {
@@ -16002,8 +16002,8 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
       }
     }
     if (data.schema_version !== void 0) {
-      if ("2.0.0" !== data.schema_version) {
-        const err18 = { instancePath: instancePath + "/schema_version", schemaPath: "#/properties/schema_version/const", keyword: "const", params: { allowedValue: "2.0.0" }, message: "must be equal to constant" };
+      if ("3.0.0" !== data.schema_version) {
+        const err18 = { instancePath: instancePath + "/schema_version", schemaPath: "#/properties/schema_version/const", keyword: "const", params: { allowedValue: "3.0.0" }, message: "must be equal to constant" };
         if (vErrors === null) {
           vErrors = [err18];
         } else {
@@ -16868,12 +16868,12 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
         errors++;
       }
     }
-    if (data.combat !== void 0) {
-      let data44 = data.combat;
+    if (data.setting !== void 0) {
+      let data44 = data.setting;
       if (data44 && typeof data44 == "object" && !Array.isArray(data44)) {
         for (const key7 in data44) {
           if (!(key7 === "none" || key7 === "basis" || key7 === "nodes" || key7 === "links")) {
-            const err92 = { instancePath: instancePath + "/combat", schemaPath: "#/properties/combat/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key7 }, message: "must NOT have additional properties" };
+            const err92 = { instancePath: instancePath + "/setting", schemaPath: "#/properties/setting/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key7 }, message: "must NOT have additional properties" };
             if (vErrors === null) {
               vErrors = [err92];
             } else {
@@ -16886,7 +16886,7 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
           let data45 = data44.none;
           if (typeof data45 === "string") {
             if (func2(data45) < 1) {
-              const err93 = { instancePath: instancePath + "/combat/none", schemaPath: "#/properties/combat/properties/none/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+              const err93 = { instancePath: instancePath + "/setting/none", schemaPath: "#/properties/setting/properties/none/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
               if (vErrors === null) {
                 vErrors = [err93];
               } else {
@@ -16895,7 +16895,7 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
               errors++;
             }
           } else {
-            const err94 = { instancePath: instancePath + "/combat/none", schemaPath: "#/properties/combat/properties/none/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            const err94 = { instancePath: instancePath + "/setting/none", schemaPath: "#/properties/setting/properties/none/type", keyword: "type", params: { type: "string" }, message: "must be string" };
             if (vErrors === null) {
               vErrors = [err94];
             } else {
@@ -16908,7 +16908,7 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
           let data46 = data44.basis;
           if (typeof data46 === "string") {
             if (func2(data46) < 1) {
-              const err95 = { instancePath: instancePath + "/combat/basis", schemaPath: "#/properties/combat/properties/basis/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+              const err95 = { instancePath: instancePath + "/setting/basis", schemaPath: "#/properties/setting/properties/basis/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
               if (vErrors === null) {
                 vErrors = [err95];
               } else {
@@ -16917,7 +16917,7 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
               errors++;
             }
           } else {
-            const err96 = { instancePath: instancePath + "/combat/basis", schemaPath: "#/properties/combat/properties/basis/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            const err96 = { instancePath: instancePath + "/setting/basis", schemaPath: "#/properties/setting/properties/basis/type", keyword: "type", params: { type: "string" }, message: "must be string" };
             if (vErrors === null) {
               vErrors = [err96];
             } else {
@@ -16931,13 +16931,13 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
           if (Array.isArray(data47)) {
             const len9 = data47.length;
             for (let i9 = 0; i9 < len9; i9++) {
-              if (!validate76(data47[i9], { instancePath: instancePath + "/combat/nodes/" + i9, parentData: data47, parentDataProperty: i9, rootData, dynamicAnchors })) {
+              if (!validate76(data47[i9], { instancePath: instancePath + "/setting/nodes/" + i9, parentData: data47, parentDataProperty: i9, rootData, dynamicAnchors })) {
                 vErrors = vErrors === null ? validate76.errors : vErrors.concat(validate76.errors);
                 errors = vErrors.length;
               }
             }
           } else {
-            const err97 = { instancePath: instancePath + "/combat/nodes", schemaPath: "#/properties/combat/properties/nodes/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            const err97 = { instancePath: instancePath + "/setting/nodes", schemaPath: "#/properties/setting/properties/nodes/type", keyword: "type", params: { type: "array" }, message: "must be array" };
             if (vErrors === null) {
               vErrors = [err97];
             } else {
@@ -16951,13 +16951,13 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
           if (Array.isArray(data49)) {
             const len10 = data49.length;
             for (let i10 = 0; i10 < len10; i10++) {
-              if (!validate80(data49[i10], { instancePath: instancePath + "/combat/links/" + i10, parentData: data49, parentDataProperty: i10, rootData, dynamicAnchors })) {
+              if (!validate80(data49[i10], { instancePath: instancePath + "/setting/links/" + i10, parentData: data49, parentDataProperty: i10, rootData, dynamicAnchors })) {
                 vErrors = vErrors === null ? validate80.errors : vErrors.concat(validate80.errors);
                 errors = vErrors.length;
               }
             }
           } else {
-            const err98 = { instancePath: instancePath + "/combat/links", schemaPath: "#/properties/combat/properties/links/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            const err98 = { instancePath: instancePath + "/setting/links", schemaPath: "#/properties/setting/properties/links/type", keyword: "type", params: { type: "array" }, message: "must be array" };
             if (vErrors === null) {
               vErrors = [err98];
             } else {
@@ -16967,7 +16967,7 @@ function validate202(data, { instancePath = "", parentData, parentDataProperty, 
           }
         }
       } else {
-        const err99 = { instancePath: instancePath + "/combat", schemaPath: "#/properties/combat/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        const err99 = { instancePath: instancePath + "/setting", schemaPath: "#/properties/setting/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
           vErrors = [err99];
         } else {
@@ -36388,8 +36388,9 @@ function looksLikeWorldInfo(raw2) {
   }
   return false;
 }
-var WORLD_INFO_ERROR = "This file is a SillyTavern World Info (lorebook) export. Canon Engine accepts only the new .canon.json history-pack format (schema_version 2.0.0) and has no lorebook importer. Author a new pack with HISTORY_PACK_AUTHORING_GUIDE.md and schemas/canon-pack.schema.json.";
-var OLD_PACK_ERROR = "This pack is in the old format (schema_version 1.0.0): what an entity has (\u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411, abilities) now lives in its aspects, and the combat section holds only the setting. Rebuild it with the pack builder.";
+var WORLD_INFO_ERROR = "This file is a SillyTavern World Info (lorebook) export. Canon Engine accepts only the new .canon.json history-pack format (schema_version 3.0.0) and has no lorebook importer. Author a new pack with HISTORY_PACK_AUTHORING_GUIDE.md and schemas/canon-pack.schema.json.";
+var OLD_PACK_ERROR = 'This pack is in the old format (schema_version 1.0.0): what an entity has (\u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411, abilities) now lives in its aspects, and the setting graph is the section "setting". Rebuild it with the pack builder.';
+var PACK_2_ERROR = 'This pack is in the format before 3.0.0 (schema_version 2.0.0): the setting graph, the section it calls "combat", is the section "setting" now. Rename the section and set schema_version to "3.0.0", or rebuild the pack with the pack builder.';
 function validatePackText(text) {
   let raw2;
   try {
@@ -36405,6 +36406,9 @@ function validatePack(raw2) {
   }
   if (raw2 && typeof raw2 === "object" && raw2.schema_version === "1.0.0") {
     return { ok: false, errors: [{ level: "error", path: "/schema_version", message: OLD_PACK_ERROR }], warnings: [] };
+  }
+  if (raw2 && typeof raw2 === "object" && raw2.schema_version === "2.0.0") {
+    return { ok: false, errors: [{ level: "error", path: "/schema_version", message: PACK_2_ERROR }], warnings: [] };
   }
   if (raw2 && typeof raw2 === "object" && Array.isArray(raw2.events)) {
     const evs = raw2.events;
@@ -36797,7 +36801,7 @@ function lintPack(input) {
   lintFrames(pack2, entities, err, warn);
   lintAspects(pack2, err, warn);
   lintRelations(pack2, err, warn);
-  lintCombat(pack2, err, warn);
+  lintSetting(pack2, err, warn);
   return { errors: dedupeIssues(errors), warnings: dedupeIssues(warnings) };
 }
 function lintRelations(pack2, err, warn) {
@@ -36970,7 +36974,7 @@ function dangersAt(L, state, from, tick, anyHour = false) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   for (const e of from) for (const l of READ3({ pack: L, state }, e).setting) {
-    const n = L.combat.nodes.get(l.node);
+    const n = L.setting.nodes.get(l.node);
     if (!n || n.kind !== "danger" || seen.has(n.id)) continue;
     if (!anyHour && !inHours(n, tick)) continue;
     seen.add(n.id);
@@ -36981,7 +36985,7 @@ function dangersAt(L, state, from, tick, anyHour = false) {
 function dangerSources(L) {
   const out = /* @__PURE__ */ new Set();
   const src = { pack: L, state: { runtimeEntities: /* @__PURE__ */ new Map(), settled: /* @__PURE__ */ new Map() } };
-  for (const id of L.entities.keys()) if ((WRITTEN2(src, id).setting || []).some((l) => L.combat.nodes.get(l.node)?.kind === "danger")) out.add(id);
+  for (const id of L.entities.keys()) if ((WRITTEN2(src, id).setting || []).some((l) => L.setting.nodes.get(l.node)?.kind === "danger")) out.add(id);
   return [...out];
 }
 
@@ -43123,7 +43127,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.63.3";
+var ENGINE_RELEASE = "1.64.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -43272,14 +43276,14 @@ function buildProfile(out, pack2, index, persona, prev) {
   };
 }
 function personaSettingMenu(pack2) {
-  return [...pack2.combat.nodes.values()].filter((n) => !n.owner && (n.kind === "concept" || n.kind === "rule" || n.kind === "ability")).map((n) => `${n.id} | ${n.kind} | ${n.name} | ${n.gist}`.slice(0, 220));
+  return [...pack2.setting.nodes.values()].filter((n) => !n.owner && (n.kind === "concept" || n.kind === "rule" || n.kind === "ability")).map((n) => `${n.id} | ${n.kind} | ${n.name} | ${n.gist}`.slice(0, 220));
 }
 function applyPersonaAbilities(out, built, pack2) {
   const notes = [];
   const pid = built.profile.playerId;
   const ent = built.runtimeEntities.find((e) => e.id === pid);
   if (!ent) return notes;
-  const setting = new Set([...pack2.combat.nodes.values()].filter((n) => !n.owner && n.kind !== "precedent").map((n) => n.id));
+  const setting = new Set([...pack2.setting.nodes.values()].filter((n) => !n.owner && n.kind !== "precedent").map((n) => n.id));
   const secretKnowers = uniq(built.profile.knowers.filter((k) => k.level === "secrets" && k.entityId).map((k) => k.entityId));
   const secret = { mode: "secret", knower_ids: secretKnowers };
   const PARTS = ["principle", "effect", "conditions", "cost", "limits", "counters"];
@@ -44557,14 +44561,14 @@ var combatRecord = (st, src, summary, extra) => ({
 
 // src/core/combat/message.ts
 function fightNowInput(index) {
-  if (index.pack.combat.none !== null) return "this pack has no combat: fight is always null";
+  if (index.pack.setting.none !== null) return "this pack has no combat: fight is always null";
   const f = fightNow(index.state);
   return f.ongoing ? { ongoing: true, participants: f.participants.map((p) => `${p} | ${index.entityName(p)}`) } : { ongoing: false };
 }
 var slug2 = (s) => (String(s).normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "person").slice(0, 24);
 function fightFromMessage(out, index, text, src, st, playerId, names = [], at) {
   const warnings = [];
-  if (!out || out.state === "none" || index.pack.combat.none !== null) return { records: [], warnings };
+  if (!out || out.state === "none" || index.pack.setting.none !== null) return { records: [], warnings };
   const now = fightNow(index.state);
   if (out.state === "ends") {
     if (!now.ongoing) return { records: [], warnings };
@@ -44617,7 +44621,7 @@ function loreAbout(entries, names) {
 var loreRef = (e) => `lore:${e.book}/${e.uid}`;
 async function judgeFight(a) {
   const L = a.index.pack;
-  if (L.combat.none !== null) return null;
+  if (L.setting.none !== null) return null;
   const now = fightNow(a.index.state);
   if (!now.ongoing) return null;
   const fighters = now.participants.filter((id) => a.index.entityExists(id));
@@ -44707,8 +44711,8 @@ async function identifyInFight(a) {
   const f = a.fight;
   const L = a.index.pack;
   const names = [];
-  const fighting = !!f && (f.state === "starts" || f.state === "continues") && L.combat.none === null;
-  if (!f || (!fighting || L.combat.none !== null) && !f.new_people?.length) return { notes: [], names };
+  const fighting = !!f && (f.state === "starts" || f.state === "continues") && L.setting.none === null;
+  if (!f || (!fighting || L.setting.none !== null) && !f.new_people?.length) return { notes: [], names };
   const now = fightNow(a.index.state);
   const notes = [];
   const call = (p, id, why) => {
@@ -44782,12 +44786,12 @@ async function identifyInFight(a) {
   for (const t2 of got.things) {
     const o = owner(t2.id);
     if (o) {
-      notes.push(`fight: ${combatNodes(L, a.index.state).get(t2.id).name} comes with ${a.index.entityName(o)} (not a thing of its own)`);
+      notes.push(`fight: ${settingNodes(L, a.index.state).get(t2.id).name} comes with ${a.index.entityName(o)} (not a thing of its own)`);
       continue;
     }
     if (f.nodes?.some((x) => x.node === t2.id)) continue;
     f.nodes = [...f.nodes || [], { node: t2.id, why: t2.why.slice(0, 300) }];
-    notes.push(`fight: ${combatNodes(L, a.index.state).get(t2.id).name} is in it (${t2.why.slice(0, 160)})`);
+    notes.push(`fight: ${settingNodes(L, a.index.state).get(t2.id).name} is in it (${t2.why.slice(0, 160)})`);
   }
   return { notes, names };
 }
@@ -44817,7 +44821,7 @@ ${lines.join("\n")}` : "";
 
 // src/core/combat/turn.ts
 async function combatBeforeReply(index, active, judge3, name2) {
-  if (index.pack.combat.none !== null || !active) return { ruling: null, failed: null, section: null };
+  if (index.pack.setting.none !== null || !active) return { ruling: null, failed: null, section: null };
   let ruling = null, failed = null;
   if (fightNow(index.state).ongoing) {
     try {
@@ -44832,7 +44836,7 @@ async function combatBeforeReply(index, active, judge3, name2) {
 
 // src/core/combat/review.ts
 function combatReview(pack2, a) {
-  if (pack2.combat.none !== null || a.leap || !a.draft) return null;
+  if (pack2.setting.none !== null || a.leap || !a.draft) return null;
   return { ruled: !!a.ruling, fighters: a.ruling?.fighters || [], failed: a.failed };
 }
 function rulingForReview(index, r) {
@@ -44889,12 +44893,12 @@ var WRITTEN3 = aspectWritten(["abilities", "setting", "combat_style"]);
 function combatEntities(idx) {
   return [...idx.pack.entities.keys(), ...idx.state.runtimeEntities.keys()].filter((id) => {
     const w = WRITTEN3(idx, id);
-    return !!(w.abilities?.length || w.setting?.length || w.combat_style?.length || idx.pack.combat.nodes.get(id)?.owner === id);
+    return !!(w.abilities?.length || w.setting?.length || w.combat_style?.length || idx.pack.setting.nodes.get(id)?.owner === id);
   });
 }
 function combatView(idx, spoilers, player, origin, rulings, query2 = "", focus = null) {
   const L = idx.pack, s = idx.state, tick = s.clock.lo;
-  const N = combatNodes(L, s);
+  const N = settingNodes(L, s);
   const name2 = (id) => idx.entityName(id);
   const basisLabel = (b) => (N.get(b.ref)?.name || (b.ref === "persona" ? "Persona" : b.ref === "judgement" ? "\u5224\u65AD" : b.ref.startsWith("style:") ? `${name2(b.ref.slice(6))}\u7684\u5BF9\u6297\u503E\u5411` : b.ref.startsWith("world:") ? `${name2(b.ref.slice(6))}\u7684\u73B0\u72B6` : b.ref.startsWith("canon:") ? `\u539F\u4F5C\u300C${idx.pack.events.get(b.ref.slice(6))?.title || b.ref.slice(6)}\u300D` : b.ref.startsWith("lore:") ? `\u4E16\u754C\u4E66 ${b.ref.slice(5)}` : b.ref)) + (b.quote ? `\u300C${b.quote}\u300D` : "");
   const f = fightNow(s);
@@ -44919,8 +44923,8 @@ function combatView(idx, spoilers, player, origin, rulings, query2 = "", focus =
   }).filter((p) => p.player || p.fighting || p.states.length || p.style || p.links.length).map((p) => ({ ...p, relevant: !!(p.player || p.fighting || p.states.length || p.style && p.style.source !== "pack" || p.links.some((l) => l.source !== "pack")) }));
   people.sort((a, b) => Number(!!b.fighting) - Number(!!a.fighting) || Number(!!b.player) - Number(!!a.player) || Number(b.states.length > 0) - Number(a.states.length > 0) || a.name.localeCompare(b.name, "zh"));
   return {
-    none: L.combat.none,
-    basis: L.combat.basis,
+    none: L.setting.none,
+    basis: L.setting.basis,
     fight: { ongoing: f.ongoing, people: f.participants.filter((x) => idx.entityExists(x)).map((id) => {
       const w = idx.namesNow().find((x) => x.id === id && x.source !== "ui");
       return { id, name: name2(id), ...w ? { as: w.words, asWhy: w.why || w.quote } : {} };
@@ -44961,7 +44965,7 @@ function combatView(idx, spoilers, player, origin, rulings, query2 = "", focus =
   };
 }
 function settingView(idx, spoilers, listed, query2, focusId) {
-  const L = idx.pack, s = idx.state, nodes = combatNodes(L, s);
+  const L = idx.pack, s = idx.state, nodes = settingNodes(L, s);
   const name2 = (id) => idx.entityExists(id) ? idx.entityName(id) : nodes.get(id)?.name || id;
   const occurred = (e) => !!e && s.settled.get(e)?.disposition === "occurred";
   const knowers = (v) => v && v.mode !== "public" ? v.knower_ids.map(name2) : null;
@@ -44988,7 +44992,7 @@ function settingView(idx, spoilers, listed, query2, focusId) {
       later.push({ from, to: x.to, label: x.label, later: true, source: "pack", event: L.events.get(x.v.from_event)?.title || x.v.from_event, ...x.label === "has" ? { how: from === e ? "has" : "use" } : {} });
     }
   }
-  for (const [from, ls] of L.combat.linksFrom) for (const l of ls) if (nodes.has(l.from) && nodes.has(l.to)) links.push({ from, to: l.to, label: l.label, source: "pack" });
+  for (const [from, ls] of L.setting.linksFrom) for (const l of ls) if (nodes.has(l.from) && nodes.has(l.to)) links.push({ from, to: l.to, label: l.label, source: "pack" });
   for (const n of nodes.values()) if (n.kind === "precedent") {
     for (const w of n.who || []) if (isEntity(w)) links.push({ from: w, to: n.id, label: null });
   }
@@ -45111,7 +45115,7 @@ function roll(seed, node, tick) {
 }
 function hostileDue(a) {
   const st = a.index.state;
-  if (a.index.pack.combat.none !== null) return null;
+  if (a.index.pack.setting.none !== null) return null;
   if (fightNow(st).ongoing) return null;
   const grudge = grudgesNow(st, a.tick).find((g) => g.comes <= a.tick);
   if (grudge) return { kind: "grudge", grudge };
@@ -45237,7 +45241,7 @@ function gateHostility(h, ev, a) {
   }
   const records = [];
   if (changes.length || danger || fight) {
-    const summary = [...changes.map((c) => `${name2(c.holder)}: ${c.ended ? `grudge over (${c.ended})` : many ? `grudge against ${name2(c.target)}` : "grudge against the player"}`), ...danger ? [`danger: ${a.index.pack.combat.nodes.get(danger.node)?.name || danger.node}`] : [], ...fight ? ["a fight begins"] : []].join("; ");
+    const summary = [...changes.map((c) => `${name2(c.holder)}: ${c.ended ? `grudge over (${c.ended})` : many ? `grudge against ${name2(c.target)}` : "grudge against the player"}`), ...danger ? [`danger: ${a.index.pack.setting.nodes.get(danger.node)?.name || danger.node}`] : [], ...fight ? ["a fight begins"] : []].join("; ");
     records.push(hostilityRecord(a.sceneEnd, [], summary, { ...changes.length ? { consequences: uniqChanges(changes).map(grudgeChange) } : {}, ...danger ? { danger } : {}, ...fight && fight.participants.length >= 2 ? { fight } : {} }));
   }
   return { records, violations, warnings };
@@ -45257,7 +45261,7 @@ function hostilityView(idx, origin, where) {
   return {
     grudges: grudgesNow(st, tick).map((g) => ({ holder: g.holder, name: idx.entityName(g.holder), why: g.why, quote: g.quote, since: formatTick(g.since, origin), comes: formatTick(g.comes, origin), due: g.comes <= tick, source: g.source })),
     here: anyHour.map((d) => ({ node: d.node.id, name: d.node.name, gist: d.node.gist, frequency: d.node.frequency || "rare", hours: d.node.hours ? `${d.node.hours.from}\u2013${d.node.hours.to}` : "", now: nowIds.has(d.node.id), from: idx.entityName(d.from) })),
-    came: st.hostility.dangers.slice().reverse().slice(0, 10).map((d) => ({ name: idx.pack.combat.nodes.get(d.node)?.name || d.node, when: formatTick(d.tick, origin), place: d.place ? idx.entityName(d.place) : "" }))
+    came: st.hostility.dangers.slice().reverse().slice(0, 10).map((d) => ({ name: idx.pack.setting.nodes.get(d.node)?.name || d.node, when: formatTick(d.tick, origin), place: d.place ? idx.entityName(d.place) : "" }))
   };
 }
 function hostilityPanelRecord(idx, change, tick, player) {
@@ -51569,7 +51573,7 @@ ${lines.join("\n")}`;
             abilities: ((one) => pa.abilities.filter((a) => !a.of).map((a) => ({ ...one(a), uses: pa.abilities.filter((u) => u.of === a.id).map(one) })))(
               (a) => ({ name: a.name, gist: a.gist, secret: !!a.visibility && a.visibility.mode !== "public", parts: a.parts.map((x) => `${PART[x.part] || x.part}${x.visibility && x.visibility.mode !== "public" ? zh ? "\uFF08\u79D8\u5BC6\uFF09" : " (secret)" : ""}\uFF1A${x.text}`) })
             ),
-            kinds: pa.setting.map((l) => `${l.label} ${idx.pack.combat.nodes.get(l.node)?.name || l.node}`)
+            kinds: pa.setting.map((l) => `${l.label} ${idx.pack.setting.nodes.get(l.node)?.name || l.node}`)
           };
         })(),
         relationships: played2.relationships.map((r) => {
@@ -52247,7 +52251,7 @@ var D = {
   combatAddStateFold: { zh: "\u6DFB\u52A0\u72B6\u6001", en: "Add a state" },
   combatPickTip: { zh: "\u52FE\u9009\u540E\u6309\u4E0A\u9762\u7684\u300C\u5F00\u59CB\u6218\u6597\u300D\uFF0C\u628A\u52FE\u9009\u7684\u4EBA\u6807\u8BB0\u4E3A\u6B63\u5728\u6218\u6597\u3002", en: "Tick, then press \u201CStart a fight\u201D above to mark the ticked people as fighting." },
   combatNeedText: { zh: "\u5148\u5199\u4E0A\u72B6\u6001\u3002", en: "Write the state first." },
-  combatNone: { zh: "\u8FD9\u4E2A\u5267\u672C\u6CA1\u6709\u6218\u6597\u8BBE\u5B9A\uFF1A{r}", en: "This pack has no combat: {r}" },
+  combatNone: { zh: "\u8FD9\u4E2A\u5267\u672C\u6CA1\u6709\u8BBE\u5B9A\u56FE\uFF1A{r}", en: "This pack has no setting graph: {r}" },
   combatFightOn: { zh: "\u6218\u6597\u4E2D\uFF1A{p}\uFF08{t} \u8D77\uFF09", en: "Fight under way: {p} (since {t})" },
   combatThings: { zh: "\u5728\u8D77\u4F5C\u7528\u7684\uFF1A", en: "At work in it: " },
   combatFightAs: { zh: "{n}\uFF08\u6D88\u606F\u91CC\u7684\u300C{as}\u300D\uFF09", en: '{n} ("{as}" in the message)' },
@@ -53919,7 +53923,7 @@ function hostilityChange(b) {
   return null;
 }
 
-// src/core/ui/combat-graph.ts
+// src/core/ui/setting-graph.ts
 var KIND_COLOR = {
   concept: "#5b9bf0",
   rule: "#d9a53a",
@@ -53976,7 +53980,7 @@ function layout2(ps, es, ring1Radial) {
   const first = ring1[0] ? need(ring1[0]) + (2 * Math.PI - Math.min(2 * Math.PI, total)) / ring1.length : 0;
   fill2(ring1, -Math.PI / 2 - first / 2, 2 * Math.PI);
 }
-function mountCombatGraph(canvas, data, opts) {
+function mountSettingGraph(canvas, data, opts) {
   const T = opts.text || 1;
   const ctx2 = canvas.getContext("2d");
   if (!ctx2 || !data.nodes.length) return;
@@ -54319,7 +54323,7 @@ function settingHtml(v, tip2) {
   const mount = (root, pick) => {
     const c = root.querySelector("canvas.ci-cbgraph");
     const inBig = !!c?.closest(".ci-big");
-    if (c && S.focus) mountCombatGraph(c, inBig ? wide.g : small.g, { pick, fought: t("cbFought"), text: inBig ? 1.25 : 1 });
+    if (c && S.focus) mountSettingGraph(c, inBig ? wide.g : small.g, { pick, fought: t("cbFought"), text: inBig ? 1.25 : 1 });
   };
   return { html, secs: [], big, mount };
 }

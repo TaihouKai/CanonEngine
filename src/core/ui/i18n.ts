@@ -114,7 +114,7 @@ const D: Record<string, { zh: string; en: string }> = {
   combatAddStateFold: { zh: '添加状态', en: 'Add a state' },
   combatPickTip: { zh: '勾选后按上面的「开始战斗」，把勾选的人标记为正在战斗。', en: 'Tick, then press “Start a fight” above to mark the ticked people as fighting.' },
   combatNeedText: { zh: '先写上状态。', en: 'Write the state first.' },
-  combatNone: { zh: '这个剧本没有战斗设定：{r}', en: 'This pack has no combat: {r}' },
+  combatNone: { zh: '这个剧本没有设定图：{r}', en: 'This pack has no setting graph: {r}' },
   combatFightOn: { zh: '战斗中：{p}（{t} 起）', en: 'Fight under way: {p} (since {t})' },
   combatThings: { zh: '在起作用的：', en: 'At work in it: ' },
   combatFightAs: { zh: '{n}（消息里的「{as}」）', en: '{n} ("{as}" in the message)' },

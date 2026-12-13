@@ -11,7 +11,7 @@ import type { WorldIndex } from './world-query';
 import { factAt } from './reducer';
 import { normalizeName, valuesEqual } from './values';
 import { quoteInText, uniq } from './util';
-import { combatNodes, fightNow, heldBy, knowsNode, linksOf, statusesOf, styleOf, walkCombat, type ComingHolder } from './confrontation';
+import { settingNodes, fightNow, heldBy, knowsNode, linksOf, statusesOf, styleOf, walkSetting, type ComingHolder } from './confrontation';
 
 /** One exchange of a ruling as the code accepted it. */
 export interface RulingExchange { actor: Id; text: string; basis: { ref: string; quote?: string }[]; unsupported?: boolean }
@@ -87,8 +87,8 @@ export function judgeTurn(a: {
   keys?: JudgeKeys;
 }): { input: Record<string, unknown>; again: (out: JudgeOut) => Record<string, unknown> | null; ruling: (out: JudgeOut, askedAgain: boolean) => RulingCore } | null {
   const L = a.world, index = a.index, K = a.keys || JUDGE_KEYS;
-  if (L.combat.none !== null) return null;
-  const N = combatNodes(L, index.state);
+  if (L.setting.none !== null) return null;
+  const N = settingNodes(L, index.state);
   const now = fightNow(index.state);
   if (!now.ongoing) return null;
   const fighters = now.participants.filter((id) => index.entityExists(id));
@@ -113,8 +113,8 @@ export function judgeTurn(a: {
   // (and the things of the setting at work in it: a device running, an object used)
   const inFight = now.things.map((t) => t.node).filter((x) => N.has(x));
   const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight]);
-  const walk = walkCombat(L, index.state, starts, { ...a.settings, when: a.when });
-  const objective = new Set(walkCombat(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
+  const walk = walkSetting(L, index.state, starts, { ...a.settings, when: a.when });
+  const objective = new Set(walkSetting(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
   const sourceText = new Map<string, string>((a.sources || []).map((x) => [x.ref, x.text]));
   // what the story fixes for later: an outcome of a near HARD event about someone here, what they hold, or the very
   // thing at work in the fight (an object of the pack that is that device) happens only by that event. The fight is
@@ -144,7 +144,7 @@ export function judgeTurn(a: {
   // the words the story uses for them now (称呼: the player's 「金发混混」 is 滨面)
   const called = (id: Id) => { const w = index.namesNow().filter((n) => n.id === id).map((n) => n.words).slice(0, 4); return w.length ? { called: w } : {}; };
   const input = {
-    basis: L.combat.basis,
+    basis: L.setting.basis,
     time: a.timeLabel,
     fighters: fighters.map((id) => ({
       id, name: name(id), ...called(id), ...(pcOf.has(id) ? { [K.played]: true, ...(pcOf.get(id)!.public ? { known_to_all: pcOf.get(id)!.public.slice(0, 600) } : {}) } : {}), description: describe(id),

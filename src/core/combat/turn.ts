@@ -17,7 +17,7 @@ export interface TurnCombat {
 /** active: the reply is one combat applies to (not a time leap, not a continuation). judge: the ruling of this turn,
  *  run only while a fight is under way (a cancel goes through). */
 export async function combatBeforeReply(index: GameIndex, active: boolean, judge: () => Promise<Ruling | null>, name: (id: Id) => string): Promise<TurnCombat> {
-  if (index.pack.combat.none !== null || !active) return { ruling: null, failed: null, section: null };
+  if (index.pack.setting.none !== null || !active) return { ruling: null, failed: null, section: null };
   let ruling: Ruling | null = null, failed: string | null = null;
   if (fightNow(index.state).ongoing) {
     try { ruling = await judge(); } catch (e) {

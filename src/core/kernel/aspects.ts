@@ -111,7 +111,7 @@ function checkAbility(a: Ability, at: string, c: LintCtx) {
 }
 
 /** Every entity's aspects: allowed for its kind, each by its own check; ability ids unique (also against the
- *  setting's nodes, checked with the combat section). */
+ *  setting's nodes, checked with the setting section). */
 export function lintAspects(pack: WorldSource, err: Report, warn: Report): void {
   const c: LintCtx = { events: new Set((pack.events || []).map((e) => e.id)), entities: new Map(pack.entities.map((e) => [e.id, e])), sources: new Set((pack.sources || []).map((s) => s.id)), err, warn };
   const abilityIds = new Set<Id>();
@@ -193,11 +193,11 @@ export function aspectReader<K extends AspectKey>(keys: readonly K[]): (src: Asp
   };
 }
 
-/** Every ability written anywhere in the pack, with its owner (the combat index takes them in with the setting). */
+/** Every ability written anywhere in the pack, with its owner (the setting index takes them in with the setting). */
 export function packAbilities(pack: WorldSource): { owner: Id; ability: Ability }[] {
   return pack.entities.flatMap((e) => (e.aspects?.abilities || []).map((ability) => ({ owner: e.id, ability })));
 }
-/** Every entity's setting links and what it is in a fight, as written (the combat index). */
+/** Every entity's setting links and what it is in a fight, as written (the setting index). */
 export function packSetting(pack: WorldSource): { owner: Id; setting: SettingLink[]; fighting: Fighting | null }[] {
   return pack.entities.filter((e) => e.aspects?.setting?.length || e.aspects?.fighting).map((e) => ({ owner: e.id, setting: e.aspects!.setting || [], fighting: e.aspects!.fighting || null }));
 }

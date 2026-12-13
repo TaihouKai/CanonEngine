@@ -25,7 +25,7 @@ export interface CombatEvalOut {
 export interface CombatReview { ruled: boolean; fighters: Id[]; failed?: boolean }
 
 export function combatReview(pack: LoadedPack, a: { leap: boolean; draft: boolean; ruling: Ruling | null; failed: boolean }): CombatReview | null {
-  if (pack.combat.none !== null || a.leap || !a.draft) return null;
+  if (pack.setting.none !== null || a.leap || !a.draft) return null;
   return { ruled: !!a.ruling, fighters: a.ruling?.fighters || [], failed: a.failed };
 }
 

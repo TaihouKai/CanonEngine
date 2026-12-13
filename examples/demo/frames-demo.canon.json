@@ -1,6 +1,6 @@
 {
   "$schema": "../schemas/canon-pack.schema.json",
-  "schema_version": "2.0.0",
+  "schema_version": "3.0.0",
   "pack_id": "frames-demo",
   "pack_version": "1.0.0",
   "title": "时序管理局（时空框架示例）",
@@ -1189,7 +1189,7 @@
       "note": "前者之后才有后者"
     }
   ],
-  "combat": {
+  "setting": {
     "none": "时空框架示例：只演示时间框架，没有需要判定的战斗。"
   }
 }

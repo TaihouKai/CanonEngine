@@ -128,7 +128,7 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
   }
   const records: RecordDraft[] = [];
   if (changes.length || danger || fight) {
-    const summary = [...changes.map((c) => `${name(c.holder)}: ${c.ended ? `grudge over (${c.ended})` : many ? `grudge against ${name(c.target!)}` : 'grudge against the player'}`), ...(danger ? [`danger: ${a.index.pack.combat.nodes.get(danger.node)?.name || danger.node}`] : []), ...(fight ? ['a fight begins'] : [])].join('; ');
+    const summary = [...changes.map((c) => `${name(c.holder)}: ${c.ended ? `grudge over (${c.ended})` : many ? `grudge against ${name(c.target!)}` : 'grudge against the player'}`), ...(danger ? [`danger: ${a.index.pack.setting.nodes.get(danger.node)?.name || danger.node}`] : []), ...(fight ? ['a fight begins'] : [])].join('; ');
     records.push(hostilityRecord(a.sceneEnd, [], summary, { ...(changes.length ? { consequences: uniqChanges(changes).map(grudgeChange) } : {}), ...(danger ? { danger } : {}), ...(fight && fight.participants.length >= 2 ? { fight } : {}) }));
   }
   return { records, violations, warnings };

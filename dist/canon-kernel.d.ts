@@ -156,20 +156,20 @@ interface PackFrame {
 	};
 	notes?: string;
 }
-interface PackCombat {
+interface PackSetting {
 	none?: string;
 	basis?: string;
-	nodes?: CombatNode[];
-	links?: CombatLink[];
+	nodes?: SettingNode[];
+	links?: SettingNodeLink[];
 }
-declare const COMBAT_NODE_KINDS: readonly [
+declare const SETTING_NODE_KINDS: readonly [
 	"concept",
 	"rule",
 	"ability",
 	"precedent",
 	"danger"
 ];
-type CombatNodeKind = (typeof COMBAT_NODE_KINDS)[number];
+type SettingNodeKind = (typeof SETTING_NODE_KINDS)[number];
 declare const DANGER_FREQUENCIES: readonly [
 	"common",
 	"occasional",
@@ -185,9 +185,9 @@ declare const ABILITY_PARTS: readonly [
 	"counters"
 ];
 type AbilityPart = (typeof ABILITY_PARTS)[number];
-interface CombatNode {
+interface SettingNode {
 	id: Id;
-	kind: CombatNodeKind;
+	kind: SettingNodeKind;
 	name: string;
 	gist: string;
 	text: string;
@@ -209,15 +209,15 @@ interface CombatNode {
 	source_refs: Id[];
 	/** Written by a model where the sources say nothing (reviewed by a person like the rest). */
 	generated?: boolean;
-	/** In the combat index only: the entity whose ability this is, or the entity itself (what it is in a fight). */
+	/** In the setting index only: the entity whose ability this is, or the entity itself (what it is in a fight). */
 	owner?: Id;
-	/** In the combat index only, for the timing of an entity's ability: from_event / until_event as written. */
+	/** In the setting index only, for the timing of an entity's ability: from_event / until_event as written. */
 	from_event?: Id | null;
 	until_event?: Id | null;
-	/** In the combat index only: the ability this one is a use of (its owner's; see Ability.of). */
+	/** In the setting index only: the ability this one is a use of (its owner's; see Ability.of). */
 	of?: Id;
 }
-interface CombatLink {
+interface SettingNodeLink {
 	from: Id;
 	to: Id;
 	label: string;
@@ -310,7 +310,7 @@ export interface WorldDef {
 	entities?: WorldEntityDef[];
 	frames?: PackFrame[];
 	relations?: Pick<PackRelation, "people" | "stages">[];
-	setting?: PackCombat;
+	setting?: PackSetting;
 	/** How the world counts time, when it is not the standard day: what one tick is in words (tick), the ticks in a
 	 *  day (day; null: the world has no days) and in an hour (hour; null: none), and the calendar date of day 0
 	 *  (origin, only with the standard day), and after how many ticks a scene is over (scene; default: three hours,
@@ -348,7 +348,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.3";
+export declare const API_VERSION = "0.7.4";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;

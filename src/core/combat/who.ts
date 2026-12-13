@@ -13,7 +13,7 @@ import { callStructured, type ModelPort } from '../runtime/model';
 import { PROMPTS } from '../runtime/prompts';
 import { loreAbout } from './judge';
 import type { FightOut } from './message';
-import { combatNodes, comingHolders, fightNow, holderOf, linksOf } from './state';
+import { settingNodes, comingHolders, fightNow, holderOf, linksOf } from './state';
 
 /** What this game adds to telling people apart (kernel/identifying.ts): the lorebook entries about someone, the
  *  player's characters (never the one a newcomer is), and what the story's events under way hand to whom. */
@@ -50,9 +50,9 @@ export async function identifyInFight(a: {
   // the people a message brings in are told apart in a fight or not (live: two thugs blocked the player's way, one
   // with the gun 滨面 held; nobody fought yet, nobody asked who he was, and the reply made him someone new); what is
   // at work in a fight only in one
-  const fighting = !!f && (f.state === 'starts' || f.state === 'continues') && L.combat.none === null;
+  const fighting = !!f && (f.state === 'starts' || f.state === 'continues') && L.setting.none === null;
   // (whoever someone is does not need a setting with fights: a pack without combat tells its people apart too)
-  if (!f || ((!fighting || L.combat.none !== null) && !f.new_people?.length)) return { notes: [], names };
+  if (!f || ((!fighting || L.setting.none !== null) && !f.new_people?.length)) return { notes: [], names };
   const now = fightNow(a.index.state);
   const notes: string[] = [];
   const call = (p: { name?: string; quote?: string }, id: Id, why: string) => { const b = describes(String(p.name || '')) ? bindingFrom(p.name, id, p.quote, fighting ? 'fight' : 'player', why) : null; if (b) names.push(b); };
@@ -115,10 +115,10 @@ export async function identifyInFight(a: {
   for (const r of got.refused) if (r.kind === 'thing') notes.push(`fight: "${r.id}" is not one of the things offered (left out)`);
   for (const t of got.things) {
     const o = owner(t.id);
-    if (o) { notes.push(`fight: ${combatNodes(L, a.index.state).get(t.id)!.name} comes with ${a.index.entityName(o)} (not a thing of its own)`); continue; }
+    if (o) { notes.push(`fight: ${settingNodes(L, a.index.state).get(t.id)!.name} comes with ${a.index.entityName(o)} (not a thing of its own)`); continue; }
     if (f.nodes?.some((x) => x.node === t.id)) continue;
     f.nodes = [...(f.nodes || []), { node: t.id, why: t.why.slice(0, 300) }];
-    notes.push(`fight: ${combatNodes(L, a.index.state).get(t.id)!.name} is in it (${t.why.slice(0, 160)})`);
+    notes.push(`fight: ${settingNodes(L, a.index.state).get(t.id)!.name} is in it (${t.why.slice(0, 160)})`);
   }
   return { notes, names };
 }

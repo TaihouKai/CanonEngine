@@ -31,7 +31,7 @@ flowchart LR
     port[host: HostPort, the host's side]
   end
   subgraph combat [combat — 战斗分析, used through combat/index.ts]
-    cgraph[graph + state: the pack's combat graph, this game's changes, the walk]
+    cgraph[graph + state: the pack's setting graph, this game's changes, the walk]
     cjudge[message, judge, turn, reply, review, panel]
   end
   cui[ui: timeline window, inspector, texts]
@@ -55,7 +55,7 @@ flowchart LR
 ```
 
 战斗分析 is a module of its own (`src/core/combat`), and the rest of the core uses it only through `src/core/combat/index.ts`:
-- **Pure parts the domain layer uses directly.** `graph.ts` (the pack's combat graph: index and lint) and `state.ts` (this game's combat changes replayed under `WorldState.combat`: links, states, 对抗倾向, the fight, who saw which ability, and the walk that takes what a fight needs).
+- **Pure parts the domain layer uses directly.** `graph.ts` (the pack's setting graph: index and lint) and `state.ts` (this game's combat changes replayed under `WorldState.combat`: links, states, 对抗倾向, the fight, who saw which ability, and the walk that takes what a fight needs).
 - **The steps of a turn**, each one call from the engine or the gate:
   - `message.ts`: the player's message starts, goes on with or ends a fight;
   - `turn.ts` and `judge.ts`: before the reply, a fight under way is judged (`combat_fill`, `combat`, checked by code);

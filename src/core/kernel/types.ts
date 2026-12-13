@@ -80,14 +80,14 @@ export interface PackFrame {
  *  that belong to no one entity — concepts, rules, shared abilities (firearms), precedents, dangers — joined by
  *  links. What an entity has or is (its own abilities, its kinds, what it is in a fight) is written on the entity
  *  (aspects); the combat analysis takes what is linked from those in a fight, outward. */
-export interface PackCombat {
+export interface PackSetting {
   none?: string;
   basis?: string;
-  nodes?: CombatNode[];
-  links?: CombatLink[];
+  nodes?: SettingNode[];
+  links?: SettingNodeLink[];
 }
-export const COMBAT_NODE_KINDS = ['concept', 'rule', 'ability', 'precedent', 'danger'] as const;
-export type CombatNodeKind = (typeof COMBAT_NODE_KINDS)[number];
+export const SETTING_NODE_KINDS = ['concept', 'rule', 'ability', 'precedent', 'danger'] as const;
+export type SettingNodeKind = (typeof SETTING_NODE_KINDS)[number];
 export const DANGER_FREQUENCIES = ['common', 'occasional', 'rare'] as const;
 export type DangerFrequency = (typeof DANGER_FREQUENCIES)[number];
 export const ABILITY_PARTS = ['principle', 'effect', 'conditions', 'cost', 'limits', 'counters'] as const;
@@ -96,10 +96,10 @@ export type AbilityPart = (typeof ABILITY_PARTS)[number];
  *  concept's description, a rule with when it applies, a precedent's result and the reason the story gives.
  *  An ability is told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each
  *  with who knows it; a precedent names who fought whom and the event. Nodes are public unless their visibility says
- *  otherwise; a person always knows their own abilities. The combat index also holds every entity's abilities and
+ *  otherwise; a person always knows their own abilities. The setting index also holds every entity's abilities and
  *  what an entity is in a fight as nodes (owner: that entity; never written so in a pack). */
-export interface CombatNode {
-  id: Id; kind: CombatNodeKind; name: string; gist: string; text: string;
+export interface SettingNode {
+  id: Id; kind: SettingNodeKind; name: string; gist: string; text: string;
   parts?: { part: AbilityPart; text: string; visibility?: Visibility }[];
   who?: Id[]; event_id?: Id;
   /** A danger: the hours it happens in (from–to, may cross midnight; absent: any time) and how often someone there
@@ -109,16 +109,16 @@ export interface CombatNode {
   source_refs: Id[];
   /** Written by a model where the sources say nothing (reviewed by a person like the rest). */
   generated?: boolean;
-  /** In the combat index only: the entity whose ability this is, or the entity itself (what it is in a fight). */
+  /** In the setting index only: the entity whose ability this is, or the entity itself (what it is in a fight). */
   owner?: Id;
-  /** In the combat index only, for the timing of an entity's ability: from_event / until_event as written. */
+  /** In the setting index only, for the timing of an entity's ability: from_event / until_event as written. */
   from_event?: Id | null; until_event?: Id | null;
-  /** In the combat index only: the ability this one is a use of (its owner's; see Ability.of). */
+  /** In the setting index only: the ability this one is a use of (its owner's; see Ability.of). */
   of?: Id;
 }
 /** A link between two nodes of the setting (an entity's ability among them), with what it is ("属于", "依赖",
  *  "克制"): the setting, always in force. An entity's own links are its aspects (设定归属). */
-export interface CombatLink { from: Id; to: Id; label: string }
+export interface SettingNodeLink { from: Id; to: Id; label: string }
 /** How two people of the story stand with each other in the original story. The stages are in story order; one holds
  *  once its from_event has occurred in the branch (null: from the story start) until the next one does. Before the
  *  first holds they do not know each other. Each stage is the whole relation then (a game can start at any time) and,
@@ -352,7 +352,7 @@ export interface WorldSource {
   predicates: PackPredicate[];
   entities: PackEntity[];
   relations?: PackRelation[];
-  combat: PackCombat;
+  setting: PackSetting;
   events?: { id: Id; frame_id?: Id; location_ids: Id[] }[];
   sources?: { id: Id }[];
 }

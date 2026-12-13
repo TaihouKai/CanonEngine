@@ -83,7 +83,7 @@ export interface EngineSettings {
   mindPlans: boolean;
   /** Marks out-of-character parts of the player's message ("(OOC: if A, then B)"); '' = no OOC parsing. */
   oocKeyword: string;
-  /** 战斗分析: how far from the fighters the combat graph is walked (links), up to which distance a node is given
+  /** 战斗分析: how far from the fighters the setting graph is walked (links), up to which distance a node is given
    *  whole (further ones as their gist), and how many characters of it at most. */
   combatMaxDepth: number;
   combatFullDepth: number;
@@ -3788,7 +3788,7 @@ export class CanonEngine {
             // each power with its uses under it
             abilities: ((one) => pa.abilities.filter((a) => !a.of).map((a) => ({ ...one(a), uses: pa.abilities.filter((u) => u.of === a.id).map(one) })))(
               (a: (typeof pa.abilities)[number]) => ({ name: a.name, gist: a.gist, secret: !!a.visibility && a.visibility.mode !== 'public', parts: a.parts.map((x) => `${PART[x.part] || x.part}${x.visibility && x.visibility.mode !== 'public' ? (zh ? '（秘密）' : ' (secret)') : ''}：${x.text}`) })),
-            kinds: pa.setting.map((l) => `${l.label} ${idx.pack.combat.nodes.get(l.node)?.name || l.node}`),
+            kinds: pa.setting.map((l) => `${l.label} ${idx.pack.setting.nodes.get(l.node)?.name || l.node}`),
           };
         })(),
         relationships: played!.relationships.map((r) => {

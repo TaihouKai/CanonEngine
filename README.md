@@ -4,7 +4,7 @@
 
 Canon Engine keeps the **actual history** of an interactive story and steers its future toward immutable, author-selected **HARD anchors**. The player changes the route; the defined anchors stay mandatory. Everything else in the original story (SOFT and FREE events) is default history that the player may change. The world reacts to the player as a person in it: their identity, organizations, relationships and decisions shape who reaches out to them and how. It is a standalone browser extension: no database server, daemon or companion service.
 
-- Input: a history pack `*.canon.json` (pack schema `1.0.0`, see `docs/HISTORY_PACK_AUTHORING_GUIDE.md`). SillyTavern World Info / lorebooks are **not** accepted and are never converted.
+- Input: a history pack `*.canon.json` (pack schema `3.0.0`, see `docs/HISTORY_PACK_AUTHORING_GUIDE.md`). SillyTavern World Info / lorebooks are **not** accepted and are never converted.
 - Play happens in the normal ST input box. Every GM reply is generated privately, checked, and only then published.
 - Editing or deleting **any** user or GM message, swipes, regenerate, continue, branches and reload rebuild the world from the selected transcript.
 
@@ -251,7 +251,7 @@ The engine's memory and reasoning are usable without SillyTavern and without a h
 | `src/core/` | The engine, with no host: `kernel/` (the general engine: a world, its records, state, queries and the reasoning steps; knows no original story, player or host; public interface `kernel/api.ts`, built alone as `dist/canon-kernel.mjs`), `game/` (a history pack and a game on its timeline: pack validation/lint, scheduler, the game's ledger and index), `runtime/` (replay/reconcile, operation pipeline, planner, adjudicator, context/retrieval, narrative integration, gate, prompts, model task runner; `host.ts` is what a host provides), `ui/` (timeline window, inspector, texts). Its public API is `src/core/index.ts`; built alone as `dist/canon-core.mjs` |
 | `src/hosts/web/` | Canon Engine Play, the web host: saved games in IndexedDB, any OpenAI-compatible API, the GM's instructions, the page (built into `site/play/`) |
 | `src/hosts/sillytavern/` | The SillyTavern host: adapter (managed generation, prompt hooks, persistence), Horae as the scene tracker, World Info as lore entries, settings drawer, wizard, library, notifications, clock API, writer lock |
-| `schemas/` | Pack schema (1.0.0) and runtime task schemas |
+| `schemas/` | Pack schema (3.0.0) and runtime task schemas |
 | `docs/` | Architecture, runtime schemas, GM integration rules, world-state contract, acceptance tests, test report, user guide, authoring guide |
 | `tests/unit` | Domain/runtime acceptance tests (vitest) |
 | `tests/e2e` | Real ST/Horae integration proof (Playwright + mock OpenAI-compatible server) |

@@ -25,7 +25,7 @@ type View = ReturnType<CanonEngine['inspector']>;
 type Ni = NonNullable<NonNullable<View>['integration']>;
 interface Page {
   html: string; secs: { id: string; label: string }[];
-  /** after the page is in the document (the 战斗设定 graph); also draws in the large window when given it */
+  /** after the page is in the document (the 设定图 graph); also draws in the large window when given it */
   mount?: (root: HTMLElement) => void;
   /** the inside of the large window that shows the 设定 graph again */
   big?: string;
@@ -62,7 +62,7 @@ export function createInspector(d: InspectorDeps) {
   const cbPicked = new Set<string>();
   // 当前事实: the fact being corrected by hand (entity id|predicate)
   let factEdit: string | null = null;
-  // the centre of the 战斗设定 graph (null: the page picks one)
+  // the centre of the 设定图 graph (null: the page picks one)
   let cbFocus: string | null = null;
   /** the 设定 graph shown in a large window over the page (outside the panel: the panel's backdrop blur would hold a
    *  fixed window inside it); open while cbBig, rebuilt with the page */

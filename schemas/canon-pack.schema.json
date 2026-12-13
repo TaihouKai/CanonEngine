@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:canon-engine:pack:2.0.0",
+  "$id": "urn:canon-engine:pack:3.0.0",
   "title": "Canon Engine v1 History Pack",
   "description": "Structural validation only. Semantic validation is specified in HISTORY_PACK_AUTHORING_GUIDE.md.",
   "type": "object",
@@ -9,7 +9,7 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "2.0.0"
+      "const": "3.0.0"
     },
     "pack_id": {
       "$ref": "#/$defs/id"
@@ -156,8 +156,8 @@
         "$ref": "#/$defs/relation"
       }
     },
-    "combat": {
-      "description": "战斗: what confrontations are judged by. Either none (the reason the story has no fighting worth judging) or basis (what the world runs on by default) with the setting: nodes that belong to no one entity, and links between nodes. What an entity has or is, is written on it (aspects).",
+    "setting": {
+      "description": "设定图: the setting as a graph, read whenever the story touches it (a confrontation is judged by it). Either none (the reason the pack has no setting graph) or basis (what the world runs on by default) with the setting: nodes that belong to no one entity, and links between nodes. What an entity has or is, is written on it (aspects).",
       "type": "object",
       "properties": {
         "none": {
@@ -171,13 +171,13 @@
         "nodes": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/combat_node"
+            "$ref": "#/$defs/setting_node"
           }
         },
         "links": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/combat_link"
+            "$ref": "#/$defs/setting_node_link"
           }
         }
       },
@@ -200,7 +200,7 @@
     "arcs",
     "events",
     "edges",
-    "combat"
+    "setting"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -1336,7 +1336,7 @@
         "additionalProperties": false
       }
     },
-    "combat_node": {
+    "setting_node": {
       "type": "object",
       "properties": {
         "id": {
@@ -1453,7 +1453,7 @@
       ],
       "additionalProperties": false
     },
-    "combat_link": {
+    "setting_node_link": {
       "type": "object",
       "properties": {
         "from": {

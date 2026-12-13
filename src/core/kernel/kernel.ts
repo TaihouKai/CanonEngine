@@ -8,7 +8,7 @@ import { aspectReader } from './aspects';
 import { localTime } from './frames';
 import { tiesOf } from './confrontation';
 import type { MindProfile } from './types';
-import { combatNodes, fightNow, linksOf, statusesOf, styleOf, walkCombat } from './confrontation';
+import { settingNodes, fightNow, linksOf, statusesOf, styleOf, walkSetting } from './confrontation';
 import { ABILITY_PARTS, type AbilityPart } from './types';
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './world';
 import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './reducer';
@@ -19,7 +19,7 @@ import { EngineError } from './util';
 import { agoLabel, formatTick, fromTick } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.7.3';
+export const API_VERSION = '0.7.4';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -213,7 +213,7 @@ function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
     if (e.type === 'time') return;
     if (e.type === 'confrontation') {
       if (!Array.isArray(e.participants) || !e.participants.length || !e.participants.every((x) => typeof x === 'string' && known(x))) bad(`${where}: "participants" are known entities`);
-      const node = (n: unknown) => typeof n === 'string' && world.combat.nodes.has(n);
+      const node = (n: unknown) => typeof n === 'string' && world.setting.nodes.has(n);
       for (const t of e.things || []) if (!t || !node(t.node)) bad(`${where}: a thing at work is a node of the setting ("${String(t?.node)}" is none)`);
       for (const n of e.ended || []) if (!node(n)) bad(`${where}: "${String(n)}" is no node of the setting`);
       push(i, '', { kind: 'combat', storyTime: st, summary: `Confrontation ${e.over ? 'over' : 'under way'}: ${e.participants.join(', ')}`.slice(0, 300),
@@ -224,15 +224,15 @@ function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
       if (typeof e.who !== 'string' || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
       if (typeof e.text !== 'string' || !e.text.trim()) bad(`${where}: a state has a text`);
       if (e.count !== undefined && !(Number.isInteger(e.count) && e.count >= 0)) bad(`${where}: "count" is a whole number, 0 or more`);
-      if (e.node !== undefined && !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+      if (e.node !== undefined && !world.setting.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
       if (e.lasts !== undefined && typeof e.lasts === 'object' && 'marker' in e.lasts) bad(`${where}: a state lasts "lasting" or { ticks }`);
       push(i, '', { kind: 'combat', storyTime: st, summary: `State: ${e.who}: ${e.removed ? 'no longer ' : ''}${e.text}`.slice(0, 300),
-        statuses: [{ entity: e.who, text: e.text.trim().slice(0, 120), ...(e.count !== undefined ? { count: e.count } : {}), ...(e.removed ? { removed: true } : { until: lasting(e.lasts, world, where) }), ...(e.node ? { node: e.node } : {}), ...(e.while && world.combat.nodes.has(e.while) ? { while: e.while } : {}), source: 'play' }] });
+        statuses: [{ entity: e.who, text: e.text.trim().slice(0, 120), ...(e.count !== undefined ? { count: e.count } : {}), ...(e.removed ? { removed: true } : { until: lasting(e.lasts, world, where) }), ...(e.node ? { node: e.node } : {}), ...(e.while && world.setting.nodes.has(e.while) ? { while: e.while } : {}), source: 'play' }] });
       return;
     }
     if (e.type === 'link') {
       if (typeof e.who !== 'string' || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
-      if (typeof e.node !== 'string' || !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+      if (typeof e.node !== 'string' || !world.setting.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
       if (!e.removed && (typeof e.label !== 'string' || !e.label.trim())) bad(`${where}: a link has a label (what the node is to them)`);
       push(i, '', { kind: 'combat', storyTime: st, summary: `Link: ${e.who} ${e.removed ? 'no longer' : String(e.label)} ${e.node}`.slice(0, 300),
         combatLinks: [{ entity: e.who, node: e.node, label: String(e.label || '').trim().slice(0, 40), ...(e.removed ? { removed: true } : {}), source: e.filled ? 'fill' : 'play' }] });
@@ -249,7 +249,7 @@ function toRecords(entries: readonly Entry[], world: World): LedgerRecord[] {
     }
     if (e.type === 'saw') {
       if (!Array.isArray(e.who) || !e.who.length || !e.who.every((x) => typeof x === 'string' && known(x))) bad(`${where}: "who" are known entities`);
-      if (typeof e.node !== 'string' || !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+      if (typeof e.node !== 'string' || !world.setting.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
       if (e.part !== undefined && !(ABILITY_PARTS as readonly string[]).includes(e.part)) bad(`${where}: "part" is one of ${ABILITY_PARTS.join(', ')}`);
       push(i, '', { kind: 'combat', storyTime: st, summary: `Saw ${e.node}: ${e.who.join(', ')}`.slice(0, 300), witnessed: [{ node: e.node, ...(e.part ? { part: e.part } : {}), who: [...new Set(e.who)] }] });
       return;
@@ -466,15 +466,15 @@ export const query = {
    *  (via, how), by a link entry. */
   links(s: State, of: Id): { node: Id; name: string; label: string; via?: Id; how?: 'holds' | 'belongs' }[] {
     there(s, of, 'links');
-    const N = combatNodes(s.world, s._state);
+    const N = settingNodes(s.world, s._state);
     return linksOf(s.world, s._state, of).map((l) => ({ node: l.node, name: N.get(l.node)?.name || l.node, label: l.label, ...(l.via && l.via !== l.node ? { via: l.via, how: l.how === 'holds' ? 'holds' as const : 'belongs' as const } : {}) }));
   },
   /** The setting graph confrontations are judged by: what the world runs on (basis), its nodes (concepts, rules,
    *  abilities, precedents; owner: whose ability it is) and the links between them. Empty for a world without one. */
   setting(s: State): { basis: string; nodes: { id: Id; kind: string; name: string; gist: string; text: string; owner?: Id }[]; links: { from: Id; to: Id; label: string }[] } {
-    const N = combatNodes(s.world, s._state);
-    return { basis: s.world.combat.basis, nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...(n.owner ? { owner: n.owner } : {}) })),
-      links: [...s.world.combat.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label })) };
+    const N = settingNodes(s.world, s._state);
+    return { basis: s.world.setting.basis, nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...(n.owner ? { owner: n.owner } : {}) })),
+      links: [...s.world.setting.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label })) };
   },
   /** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
    *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
@@ -489,12 +489,12 @@ export const query = {
     left: Id[]; chars: number;
   } {
     if (!o || !Array.isArray(o.from) || !o.from.length) throw new EngineError('invalid_input', 'query.reach: "from" is a list of entities or nodes, at least one');
-    const N = combatNodes(s.world, s._state);
+    const N = settingNodes(s.world, s._state);
     for (const id of o.from) if (typeof id !== 'string' || !(N.has(id) || s._index.entityExists(id))) throw new EngineError('invalid_input', `query.reach: unknown entity or node "${String(id)}"`);
     const depth = (v: unknown, what: string, d: number) => { if (v === undefined) return d; if (!Number.isInteger(v) || (v as number) < 1) throw new EngineError('invalid_input', `query.reach: "${what}" is a whole number, 1 or more`); return v as number; };
     if (o.chars !== undefined && o.chars !== null && !(typeof o.chars === 'number' && o.chars > 0)) throw new EngineError('invalid_input', 'query.reach: "chars" is a number above 0, or null for no bound');
     const maxDepth = depth(o.maxDepth, 'maxDepth', 3);
-    const w = walkCombat(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}) });
+    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}) });
     return {
       nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, full: x.full, gist: x.node.gist,
         ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), ...(x.node.who ? { who: x.node.who } : {}) })),

@@ -1,13 +1,13 @@
 // 战斗: the confrontation state is the kernel's (kernel/confrontation.ts). This game's side of it: a history pack's
 // events hand objects over (an event under way now gives someone a thing before any fact says so), and its events
 // have times (precedents are told in their order).
-import { type ComingHolder, type Id, heldBy as heldNow, holderOf as holderNow, walkCombat as walk, type Walk } from '../kernel';
+import { type ComingHolder, type Id, heldBy as heldNow, holderOf as holderNow, walkSetting as walk, type Walk } from '../kernel';
 import type { LoadedPack } from '../game/pack';
 import type { WorldState } from '../game/ledger';
 import { eventsOfNow } from '../game/schedule';
 import { eventTime } from '../game/pack';
 
-export { applyCombat, combatNodes, emptyCombatState, fightNow, knowsNode, linksOf, statusesOf, styleOf, tiesOf, PRECEDENTS_EACH,
+export { applyCombat, settingNodes, emptyCombatState, fightNow, knowsNode, linksOf, statusesOf, styleOf, tiesOf, PRECEDENTS_EACH,
   type CombatState, type LinkNow, type Replayed, type StatusNow, type Style, type Walk, type WalkedNode } from '../kernel';
 
 /** Whom the events of the story under way now, or about to be, hand an object to (live: at 15:30 the story was inside
@@ -19,6 +19,6 @@ export function comingHolders(L: LoadedPack, state: WorldState): ComingHolder[] 
 export function holderOf(L: LoadedPack, state: WorldState, obj: Id): Id | null { return holderNow(L, state, obj, comingHolders(L, state)); }
 /** The objects someone holds in a fight now (holderOf of each). */
 export function heldBy(L: LoadedPack, state: WorldState, who: Id): Id[] { return heldNow(L, state, who, comingHolders(L, state)); }
-export function walkCombat(L: LoadedPack, state: WorldState, starts: Id[], opts: Omit<Parameters<typeof walk>[3], 'when'>): Walk {
+export function walkSetting(L: LoadedPack, state: WorldState, starts: Id[], opts: Omit<Parameters<typeof walk>[3], 'when'>): Walk {
   return walk(L, state, starts, { ...opts, when: (id) => eventTime(L, id) });
 }

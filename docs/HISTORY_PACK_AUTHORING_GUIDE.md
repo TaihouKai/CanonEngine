@@ -2,7 +2,7 @@
 
 This is the independent input-format specification for an author or coding agent creating a **new history data file**. Read it without needing the earlier design conversation. The companion `schemas/canon-pack.schema.json` is the exact structural contract. `examples/demo/demo.canon.json` is a complete valid example using an invented world.
 
-This guide is current for Canon Engine 1.47.0. The file format is `schema_version: "2.0.0"`: what an entity has (常态, 思考方式, 对抗倾向, abilities, links into the setting) lives in its `aspects`, and the combat section holds only the setting (see §3). A `1.0.0` pack is refused with that message; rebuild it. There is no lorebook input path. `examples/demo/unrelated-history.canon.json` is a second complete example with events independent of the main Hard chain.
+This guide is current for Canon Engine 1.64.0. The file format is `schema_version: "3.0.0"`: what an entity has (常态, 思考方式, 对抗倾向, abilities, links into the setting) lives in its `aspects`, and the setting graph is the section `setting` (see §3; in `2.0.0` it was called `combat`). A `1.0.0` or `2.0.0` pack is refused with a message that says so; rebuild it, or for `2.0.0` rename the section and the version. There is no lorebook input path. `examples/demo/unrelated-history.canon.json` is a second complete example with events independent of the main Hard chain.
 
 ## 1. Scope and intended workflow
 
@@ -19,7 +19,7 @@ The runtime engine is general-purpose. No Toaru-specific dates, characters, even
 | Top-level field | Meaning |
 | --- | --- |
 | `$schema` | Optional local/URI reference for editor assistance; not a fetch instruction |
-| `schema_version` | Exactly `2.0.0` for this specification |
+| `schema_version` | Exactly `3.0.0` for this specification |
 | `pack_id` | Stable identity of the authored world/timeline dataset |
 | `pack_version` | Three-part numeric version, e.g. `1.2.0` |
 | `title`, `language`, `description` | Human-readable identity and content language |
@@ -236,10 +236,10 @@ The top-level `relations` list says how pairs of people stand with each other. W
 
 ### 战斗 (how fights in this world are judged)
 
-When a fight is going on, the engine has a model judge each turn before the GM writes. The judge decides what each side does and what happens, and the GM only writes it up. The judge needs to know how fights work in this world. The pack's `combat` section tells it, and every pack must have one.
+When a fight is going on, the engine has a model judge each turn before the GM writes. The judge decides what each side does and what happens, and the GM only writes it up. The judge needs to know how this world works. The pack's `setting` section tells it: the setting as a graph (concepts, rules, shared abilities, precedents, dangers, and the links between them). Judging fights is its first use, not its only one: it is the world's setting in a form the engine can walk. Every pack must have the section.
 
-- **A world without fights says so.** `"combat": {"none": "<why>"}` (a slice-of-life world, or data not written yet). Fights are then judged on common sense alone. A missing section is an error, so a pack never leaves this out by accident.
-- **Otherwise:** `"combat": {"basis": "…", "nodes": […], "links": […]}`: the setting, what belongs to no one entity. What one entity has or is goes on that entity (`aspects`), never as a node: a person's own powers, an object's function, what an organization is in a fight.
+- **A pack without a setting graph says so.** `"setting": {"none": "<why>"}` (a slice-of-life world, or data not written yet). Fights are then judged on common sense alone. A missing section is an error, so a pack never leaves this out by accident.
+- **Otherwise:** `"setting": {"basis": "…", "nodes": […], "links": […]}`: the setting, what belongs to no one entity. What one entity has or is goes on that entity (`aspects`), never as a node: a person's own powers, an object's function, what an organization is in a fight.
   - `basis`: a few sentences on what fights in this world turn on (the systems of power, what usually beats what, what counts besides strength). The judge always gets it.
   - `nodes`: what fights are judged by, each with `id`, `kind`, `name`, `gist` (one sentence) and `text` (a few sentences):
     - `concept`: a kind of fighter or being and what it means in a fight (a power level, a 魔术师, an ordinary person, a trained unit);
@@ -268,7 +268,7 @@ When a fight is going on, the engine has a model judge each turn before the GM w
   - Every link names a known node, and its events exist; a link from an entity is refused (it belongs in its aspects), and an entity's link to another entity that says nothing of what it is in a fight is refused (holding and belonging are facts).
   - Errors: a node or ability with neither `source_refs` nor `generated`, an aspect on a kind of entity it is not for, two abilities with one id, and, when the pack has combat, a person without `combat_style`.
   - Warnings: a node no entity reaches through links (a fight never gets it), and a person with no abilities and no link into the setting.
-- **Building.** canon-pack-builder: `python -m cpb combat -p <project> --part setting` proposes nodes from the setting's wiki pages (those not already in the main dumps). A person reads every proposal and records keep, drop or an edit in `projects/<project>.combat-review.json`, together with nodes and links written by hand. `--part golden` writes what was kept into the verified pool (`work/<project>/combat/pool.json`). `--part people` then proposes each person's links, own abilities and 对抗倾向. A setting ability the wiki gives the person must be linked or rejected, never written again. `--part precedents` proposes the original story's fights. Each pass is read the same way. `--part place` (also at the end of `golden`) writes `projects/<project>.combat.json` in the pack's shape: every node goes where the review's `placement` says (`setting`, `{"owner": id}`, `{"entity": id}` when the node is that entity of the pack, `{"merge": node}`, `{"drop": why}`), and `uses` (ability id → the ability of the same entity it is a use of); by default a person's own ability goes to that person and a setting ability one entity uses to it; a node named like an entity must be decided. An entity's link to a node now on another entity is a tie (`ties`: `fact`, `link` or `drop`; `fact` by default where the pack's facts have it), and `holders` adds who holds an object from an event (until one). `build` puts the verified file into the pack. Without it, the pack says `none` and the checks list it as a problem.
+- **Building.** canon-pack-builder: `python -m cpb setting -p <project> --part nodes` proposes nodes from the setting's wiki pages (those not already in the main dumps). A person reads every proposal and records keep, drop or an edit in `projects/<project>.setting-review.json`, together with nodes and links written by hand. `--part golden` writes what was kept into the verified pool (`work/<project>/setting/pool.json`). `--part people` then proposes each person's links, own abilities and 对抗倾向. A setting ability the wiki gives the person must be linked or rejected, never written again. `--part precedents` proposes the original story's fights. Each pass is read the same way. `--part place` (also at the end of `golden`) writes `projects/<project>.setting.json` in the pack's shape: every node goes where the review's `placement` says (`setting`, `{"owner": id}`, `{"entity": id}` when the node is that entity of the pack, `{"merge": node}`, `{"drop": why}`), and `uses` (ability id → the ability of the same entity it is a use of); by default a person's own ability goes to that person and a setting ability one entity uses to it; a node named like an entity must be decided. An entity's link to a node now on another entity is a tie (`ties`: `fact`, `link` or `drop`; `fact` by default where the pack's facts have it), and `holders` adds who holds an object from an event (until one). `build` puts the verified file into the pack. Without it, the pack says `none` and the checks list it as a problem.
 
 ## 4. Sources and provenance
 

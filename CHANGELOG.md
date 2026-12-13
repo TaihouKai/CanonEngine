@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.64.0 — 2026-12-14
+
+Pack format `3.0.0`; kernel interface `0.7.4` (names of types only). The extension's requests to the model are unchanged.
+
+- **The setting graph is called what it is.** In a history pack the section `combat` is now `setting`: the world's setting as a graph (concepts, rules, shared abilities, precedents, dangers and their links). Judging fights is its first use, not what it is. **A pack in format `2.0.0` is refused**, with a message that says what to change: rename the section to `setting` and set `schema_version` to `"3.0.0"`, or rebuild it. The example packs are in the new format (Toaru `7.2.0`, FGO `1.1.0`).
+- Inside the engine the graph's types and functions are named for the setting; the fight feature itself (judging, 对抗倾向, the states of a fight) keeps its name. In canon-pack-builder the command is `setting` (its first pass `--part nodes`), with `projects/<project>.setting.json` and `.setting-review.json`.
+- The plan for reading the setting graph outside fights, and for what may follow, is in `docs/SETTING_GRAPH_PLAN_ZH.md`.
+
 ## 1.63.3 — 2026-12-14
 
 Interface `0.7.3`. The extension's own requests are unchanged.

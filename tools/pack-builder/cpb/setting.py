@@ -2,8 +2,8 @@
 story's fights as precedents, and each person's links into the graph and 对抗倾向 (how they act in a confrontation).
 
 The builder only proposes; a person reads every item and keeps what holds (the review file), which makes the verified
-pool (work/<project>/combat/pool.json: the setting's nodes, the people's links, abilities and 对抗倾向, the precedents)
-and from it the golden file, projects/<project>.combat.json, in the pack's shape: what belongs to one entity — a
+pool (work/<project>/setting/pool.json: the setting's nodes, the people's links, abilities and 对抗倾向, the precedents)
+and from it the golden file, projects/<project>.setting.json, in the pack's shape: what belongs to one entity — a
 person's own abilities, an object's, what an organization is in a fight — written on that entity (the review's
 "placement"), the setting keeping only what belongs to no one entity, and who holds an object or belongs to an
 organization a fact of the world (its "ties" and "holders"). `build` puts the golden file into the pack. Three
@@ -22,7 +22,7 @@ from .llm import LLMError
 from .nature import clean_wikitext, event_lines
 from .util import ROOT, aspects, log, read_json, warn, write_json
 
-COMBAT_VERSION = 'combat-1'
+COMBAT_VERSION = 'combat-1'   # with the task names 'combat_*' below: the keys of the answers already paid for, kept as they are
 PARTS = ('principle', 'effect', 'conditions', 'cost', 'limits', 'counters')
 KINDS = ('concept', 'rule', 'ability')
 STYLE = ('start', 'force', 'response', 'limit', 'stop')
@@ -181,11 +181,11 @@ def gen_setting(project, client, pack, lang):
     out = {}
     for t, r in res.items():
         if isinstance(r, Exception) or not r:
-            warn(f'combat setting: {t}: {r}')
+            warn(f'setting nodes: {t}: {r}')
             continue
         out[t] = {'site': pages[t][0], 'nodes': r.get('nodes') or []}
-    write_json(project.p('combat', 'setting.json'), out)
-    log(f'combat setting: {len(out)} pages, {sum(len(v["nodes"]) for v in out.values())} nodes — {client.ledger.summary()}')
+    write_json(project.p('setting', 'setting.json'), out)
+    log(f'setting nodes: {len(out)} pages, {sum(len(v["nodes"]) for v in out.values())} nodes — {client.ledger.summary()}')
     return out
 
 
@@ -276,10 +276,10 @@ def gen_people(project, client, pack, golden, wiki, lang, only=None):
     res = client.run_many(jobs, 'combat_people')
     for eid, r in res.items():
         if isinstance(r, Exception) or not r:
-            warn(f'combat people: {eid}: {r}')
+            warn(f'setting people: {eid}: {r}')
             continue
-        write_json(project.p('combat', 'people', f'{eid}.json'), {'id': eid, 'name': ents[eid]['name'], 'version': COMBAT_VERSION, 'has_page': any(n in wiki for n in [ents[eid]['name'], *(ents[eid].get('aliases') or [])]), **r})
-    log(f'combat people: {sum(1 for r in res.values() if not isinstance(r, Exception))}/{len(jobs)} — {client.ledger.summary()}')
+        write_json(project.p('setting', 'people', f'{eid}.json'), {'id': eid, 'name': ents[eid]['name'], 'version': COMBAT_VERSION, 'has_page': any(n in wiki for n in [ents[eid]['name'], *(ents[eid].get('aliases') or [])]), **r})
+    log(f'setting people: {sum(1 for r in res.values() if not isinstance(r, Exception))}/{len(jobs)} — {client.ledger.summary()}')
     return res
 
 
@@ -370,10 +370,10 @@ def gen_timing(project, client, pack, golden, wiki, lang, only=None):
     res = client.run_many(jobs, 'combat_timing')
     for eid, r in res.items():
         if isinstance(r, Exception) or not r:
-            warn(f'combat timing: {eid}: {r}')
+            warn(f'setting timing: {eid}: {r}')
             continue
-        write_json(project.p('combat', 'timing', f'{eid}.json'), {'id': eid, **r})
-    log(f'combat timing: {sum(1 for r in res.values() if not isinstance(r, Exception))}/{len(jobs)} — {client.ledger.summary()}')
+        write_json(project.p('setting', 'timing', f'{eid}.json'), {'id': eid, **r})
+    log(f'setting timing: {sum(1 for r in res.values() if not isinstance(r, Exception))}/{len(jobs)} — {client.ledger.summary()}')
     return res
 
 
@@ -422,8 +422,8 @@ def gen_precedents(project, client, pack, lang):
         if isinstance(r, Exception) or not r or not r.get('fight'):
             continue
         out[eid] = r
-    write_json(project.p('combat', 'precedents.json'), out)
-    log(f'combat precedents: {len(out)} fights of {len(jobs)} candidate events — {client.ledger.summary()}')
+    write_json(project.p('setting', 'precedents.json'), out)
+    log(f'setting precedents: {len(out)} fights of {len(jobs)} candidate events — {client.ledger.summary()}')
     return out
 
 
@@ -431,18 +431,18 @@ def gen_precedents(project, client, pack, lang):
 # the verified data into the pack
 
 def golden_path(project):
-    return os.path.join(ROOT, 'projects', f'{project.name}.combat.json')
+    return os.path.join(ROOT, 'projects', f'{project.name}.setting.json')
 
 
 def pool_path(project):
     """The verified pool the review makes (setting nodes with their owners, the people's links, own abilities and
     对抗倾向, the precedents): what the people and timing passes are offered, and what `place` turns into the golden
     file."""
-    return project.p('combat', 'pool.json')
+    return project.p('setting', 'pool.json')
 
 
 def attach(pack, golden, source_id):
-    """Puts the golden file into the pack: pack.combat (basis or none, the setting's nodes, the links between nodes),
+    """Puts the golden file into the pack: pack.setting (basis or none, the setting's nodes, the links between nodes),
     each entity's combat aspects (能力, 设定归属, 战斗中, a person's 对抗倾向) and the holders it decided (a fact set at
     their event). Returns a short report."""
     for e in pack['entities']:
@@ -451,8 +451,8 @@ def attach(pack, golden, source_id):
         if e.get('aspects') == {}:
             e.pop('aspects')
     if golden.get('none'):
-        pack['combat'] = {'none': golden['none']}
-        return 'combat: none'
+        pack['setting'] = {'none': golden['none']}
+        return 'setting: none'
     sourced = lambda x: ({'source_refs': [], 'generated': True} if x.get('generated') else {'source_refs': [source_id]})
     nodes = []
     for n in golden.get('nodes', []):
@@ -464,7 +464,7 @@ def attach(pack, golden, source_id):
                 node[k] = n[k]
         nodes.append({**node, **sourced(n)})
     links = [{k: l[k] for k in ('from', 'to', 'label')} for l in golden.get('links', [])]
-    pack['combat'] = {'basis': golden['basis'], 'nodes': nodes, 'links': links}
+    pack['setting'] = {'basis': golden['basis'], 'nodes': nodes, 'links': links}
     styles, ge = golden.get('styles', {}), golden.get('entities', {})
     n_ab = n_ent = n_st = 0
     for e in pack['entities']:
@@ -495,14 +495,14 @@ def attach(pack, golden, source_id):
         for x in (h['object'], h['holder']):
             if x not in ev['entity_ids']:
                 ev['entity_ids'].append(x)
-    return f'combat: {len(nodes)} setting nodes, {len(links)} links, {n_ab} abilities on {n_ent} entities, 对抗倾向 for {n_st} people, {len(golden.get("holders") or [])} holders'
+    return f'setting: {len(nodes)} setting nodes, {len(links)} links, {n_ab} abilities on {n_ent} entities, 对抗倾向 for {n_st} people, {len(golden.get("holders") or [])} holders'
 
 
 def problems(pack, golden):
     """What keeps the golden file from being complete (checks of `build`): people without 对抗倾向 or without any link
     into the setting, links to nodes that do not exist."""
     if not golden:
-        return ['combat: no verified combat data (projects/<project>.combat.json)']
+        return ['setting: no verified setting data (projects/<project>.setting.json)']
     if golden.get('none'):
         return []
     out = []
@@ -513,20 +513,20 @@ def problems(pack, golden):
         if e['kind'] != 'person':
             continue
         if e['id'] not in styles:
-            out.append(f'combat: {e["name"]} ({e["id"]}) has no verified 对抗倾向')
+            out.append(f'setting: {e["name"]} ({e["id"]}) has no verified 对抗倾向')
         if not (ge.get(e['id']) or {}).get('setting') and not (ge.get(e['id']) or {}).get('abilities'):
-            out.append(f'combat: {e["name"]} ({e["id"]}) has no abilities and links to nothing of the setting')
+            out.append(f'setting: {e["name"]} ({e["id"]}) has no abilities and links to nothing of the setting')
     for i, g in ge.items():
         for l in g.get('setting') or []:
             if l['node'] not in ids:
-                out.append(f'combat: {i} -> {l["node"]}: no such node')
+                out.append(f'setting: {i} -> {l["node"]}: no such node')
         for a in g.get('abilities') or []:
             for l in a.get('links') or []:
                 if l['to'] not in ids:
-                    out.append(f'combat: ability {a["id"]} -> {l["to"]}: no such node')
+                    out.append(f'setting: ability {a["id"]} -> {l["to"]}: no such node')
     for l in golden.get('links', []):
         if l['to'] not in ids or l['from'] not in ids:
-            out.append(f'combat: link {l["from"]} -> {l["to"]}: no such node')
+            out.append(f'setting: link {l["from"]} -> {l["to"]}: no such node')
     return out
 
 
@@ -540,8 +540,8 @@ def _key(name):
 def merge_setting(project, pack):
     """Groups the setting proposals that are the same node (same id, or the same name), keeps per group the fullest
     telling (the Chinese wiki's first), adds the parts, owners and links the others have, and writes
-    work/<project>/combat/merged.json. Concepts that are only a person of the pack are left out (people are entities)."""
-    data = read_json(project.p('combat', 'setting.json'), {}) or {}
+    work/<project>/setting/merged.json. Concepts that are only a person of the pack are left out (people are entities)."""
+    data = read_json(project.p('setting', 'setting.json'), {}) or {}
     people = {}
     for e in pack['entities']:
         if e['kind'] == 'person':
@@ -607,8 +607,8 @@ def merge_setting(project, pack):
             k += 1
         taken[n['id']] = n
     out.sort(key=lambda n: (KINDS.index(n['kind']) if n['kind'] in KINDS else 9, n['id']))
-    write_json(project.p('combat', 'merged.json'), {'nodes': out, 'dropped': dropped})
-    log(f'combat merge: {len(items)} proposals → {len(out)} nodes ({len(dropped)} people left out)')
+    write_json(project.p('setting', 'merged.json'), {'nodes': out, 'dropped': dropped})
+    log(f'setting merge: {len(items)} proposals → {len(out)} nodes ({len(dropped)} people left out)')
     return out
 
 
@@ -616,20 +616,20 @@ def merge_setting(project, pack):
 # the reviewed setting into the verified file
 
 def review_path(project):
-    return os.path.join(ROOT, 'projects', f'{project.name}.combat-review.json')
+    return os.path.join(ROOT, 'projects', f'{project.name}.setting-review.json')
 
 
 def golden_setting(project, pack):
-    """Writes the setting nodes a person kept (projects/<project>.combat-review.json: "setting" {id: keep | drop: why |
-    {keep, edit}} over merged.json, and "add": nodes written by hand) into projects/<project>.combat.json, with the
+    """Writes the setting nodes a person kept (projects/<project>.setting-review.json: "setting" {id: keep | drop: why |
+    {keep, edit}} over merged.json, and "add": nodes written by hand) into projects/<project>.setting.json, with the
     links between kept nodes. The people's links, abilities and 对抗倾向 already in that file are kept. A node's owners
     become owner_ids (the pack's people), which the people pass offers that person to link."""
     rv = read_json(review_path(project), {}) or {}
     dec = rv.get('setting') or {}
-    merged = (read_json(project.p('combat', 'merged.json'), {}) or {}).get('nodes') or []
+    merged = (read_json(project.p('setting', 'merged.json'), {}) or {}).get('nodes') or []
     open_ = [n['id'] for n in merged if n['id'] not in dec]
     if open_:
-        raise SystemExit(f'combat golden: {len(open_)} setting nodes not reviewed yet (first: {open_[:5]})')
+        raise SystemExit(f'setting golden: {len(open_)} setting nodes not reviewed yet (first: {open_[:5]})')
     people = {}
     for e in pack['entities']:
         if e['kind'] == 'person':
@@ -694,13 +694,13 @@ def golden_setting(project, pack):
         l['origin'] = 'setting'
     out = {'basis': rv.get('basis') or old.get('basis') or '', 'nodes': nodes + keep_nodes, 'links': links + keep_links, 'styles': old.get('styles') or {}, 'renamed': renamed}
     write_json(path, out)
-    log(f'combat golden: {len(nodes)} setting nodes, {len(links)} links between them; kept from before: {len(keep_nodes)} nodes, {len(keep_links)} links, {len(out["styles"])} 对抗倾向 — {path}')
+    log(f'setting golden: {len(nodes)} setting nodes, {len(links)} links between them; kept from before: {len(keep_nodes)} nodes, {len(keep_links)} links, {len(out["styles"])} 对抗倾向 — {path}')
     return out
 
 
 def golden_people(project, pack):
     """Writes the people's links, own abilities and 对抗倾向 a person kept (review "people": {person id: keep |
-    {edit: {links | abilities | style: ...}}} over work/<project>/combat/people/<id>.json) into the verified file,
+    {edit: {links | abilities | style: ...}}} over work/<project>/setting/people/<id>.json) into the verified file,
     beside the setting nodes. Every person of the pack must be decided."""
     rv = read_json(review_path(project), {}) or {}
     dec = rv.get('people') or {}
@@ -709,7 +709,7 @@ def golden_people(project, pack):
     persons = [e for e in pack['entities'] if e['kind'] == 'person']
     open_ = [e['id'] for e in persons if e['id'] not in dec]
     if open_:
-        raise SystemExit(f'combat golden people: {len(open_)} people not reviewed yet (first: {open_[:5]})')
+        raise SystemExit(f'setting golden people: {len(open_)} people not reviewed yet (first: {open_[:5]})')
     ents = {e['id'] for e in pack['entities']}
     nodes = [n for n in g.get('nodes') or [] if n.get('origin') != 'people']
     links = [l for l in g.get('links') or [] if l.get('origin') != 'people']
@@ -717,7 +717,7 @@ def golden_people(project, pack):
     styles = {}
     for e in persons:
         d = dec[e['id']]
-        prop = read_json(project.p('combat', 'people', f'{e["id"]}.json'), {}) or {}
+        prop = read_json(project.p('setting', 'people', f'{e["id"]}.json'), {}) or {}
         got = {**prop, **((d.get('edit') or {}) if isinstance(d, dict) else {})}
         # an id someone else's ability (or a node, or an entity) already has gets a number; the person's own uses
         # ("of") follow their ability to its new id
@@ -769,25 +769,25 @@ def golden_people(project, pack):
             continue
         if t:
             if t not in ev_ids:
-                raise SystemExit(f'combat golden people: timing {l["from"]} -> {l["to"]}: {t!r} is not an event of the pack')
+                raise SystemExit(f'setting golden people: timing {l["from"]} -> {l["to"]}: {t!r} is not an event of the pack')
             l['from_event'] = t
         kept_links.append(l)
     links = kept_links
     g.update(nodes=nodes, links=links, styles=styles)
     write_json(path, g)
-    log(f'combat golden people: {sum(1 for n in nodes if n.get("origin") == "people")} own abilities, {sum(1 for l in links if l.get("origin") == "people")} links, {len(styles)} 对抗倾向 — {path}')
+    log(f'setting golden people: {sum(1 for n in nodes if n.get("origin") == "people")} own abilities, {sum(1 for l in links if l.get("origin") == "people")} links, {len(styles)} 对抗倾向 — {path}')
     return g
 
 
 def golden_precedents(project, pack):
     """Writes the original story's fights a person kept (review "precedents": {event id: keep | drop: why | {keep,
-    edit}} over work/<project>/combat/precedents.json) into the verified file as precedent nodes (who, event_id)."""
+    edit}} over work/<project>/setting/precedents.json) into the verified file as precedent nodes (who, event_id)."""
     rv = read_json(review_path(project), {}) or {}
     dec = rv.get('precedents') or {}
-    prop = read_json(project.p('combat', 'precedents.json'), {}) or {}
+    prop = read_json(project.p('setting', 'precedents.json'), {}) or {}
     open_ = [i for i in prop if i not in dec]
     if open_:
-        raise SystemExit(f'combat golden precedents: {len(open_)} not reviewed yet (first: {open_[:5]})')
+        raise SystemExit(f'setting golden precedents: {len(open_)} not reviewed yet (first: {open_[:5]})')
     path = pool_path(project)
     g = read_json(path, {}) or {}
     nodes = [n for n in g.get('nodes') or [] if n.get('origin') != 'precedent']
@@ -799,13 +799,13 @@ def golden_precedents(project, pack):
             continue
         p = {**p, **((d.get('edit') or {}) if isinstance(d, dict) else {})}
         if eid not in evs:
-            raise SystemExit(f'combat golden precedents: {eid} is not an event of the pack')
+            raise SystemExit(f'setting golden precedents: {eid} is not an event of the pack')
         nodes.append({'id': 'fight-' + re.sub(r'[^a-z0-9]+', '-', eid.lower()).strip('-'), 'kind': 'precedent', 'name': p['name'], 'gist': p['gist'], 'text': p['text'],
                       'who': p['who'], 'event_id': eid, 'origin': 'precedent'})
         n += 1
     g['nodes'] = nodes
     write_json(path, g)
-    log(f'combat golden precedents: {n} fights — {path}')
+    log(f'setting golden precedents: {n} fights — {path}')
     return g
 
 
@@ -846,7 +846,7 @@ def _facts_ever(pack, holders):
 
 
 def place(project, pack):
-    """Writes the golden file (projects/<project>.combat.json) from the verified pool in the pack's shape. Every node
+    """Writes the golden file (projects/<project>.setting.json) from the verified pool in the pack's shape. Every node
     goes where the review's "placement" says — "setting" (it belongs to no one entity), {"owner": id} (that entity's
     own ability), {"entity": id} (the node is that entity of the pack: an ability of it, or for a concept what it is
     in a fight), {"merge": node id} (the same as another node), {"drop": why} — or by default: a precedent, concept,
@@ -905,13 +905,13 @@ def place(project, pack):
         if k not in nodes:
             bad.append(f'placement {k!r}: no such node in the pool')
     if open_ or bad:
-        raise SystemExit('combat place: decide in the review\'s "placement":\n  ' + '\n  '.join(open_ + bad))
+        raise SystemExit('setting place: decide in the review\'s "placement":\n  ' + '\n  '.join(open_ + bad))
 
     def resolve(i, seen=()):
         d = where.get(i)
         if isinstance(d, dict) and d.get('merge'):
             if i in seen:
-                raise SystemExit(f'combat place: merges go round: {i}')
+                raise SystemExit(f'setting place: merges go round: {i}')
             return resolve(d['merge'], (*seen, i))
         return None if isinstance(d, dict) and d.get('drop') else i
     kind_of = lambda i: 'setting' if where[i] == 'setting' else 'owner' if where[i].get('owner') else 'entity'
@@ -958,7 +958,7 @@ def place(project, pack):
         if a.get('of') and ab.get(a['of'], (None, {}))[1].get('of'):
             bad_uses.append(f'use {i} -> {a["of"]}: that one is a use itself (of {ab[a["of"]][1]["of"]}); a use is of the power, one level')
     if bad_uses:
-        raise SystemExit('combat place: fix the review\'s "uses":\n  ' + '\n  '.join(bad_uses))
+        raise SystemExit('setting place: fix the review\'s "uses":\n  ' + '\n  '.join(bad_uses))
     out_links = []
     for l in between:
         f, t = resolve(l['from']), resolve(l['to'])
@@ -1008,7 +1008,7 @@ def place(project, pack):
         if ents.get(h.get('object'), {}).get('kind') != 'object' or h.get('holder') not in ents or h.get('at') not in evs or (h.get('until') and h['until'] not in evs):
             open_ties.append(f'holder {h}: object (an object of the pack), holder (an entity), at (an event) and until (an event, or none) needed')
     if open_ties:
-        raise SystemExit('combat place: decide in the review\'s "ties" / "holders":\n  ' + '\n  '.join(open_ties))
+        raise SystemExit('setting place: decide in the review\'s "ties" / "holders":\n  ' + '\n  '.join(open_ties))
     for g in ge.values():
         if g.get('fighting'):
             g['fighting'].pop('_from', None)
@@ -1020,7 +1020,7 @@ def place(project, pack):
            'styles': pool.get('styles') or {}, 'holders': holders}
     write_json(golden_path(project), out)
     n_ab = sum(len(g.get('abilities') or []) for g in ge.values())
-    log(f'combat place: {len(out_nodes)} setting nodes, {len(out_links)} links, {n_ab} abilities and {sum(1 for g in ge.values() if g.get("fighting"))} 战斗中 on {len(ge)} entities, {len(holders)} holders — {golden_path(project)}')
+    log(f'setting place: {len(out_nodes)} setting nodes, {len(out_links)} links, {n_ab} abilities and {sum(1 for g in ge.values() if g.get("fighting"))} 战斗中 on {len(ge)} entities, {len(holders)} holders — {golden_path(project)}')
     for x in notes:
         log('  ' + x)
     return out

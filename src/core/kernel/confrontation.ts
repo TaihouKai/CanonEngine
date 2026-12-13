@@ -2,7 +2,7 @@
 // world's setting graph (as the world wrote it and as records changed it), the states they are in, how they act in a
 // confrontation, what they have seen of others' abilities, whether a confrontation is under way — and the walk that
 // takes from the setting graph what a confrontation needs. (Named combat in the code: its first use was fights.)
-import type { AbilityPart, CombatLinkChange, CombatNode, CombatSource, CombatStyleVersion, FightChange, Id, LedgerRecord, StatusChange, StyleChange, Witnessed } from './types';
+import type { AbilityPart, CombatLinkChange, SettingNode, CombatSource, CombatStyleVersion, FightChange, Id, LedgerRecord, StatusChange, StyleChange, Witnessed } from './types';
 import type { World } from './world';
 import type { KernelState } from './reducer';
 import { factAt } from './reducer';
@@ -48,14 +48,14 @@ export interface LinkNow { node: Id; label: string; source: CombatSource | 'pack
    *  organization they belong to (member). The label is then the engine's own words (the panel says it in its language). */
   how?: 'has' | 'holds' | 'member' | 'use' }
 
-/** The combat graph's nodes in this game: the pack's (the setting, every entity's abilities, what an entity is in a
+/** The setting graph's nodes in this game: the pack's (the setting, every entity's abilities, what an entity is in a
  *  fight) and the abilities of the people the story brought in (the player character's, from the Persona). */
-const nodeCache = new WeakMap<KernelState, Map<Id, CombatNode>>();
-export function combatNodes(L: World, state: KernelState): Map<Id, CombatNode> {
+const nodeCache = new WeakMap<KernelState, Map<Id, SettingNode>>();
+export function settingNodes(L: World, state: KernelState): Map<Id, SettingNode> {
   let m = nodeCache.get(state);
   if (m) return m;
   const extra = runtimeAbilities(state);
-  m = extra.length ? new Map(L.combat.nodes) : L.combat.nodes;
+  m = extra.length ? new Map(L.setting.nodes) : L.setting.nodes;
   for (const { owner, ability: a } of extra) m.set(a.id, { id: a.id, kind: 'ability', name: a.name, gist: a.gist, text: a.text, parts: a.parts, ...(a.visibility ? { visibility: a.visibility } : {}), source_refs: a.source_refs, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...(a.of ? { of: a.of } : {}) });
   nodeCache.set(state, m);
   return m;
@@ -114,7 +114,7 @@ export function heldBy(L: World, state: KernelState, who: Id, coming: readonly C
   return [...new Set([...tiesOf(state, who).holds, ...soon])].filter((o) => holderOf(L, state, o, coming) === who);
 }
 
-/** What someone is linked to in the combat graph now: what they are written to have — their abilities and links
+/** What someone is linked to in the setting graph now: what they are written to have — their abilities and links
  *  into the setting in force (the pack's; the Persona's for the player character) — and what comes with what they
  *  hold and belong to now (an object's or an organization's: what it is in a fight, its abilities, its links), with
  *  this game's changes over them in record order. A filled-in link never stands against one from a higher source,
@@ -135,7 +135,7 @@ export function linksOf(L: World, state: KernelState, entity: Id, tick = state.c
   };
   own(entity, base);
   const ties = tiesOf(state, entity, tick);
-  const nodes = combatNodes(L, state);
+  const nodes = settingNodes(L, state);
   for (const [ids, how, label] of [[ties.holds, 'holds', 'holds'], [ties.memberOf, 'member', 'belongs to']] as const) for (const id of ids) {
     if (nodes.has(id) && !now.has(id)) now.set(id, { node: id, label, source: 'pack', via: id, how });
     own(id, 'pack', { id, how });
@@ -212,7 +212,7 @@ export function fightNow(state: KernelState): { ongoing: boolean; participants: 
 /** Whether `who` knows a node, or a part of an ability: public; their own (linked to them now); named as a knower; or
  *  they saw it used. */
 export function knowsNode(L: World, state: KernelState, who: Id, nodeId: Id, part?: AbilityPart | null): boolean {
-  const n = combatNodes(L, state).get(nodeId);
+  const n = settingNodes(L, state).get(nodeId);
   if (!n) return false;
   const vis = (part && n.parts?.find((p) => p.part === part)?.visibility) || n.visibility;
   if (!vis || vis.mode === 'public') return true;
@@ -221,11 +221,11 @@ export function knowsNode(L: World, state: KernelState, who: Id, nodeId: Id, par
   return state.combat.witnessed.some((w) => w.node === nodeId && (!w.part || !part || w.part === part) && w.who.includes(who));
 }
 
-export interface WalkedNode { node: CombatNode; depth: number; /** whole text (near) or only the gist (further away). */ full: boolean; /** who in the fight reaches it. */ from: Id[]; via: string;
+export interface WalkedNode { node: SettingNode; depth: number; /** whole text (near) or only the gist (further away). */ full: boolean; /** who in the fight reaches it. */ from: Id[]; via: string;
   /** what it was reached from (an entity or a node) and by which link (null: a precedent the entity was in). */ viaFrom: Id; viaLabel: string | null }
 export interface Walk { nodes: WalkedNode[]; /** reached but left out for the budget. */ cut: Id[]; chars: number }
 
-/** What a fight needs from the combat graph: from the people in it, the place and the objects used, their links
+/** What a fight needs from the setting graph: from the people in it, the place and the objects used, their links
  *  (depth 1) and their precedents, then outward along node links up to maxDepth. The walk never goes into another
  *  entity (from "magic" it does not reach every magus). Nodes up to fullDepth come whole, further ones as their gist.
  *  Order (what the budget keeps first): what the starts are linked to; up to PRECEDENTS_EACH original fights of the
@@ -234,10 +234,10 @@ export interface Walk { nodes: WalkedNode[]; /** reached but left out for the bu
  *  nearest in time first). Within each, the starts take turns, so no one's long history crowds out another's
  *  abilities. Past the budget the rest is left out (listed in cut). */
 export const PRECEDENTS_EACH = 3;
-export function walkCombat(L: World, state: KernelState, starts: Id[], opts: { maxDepth: number; fullDepth: number; budgetChars: number; tick?: number; /** only what holds without filled-in links (what can stand against the player's words). */ objective?: boolean;
+export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { maxDepth: number; fullDepth: number; budgetChars: number; tick?: number; /** only what holds without filled-in links (what can stand against the player's words). */ objective?: boolean;
   /** When a node's event is, for a world that has events in time (precedents are told in their order). */ when?: (eventId: Id) => { lo: number; hi: number; exact: boolean } | null }): Walk {
   const tick = opts.tick ?? state.clock.lo;
-  const N = combatNodes(L, state);
+  const N = settingNodes(L, state);
   const seen = new Map<Id, { depth: number; from: Set<Id>; viaFrom: Id; viaLabel: string | null; order: number }>();
   const reach = (node: Id, depth: number, from: Id, viaFrom: Id, viaLabel: string | null) => {
     const s = seen.get(node);
@@ -251,10 +251,10 @@ export function walkCombat(L: World, state: KernelState, starts: Id[], opts: { m
     // a thing at work in the fight (a node): itself first
     if (N.has(e)) { reach(e, 1, e, e, null); frontier.push(e); }
     for (const l of linksOf(L, state, e, tick)) { if (opts.objective && l.source === 'fill') continue; reach(l.node, 1, e, e, l.via && l.via !== l.node ? `${l.label} (through ${l.via}, which they ${l.how === 'holds' ? 'hold' : 'belong to'})` : l.label); frontier.push(l.node); }
-    for (const p of L.combat.precedentsOf.get(e) || []) { reach(p, 1, e, e, null); frontier.push(p); }
+    for (const p of L.setting.precedentsOf.get(e) || []) { reach(p, 1, e, e, null); frontier.push(p); }
     for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
       const next: Id[] = [];
-      for (const n of frontier) for (const l of L.combat.linksFrom.get(n) || []) {
+      for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
         if (!N.has(l.to)) continue;
         const before = seen.get(l.to)?.from.has(e);
         reach(l.to, d, e, n, l.label);
@@ -265,8 +265,8 @@ export function walkCombat(L: World, state: KernelState, starts: Id[], opts: { m
   }
   const startSet = new Set(starts);
   const startAt = new Map(starts.map((x, i) => [x, i]));
-  const when = (n: CombatNode) => (n.event_id && opts.when ? opts.when(n.event_id) : null);
-  const tierOf = (n: CombatNode, depth: number) =>
+  const when = (n: SettingNode) => (n.event_id && opts.when ? opts.when(n.event_id) : null);
+  const tierOf = (n: SettingNode, depth: number) =>
     n.kind === 'precedent' ? ((n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4) : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
   const all = [...seen.entries()].map(([id, s]) => {
     const node = N.get(id)!;

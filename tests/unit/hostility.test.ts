@@ -14,7 +14,7 @@ type X = ReturnType<typeof makeEngine>;
 /** The demo pack with a danger at the harbor at night. */
 function withDanger(freq: 'common' | 'occasional' | 'rare' = 'common'): CanonPack {
   const raw = demoRaw();
-  raw.combat!.nodes!.push({ id: 'cb-harbor-muggers', kind: 'danger', name: 'Harbor muggers', gist: 'Muggers work the harbor road at night.', text: 'After dark, small gangs rob people walking alone on the harbor road; they go for whoever looks like they carry money.', hours: { from: '20:00', to: '04:00' }, frequency: freq, source_refs: ['example-source'] } as never);
+  raw.setting!.nodes!.push({ id: 'cb-harbor-muggers', kind: 'danger', name: 'Harbor muggers', gist: 'Muggers work the harbor road at night.', text: 'After dark, small gangs rob people walking alone on the harbor road; they go for whoever looks like they carry money.', hours: { from: '20:00', to: '04:00' }, frequency: freq, source_refs: ['example-source'] } as never);
   const harbor = raw.entities.find((e) => e.id === 'harbor')!;
   (harbor.aspects ||= {}).setting = [...(harbor.aspects.setting || []), { node: 'cb-harbor-muggers', label: 'danger' }];
   return raw;
@@ -178,16 +178,16 @@ describe('主动敌对: the world comes for the player', () => {
 
   it('HO5 pack lint: a danger says how often, is linked from somewhere, and only dangers have hours', () => {
     const raw = withDanger();
-    delete (raw.combat!.nodes!.at(-1) as any).frequency;
+    delete (raw.setting!.nodes!.at(-1) as any).frequency;
     const harbor = raw.entities.find((e) => e.id === 'harbor')!;
     harbor.aspects!.setting = harbor.aspects!.setting!.filter((l) => l.node !== 'cb-harbor-muggers');
     if (!harbor.aspects!.setting.length) delete harbor.aspects!.setting;
-    (raw.combat!.nodes![0] as any).hours = { from: '01:00', to: '02:00' };
+    (raw.setting!.nodes![0] as any).hours = { from: '01:00', to: '02:00' };
     const errs = validatePack(raw).errors.map((e) => e.message).join('\n');
     expect(errs).toMatch(/a danger says how often/);
     expect(errs).toMatch(/linked from no place or organization/);
     expect(errs).toMatch(/hours and frequency are for dangers/);
-    expect(load(withDanger()).combat.nodes.get('cb-harbor-muggers')?.frequency).toBe('common');
+    expect(load(withDanger()).setting.nodes.get('cb-harbor-muggers')?.frequency).toBe('common');
   });
 
   it('HO9 a grudge is a consequence of the ledger (hostile, by its holder); a game saved before that is read the same', () => {

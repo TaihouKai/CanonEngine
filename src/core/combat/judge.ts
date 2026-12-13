@@ -3,7 +3,7 @@
 //   someone new in it gets an identity there and then.
 // - The people in it without anything in the setting that says what they are get it filled in (combat_fill; the
 //   lowest source: it never stands against the pack, the lorebook, the Persona or the player).
-// - What the fight needs is taken from the combat graph (walkCombat), the lorebook entries about the fighters and the
+// - What the fight needs is taken from the setting graph (walkSetting), the lorebook entries about the fighters and the
 //   player's Persona; the model rules the turn (combat), the code checks it: the player's words stand unless an
 //   objective mechanism (a node the fighters reach without filled-in links, a lorebook entry or the Persona, quoted)
 //   stops them; states and who saw what become records of the reply.
@@ -55,7 +55,7 @@ export async function judgeFight(a: {
   settings: CombatSettings; signal?: AbortSignal; operationId: string; log?: (l: unknown) => void;
 }): Promise<Ruling | null> {
   const L = a.index.pack;
-  if (L.combat.none !== null) return null;
+  if (L.setting.none !== null) return null;
   const now = fightNow(a.index.state);
   if (!now.ongoing) return null;
   const fighters = now.participants.filter((id) => a.index.entityExists(id));

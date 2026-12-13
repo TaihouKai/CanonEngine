@@ -2,7 +2,7 @@
 // come), or the setting's own danger where the player is reaches them (decided by code, replayably: how common it is
 // and the danger level), and what the game master is told. The GM writes up to where the attack begins and stops:
 // the fight is then judged like any other (战斗分析).
-import { type CombatNode, type DangerFrequency, type Id, sha256 } from '../kernel';
+import { type SettingNode, type DangerFrequency, type Id, sha256 } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import { fightNow } from '../combat';
 import { dangersAt, grudgesNow, type Grudge } from './state';
@@ -19,7 +19,7 @@ export const DANGER_STRETCH = 180;
 
 export type HostileDue =
   | { kind: 'grudge'; grudge: Grudge }
-  | { kind: 'danger'; node: CombatNode; from: Id };
+  | { kind: 'danger'; node: SettingNode; from: Id };
 
 /** A roll in [0, 1) from fixed inputs: the same game, danger and stretch of story time always give the same answer
  *  (a swipe, a redo or a reload does not draw again). */
@@ -37,7 +37,7 @@ export function hostileDue(a: {
   dangers: { on: boolean; level: DangerLevel }; seed: string;
 }): HostileDue | null {
   const st = a.index.state;
-  if (a.index.pack.combat.none !== null) return null;
+  if (a.index.pack.setting.none !== null) return null;
   if (fightNow(st).ongoing) return null;
   const grudge = grudgesNow(st, a.tick).find((g) => g.comes <= a.tick);
   if (grudge) return { kind: 'grudge', grudge };

@@ -833,11 +833,11 @@ var CanonKernel = (() => {
   }
   var RANK = { ui: 5, persona: 4, play: 3, pack: 2, fill: 1 };
   var nodeCache = /* @__PURE__ */ new WeakMap();
-  function combatNodes(L, state) {
+  function settingNodes(L, state) {
     let m = nodeCache.get(state);
     if (m) return m;
     const extra = runtimeAbilities(state);
-    m = extra.length ? new Map(L.combat.nodes) : L.combat.nodes;
+    m = extra.length ? new Map(L.setting.nodes) : L.setting.nodes;
     for (const { owner, ability: a } of extra) m.set(a.id, { id: a.id, kind: "ability", name: a.name, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
     nodeCache.set(state, m);
     return m;
@@ -899,7 +899,7 @@ var CanonKernel = (() => {
     };
     own(entity, base);
     const ties = tiesOf(state, entity, tick);
-    const nodes = combatNodes(L, state);
+    const nodes = settingNodes(L, state);
     for (const [ids, how, label] of [[ties.holds, "holds", "holds"], [ties.memberOf, "member", "belongs to"]]) for (const id of ids) {
       if (nodes.has(id) && !now.has(id)) now.set(id, { node: id, label, source: "pack", via: id, how });
       own(id, "pack", { id, how });
@@ -969,7 +969,7 @@ var CanonKernel = (() => {
     return { ongoing: f.ongoing, participants: f.participants, source: f.source, since: f.tick, things: f.ongoing ? things.reverse() : [] };
   }
   function knowsNode(L, state, who, nodeId, part) {
-    const n = combatNodes(L, state).get(nodeId);
+    const n = settingNodes(L, state).get(nodeId);
     if (!n) return false;
     const vis = part && n.parts?.find((p) => p.part === part)?.visibility || n.visibility;
     if (!vis || vis.mode === "public") return true;
@@ -978,9 +978,9 @@ var CanonKernel = (() => {
     return state.combat.witnessed.some((w) => w.node === nodeId && (!w.part || !part || w.part === part) && w.who.includes(who));
   }
   var PRECEDENTS_EACH = 3;
-  function walkCombat(L, state, starts, opts) {
+  function walkSetting(L, state, starts, opts) {
     const tick = opts.tick ?? state.clock.lo;
-    const N = combatNodes(L, state);
+    const N = settingNodes(L, state);
     const seen = /* @__PURE__ */ new Map();
     const reach = (node, depth, from, viaFrom, viaLabel) => {
       const s = seen.get(node);
@@ -1008,13 +1008,13 @@ var CanonKernel = (() => {
         reach(l.node, 1, e, e, l.via && l.via !== l.node ? `${l.label} (through ${l.via}, which they ${l.how === "holds" ? "hold" : "belong to"})` : l.label);
         frontier.push(l.node);
       }
-      for (const p of L.combat.precedentsOf.get(e) || []) {
+      for (const p of L.setting.precedentsOf.get(e) || []) {
         reach(p, 1, e, e, null);
         frontier.push(p);
       }
       for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
         const next = [];
-        for (const n of frontier) for (const l of L.combat.linksFrom.get(n) || []) {
+        for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
           if (!N.has(l.to)) continue;
           const before = seen.get(l.to)?.from.has(e);
           reach(l.to, d, e, n, l.label);
@@ -1084,8 +1084,8 @@ var CanonKernel = (() => {
   }
 
   // src/core/kernel/setting-graph.ts
-  function indexCombat(pack) {
-    const c = pack.combat || { none: "" };
+  function indexSetting(pack) {
+    const c = pack.setting || { none: "" };
     const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
     const linksFrom = /* @__PURE__ */ new Map();
     const link = (l) => linksFrom.set(l.from, [...linksFrom.get(l.from) || [], l]);
@@ -1165,7 +1165,7 @@ var CanonKernel = (() => {
     if (!isStandard(calendar) && (def.frames || []).some((f) => f.clock?.kind === "linked")) bad2("a frame whose clock is linked to the main one needs the standard day (its local time is a calendar date)");
     const at = { day: Math.floor(start / 1440), minute: (start % 1440 + 1440) % 1440 };
     const pack = {
-      schema_version: "2.0.0",
+      schema_version: "3.0.0",
       pack_id: def.id || "world",
       pack_version: "0",
       title: def.title || def.id || "world",
@@ -1191,7 +1191,7 @@ var CanonKernel = (() => {
       events: [],
       edges: [],
       ...def.relations?.length ? { relations: def.relations.map((r) => ({ people: r.people, stages: r.stages, source_refs: [] })) } : {},
-      combat: def.setting || { none: "" },
+      setting: def.setting || { none: "" },
       ...def.markers?.length ? { markers: def.markers.map((m) => ({ id: m.id, ...m.title ? { title: m.title } : {}, ...m.by !== void 0 ? { by: m.by } : {} })) } : {},
       // (in the identity only when it is not the default: worlds defined before calendars keep their hash)
       ...c ? { world_calendar: calendar } : {}
@@ -1225,7 +1225,7 @@ var CanonKernel = (() => {
       frames: indexFrames(pack),
       relations,
       relationsOf,
-      combat: indexCombat(pack),
+      setting: indexSetting(pack),
       calendar: STANDARD_CALENDAR
     };
   }
@@ -1752,7 +1752,7 @@ var CanonKernel = (() => {
   }
 
   // src/core/kernel/kernel.ts
-  var API_VERSION = "0.7.3";
+  var API_VERSION = "0.7.4";
   var bad = (m) => {
     throw new EngineError("invalid_input", m);
   };
@@ -1843,7 +1843,7 @@ var CanonKernel = (() => {
       if (e.type === "time") return;
       if (e.type === "confrontation") {
         if (!Array.isArray(e.participants) || !e.participants.length || !e.participants.every((x) => typeof x === "string" && known(x))) bad(`${where}: "participants" are known entities`);
-        const node = (n) => typeof n === "string" && world.combat.nodes.has(n);
+        const node = (n) => typeof n === "string" && world.setting.nodes.has(n);
         for (const t of e.things || []) if (!t || !node(t.node)) bad(`${where}: a thing at work is a node of the setting ("${String(t?.node)}" is none)`);
         for (const n of e.ended || []) if (!node(n)) bad(`${where}: "${String(n)}" is no node of the setting`);
         push(i, "", {
@@ -1858,19 +1858,19 @@ var CanonKernel = (() => {
         if (typeof e.who !== "string" || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
         if (typeof e.text !== "string" || !e.text.trim()) bad(`${where}: a state has a text`);
         if (e.count !== void 0 && !(Number.isInteger(e.count) && e.count >= 0)) bad(`${where}: "count" is a whole number, 0 or more`);
-        if (e.node !== void 0 && !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+        if (e.node !== void 0 && !world.setting.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
         if (e.lasts !== void 0 && typeof e.lasts === "object" && "marker" in e.lasts) bad(`${where}: a state lasts "lasting" or { ticks }`);
         push(i, "", {
           kind: "combat",
           storyTime: st,
           summary: `State: ${e.who}: ${e.removed ? "no longer " : ""}${e.text}`.slice(0, 300),
-          statuses: [{ entity: e.who, text: e.text.trim().slice(0, 120), ...e.count !== void 0 ? { count: e.count } : {}, ...e.removed ? { removed: true } : { until: lasting(e.lasts, world, where) }, ...e.node ? { node: e.node } : {}, ...e.while && world.combat.nodes.has(e.while) ? { while: e.while } : {}, source: "play" }]
+          statuses: [{ entity: e.who, text: e.text.trim().slice(0, 120), ...e.count !== void 0 ? { count: e.count } : {}, ...e.removed ? { removed: true } : { until: lasting(e.lasts, world, where) }, ...e.node ? { node: e.node } : {}, ...e.while && world.setting.nodes.has(e.while) ? { while: e.while } : {}, source: "play" }]
         });
         return;
       }
       if (e.type === "link") {
         if (typeof e.who !== "string" || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
-        if (typeof e.node !== "string" || !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+        if (typeof e.node !== "string" || !world.setting.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
         if (!e.removed && (typeof e.label !== "string" || !e.label.trim())) bad(`${where}: a link has a label (what the node is to them)`);
         push(i, "", {
           kind: "combat",
@@ -1895,7 +1895,7 @@ var CanonKernel = (() => {
       }
       if (e.type === "saw") {
         if (!Array.isArray(e.who) || !e.who.length || !e.who.every((x) => typeof x === "string" && known(x))) bad(`${where}: "who" are known entities`);
-        if (typeof e.node !== "string" || !world.combat.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+        if (typeof e.node !== "string" || !world.setting.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
         if (e.part !== void 0 && !ABILITY_PARTS.includes(e.part)) bad(`${where}: "part" is one of ${ABILITY_PARTS.join(", ")}`);
         push(i, "", { kind: "combat", storyTime: st, summary: `Saw ${e.node}: ${e.who.join(", ")}`.slice(0, 300), witnessed: [{ node: e.node, ...e.part ? { part: e.part } : {}, who: [...new Set(e.who)] }] });
         return;
@@ -2154,17 +2154,17 @@ var CanonKernel = (() => {
      *  (via, how), by a link entry. */
     links(s, of) {
       there(s, of, "links");
-      const N = combatNodes(s.world, s._state);
+      const N = settingNodes(s.world, s._state);
       return linksOf(s.world, s._state, of).map((l) => ({ node: l.node, name: N.get(l.node)?.name || l.node, label: l.label, ...l.via && l.via !== l.node ? { via: l.via, how: l.how === "holds" ? "holds" : "belongs" } : {} }));
     },
     /** The setting graph confrontations are judged by: what the world runs on (basis), its nodes (concepts, rules,
      *  abilities, precedents; owner: whose ability it is) and the links between them. Empty for a world without one. */
     setting(s) {
-      const N = combatNodes(s.world, s._state);
+      const N = settingNodes(s.world, s._state);
       return {
-        basis: s.world.combat.basis,
+        basis: s.world.setting.basis,
         nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...n.owner ? { owner: n.owner } : {} })),
-        links: [...s.world.combat.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label }))
+        links: [...s.world.setting.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label }))
       };
     },
     /** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
@@ -2176,7 +2176,7 @@ var CanonKernel = (() => {
      *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own. */
     reach(s, o) {
       if (!o || !Array.isArray(o.from) || !o.from.length) throw new EngineError("invalid_input", 'query.reach: "from" is a list of entities or nodes, at least one');
-      const N = combatNodes(s.world, s._state);
+      const N = settingNodes(s.world, s._state);
       for (const id of o.from) if (typeof id !== "string" || !(N.has(id) || s._index.entityExists(id))) throw new EngineError("invalid_input", `query.reach: unknown entity or node "${String(id)}"`);
       const depth = (v, what, d) => {
         if (v === void 0) return d;
@@ -2185,7 +2185,7 @@ var CanonKernel = (() => {
       };
       if (o.chars !== void 0 && o.chars !== null && !(typeof o.chars === "number" && o.chars > 0)) throw new EngineError("invalid_input", 'query.reach: "chars" is a number above 0, or null for no bound');
       const maxDepth = depth(o.maxDepth, "maxDepth", 3);
-      const w = walkCombat(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, "fullDepth", 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9e3, ...o.filled === false ? { objective: true } : {} });
+      const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, "fullDepth", 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9e3, ...o.filled === false ? { objective: true } : {} });
       return {
         nodes: w.nodes.map((x) => ({
           id: x.node.id,
@@ -8150,7 +8150,7 @@ SHAPE: {"people":[{"who":"","links":[{"node":"","label":""}],"style":{"start":""
   }
   function fillTurn(a) {
     const L = a.world, index = a.index, keys = a.keys || FILL_KEYS;
-    const N = combatNodes(L, index.state);
+    const N = settingNodes(L, index.state);
     const lack = lacking(L, index, a.who, a.played);
     const concepts = [...N.values()].filter((n) => n.kind === "concept");
     if (!lack.length || !concepts.length) return null;
@@ -8224,7 +8224,7 @@ SHAPE: {"people":[{"who":"","links":[{"node":"","label":""}],"style":{"start":""
     const L = index.world;
     const e = L.entities.get(id);
     const n = READ2({ pack: index.world, state: index.state }, id).nature?.version;
-    const nodes = linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((x2) => !!x2).map((x2) => `${x2.name} ${x2.gist}`);
+    const nodes = linksOf(L, index.state, id).map((l) => settingNodes(L, index.state).get(l.node)).filter((x2) => !!x2).map((x2) => `${x2.name} ${x2.gist}`);
     const lo = x.extra ? x.extra(id).slice(0, 2).map((t) => t.slice(0, 1500)) : [];
     const held = heldBy(L, index.state, id, x.coming).map((o) => `${index.entityName(o)} ${L.entities.get(o)?.static_description || ""}`);
     return [e.name, ...e.aliases || [], e.static_description || "", n ? `${n.habits || ""} ${n.uses || ""} ${n.others || ""}` : "", ...nodes, ...held, ...lo].join("\n");
@@ -8243,11 +8243,11 @@ SHAPE: {"people":[{"who":"","links":[{"node":"","label":""}],"style":{"start":""
     const L = index.world;
     if (!things.length) return [];
     const theirs = new Set(fighters.flatMap((f) => linksOf(L, index.state, f).map((l) => l.node)));
-    const texts = new Map([...combatNodes(L, index.state).values()].filter((n) => (n.kind === "ability" || n.kind === "danger") && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(" ")}`, true)]));
+    const texts = new Map([...settingNodes(L, index.state).values()].filter((n) => (n.kind === "ability" || n.kind === "danger") && !theirs.has(n.id) && !inFight.includes(n.id)).map((n) => [n.id, grams(`${n.name} ${n.gist} ${n.text} ${(n.parts || []).map((x) => x.text).join(" ")}`, true)]));
     return uniq(things.flatMap((w) => ranked(texts, w, PER_THING, true))).slice(0, MAX_THINGS);
   }
   function ownNames(index, id) {
-    const L = index.world, N = combatNodes(L, index.state);
+    const L = index.world, N = settingNodes(L, index.state);
     return uniq(linksOf(L, index.state, id).map((l) => l.via && l.node === l.via ? index.entityName(l.via) : N.get(l.node)?.kind === "ability" ? N.get(l.node).name : "")).filter(Boolean).slice(0, 10);
   }
   var IDENTIFY_WORDS = { Msg: "The text", msg: "the text", sources: "the sources given", madeUp: "a stranger the text made up", playedToo: "" };
@@ -8286,14 +8286,14 @@ SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,
           ...n?.habits ? { habits: n.habits.slice(0, 300) } : {},
           // what they have in hand now (the world's facts): a gun in the text's hands may be theirs
           ...held.length ? { holds: held.map((o) => index.entityName(o)) } : {},
-          abilities: linksOf(L, index.state, id).map((l) => combatNodes(L, index.state).get(l.node)).filter((v) => v && v.kind === "ability").slice(0, 6).map((v) => `${v.name}: ${v.gist}`.slice(0, 160)),
+          abilities: linksOf(L, index.state, id).map((l) => settingNodes(L, index.state).get(l.node)).filter((v) => v && v.kind === "ability").slice(0, 6).map((v) => `${v.name}: ${v.gist}`.slice(0, 160)),
           ...src ? { [keys.source]: src.slice(0, 500) } : {}
         };
       }),
       // each seen gets an answer, null allowed (asked for a list of the things at work, live the model listed ones it
       // said were not: "read as an ability application, not a device")
       ...things.length ? { seen: a.shown.map((t, i) => ({ n: i + 1, words: t.quote, what: t.what })), things: things.map((id) => {
-        const n = combatNodes(L, index.state).get(id);
+        const n = settingNodes(L, index.state).get(id);
         return `${id} | ${n.name} | ${n.gist}`;
       }) } : {}
     };
@@ -8343,8 +8343,8 @@ SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,
   };
   function judgeTurn(a) {
     const L = a.world, index = a.index, K2 = a.keys || JUDGE_KEYS;
-    if (L.combat.none !== null) return null;
-    const N = combatNodes(L, index.state);
+    if (L.setting.none !== null) return null;
+    const N = settingNodes(L, index.state);
     const now = fightNow(index.state);
     if (!now.ongoing) return null;
     const fighters = now.participants.filter((id) => index.entityExists(id));
@@ -8364,8 +8364,8 @@ SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,
     const describe = (id) => (L.entities.get(id)?.static_description || index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
     const inFight = now.things.map((t) => t.node).filter((x) => N.has(x));
     const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight]);
-    const walk = walkCombat(L, index.state, starts, { ...a.settings, when: a.when });
-    const objective = new Set(walkCombat(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
+    const walk = walkSetting(L, index.state, starts, { ...a.settings, when: a.when });
+    const objective = new Set(walkSetting(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
     const sourceText = new Map((a.sources || []).map((x) => [x.ref, x.text]));
     const at = index.state.clock.hi;
     const here = /* @__PURE__ */ new Set([...fighters, ...bystanders, ...[...fighters, ...bystanders].flatMap((id) => heldBy(L, index.state, id, a.coming))]);
@@ -8392,7 +8392,7 @@ SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,
       return w.length ? { called: w } : {};
     };
     const input = {
-      basis: L.combat.basis,
+      basis: L.setting.basis,
       time: a.timeLabel,
       fighters: fighters.map((id) => ({
         id,
@@ -9679,7 +9679,7 @@ ${judgeTask(JUDGE_WORDS)}`;
       fixed: (input.fixed || []).map((f) => ({ ref: String(f.ref), outcome: { entity_id: f.entity, predicate: f.predicate, ...f.op ? { op: f.op } : {}, ...f.value !== void 0 ? { value: f.value } : {} }, onlyBy: String(f.only_by || "") })),
       settings: { maxDepth: input.budget?.maxDepth ?? 3, fullDepth: input.budget?.fullDepth ?? 2, budgetChars: input.budget?.chars ?? 9e3 }
     });
-    if (!turn) throw new EngineError("invalid_input", s.world.combat.none !== null ? 'judge: the world has no setting to judge by (createWorld "setting")' : 'judge: no confrontation is under way (write a "confrontation" entry first)');
+    if (!turn) throw new EngineError("invalid_input", s.world.setting.none !== null ? 'judge: the world has no setting to judge by (createWorld "setting")' : 'judge: no confrontation is under way (write a "confrontation" entry first)');
     return turn;
   }
   function judgeStep(s, input, extra) {

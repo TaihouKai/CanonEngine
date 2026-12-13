@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { reduce } from '../../src/core/game/ledger';
 import { GameIndex } from '../../src/core/game/game-index';
-import { fightFromMessage, fightNow, identifyInFight, walkCombat, type FightOut } from '../../src/core/combat';
+import { fightFromMessage, fightNow, identifyInFight, walkSetting, type FightOut } from '../../src/core/combat';
 import { whoCandidates } from '../../src/core/combat/who';
 import { ordinary } from './helpers';
 import type { ModelPort } from '../../src/core/runtime/model';
@@ -21,7 +21,7 @@ function port(reply: unknown): ModelPort & { seen: { task: string; input: any }[
 }
 const pack = () => {
   const raw = demoRaw() as any;
-  raw.combat.nodes.push({ id: 'cb-gas', kind: 'ability', name: 'Tear gas canister', gist: 'A canister of tear gas that blinds and chokes everyone near it.', text: 'A canister of tear gas that blinds and chokes everyone near it.', parts: [{ part: 'effect', text: 'Blinds and chokes everyone near it.' }], source_refs: raw.combat.nodes[0].source_refs });
+  raw.setting.nodes.push({ id: 'cb-gas', kind: 'ability', name: 'Tear gas canister', gist: 'A canister of tear gas that blinds and chokes everyone near it.', text: 'A canister of tear gas that blinds and chokes everyone near it.', parts: [{ part: 'effect', text: 'Blinds and chokes everyone near it.' }], source_refs: raw.setting.nodes[0].source_refs });
   raw.entities.find((e: any) => e.id === 'council').aspects.setting.push({ node: 'cb-gas', label: 'keeps' });
   return load(raw);
 };
@@ -48,7 +48,7 @@ describe('who and what the message brings into a fight', () => {
     const now = fightNow(st);
     expect(now.participants).toEqual(['union', 'mira']);
     expect(now.things.map((t) => t.node)).toEqual(['cb-gas']);
-    const w = walkCombat(L, st, ['mira', 'cb-gas'], { maxDepth: 2, fullDepth: 1, budgetChars: 10000 });
+    const w = walkSetting(L, st, ['mira', 'cb-gas'], { maxDepth: 2, fullDepth: 1, budgetChars: 10000 });
     expect(w.nodes.find((n) => n.node.id === 'cb-gas')).toMatchObject({ depth: 1, full: true });
   });
 
@@ -174,7 +174,7 @@ describe('who and what the message brings into a fight', () => {
 
   it('CW7 a pack without combat tells the people a message describes apart too', async () => {
     const raw = demoRaw() as any;
-    raw.combat = { none: 'a quiet story' };
+    raw.setting = { none: 'a quiet story' };
     for (const e of raw.entities) if (e.aspects) { delete e.aspects.combat_style; delete e.aspects.abilities; delete e.aspects.setting; delete e.aspects.fighting; }
     const L = load(raw);
     const idx = new GameIndex(L, reduce(L, []));

@@ -1,4 +1,4 @@
-// 战斗设定 as a graph on one canvas, no library. The page gives the setting around one focus (at most GRAPH_MAX
+// 设定图 as a graph on one canvas, no library. The page gives the setting around one focus (at most GRAPH_MAX
 // points, two steps out; the large window WIDE_MAX, three). The layout is radial and computed once: the focus in the
 // middle, the first step on a ring (each point a sector, wider the more it leads to), each further step on an outer
 // ring inside the sector of what led to it, its names written along the radius. Points glide from where they were to where they go (a new focus slides
@@ -71,7 +71,7 @@ function layout(ps: P[], es: E[], ring1Radial: boolean): void {
 
 /** Draws the graph on the canvas while the canvas is in the page. pick: a point clicked (not the focus); fought: the
  *  label of a person's link to a precedent they were in; text: how much larger than usual names are written. */
-export function mountCombatGraph(canvas: HTMLCanvasElement, data: { nodes: GraphPoint[]; edges: GraphEdge[] }, opts: { pick: (id: string) => void; fought: string; text?: number }): void {
+export function mountSettingGraph(canvas: HTMLCanvasElement, data: { nodes: GraphPoint[]; edges: GraphEdge[] }, opts: { pick: (id: string) => void; fought: string; text?: number }): void {
   const T = opts.text || 1;
   const ctx = canvas.getContext('2d');
   if (!ctx || !data.nodes.length) return;

@@ -8,7 +8,7 @@ import { combatRecord } from './record';
 
 /** extract_user's input about the fight now (a pack without combat: the model is told to leave fight null). */
 export function fightNowInput(index: GameIndex): unknown {
-  if (index.pack.combat.none !== null) return 'this pack has no combat: fight is always null';
+  if (index.pack.setting.none !== null) return 'this pack has no combat: fight is always null';
   const f = fightNow(index.state);
   return f.ongoing ? { ongoing: true, participants: f.participants.map((p) => `${p} | ${index.entityName(p)}`) } : { ongoing: false };
 }
@@ -25,7 +25,7 @@ const slug = (s: string) => (String(s).normalize('NFKC').toLowerCase().replace(/
  *  this message's reading found (whom its words mean); at: the story time the message is at. */
 export function fightFromMessage(out: FightOut | null | undefined, index: GameIndex, text: string, src: SourceRef[], st: StoryTime, playerId: Id | null, names: readonly NameBinding[] = [], at?: number): { records: RecordDraft[]; warnings: string[] } {
   const warnings: string[] = [];
-  if (!out || out.state === 'none' || index.pack.combat.none !== null) return { records: [], warnings };
+  if (!out || out.state === 'none' || index.pack.setting.none !== null) return { records: [], warnings };
   const now = fightNow(index.state);
   if (out.state === 'ends') {
     if (!now.ongoing) return { records: [], warnings };
