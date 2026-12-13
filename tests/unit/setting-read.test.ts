@@ -1,0 +1,140 @@
+// 设定: the setting graph read by what a text names, in any turn (src/core/setting; kernel namedInText and the
+// walk's `inward`).
+import { describe, expect, it } from 'vitest';
+import { createWorld, query, reduce } from '../../src/core/kernel/api';
+import { makeEngine, tick, at } from './fake';
+import { demoRaw } from './helpers';
+import { settingInPlay } from '../../src/core/setting';
+
+const world = () => createWorld({
+  predicates: [],
+  setting: { basis: 'Gifts and steel.', nodes: [
+    { id: 'gift', kind: 'concept', name: 'Gift (born power)', gist: 'A power one is born with.', text: 'A power one is born with; nobody has two.', source_refs: [] },
+    { id: 'gifted', kind: 'concept', name: 'Gifted', gist: 'One who has a gift.', text: 'One who has a gift.', source_refs: [] },
+    { id: 'r-two', kind: 'rule', name: 'No second gift', gist: 'A second gift kills.', text: 'Whoever is given a second gift dies of it.', source_refs: [] },
+    { id: 'r-metal', kind: 'rule', name: 'Metal carries lightning', gist: 'Lightning passes through metal.', text: 'Lightning passes through any metal.', source_refs: [] },
+    { id: 'ox', kind: 'ability', name: 'Ox', gist: 'The strength of an ox.', text: 'The strength of an ox, for an hour.', source_refs: [] },
+    { id: 'p1', kind: 'precedent', name: 'Gift duel', gist: 'Two gifted fought.', text: 'Two gifted fought.', who: ['rook'], source_refs: [] },
+    { id: 'storm', kind: 'ability', name: '雷击', gist: '召来雷电。', text: '召来雷电。', source_refs: [] },
+    { id: 'storm-big', kind: 'ability', name: '大雷击', gist: '更大的雷电。', text: '更大的雷电。', source_refs: [] },
+  ], links: [{ from: 'gift', to: 'r-two', label: 'is bound by' }, { from: 'gifted', to: 'gift', label: 'has' }, { from: 'iron-skin', to: 'r-metal', label: 'is subject to' }, { from: 'r-two', to: 'ox', label: 'spares' }] },
+  entities: [
+    { id: 'rook', name: 'Rook', kind: 'person', aspects: { abilities: [{ id: 'iron-skin', name: 'Iron skin', gist: 'His skin turns to iron.', text: 'His skin turns to iron: blades do not cut it.', parts: [{ part: 'effect', text: 'Blades do not cut him.' }], source_refs: [] }] } },
+    { id: 'guild', name: 'the Tanners', aliases: ['Tanners\' Guild'], kind: 'organization', aspects: { fighting: { gist: 'Forty men with knives.', text: 'Forty men with flensing knives; they fight in a pack.' } } },
+  ] } as never);
+
+describe('设定: what a text names of the setting graph', () => {
+  it('SR1 query.named: names found in the text, in its order; a form in brackets counts; a short or embedded word does not', () => {
+    const s = reduce(world(), []);
+    const n = (text: string, owners: string[] = []) => query.named(s, { text, owners }).map((x) => x.node);
+    expect(query.named(s, { text: 'She has a born power, they say: no second gift for her.' })).toEqual([
+      { node: 'gift', name: 'Gift (born power)', words: 'born power' }, { node: 'r-two', name: 'No second gift', words: 'no second gift' }]);
+    // "gift" inside "no second gift" is that rule's name, not the concept; standing by itself elsewhere it is
+    expect(n('No second gift.')).toEqual(['r-two']);
+    expect(n('No second gift — and what is a gift?')).toEqual(['r-two', 'gift']);
+    // a word written in letters stands as a word of its own; two letters are no name
+    expect(n('The gifted boy.')).toEqual(['gifted']);
+    expect(n('He ran like an ox.')).toEqual([]);
+    expect(n('An oxcart; a box.')).toEqual([]);
+    // a script written without spaces: the name where it stands, the longer name over the one inside it
+    expect(n('他使出了雷击。')).toEqual(['storm']);
+    expect(n('他使出了大雷击。')).toEqual(['storm-big']);
+    // precedents are not named; nothing named, nothing found
+    expect(n('The gift duel of last year.')).toEqual(['gift']);
+    expect(n('Bread and rain.')).toEqual([]);
+    expect(() => query.named(s, { text: 'x', owners: ['nobody'] })).toThrow();
+  });
+
+  it('SR2 what belongs to one entity is named only where that entity is in play', () => {
+    const s = reduce(world(), []);
+    const n = (text: string, owners: string[] = []) => query.named(s, { text, owners }).map((x) => x.node);
+    expect(n('His iron skin held.')).toEqual([]);
+    expect(n('His iron skin held.', ['rook'])).toEqual(['iron-skin']);
+    // an organization that is a node itself: by its name or an alias
+    expect(n('The Tanners\' Guild came.', ['guild'])).toEqual(['guild']);
+    expect(n('The Tanners\' Guild came.')).toEqual([]);
+  });
+
+  it('SR3 query.reach inward: from a named node, what it links to and what links to it (one step, marked)', () => {
+    const s = reduce(world(), []);
+    const r = query.reach(s, { from: ['gift'], maxDepth: 2, fullDepth: 1, inward: true });
+    expect(r.nodes.map((x) => [x.id, x.depth, x.full, x.inward ?? false, x.through])).toEqual([
+      ['gift', 1, true, false, { from: 'gift', label: null }],
+      ['r-two', 2, false, false, { from: 'gift', label: 'is bound by' }],
+      ['gifted', 2, false, true, { from: 'gift', label: 'has' }],
+    ]);
+    // without it, the walk as a fight has it; and nothing inward of an entity
+    expect(query.reach(s, { from: ['gift'], maxDepth: 2 }).nodes.map((x) => x.id)).toEqual(['gift', 'r-two']);
+    expect(query.reach(s, { from: ['rook'], maxDepth: 2, inward: true }).nodes.map((x) => x.id)).toEqual(['iron-skin', 'r-metal', 'p1']);
+    // a node reached both ways is told the way the link runs
+    expect(query.reach(s, { from: ['r-two', 'gift'], maxDepth: 2, inward: true }).nodes.find((x) => x.id === 'gift')).toMatchObject({ depth: 1 });
+  });
+});
+
+const PROFILE = { player: { name: 'Ash', aliases: [], summary: 'a dock worker', public_identity: 'works the piers' }, affiliations: [], places: [], resources: [], goals: [], relationships: [], knowers: [], uncertain: [] };
+type X = ReturnType<typeof makeEngine>;
+async function setup(settings: Record<string, unknown> = {}) {
+  const x = makeEngine();
+  Object.assign(x.engine.settings, settings);
+  (x.host as any).persona = () => ({ name: 'Ash', description: 'Ash, a dock worker.' });
+  x.model.on('profile', null, PROFILE);
+  await x.engine.bind(JSON.stringify(demoRaw()), { startTick: tick(1, 6, 0), mode: 'new' });
+  await x.engine.reconcile('test');
+  return x;
+}
+async function turn(x: X, user: string, draft: string) {
+  x.host.addUser(user);
+  x.model.draft(draft);
+  x.model.on('evaluate', (i) => String(i.candidate).includes(draft.slice(-6)), { scene_end: at(1, 7, 0) });
+  return x.engine.runOperation('normal');
+}
+const ctx = (x: X) => String(x.model.tasks('draft').at(-1)!.input.engineContext);
+const review = (x: X) => JSON.stringify(x.model.tasks('evaluate').at(-1)!.input);
+const kept = (x: X) => x.engine.current!.replay.applied.filter((a) => a.interp.role === 'gm').at(-1)!.interp.setting;
+
+describe('设定: a turn that names something of the setting gets that part of the graph', () => {
+  it('SR4 outside any fight: the game master and the reviewer get the node named, whole, and what it is tied to; the turn keeps what was read', async () => {
+    const x = await setup();
+    expect(await turn(x, 'I ask the old sailor what firearms the patrols carry.', 'He shrugs: rifles, mostly; firearms are for the Union. [S1]')).toBe(true);
+    const c = ctx(x);
+    expect(c).toContain('SETTING IN PLAY');
+    const node = x.engine.current!.index.pack.setting.nodes.get('cb-firearms')!;
+    expect(c).toContain(`- Firearms [cb-firearms] (rule; named: «firearms»): ${node.text}`);
+    expect(c).not.toContain('For the review:');
+    expect(review(x)).toContain('SETTING IN PLAY');
+    expect(review(x)).toContain('For the review:');
+    expect(kept(x)).toMatchObject({ named: [{ node: 'cb-firearms', words: 'firearms' }], left: [], used: ['cb-firearms'] });
+    expect(kept(x)!.nodes[0]).toEqual({ id: 'cb-firearms', depth: 1, from: 'cb-firearms' });
+    // no request beyond those of any turn
+    expect(x.model.tasks('combat').length + x.model.tasks('combat_fill').length + x.model.tasks('combat_who').length).toBe(0);
+  });
+
+  it('SR5 a turn that names nothing gets nothing; what one person has, only where that person is; the option turns it off', async () => {
+    const x = await setup();
+    await turn(x, 'I look around the harbor.', 'The harbor at dawn. [S2]');
+    expect(ctx(x)).not.toContain('SETTING IN PLAY');
+    expect(review(x)).not.toContain('SETTING IN PLAY');
+    expect(kept(x)).toBeUndefined();
+    await turn(x, 'I think about emergency care for a while.', 'You think. [S3]');
+    expect(ctx(x)).not.toContain('SETTING IN PLAY');
+    await turn(x, 'I ask Mira to show me her emergency care.', 'Mira opens her bag. [S4]');
+    expect(ctx(x)).toMatch(/- Emergency care \[[^\]]+\] \(ability of Mira[^;]*; named: «emergency care»\)/);
+    expect(kept(x)!.used).toEqual([]);
+    const y = await setup({ settingInPlay: false });
+    await turn(y, 'I ask the old sailor what firearms the patrols carry.', 'Rifles. [S5]');
+    expect(ctx(y)).not.toContain('SETTING IN PLAY');
+    expect(JSON.stringify(y.model.tasks('evaluate').at(-1)!.input)).not.toContain('SETTING IN PLAY');
+  });
+
+  it('SR6 the budget: what does not fit is left out and told', async () => {
+    const x = await setup();
+    const index = x.engine.current!.index;
+    const all = settingInPlay(index, { texts: ['An ordinary person against a Union soldier with firearms.'], owners: [] })!;
+    expect(all.read.named.map((n) => n.node)).toEqual(['cb-ordinary', 'cb-soldier', 'cb-firearms']);
+    expect(all.read.left).toEqual([]);
+    const tight = settingInPlay(index, { texts: ['An ordinary person against a Union soldier with firearms.'], owners: [], settings: { budgetChars: all.read.chars - 1 } })!;
+    expect(tight.read.left.length).toBeGreaterThan(0);
+    expect(tight.read.nodes.length + tight.read.left.length).toBe(all.read.nodes.length);
+    expect(settingInPlay(index, { texts: ['Bread and rain.'], owners: [] })).toBeNull();
+  });
+});

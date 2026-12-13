@@ -9,6 +9,7 @@ import { localTime } from './frames';
 import { tiesOf } from './confrontation';
 import type { MindProfile } from './types';
 import { settingNodes, fightNow, linksOf, statusesOf, styleOf, walkSetting } from './confrontation';
+import { namedInText } from './setting-read';
 import { ABILITY_PARTS, type AbilityPart } from './types';
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './world';
 import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './reducer';
@@ -476,15 +477,29 @@ export const query = {
     return { basis: s.world.setting.basis, nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...(n.owner ? { owner: n.owner } : {}) })),
       links: [...s.world.setting.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label })) };
   },
+  /** The nodes of the setting a text names, in the order of the text, with the words that name each: concepts,
+   *  rules and abilities whose name stands in it. What belongs to one entity (its own abilities, what an
+   *  organization or an object is) counts only when that entity is among `owners` (those in the scene, those the
+   *  text speaks of). Code, no model: what a text only describes is not found. With `reach` (from these nodes,
+   *  `inward`): the part of the setting a text brings into play. */
+  named(s: State, o: { text: string; owners?: Id[] }): { node: Id; name: string; words: string }[] {
+    if (!o || typeof o.text !== 'string') throw new EngineError('invalid_input', 'query.named: "text" is the text to read');
+    for (const id of o.owners || []) there(s, id, 'named');
+    const N = settingNodes(s.world, s._state);
+    return namedInText(s._index, o.text, o.owners || []).map((n) => ({ node: n.node, name: N.get(n.node)!.name, words: n.words }));
+  },
   /** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
    *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
    *  then outward along the links between nodes up to maxDepth (default 3). The walk never goes into another entity.
    *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist. In the order of what
    *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
    *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
-   *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own. */
-  reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean }): {
+   *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
+   *  inward: from a start that is a node, also the nodes that link to it (one step, marked `inward`): what depends on
+   *  it, what is made of it, what counters it — for reading around what a text names (`named`). */
+  reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean; inward?: boolean }): {
     nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; /** which of `from` reach it. */ from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a precedent it was in). */ through: { from: Id; label: string | null };
+      /** it links to `through.from` (the walk went against the link). */ inward?: true;
       full: boolean; gist: string; text?: string; parts?: { part: string; text: string }[]; who?: Id[] }[];
     left: Id[]; chars: number;
   } {
@@ -494,9 +509,9 @@ export const query = {
     const depth = (v: unknown, what: string, d: number) => { if (v === undefined) return d; if (!Number.isInteger(v) || (v as number) < 1) throw new EngineError('invalid_input', `query.reach: "${what}" is a whole number, 1 or more`); return v as number; };
     if (o.chars !== undefined && o.chars !== null && !(typeof o.chars === 'number' && o.chars > 0)) throw new EngineError('invalid_input', 'query.reach: "chars" is a number above 0, or null for no bound');
     const maxDepth = depth(o.maxDepth, 'maxDepth', 3);
-    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}) });
+    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}), ...(o.inward ? { inward: true } : {}) });
     return {
-      nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, full: x.full, gist: x.node.gist,
+      nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, ...(x.inward ? { inward: true as const } : {}), full: x.full, gist: x.node.gist,
         ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), ...(x.node.who ? { who: x.node.who } : {}) })),
       left: w.cut, chars: w.chars,
     };

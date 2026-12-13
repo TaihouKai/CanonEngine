@@ -59,6 +59,9 @@ export interface Interpretation {
   timeBound?: number;
   /** 战斗分析: the ruling this reply was written from (the panel shows it). */
   combat?: import('../combat').Ruling;
+  /** 设定: what this reply was given of the setting graph (ids only: the nodes its texts named, those taken around
+   *  them, those left out for the budget) and which of them the reply itself names (used). */
+  setting?: import('../setting').SettingRead & { used: Id[] };
   flashback: boolean;
   /** Ids of scene entities depicted (for the next turn's scene scope). */
   sceneEntities: Id[];

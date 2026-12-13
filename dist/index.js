@@ -1059,10 +1059,10 @@ function walkSetting(L, state, starts, opts) {
   const tick = opts.tick ?? state.clock.lo;
   const N = settingNodes(L, state);
   const seen = /* @__PURE__ */ new Map();
-  const reach = (node, depth, from, viaFrom, viaLabel) => {
+  const reach = (node, depth, from, viaFrom, viaLabel, inward) => {
     const s = seen.get(node);
     if (!s) {
-      seen.set(node, { depth, from: /* @__PURE__ */ new Set([from]), viaFrom, viaLabel, order: seen.size });
+      seen.set(node, { depth, from: /* @__PURE__ */ new Set([from]), viaFrom, viaLabel, order: seen.size, ...inward ? { inward } : {} });
       return true;
     }
     s.from.add(from);
@@ -1070,6 +1070,8 @@ function walkSetting(L, state, starts, opts) {
       s.depth = depth;
       s.viaFrom = viaFrom;
       s.viaLabel = viaLabel;
+      if (inward) s.inward = true;
+      else delete s.inward;
       return true;
     }
     return false;
@@ -1099,6 +1101,9 @@ function walkSetting(L, state, starts, opts) {
       }
       frontier = next;
     }
+    if (opts.inward && N.has(e) && opts.maxDepth >= 2) {
+      for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
+    }
   }
   const startSet = new Set(starts);
   const startAt = new Map(starts.map((x, i) => [x, i]));
@@ -1115,7 +1120,8 @@ function walkSetting(L, state, starts, opts) {
       from,
       viaFrom: s.viaFrom,
       viaLabel: s.viaLabel,
-      via: `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
+      ...s.inward ? { inward: true } : {},
+      via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
       tier: tierOf(node, s.depth),
       order: s.order,
       // precedents: over in the story before now first, then the nearest in time
@@ -1155,9 +1161,53 @@ function walkSetting(L, state, starts, opts) {
       continue;
     }
     chars += size;
-    nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel });
+    nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...w.inward ? { inward: true } : {} });
   }
   return { nodes, cut, chars };
+}
+
+// src/core/kernel/setting-read.ts
+var ASCII = /^[a-z0-9 _.'-]+$/;
+function forms(name2) {
+  const n = name2.normalize("NFKC").toLowerCase().replace(/[「」『』"“”]/g, "").trim();
+  const out = /* @__PURE__ */ new Set([n]);
+  const m = n.match(/^(.*?)\s*\((.*)\)\s*$/);
+  if (m) for (const x of [m[1], ...m[2].split(/[/、,]/)]) out.add(x.trim());
+  return [...out].filter((x) => ASCII.test(x) ? x.length >= 3 : [...x].length >= 2);
+}
+function find(text, form, from = 0) {
+  if (!ASCII.test(form)) return text.indexOf(form, from);
+  for (let i = text.indexOf(form, from); i >= 0; i = text.indexOf(form, i + 1)) {
+    const before = i ? text[i - 1] : " ", after = text[i + form.length] || " ";
+    if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return i;
+  }
+  return -1;
+}
+function namedInText(index, text, owners = []) {
+  const t2 = String(text || "").normalize("NFKC").toLowerCase();
+  if (!t2.trim()) return [];
+  const own = new Set(owners);
+  const hits = [];
+  for (const n of settingNodes(index.world, index.state).values()) {
+    if (n.kind !== "concept" && n.kind !== "rule" && n.kind !== "ability") continue;
+    if (n.owner && !own.has(n.owner)) continue;
+    const names = n.owner === n.id ? [n.name, ...index.world.entities.get(n.id)?.aliases || []] : [n.name];
+    let best = null;
+    for (const f of names.flatMap(forms)) {
+      const at = find(t2, f);
+      if (at >= 0 && (!best || f.length > best.form.length)) best = { form: f, at, end: at + f.length };
+    }
+    if (best) hits.push({ node: n.id, ...best });
+  }
+  hits.sort((a, b) => b.end - b.at - (a.end - a.at));
+  const kept = [];
+  for (const h of hits) {
+    const inside = (at2) => kept.some((k) => k.at <= at2 && at2 + h.form.length <= k.end && k.form.length > h.form.length);
+    let at = h.at;
+    while (at >= 0 && inside(at)) at = find(t2, h.form, at + 1);
+    if (at >= 0) kept.push({ ...h, at, end: at + h.form.length });
+  }
+  return kept.sort((a, b) => a.at - b.at).map((h) => ({ node: h.node, words: t2.slice(h.at, h.end) }));
 }
 
 // src/core/kernel/setting-graph.ts
@@ -1181,7 +1231,9 @@ function indexSetting(pack2) {
   }
   const precedentsOf = /* @__PURE__ */ new Map();
   for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
-  return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, precedentsOf };
+  const linksTo = /* @__PURE__ */ new Map();
+  for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...linksTo.get(l.to) || [], l]);
+  return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, linksTo, precedentsOf };
 }
 function lintSetting(pack2, err, warn) {
   const c = pack2.setting;
@@ -7459,15 +7511,15 @@ function relationChanges(list, c) {
       c.warn(`relation "${label}" ignored: two with no relation yet need what they are to each other (bond)`);
       continue;
     }
-    const forms = formsShown(r.address, people, label);
+    const forms2 = formsShown(r.address, people, label);
     const quotes = ["\u300C\u300D", "\u300E\u300F", "\u201C\u201D", '""', "\u2018\u2019", "''"];
-    if (bond && c.index.relationNow(people[0], people[1]) && forms.some((f) => quotes.some((q) => bond.includes(q[0] + f.term + q[1])))) {
+    if (bond && c.index.relationNow(people[0], people[1]) && forms2.some((f) => quotes.some((q) => bond.includes(q[0] + f.term + q[1])))) {
       c.warn(`relation "${label}": bond \u300C${bond}\u300D not taken: it writes out a form of address, which goes in address; the bond stays as it was`);
       bond = "";
     }
     const views = people.map((who) => {
       const v = cleanViews(r.views, people, c.ref).find((x) => x.who === who);
-      const address = forms.filter((f) => f.by === who).map((f) => ({ term: f.term, use: f.use, ...f.when ? { when: f.when } : {} }));
+      const address = forms2.filter((f) => f.by === who).map((f) => ({ term: f.term, use: f.use, ...f.when ? { when: f.when } : {} }));
       return { who, ...address.length ? { address } : {}, sees: v?.sees || "" };
     }).filter((v) => v.sees || v.address?.length);
     const together = String(r.together || "").trim().slice(0, 400);
@@ -36836,12 +36888,12 @@ function lintRelations(pack2, err, warn) {
       if (who.some((w) => !r.people.includes(w))) err(`${sp}/views`, `a view of someone not in this pair (${who.filter((w) => !r.people.includes(w)).join(", ")})`);
       if (new Set(who).size < who.length) err(`${sp}/views`, "two views of the same side");
       s.views.forEach((v, n) => {
-        const forms = v.address || [];
+        const forms2 = v.address || [];
         const other = ents.get(r.people.find((x) => x !== v.who) || "");
-        const terms = forms.map((f) => normalizeName(f.term));
+        const terms = forms2.map((f) => normalizeName(f.term));
         if (new Set(terms).size < terms.length) err(`${sp}/views/${n}/address`, "the same term twice: one form a term");
-        if (forms.length > 1 && forms.some((f) => f.use === "always")) err(`${sp}/views/${n}/address`, '"always" is the only form a side uses: beside other forms it is "usually"');
-        forms.forEach((f, m) => {
+        if (forms2.length > 1 && forms2.some((f) => f.use === "always")) err(`${sp}/views/${n}/address`, '"always" is the only form a side uses: beside other forms it is "usually"');
+        forms2.forEach((f, m) => {
           if (f.term !== cleanAddress([f], ADDRESS_USES)[0]?.term) warn(`${sp}/views/${n}/address/${m}/term`, `"${f.term}": the term alone, one a form (no brackets, quotes or "\u6216")`);
           if (other && normalizeName(f.term) === normalizeName(other.name)) warn(`${sp}/views/${n}/address/${m}/term`, `"${f.term}" is the other's full name: the plain name is not a form of address to give`);
           if (f.use === "sometimes" && !f.when?.trim()) warn(`${sp}/views/${n}/address/${m}/when`, "a form used sometimes says when (in what situation)");
@@ -45820,6 +45872,7 @@ function buildPacket(inp, compact = false) {
   if (mind3) required.push(mind3);
   if (inp.minds && !inp.review) required.push(inp.minds);
   if (inp.combat) required.push(inp.combat);
+  if (inp.setting) required.push(inp.setting);
   if (inp.states) required.push(inp.states);
   if (inp.presence) required.push(inp.presence);
   if (inp.recognition) required.push(inp.recognition);
@@ -47101,6 +47154,40 @@ function toChange(p, a) {
 // src/core/nsfw/index.ts
 var NSFW_SECTION = "PRIVATE SCENE: the player character is in an intimate scene. The world does not reach out to them in this reply: nobody arrives, knocks, calls, messages or interrupts, no news, request, danger or canon event comes to them or to the people with them, unless the player's message brings it in. Whatever was due waits until the scene is over.";
 
+// src/core/setting/read.ts
+var DEFAULT_SETTING_READ = { budgetChars: 2500 };
+var NAMED_MAX = 8;
+function namedNow(index, texts, owners) {
+  const text = texts.filter(Boolean).join("\n");
+  if (index.pack.setting.none !== null || !text.trim()) return [];
+  const inPlay = uniq([...owners, ...index.scanEntities(text).map((m) => m.id)]).filter((id) => index.entityExists(id));
+  return namedInText(index, text, inPlay).slice(0, NAMED_MAX);
+}
+var HEAD = `SETTING IN PLAY (\u8BBE\u5B9A: what this world's setting says of the things the player's message or the scene names. Rules of the world, not events: nothing in it happened, and none of it is a cue to bring something up). Where the reply touches these things it holds to them \u2014 what a power does and cannot do, what it needs, what it costs, what stops it. First the things named, whole; then what they are tied to, in a line each ("A \u2014how\u2192 B"). Never recite it. A character knows of it what they would know; a part marked not public, only those named with it.`;
+var REVIEW = "For the review: a reply that plainly goes against an entry here with no cause in the story (a power doing what its text rules out) is reported in violations with blocking=false \u2014 noted, not a reason to rewrite. What the setting does not say is free.";
+function settingInPlay(index, a) {
+  const named = namedNow(index, a.texts, a.owners);
+  if (!named.length) return null;
+  const L = index.pack, st = index.state;
+  const N = settingNodes(L, st);
+  const walk2 = walkSetting(L, st, uniq(named.map((n) => n.node)), { maxDepth: 2, fullDepth: 1, budgetChars: a.settings?.budgetChars ?? DEFAULT_SETTING_READ.budgetChars, inward: true });
+  if (!walk2.nodes.length) return null;
+  const words = new Map(named.map((n) => [n.node, n.words]));
+  const label = (id) => N.get(id)?.name || (index.entityExists(id) ? index.entityName(id) : id);
+  const what = (n) => n.owner === n.id ? index.entityKind(n.id) || n.kind : n.owner ? `${n.kind} of ${index.entityName(n.owner)}` : n.kind;
+  const secret = (v) => v && v.mode !== "public" ? ` (not public: known only to ${v.knower_ids.map((k) => index.entityName(k)).join(", ") || "its owner"} and whoever has seen it)` : "";
+  const lines = walk2.nodes.map((w) => {
+    const n = w.node;
+    const tie = words.has(n.id) ? `named: \xAB${words.get(n.id)}\xBB` : w.inward ? `${n.name} \u2014${w.viaLabel}\u2192 ${label(w.viaFrom)}` : `${label(w.viaFrom)} \u2014${w.viaLabel ?? "has"}\u2192 ${n.name}`;
+    if (!w.full) return `- ${n.name} [${n.id}] (${what(n)}; ${tie}): ${n.gist}${secret(n.visibility)}`;
+    return [`- ${n.name} [${n.id}] (${what(n)}; ${tie})${secret(n.visibility)}: ${n.text}`, ...(n.parts || []).filter((p) => p.text.trim()).map((p) => `    ${p.part}: ${p.text}${secret(p.visibility)}`)].join("\n");
+  });
+  return {
+    section: [HEAD, ...a.review ? [REVIEW] : [], ...lines].join("\n"),
+    read: { named, nodes: walk2.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...w.inward ? { inward: true } : {}, from: w.viaFrom })), left: walk2.cut, chars: walk2.chars }
+  };
+}
+
 // src/core/runtime/planner.ts
 var ESCAPE_RE = /(parallel world|alternate (timeline|world|worldline)|another worldline|different timeline|drop(ped)? (the )?anchor|cancel (the )?anchor|平行世界|另一条世界线|世界线变动|取消锚点|放弃锚点)/i;
 function planScope(pack2, state, affected = []) {
@@ -47710,7 +47797,9 @@ var DEFAULT_SETTINGS = {
   oocKeyword: "OOC",
   combatMaxDepth: 3,
   combatFullDepth: 2,
-  combatBudgetChars: 9e3
+  combatBudgetChars: 9e3,
+  settingInPlay: true,
+  settingBudgetChars: 2500
 };
 var MAX_TIME_JUMP_MINUTES = 7 * 1440;
 var MAX_MANIFESTS = 40;
@@ -49084,7 +49173,9 @@ var CanonEngine = class {
       presence: prof ? presenceSections(index, this.pcProfiles(index), tick) + this.speaksForNote(index, a.userEntry) : void 0,
       perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : void 0,
       decisions: decisionsSection(decisions) || void 0,
-      states: statesSection(index, uniq([...prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : [], ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || void 0
+      states: statesSection(index, uniq([...prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : [], ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || void 0,
+      // 设定: what the player's message and the reply itself name of the setting
+      setting: this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : "", a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), review: true, settings: { budgetChars: this.settings.settingBudgetChars } })?.section || void 0
     });
     const due = pendingHard(pack2, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
@@ -49619,6 +49710,11 @@ var CanonEngine = class {
         const combatFailed = turnCombat.failed !== null;
         if (turnCombat.failed) this.rejects.push(`combat: the fight was not judged this turn (${turnCombat.failed})`);
         packetArgs.combat = turnCombat.section ?? void 0;
+        const settingOwners = uniq([...rIndex.playerIds, ...prevGmInterp?.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]);
+        const inPlay = fresh && !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: [this.ooc(userEntry.text).story], owners: settingOwners, settings: { budgetChars: this.settings.settingBudgetChars } }) : null;
+        const settingRead = inPlay?.read ?? null;
+        packetArgs.setting = inPlay?.section;
+        if (settingRead) this.debugLog("setting", settingRead);
         const hostile = prof && !leapTo && !continuing && !privateScene ? hostileDue({
           index: rIndex,
           tick: jumpTo ?? cp,
@@ -49821,6 +49917,10 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
         if (ruling) {
           interp.records.push(rulingRecord(ruling, { lo: jumpTo ?? clock, hi: jumpTo ?? clock, precision: "minute" }, (id) => this.fighterName(rIndex, prof?.profile ?? null, id)));
           interp.combat = ruling;
+        }
+        if (settingRead) {
+          const given = new Set(settingRead.nodes.map((n) => n.id));
+          interp.setting = { ...settingRead, used: uniq(namedNow(rIndex, [candidate], settingOwners).map((n) => n.node)).filter((id) => given.has(id)) };
         }
         if (interp.sceneEnd && !interp.flashback && interp.sceneEnd.lo > clock) interp.records.push(this.timeAdvance(interp.sceneEnd, commitId));
         for (const r of await this.relationRecords(index.state, interp.records, abort.signal, operationId)) {
@@ -52963,6 +53063,12 @@ Also [OOC \u2026], \u3010OOC\uFF1A\u2026\u3011, or a line starting with "OOC:".
   adv_combatFullDepthTip: { zh: "\u8FD9\u4E2A\u8DDD\u79BB\u4EE5\u5185\u7684\u8282\u70B9\u7ED9\u5168\u6587\uFF0C\u66F4\u8FDC\u7684\u53EA\u7ED9\u4E00\u53E5\u6458\u8981\u3002\u9ED8\u8BA4 2\u3002", en: "Nodes up to this distance are given whole, further ones as one sentence. Default 2." },
   adv_combatBudgetChars: { zh: "\u7BC7\u5E45\u4E0A\u9650\uFF08\u5B57\u7B26\uFF09", en: "Size limit (characters)" },
   adv_combatBudgetCharsTip: { zh: "\u4EA4\u7ED9\u5224\u5B9A\u7684\u8BBE\u5B9A\u6700\u591A\u8FD9\u4E48\u591A\u5B57\u7B26\uFF0C\u8D85\u51FA\u65F6\u6700\u8FDC\u7684\u5148\u622A\u6389\uFF08\u8C03\u8BD5\u65E5\u5FD7\u91CC\u4F1A\u5199\u660E\u622A\u6389\u4E86\u4EC0\u4E48\uFF09\u3002\u9ED8\u8BA4 9000\u3002", en: "At most this many characters of the combat setting go to the ruling; past it the furthest are left out (the debug log lists them). Default 9000." },
+  adv_setting: { zh: "\u8BBE\u5B9A\u56FE\uFF08\u5E73\u65F6\uFF09", en: "Setting graph (any turn)" },
+  adv_settingTip: { zh: "\u4F60\u7684\u6D88\u606F\u91CC\u63D0\u5230\u5267\u672C\u8BBE\u5B9A\u56FE\u91CC\u7684\u4E1C\u897F\uFF08\u4E00\u79CD\u80FD\u529B\u3001\u4E00\u6761\u89C4\u5219\u3001\u4E00\u4E2A\u6982\u5FF5\uFF09\u65F6\uFF0C\u628A\u56FE\u91CC\u5173\u4E8E\u5B83\u7684\u90A3\u90E8\u5206\u4EA4\u7ED9\u5199\u6B63\u6587\u548C\u5BA1\u7A3F\u7684\u6A21\u578B\uFF0C\u4E0D\u7BA1\u662F\u4E0D\u662F\u5728\u6218\u6597\u3002\u7528\u4EE3\u7801\u6309\u540D\u5B57\u8BA4\uFF0C\u4E0D\u591A\u8C03\u7528\u6A21\u578B\u3002", en: "When your message names something of the setting graph of the pack (an ability, a rule, a concept), the part of the graph about it goes to the models that write and review the reply, fight or no fight. Found by name in code: no extra model call." },
+  adv_settingInPlay: { zh: "\u63D0\u5230\u8BBE\u5B9A\u65F6\u5E26\u4E0A\u8BBE\u5B9A\u56FE", en: "Give the setting graph when named" },
+  adv_settingInPlayTip: { zh: "\u52FE\u9009\u65F6\uFF08\u9ED8\u8BA4\uFF09\uFF0C\u63D0\u5230\u7684\u4E1C\u897F\u7ED9\u5168\u6587\uFF0C\u548C\u5B83\u76F8\u8FDE\u7684\u4E1C\u897F\u5404\u7ED9\u4E00\u53E5\u6982\u8981\u3002\u6CA1\u63D0\u5230\u4EFB\u4F55\u8BBE\u5B9A\u7684\u56DE\u5408\u4EC0\u4E48\u90FD\u4E0D\u52A0\u3002", en: "On (default): what is named is given whole, what it is tied to in a line each. A turn that names nothing of the setting gets nothing added." },
+  adv_settingBudgetChars: { zh: "\u7BC7\u5E45\u4E0A\u9650\uFF08\u5B57\u7B26\uFF09", en: "Size limit (characters)" },
+  adv_settingBudgetCharsTip: { zh: "\u6BCF\u56DE\u5408\u6700\u591A\u5E26\u8FD9\u4E48\u591A\u5B57\u7B26\u7684\u8BBE\u5B9A\uFF0C\u8D85\u51FA\u65F6\u79BB\u5F97\u6700\u8FDC\u7684\u5148\u53BB\u6389\uFF08\u8C03\u8BD5\u65E5\u5FD7\u91CC\u4F1A\u5199\u660E\u53BB\u6389\u4E86\u4EC0\u4E48\uFF09\u3002\u9ED8\u8BA4 2500\u3002", en: "At most this many characters of the setting per turn; the farthest goes first (the debug log says what was left out). Default 2500." },
   adv_horizonMinutes: { zh: "\u63D0\u524D\u63D0\u9192\u591A\u4E45\uFF08\u5267\u60C5\u5206\u949F\uFF09", en: "Look-ahead (story minutes)" },
   adv_horizonMinutesTip: { zh: "\u539F\u4F5C\u5FC5\u53D1\u751F\u7684\u4E8B\u4EF6\u5728\u8FD9\u4E48\u4E45\u4E4B\u5185\u8981\u5230\u65F6\uFF0C\u4F1A\u63D0\u524D\u544A\u8BC9 GM\u3002\u9ED8\u8BA4 4320 = 3 \u5929\u3002", en: "Must-happen canon events coming within this time are shown to the GM in advance. Default 4320 = 3 days." },
   adv_taskTimeoutMs: { zh: "\u5185\u90E8\u68C0\u67E5\u8D85\u65F6\uFF08\u6BEB\u79D2\uFF09", en: "Check timeout (ms)" },
@@ -56791,6 +56897,9 @@ function renderSettings() {
     num("combatMaxDepth", s.combatMaxDepth ?? 3),
     num("combatFullDepth", s.combatFullDepth ?? 2),
     num("combatBudgetChars", s.combatBudgetChars ?? 9e3),
+    `<div class="canon-frow canon-subhead"><b>${t("adv_setting")}</b> ${tip("adv_settingTip")}</div>`,
+    check("settingInPlay", s.settingInPlay !== false, t("adv_settingInPlay"), "adv_settingInPlayTip"),
+    num("settingBudgetChars", s.settingBudgetChars ?? 2500),
     `<div class="canon-frow"><span class="canon-lbl">${t("hoLevel")} ${tip("hoLevelTip")}</span><select class="text_pole canon-small" data-set="dangerLevel">${["low", "medium", "high"].map((l) => `<option value="${l}" ${(s.dangerLevel || "medium") === l ? "selected" : ""}>${t("hoLevel_" + l)}</option>`).join("")}</select></div>`,
     check("debug", !!s.debug, t("debug"), "debugTip"),
     `<div class="canon-frow"><span class="canon-lbl">${t("uiLang")}</span><select class="text_pole canon-small" data-set="uiLang"><option value="zh" ${s.uiLang !== "en" ? "selected" : ""}>\u4E2D\u6587</option><option value="en" ${s.uiLang === "en" ? "selected" : ""}>English</option></select></div>`

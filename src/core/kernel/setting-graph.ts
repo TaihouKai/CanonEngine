@@ -15,6 +15,8 @@ export interface SettingIndex {
   nodes: Map<Id, SettingNode>;
   /** Links between nodes by where they start (the setting's links and an ability's links into the setting). */
   linksFrom: Map<Id, SettingNodeLink[]>;
+  /** The same links by where they end. */
+  linksTo: Map<Id, SettingNodeLink[]>;
   /** Precedents by the people in them. */
   precedentsOf: Map<Id, Id[]>;
 }
@@ -39,7 +41,9 @@ export function indexSetting(pack: WorldSource): SettingIndex {
   }
   const precedentsOf = new Map<Id, Id[]>();
   for (const n of c.nodes || []) if (n.kind === 'precedent') for (const w of n.who || []) precedentsOf.set(w, [...(precedentsOf.get(w) || []), n.id]);
-  return { none: c.none !== undefined ? c.none : null, basis: c.basis || '', nodes, linksFrom, precedentsOf };
+  const linksTo = new Map<Id, SettingNodeLink[]>();
+  for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...(linksTo.get(l.to) || []), l]);
+  return { none: c.none !== undefined ? c.none : null, basis: c.basis || '', nodes, linksFrom, linksTo, precedentsOf };
 }
 
 type Report = (p: string, m: string) => void;

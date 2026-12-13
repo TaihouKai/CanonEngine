@@ -25,6 +25,7 @@ import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type G
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { settleRelations } from './relate';
 import { NSFW_SECTION } from '../nsfw';
+import { namedNow, settingInPlay, type SettingRead } from '../setting';
 import { dangerSources, grudgesForReview, grudgesNow, hostileDue, hostileSection, hostilityPanelRecord, hostilityView, type DangerLevel, type HostileDue, type HostilityChange, type HostilityViewData } from '../hostility';
 import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromMessage, fightNow, fightNowInput, identifyInFight, judgeFight, panelRecord, rulingForReview, rulingRecord, statesSection, type CombatChange, type CombatViewData, type FightOut, type Ruling } from '../combat';
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
@@ -88,6 +89,10 @@ export interface EngineSettings {
   combatMaxDepth: number;
   combatFullDepth: number;
   combatBudgetChars: number;
+  /** 设定: the game master and the reviewer get what the setting says of the things the turn's texts name (the
+   *  player's message; for the reviewer the reply too) — no model call; and how many characters of it at most. */
+  settingInPlay: boolean;
+  settingBudgetChars: number;
 }
 
 /** Output budget for analysis of a text: structured output grows with the analyzed text (~3 tokens per CJK character). */
@@ -156,6 +161,8 @@ export const DEFAULT_SETTINGS: EngineSettings = {
   combatMaxDepth: 3,
   combatFullDepth: 2,
   combatBudgetChars: 9000,
+  settingInPlay: true,
+  settingBudgetChars: 2500,
 };
 
 export type OpPhase = 'idle' | 'reconciling' | 'planning' | 'generating' | 'validating' | 'committing' | 'awaiting' | 'error' | 'conflict' | 'disabled';
@@ -1489,6 +1496,8 @@ export class CanonEngine {
       perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : undefined,
       decisions: decisionsSection(decisions) || undefined,
       states: statesSection(index, uniq([...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || undefined,
+      // 设定: what the player's message and the reply itself name of the setting
+      setting: (this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : '', a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), review: true, settings: { budgetChars: this.settings.settingBudgetChars } })?.section) || undefined,
     });
     const due = pendingHard(pack, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
@@ -1963,6 +1972,12 @@ export class CanonEngine {
         const combatFailed = turnCombat.failed !== null;
         if (turnCombat.failed) this.rejects.push(`combat: the fight was not judged this turn (${turnCombat.failed})`);
         packetArgs.combat = turnCombat.section ?? undefined;
+        // 设定 (setting/read.ts): what the setting says of the things the player's message names, fight or no fight
+        const settingOwners = uniq([...rIndex.playerIds, ...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]);
+        const inPlay = fresh && !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: [this.ooc(userEntry!.text).story], owners: settingOwners, settings: { budgetChars: this.settings.settingBudgetChars } }) : null;
+        const settingRead: SettingRead | null = inPlay?.read ?? null;
+        (packetArgs as { setting?: string }).setting = inPlay?.section;
+        if (settingRead) this.debugLog('setting', settingRead);
         // 主动敌对 (hostility/turn.ts): a grudge whose time came, or the danger of where the player is, comes for them
         const hostile: HostileDue | null = prof && !leapTo && !continuing && !privateScene ? hostileDue({
           index: rIndex, tick: jumpTo ?? cp, playerId: prof.profile.playerId,
@@ -2132,6 +2147,11 @@ export class CanonEngine {
         if (ruling) {
           interp.records.push(rulingRecord(ruling, { lo: jumpTo ?? clock, hi: jumpTo ?? clock, precision: 'minute' }, (id) => this.fighterName(rIndex, prof?.profile ?? null, id)));
           interp.combat = ruling;
+        }
+        // 设定: what this reply was given of the setting, and which of it the reply itself names
+        if (settingRead) {
+          const given = new Set(settingRead.nodes.map((n) => n.id));
+          interp.setting = { ...settingRead, used: uniq(namedNow(rIndex, [candidate], settingOwners).map((n) => n.node)).filter((id) => given.has(id)) };
         }
         if (interp.sceneEnd && !interp.flashback && interp.sceneEnd.lo > clock) interp.records.push(this.timeAdvance(interp.sceneEnd, commitId));
         // what the events this reply settles do to the relations this game has to work out (carried with a continuation)
