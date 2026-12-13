@@ -171,3 +171,83 @@ export function extractJson(text: string): unknown {
   }
   throw new Error('no parseable JSON object in model output');
 }
+
+/** What arrived whole of a JSON object that was cut off: its top-level fields that are complete, and of a top-level
+ *  list that was cut the items that are complete (the unfinished last item is dropped). null when nothing of an
+ *  object is there. whole: the object closed. */
+export function wholeParts(text: string): { parts: Record<string, unknown>; whole: boolean } | null {
+  const s = String(text ?? '');
+  let i = s.indexOf('{');
+  if (i < 0) return null;
+  const ws = () => { while (i < s.length && /[ \t\n\r]/.test(s[i])) i++; };
+  /** The end (exclusive) of the value that starts at p, or -1 when the text ends inside it. */
+  const end = (p: number): number => {
+    const c = s[p];
+    if (c === '"') { for (let k = p + 1; k < s.length; k++) { if (s[k] === '\\') k++; else if (s[k] === '"') return k + 1; } return -1; }
+    if (c === '{' || c === '[') {
+      let depth = 0, inStr = false;
+      for (let k = p; k < s.length; k++) {
+        const ch = s[k];
+        if (inStr) { if (ch === '\\') k++; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') inStr = true;
+        else if (ch === '{' || ch === '[') depth++;
+        else if ((ch === '}' || ch === ']') && --depth === 0) return k + 1;
+      }
+      return -1;
+    }
+    let k = p;
+    while (k < s.length && !/[,}\] \t\n\r]/.test(s[k])) k++;
+    return k < s.length ? k : -1;       // a number or a word the text ends in may be half of one
+  };
+  const value = (): { v: unknown } | null => {
+    const e = end(i);
+    if (e < 0) return null;
+    try { const v = JSON.parse(s.slice(i, e)) as unknown; i = e; return { v }; } catch { return null; }
+  };
+  const parts: Record<string, unknown> = {};
+  i++;
+  for (;;) {
+    ws();
+    if (s[i] === ',') { i++; continue; }
+    if (s[i] === '}') return { parts, whole: true };
+    if (s[i] !== '"') break;
+    const key = value();
+    if (!key || typeof key.v !== 'string') break;
+    ws();
+    if (s[i] !== ':') break;
+    i++; ws();
+    if (s[i] === '[') {
+      const items: unknown[] = [];
+      let closed = false;
+      i++;
+      for (;;) {
+        ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i] === ']') { i++; closed = true; break; }
+        if (i >= s.length) break;
+        const item = value();
+        if (!item) break;
+        items.push(item.v);
+      }
+      if (closed || items.length) parts[key.v] = items;
+      if (!closed) break;
+    } else {
+      if (i >= s.length) break;
+      const v = value();
+      if (!v) break;
+      parts[key.v] = v.v;
+    }
+  }
+  return { parts, whole: false };
+}
+
+/** Two parts of one answer as one: lists one after the other (an item given again is left out), of anything else
+ *  the first given. */
+export function joinParts(a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    if (!(k in out)) out[k] = v;
+    else if (Array.isArray(out[k]) && Array.isArray(v)) { const have = new Set((out[k] as unknown[]).map((x) => JSON.stringify(x))); out[k] = [...(out[k] as unknown[]), ...v.filter((x) => !have.has(JSON.stringify(x)))]; }
+  }
+  return out;
+}

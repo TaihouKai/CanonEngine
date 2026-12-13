@@ -348,7 +348,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.1";
+export declare const API_VERSION = "0.7.2";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -964,12 +964,14 @@ export interface Step {
 	schema: object;
 	maxTokens: number; /** What accept needs again (opaque). */
 	context: unknown;
+	/** On a step that asks for the rest of an answer that was cut: what arrived whole so far (opaque). */ sofar?: unknown;
 }
 interface Unusable {
 	ok: false;
 	problems: string[];
 	retry: Message[];
 	cut?: true;
+	rest?: Step;
 }
 interface Answered {
 	cut?: boolean;

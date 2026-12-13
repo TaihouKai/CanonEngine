@@ -19,7 +19,7 @@ import { EngineError } from './util';
 import { agoLabel, formatTick, fromTick } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.7.1';
+export const API_VERSION = '0.7.2';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 

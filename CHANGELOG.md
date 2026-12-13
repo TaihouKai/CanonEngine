@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.63.2 — 2026-12-13
+
+Interface `0.7.2`. The extension's own requests are unchanged.
+
+- **An answer that was cut off is not lost** (every step of the kernel). What arrived whole of it is kept: the fields that are complete, and of a list that was cut the items that are complete. The result has `rest`, a step that asks the model only for what is missing; its answer and what was kept are read as one answer, and a second cut gives a `rest` that holds everything so far. The pieces are joined as data, not as text, so it does not depend on a model continuing mid-sentence. Tried on a model with the limit forced low: fourteen people's thinking arrived in four pieces and a long text's reading in six, each whole in the end, for about the output of one uncut answer.
+- An answer whose JSON closed is whole, whatever the provider said of how it ended.
+
 ## 1.63.1 — 2026-12-13
 
 Interface `0.7.1`. The extension's own requests are unchanged.

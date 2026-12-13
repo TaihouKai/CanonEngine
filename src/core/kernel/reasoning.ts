@@ -9,7 +9,7 @@ import type { FactValue, Id } from './types';
 import { claimMatches, coerceClaimValue, normalizeName } from './values';
 import { factAt, setDifference } from './reducer';
 import { grudgesNow } from './consequences';
-import { EngineError, extractJson, quoteInText, sha256, uniq } from './util';
+import { EngineError, extractJson, joinParts, quoteInText, sha256, uniq, wholeParts } from './util';
 import * as V from '../generated/kernel-validators.js';
 import readSchema from '../../../schemas/runtime/read.schema.json';
 import foreseeSchema from '../../../schemas/runtime/foresee.schema.json';
@@ -34,12 +34,16 @@ import { READ_RELATIONS_WORDS, RELATIONS_SHAPE, relationChanges, relationsRule, 
 export interface Message { role: 'system' | 'user' | 'assistant'; content: string }
 /** One request for a model: send `messages`, get text back, hand it to the step's accept. schema: the JSON Schema
  *  the answer is checked against (for a provider that takes one). */
-export interface Step { task: 'read' | 'foresee' | 'deliberate' | 'judge' | 'fill' | 'identify'; messages: Message[]; schema: object; maxTokens: number; /** What accept needs again (opaque). */ context: unknown }
+export interface Step { task: 'read' | 'foresee' | 'deliberate' | 'judge' | 'fill' | 'identify'; messages: Message[]; schema: object; maxTokens: number; /** What accept needs again (opaque). */ context: unknown;
+  /** On a step that asks for the rest of an answer that was cut: what arrived whole so far (opaque). */ sofar?: unknown }
 
 /** An answer that could not be used: why, and the messages to send for another try. cut: the answer ended before it
  *  was whole (the model ran out of its limit of tokens; one that thinks before it answers spends that limit on the
- *  thinking too): `retry` is then the same request, to send again with a larger limit. */
-export interface Unusable { ok: false; problems: string[]; retry: Message[]; cut?: true }
+ *  thinking too): `retry` is then the same request, to send again with a larger limit. When part of the answer
+ *  arrived whole there is `rest` as well: a step that asks only for what is missing. Send its messages and give the
+ *  answer to accept with `rest` as the step: what arrived before is kept and the two are read as one answer (and
+ *  if that answer is cut too, the next `rest` holds both). No `rest`: nothing new arrived, the limit is too small. */
+export interface Unusable { ok: false; problems: string[]; retry: Message[]; cut?: true; rest?: Step }
 /** What the caller knows of how the answer ended. cut: the provider said it stopped at the token limit
  *  (finish_reason "length", stop_reason "max_tokens"). An empty answer, or one whose JSON never closes, is taken for
  *  cut without being told. */
@@ -433,16 +437,30 @@ function cutOff(answer: string): boolean {
   return seen;
 }
 
+const REST = 'Your answer was cut off at the limit of tokens. The message before this one is what arrived whole of it (an item that was not finished is not in it). Do not write any of that again. Answer with ONE JSON object of the same shape that holds only what is still missing: in each list only the items not given yet (leave a list out, or give it empty, when nothing of it is missing), and the other fields only when they are not there yet.';
 /** A step's answer as the object asked for, or why it cannot be used. */
 function parse<T>(step: Step, answer: string, how: Answered, valid: { (x: unknown): boolean; errors?: { instancePath?: string; message?: string }[] | null }): { out: T } | Unusable {
   const again = (problems: string[]): Unusable => ({ ok: false, problems, retry: [...step.messages, { role: 'assistant', content: String(answer).slice(0, 6000) },
     { role: 'user', content: `That answer cannot be used: ${problems.slice(0, 6).join('; ')}. Answer again with one JSON object of the shape asked.` }] });
-  const cut = (): Unusable => ({ ok: false, cut: true, retry: step.messages,
-    problems: [`the answer ${String(answer ?? '').trim() ? 'ended before it was whole' : 'is empty'}: the model ran out of its limit of tokens (maxTokens is what the answer itself needs; a model that thinks before it answers needs its thinking on top). Send the request again with a larger limit`] });
-  if (how?.cut) return cut();
+  const before = step.sofar as { kept: Record<string, unknown>; messages: Message[] } | undefined;
+  const cut = (): Unusable => {
+    const got = wholeParts(String(answer ?? ''));
+    const fresh = got ? (before ? joinParts(before.kept, got.parts) : got.parts) : null;
+    // something arrived whole that was not there before: the next request asks only for what is missing
+    if (fresh && JSON.stringify(fresh) !== JSON.stringify(before?.kept || {})) {
+      const messages = before?.messages || step.messages;
+      return { ok: false, cut: true, retry: step.messages,
+        rest: { ...step, messages: [...messages, { role: 'assistant', content: JSON.stringify(fresh) }, { role: 'user', content: REST }], sofar: { kept: fresh, messages } },
+        problems: ['the answer ended before it was whole: the model ran out of its limit of tokens. What arrived whole is kept: send "rest" (it asks only for what is missing) and give its answer to accept with "rest" as the step; or send the request again with a larger limit'] };
+    }
+    return { ok: false, cut: true, retry: step.messages,
+      problems: [`the answer ${String(answer ?? '').trim() ? 'ended before it was whole' : 'is empty'}: the model ran out of its limit of tokens (maxTokens is what the answer itself needs; a model that thinks before it answers needs its thinking on top). Send the request again with a larger limit`] };
+  };
   let out: T;
-  try { out = extractJson(answer) as T; } catch { return cutOff(answer) ? cut() : again(['it is not JSON']); }
-  if (!valid(out)) return again((valid.errors || []).slice(0, 6).map((e) => `${e.instancePath || '/'} ${e.message || ''}`));
+  // an object that closed is whole, whatever the provider said of how it ended
+  try { out = extractJson(answer) as T; } catch { return how?.cut || cutOff(answer) ? cut() : again(['it is not JSON']); }
+  if (before && out && typeof out === 'object') out = joinParts(before.kept, out as Record<string, unknown>) as T;
+  if (!valid(out)) return how?.cut ? cut() : again((valid.errors || []).slice(0, 6).map((e) => `${e.instancePath || '/'} ${e.message || ''}`));
   return { out };
 }
 

@@ -234,12 +234,13 @@ describe('reasoning: read, a host with its own clock and cast', () => {
   it('RD13 an answer that ended before it was whole is said to be cut, with the same request to send again', () => {
     const s = reduce(world(), base);
     const step = read.prepare(s, { text: TEXT });
-    for (const [a, how] of [['', {}], ['  \n', {}], ['{"now": null, "events": [{"title": "Anna burns the led', {}], ['```json\n{"events": [{"title": "a {b}", "quote": "x"}', {}], ['{"events": []}', { cut: true }]] as const) {
+    for (const [a, how] of [['', {}], ['  \n', {}], ['{"now": null, "events": [{"title": "Anna burns the led', {}], ['```json\n{"events": [{"title": "a {b}", "quote": "x"}', {}], ['{"events": [', { cut: true }]] as const) {
       const r = read.accept(s, step, a, how);
       expect(r).toMatchObject({ ok: false, cut: true });
       expect(!r.ok && r.retry).toEqual(step.messages);
       expect(!r.ok && r.problems[0]).toMatch(/ran out of its limit of tokens/);
     }
+    expect(read.accept(s, step, '{"events": []}', { cut: true }).ok).toBe(true);      // an object that closed is whole
     const not = read.accept(s, step, 'I cannot do that.');
     expect(not).toMatchObject({ ok: false, problems: ['it is not JSON'] });
     expect(!not.ok && not.cut).toBeUndefined();
@@ -470,6 +471,47 @@ describe('reasoning: deliberate (what people who think make of a moment)', () =>
     expect(body(f).limit).toBe(30);
     expect(f.maxTokens).toBe(9000);
     expect(foresee.prepare(s).maxTokens).toBe(4096);
+  });
+  it('DL4 an answer that was cut: what arrived whole is kept, the next request asks only for the rest, and the two are one answer', () => {
+    const many = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, name: `Person ${i}`, kind: 'person' as const, description: 'a villager' }));
+    const s = reduce(createWorld({ entities: many }), [{ type: 'event', at: 10, id: 'bell', title: 'The bell rings', knownTo: 'public' }]);
+    const step = deliberate.prepare(s, { people: many.map((p) => p.id), text: 'The bell rings over the square.' });
+    const mind = (id: string) => ({ id, reads: [{ what: `${id} hears a "bell" {odd}`, surface: 'keep' }], wants: 'to see', move: `${id} looks up` });
+    const whole = JSON.stringify({ minds: many.map((p) => mind(p.id)) });
+    // cut inside the third person: two are kept
+    const first = deliberate.accept(s, step, whole.slice(0, whole.indexOf('p2 looks') + 4), { cut: true });
+    expect(first).toMatchObject({ ok: false, cut: true });
+    if (first.ok || !first.rest) throw new Error('no rest');
+    expect(first.retry).toEqual(step.messages);
+    expect(first.rest.messages.slice(0, 2)).toEqual(step.messages);
+    expect(JSON.parse(first.rest.messages[2].content).minds.map((m: { id: string }) => m.id)).toEqual(['p0', 'p1']);
+    expect(first.rest.messages[2].role).toBe('assistant');
+    expect(first.rest.messages[3].content).toMatch(/only what is still missing/);
+    expect(first.rest.maxTokens).toBe(step.maxTokens);
+    // the rest is cut again, without being told (the JSON does not close): one more is kept, three in all
+    const second = deliberate.accept(s, first.rest, '```json\n' + JSON.stringify({ minds: [mind('p2'), mind('p3')] }).slice(0, -30));
+    if (second.ok || !second.rest) throw new Error('no second rest');
+    expect(JSON.parse(second.rest.messages[2].content).minds.map((m: { id: string }) => m.id)).toEqual(['p0', 'p1', 'p2']);
+    expect(second.rest.messages).toHaveLength(4);                       // the request does not grow by a turn each time
+    // nothing new arrived: no rest, the same request with a larger limit
+    const none = deliberate.accept(s, second.rest, '{"minds": [{"id": "p3", "rea', { cut: true });
+    expect(none).toMatchObject({ ok: false, cut: true, retry: second.rest.messages });
+    expect(!none.ok && none.rest).toBeUndefined();
+    expect(!none.ok && none.problems[0]).toMatch(/larger limit/);
+    // the last part, with one person given again: one answer of five
+    const done = deliberate.accept(s, second.rest, JSON.stringify({ minds: [mind('p2'), mind('p3'), mind('p4')] }));
+    expect(done.ok && done.minds.map((m) => m.who)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4']);
+    expect(done.ok && done.minds[0].reads[0].what).toBe('p0 hears a "bell" {odd}');
+    expect(done.ok && done.notes).toEqual([]);
+    // an answer that closed is whole, whatever was said of how it ended
+    expect(deliberate.accept(s, step, whole, { cut: true }).ok).toBe(true);
+    // the same for a step that writes entries
+    const f = foresee.prepare(s, { events: ['bell'], idPrefix: 'f' });
+    const cons = (what: string) => ({ what, because: ['bell'], by: ['p0'], to: ['p1'], comes_in: 60, lapses_in: null, hostile: false });
+    const cutF = foresee.accept(s, f, JSON.stringify({ consequences: [cons('Person 0 goes to the square'), cons('Person 0 asks who rang it')] }).slice(0, -40));
+    if (cutF.ok || !cutF.rest) throw new Error('no rest');
+    const all = foresee.accept(s, cutF.rest, JSON.stringify({ consequences: [cons('Person 0 asks who rang it')] }));
+    expect(all.ok && all.entries.map((e) => e.type === 'consequence' && e.what)).toEqual(['Person 0 goes to the square', 'Person 0 asks who rang it']);
   });
   it('DL2 the answer: one mind per person asked, others left out; an unusable answer says why', () => {
     const s = st();

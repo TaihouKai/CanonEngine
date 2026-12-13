@@ -429,6 +429,110 @@ function extractJson(text) {
   }
   throw new Error("no parseable JSON object in model output");
 }
+function wholeParts(text) {
+  const s = String(text ?? "");
+  let i = s.indexOf("{");
+  if (i < 0) return null;
+  const ws = () => {
+    while (i < s.length && /[ \t\n\r]/.test(s[i])) i++;
+  };
+  const end = (p) => {
+    const c = s[p];
+    if (c === '"') {
+      for (let k2 = p + 1; k2 < s.length; k2++) {
+        if (s[k2] === "\\") k2++;
+        else if (s[k2] === '"') return k2 + 1;
+      }
+      return -1;
+    }
+    if (c === "{" || c === "[") {
+      let depth = 0, inStr = false;
+      for (let k2 = p; k2 < s.length; k2++) {
+        const ch = s[k2];
+        if (inStr) {
+          if (ch === "\\") k2++;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') inStr = true;
+        else if (ch === "{" || ch === "[") depth++;
+        else if ((ch === "}" || ch === "]") && --depth === 0) return k2 + 1;
+      }
+      return -1;
+    }
+    let k = p;
+    while (k < s.length && !/[,}\] \t\n\r]/.test(s[k])) k++;
+    return k < s.length ? k : -1;
+  };
+  const value = () => {
+    const e = end(i);
+    if (e < 0) return null;
+    try {
+      const v = JSON.parse(s.slice(i, e));
+      i = e;
+      return { v };
+    } catch {
+      return null;
+    }
+  };
+  const parts = {};
+  i++;
+  for (; ; ) {
+    ws();
+    if (s[i] === ",") {
+      i++;
+      continue;
+    }
+    if (s[i] === "}") return { parts, whole: true };
+    if (s[i] !== '"') break;
+    const key2 = value();
+    if (!key2 || typeof key2.v !== "string") break;
+    ws();
+    if (s[i] !== ":") break;
+    i++;
+    ws();
+    if (s[i] === "[") {
+      const items3 = [];
+      let closed = false;
+      i++;
+      for (; ; ) {
+        ws();
+        if (s[i] === ",") {
+          i++;
+          continue;
+        }
+        if (s[i] === "]") {
+          i++;
+          closed = true;
+          break;
+        }
+        if (i >= s.length) break;
+        const item = value();
+        if (!item) break;
+        items3.push(item.v);
+      }
+      if (closed || items3.length) parts[key2.v] = items3;
+      if (!closed) break;
+    } else {
+      if (i >= s.length) break;
+      const v = value();
+      if (!v) break;
+      parts[key2.v] = v.v;
+    }
+  }
+  return { parts, whole: false };
+}
+function joinParts(a, b) {
+  const out = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    if (!(k in out)) out[k] = v;
+    else if (Array.isArray(out[k]) && Array.isArray(v)) {
+      const have = new Set(out[k].map((x) => JSON.stringify(x)));
+      out[k] = [...out[k], ...v.filter((x) => !have.has(JSON.stringify(x)))];
+    }
+  }
+  return out;
+}
 
 // src/core/kernel/values.ts
 var pairKey = (a, b) => a < b ? `${a}|${b}` : `${b}|${a}`;
@@ -1612,7 +1716,7 @@ function grudgesNow(state, tick = state.clock.lo, target) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.7.1";
+var API_VERSION = "0.7.2";
 var bad = (m) => {
   throw new EngineError("invalid_input", m);
 };
@@ -9192,26 +9296,42 @@ function cutOff(answer) {
   }
   return seen;
 }
+var REST = "Your answer was cut off at the limit of tokens. The message before this one is what arrived whole of it (an item that was not finished is not in it). Do not write any of that again. Answer with ONE JSON object of the same shape that holds only what is still missing: in each list only the items not given yet (leave a list out, or give it empty, when nothing of it is missing), and the other fields only when they are not there yet.";
 function parse(step, answer, how, valid) {
   const again = (problems) => ({ ok: false, problems, retry: [
     ...step.messages,
     { role: "assistant", content: String(answer).slice(0, 6e3) },
     { role: "user", content: `That answer cannot be used: ${problems.slice(0, 6).join("; ")}. Answer again with one JSON object of the shape asked.` }
   ] });
-  const cut = () => ({
-    ok: false,
-    cut: true,
-    retry: step.messages,
-    problems: [`the answer ${String(answer ?? "").trim() ? "ended before it was whole" : "is empty"}: the model ran out of its limit of tokens (maxTokens is what the answer itself needs; a model that thinks before it answers needs its thinking on top). Send the request again with a larger limit`]
-  });
-  if (how?.cut) return cut();
+  const before = step.sofar;
+  const cut = () => {
+    const got = wholeParts(String(answer ?? ""));
+    const fresh = got ? before ? joinParts(before.kept, got.parts) : got.parts : null;
+    if (fresh && JSON.stringify(fresh) !== JSON.stringify(before?.kept || {})) {
+      const messages = before?.messages || step.messages;
+      return {
+        ok: false,
+        cut: true,
+        retry: step.messages,
+        rest: { ...step, messages: [...messages, { role: "assistant", content: JSON.stringify(fresh) }, { role: "user", content: REST }], sofar: { kept: fresh, messages } },
+        problems: ['the answer ended before it was whole: the model ran out of its limit of tokens. What arrived whole is kept: send "rest" (it asks only for what is missing) and give its answer to accept with "rest" as the step; or send the request again with a larger limit']
+      };
+    }
+    return {
+      ok: false,
+      cut: true,
+      retry: step.messages,
+      problems: [`the answer ${String(answer ?? "").trim() ? "ended before it was whole" : "is empty"}: the model ran out of its limit of tokens (maxTokens is what the answer itself needs; a model that thinks before it answers needs its thinking on top). Send the request again with a larger limit`]
+    };
+  };
   let out;
   try {
     out = extractJson(answer);
   } catch {
-    return cutOff(answer) ? cut() : again(["it is not JSON"]);
+    return how?.cut || cutOff(answer) ? cut() : again(["it is not JSON"]);
   }
-  if (!valid(out)) return again((valid.errors || []).slice(0, 6).map((e) => `${e.instancePath || "/"} ${e.message || ""}`));
+  if (before && out && typeof out === "object") out = joinParts(before.kept, out);
+  if (!valid(out)) return how?.cut ? cut() : again((valid.errors || []).slice(0, 6).map((e) => `${e.instancePath || "/"} ${e.message || ""}`));
   return { out };
 }
 function languageName(code) {
