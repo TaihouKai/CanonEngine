@@ -23,7 +23,7 @@ export type { FrameIndex } from './frames';
 export { ASPECTS, aspectReader, aspectWritten, holdsNow, lintAspects } from './aspects';
 export type { Ability, AspectKey, Aspects, Fighting, SettingLink } from './aspects';
 export { indexSetting, lintSetting } from './setting-graph';
-export { namedInText } from './setting-read';
+export { NO_READ, inPlayAfter, namedNow, readSetting, type Carried, type SettingRead } from './setting-read';
 export type { SettingIndex } from './setting-graph';
 export { indexWorld } from './world';
 export type { World } from './world';

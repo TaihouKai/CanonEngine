@@ -829,6 +829,8 @@ const D: Record<string, { zh: string; en: string }> = {
   adv_settingInPlayTip: { zh: '勾选时（默认），提到的东西给全文，和它相连的东西各给一句概要。没提到任何设定的回合什么都不加。', en: 'On (default): what is named is given whole, what it is tied to in a line each. A turn that names nothing of the setting gets nothing added.' },
   adv_settingBudgetChars: { zh: '篇幅上限（字符）', en: 'Size limit (characters)' },
   adv_settingBudgetCharsTip: { zh: '每回合最多带这么多字符的设定，超出时离得最远的先去掉（调试日志里会写明去掉了什么）。默认 2500。', en: 'At most this many characters of the setting per turn; the farthest goes first (the debug log says what was left out). Default 2500.' },
+  adv_settingNamedMax: { zh: '一回合最多从几样东西出发', en: 'Things a turn reads from, at most' },
+  adv_settingNamedMaxTip: { zh: '一条消息提到很多设定时，从前几样出发取图（先是这条消息提到的，再是之前提到仍然算数的）。默认 8。篇幅上限另算。', en: 'When a message names many things of the setting, the reading starts from the first so many (those this message names, then those still in play from before). Default 8. The size limit is counted apart.' },
   adv_settingCarryTurns: { zh: '提过之后保留几回合', en: 'Turns a named thing stays in play' },
   adv_settingCarryTurnsTip: { zh: '消息里提到的设定，之后几回合不用再说名字也继续带上。连续这么多条回复里你和正文都没再提到它，就不再带。默认 3。剧情时间跳跃时全部清空。', en: 'A thing your message names goes on being given for the following turns without its name. After this many replies in a row in which neither you nor the reply named it, it is dropped. Default 3. A jump in story time clears all.' },
   adv_horizonMinutes: { zh: '提前提醒多久（剧情分钟）', en: 'Look-ahead (story minutes)' },

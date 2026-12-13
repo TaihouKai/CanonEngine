@@ -95,6 +95,8 @@ export interface EngineSettings {
   settingBudgetChars: number;
   /** ...and for how many replies in a row a thing named stays in play without being named again. */
   settingCarryTurns: number;
+  /** ...and how many things named or carried a turn's reading starts from at most. */
+  settingNamedMax: number;
 }
 
 /** Output budget for analysis of a text: structured output grows with the analyzed text (~3 tokens per CJK character). */
@@ -166,6 +168,7 @@ export const DEFAULT_SETTINGS: EngineSettings = {
   settingInPlay: true,
   settingBudgetChars: 2500,
   settingCarryTurns: 3,
+  settingNamedMax: 8,
 };
 
 export type OpPhase = 'idle' | 'reconciling' | 'planning' | 'generating' | 'validating' | 'committing' | 'awaiting' | 'error' | 'conflict' | 'disabled';
@@ -1502,7 +1505,7 @@ export class CanonEngine {
       decisions: decisionsSection(decisions) || undefined,
       states: statesSection(index, uniq([...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || undefined,
       // 设定: what the player's message and the reply itself name of the setting
-      setting: (this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : '', a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, carried: a.settingCarried, review: true, settings: { budgetChars: this.settings.settingBudgetChars } })?.section) || undefined,
+      setting: (this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : '', a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, carried: a.settingCarried, review: true, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } })?.section) || undefined,
     });
     const due = pendingHard(pack, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
@@ -1981,7 +1984,7 @@ export class CanonEngine {
         const settingOwners = uniq([...rIndex.playerIds, ...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]);
         // (what the turns before had in play stays so for a few replies, unless the story jumps in time)
         const settingCarried = jumpTo != null || leapTo ? [] : inPlayAfter(prevGmInterp?.setting, this.settings.settingCarryTurns);
-        const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, settings: { budgetChars: this.settings.settingBudgetChars } }) : null;
+        const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
         const settingRead: SettingRead | null = inPlay?.read ?? null;
         (packetArgs as { setting?: string }).setting = inPlay?.section;
         if (settingRead) this.debugLog('setting', settingRead);
@@ -2158,7 +2161,7 @@ export class CanonEngine {
         // 设定: what this reply was given of the setting, which of it the reply itself names, and what else it names
         if (this.settings.settingInPlay !== false && !leapTo) {
           const given = new Set((settingRead?.nodes || []).map((n) => n.id));
-          const inReply = uniq(namedNow(rIndex, [candidate], settingOwners).map((n) => n.node));
+          const inReply = uniq(namedNow(rIndex, [candidate], settingOwners, this.settings.settingNamedMax).map((n) => n.node));
           const raised = inReply.filter((id) => !given.has(id));
           if (settingRead || raised.length) interp.setting = { ...(settingRead || NO_READ), used: inReply.filter((id) => given.has(id)), ...(raised.length ? { raised } : {}) };
         }

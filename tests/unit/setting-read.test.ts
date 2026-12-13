@@ -17,6 +17,7 @@ const world = () => createWorld({
     { id: 'p1', kind: 'precedent', name: 'Gift duel', gist: 'Two gifted fought.', text: 'Two gifted fought.', who: ['rook'], source_refs: [] },
     { id: 'storm', kind: 'ability', name: '雷击', gist: '召来雷电。', text: '召来雷电。', source_refs: [] },
     { id: 'storm-big', kind: 'ability', name: '大雷击', gist: '更大的雷电。', text: '更大的雷电。', source_refs: [] },
+    { id: 'r-relic', kind: 'rule', name: '宝具与真名解放', aliases: ['宝具', '真名解放', 'relic'], gist: '说出真名才能放出宝具。', text: '宝具要说出真名才能放出全部的力量。', source_refs: [] },
   ], links: [{ from: 'gift', to: 'r-two', label: 'is bound by' }, { from: 'gifted', to: 'gift', label: 'has' }, { from: 'iron-skin', to: 'r-metal', label: 'is subject to' }, { from: 'r-two', to: 'ox', label: 'spares' }] },
   entities: [
     { id: 'rook', name: 'Rook', kind: 'person', aspects: { abilities: [{ id: 'iron-skin', name: 'Iron skin', gist: 'His skin turns to iron.', text: 'His skin turns to iron: blades do not cut it.', parts: [{ part: 'effect', text: 'Blades do not cut him.' }], source_refs: [] }] } },
@@ -43,6 +44,16 @@ describe('设定: what a text names of the setting graph', () => {
     expect(n('The gift duel of last year.')).toEqual(['gift']);
     expect(n('Bread and rain.')).toEqual([]);
     expect(() => query.named(s, { text: 'x', owners: ['nobody'] })).toThrow();
+  });
+
+  it('SR1b a node is named by its other names too (aliases): a name the story never writes whole', () => {
+    const s = reduce(world(), []);
+    expect(query.named(s, { text: '她解放宝具。' })).toEqual([{ node: 'r-relic', name: '宝具与真名解放', words: '宝具' }]);
+    expect(query.named(s, { text: '真名解放之后呢？' }).map((x) => x.words)).toEqual(['真名解放']);
+    expect(query.named(s, { text: '宝具与真名解放，一回事。' }).map((x) => x.words)).toEqual(['宝具与真名解放']);
+    // an alias in letters stands as a word, like a name
+    expect(query.named(s, { text: 'A relic of the old war.' }).map((x) => x.node)).toEqual(['r-relic']);
+    expect(query.named(s, { text: 'The derelict hull.' })).toEqual([]);
   });
 
   it('SR2 what belongs to one entity is named only where that entity is in play', () => {
@@ -96,6 +107,61 @@ async function turn(x: X, user: string, draft: string) {
 const ctx = (x: X) => String(x.model.tasks('draft').at(-1)!.input.engineContext);
 const review = (x: X) => JSON.stringify(x.model.tasks('evaluate').at(-1)!.input);
 const kept = (x: X) => x.engine.current!.replay.applied.filter((a) => a.interp.role === 'gm').at(-1)!.interp.setting;
+
+describe('设定: the whole reading is the kernel\'s (query.inPlay, query.inPlayAfter)', () => {
+  const st = () => reduce(world(), [{ type: 'link', at: 0, who: 'rook', node: 'gifted', label: 'is' }] as never);
+
+  it('SK1 inPlay: the named whole, what they are tied to as gists, what those acting are, each with why it is there', () => {
+    const s = st();
+    const r = query.inPlay(s, { texts: ['Rook asks about the born power.'] });
+    expect(r.named).toEqual([{ node: 'gift', name: 'Gift (born power)', words: 'born power' }]);
+    const tie = Object.fromEntries(r.nodes.map((n) => [n.id, n.tie]));
+    expect(tie.gift).toEqual({ how: 'named', words: 'born power' });
+    expect(tie['r-two']).toEqual({ how: 'link', from: 'gift', label: 'is bound by' });
+    // Rook is spoken of: what he is comes as a gist (it links to the gift: reached that way first, or as what he is)
+    expect(r.nodes.find((n) => n.id === 'gift')).toMatchObject({ full: true, text: 'A power one is born with; nobody has two.' });
+    expect(r.nodes.find((n) => n.id === 'gifted')).toMatchObject({ full: false, tie: { how: 'is', who: 'rook', label: 'is' } });
+    expect(r.nodes.find((n) => n.id === 'gifted')).not.toHaveProperty('text');
+    expect(r.are).toEqual([{ node: 'gifted', who: 'rook' }]);
+    // actors: acting whatever the texts say
+    expect(query.inPlay(s, { texts: ['What of the born power?'] }).are).toEqual([]);
+    expect(query.inPlay(s, { texts: ['What of the born power?'], actors: ['rook'] }).are).toEqual([{ node: 'gifted', who: 'rook' }]);
+    // nothing named: nothing, whoever acts
+    expect(query.inPlay(s, { texts: ['Bread and rain.'], actors: ['rook'] })).toEqual({ nodes: [], named: [], carried: [], are: [], left: [], chars: 0 });
+  });
+
+  it('SK2 inPlay: the budget, and how many things a reading starts from, are the caller\'s', () => {
+    const s = st();
+    const text = 'A born power, the gifted, 雷击, 宝具.';
+    const all = query.inPlay(s, { texts: [text] });
+    expect(all.named.map((n) => n.node)).toEqual(['gift', 'gifted', 'storm', 'r-relic']);
+    expect(query.inPlay(s, { texts: [text], most: 2 }).named.map((n) => n.node)).toEqual(['gift', 'gifted']);
+    // carried things fill what the named leave, the least idle first
+    const c = query.inPlay(s, { texts: ['A born power.'], carried: [{ node: 'storm', idle: 2 }, { node: 'ox', idle: 0 }], most: 2 });
+    expect(c.carried).toEqual([{ node: 'ox', idle: 0 }]);
+    expect(c.nodes.find((n) => n.id === 'ox')!.tie).toEqual({ how: 'carried' });
+    expect(query.inPlay(s, { texts: ['Nothing named.'], carried: [{ node: 'storm', idle: 1 }] }).nodes.map((n) => n.id)).toEqual(['storm']);
+    const tight = query.inPlay(s, { texts: [text], chars: all.chars - 1 });
+    expect(tight.left.length).toBeGreaterThan(0);
+    expect(tight.chars).toBeLessThan(all.chars);
+    expect(query.inPlay(s, { texts: [text], chars: null }).left).toEqual([]);
+    for (const bad of [{ texts: 'x' }, { texts: ['x'], most: 0 }, { texts: ['x'], chars: 0 }, { texts: ['x'], owners: ['nobody'] }, { texts: ['x'], carried: [{ node: 'nothing', idle: 0 }] }]) expect(() => query.inPlay(s, bad as never)).toThrow();
+  });
+
+  it('SK3 inPlayAfter: what was named stays; what was carried, until so many replies have not named it; what a reply raises, one turn', () => {
+    const s = st();
+    expect(query.inPlayAfter(s, { named: ['gift'], turns: 3 })).toEqual([{ node: 'gift', idle: 0 }]);
+    expect(query.inPlayAfter(s, { named: [], carried: [{ node: 'gift', idle: 0 }, { node: 'ox', idle: 2 }], turns: 3 })).toEqual([{ node: 'gift', idle: 1 }]);
+    expect(query.inPlayAfter(s, { named: [], carried: [{ node: 'ox', idle: 2 }], again: ['ox'], turns: 3 })).toEqual([{ node: 'ox', idle: 0 }]);
+    expect(query.inPlayAfter(s, { named: ['gift'], raised: ['storm', 'gift'], turns: 3 })).toEqual([{ node: 'gift', idle: 0 }, { node: 'storm', idle: 2 }]);
+    expect(query.inPlayAfter(s, { named: ['gift'], raised: ['storm'], turns: 0 })).toEqual([]);
+    // a whole round: read, reply, read again without the name
+    const first = query.inPlay(s, { texts: ['A born power.'] });
+    const next = query.inPlay(s, { texts: ['And then?'], carried: query.inPlayAfter(s, { named: first.named.map((n) => n.node), turns: 3 }) });
+    expect(next.nodes.find((n) => n.id === 'gift')).toMatchObject({ full: true, tie: { how: 'carried' } });
+    for (const bad of [{ named: ['nothing'], turns: 3 }, { named: [], turns: -1 }, { named: [] }]) expect(() => query.inPlayAfter(s, bad as never)).toThrow();
+  });
+});
 
 describe('设定: a turn that names something of the setting gets that part of the graph', () => {
   it('SR4 outside any fight: the game master and the reviewer get the node named, whole, and what it is tied to; the turn keeps what was read', async () => {

@@ -100,6 +100,9 @@ export type AbilityPart = (typeof ABILITY_PARTS)[number];
  *  what an entity is in a fight as nodes (owner: that entity; never written so in a pack). */
 export interface SettingNode {
   id: Id; kind: SettingNodeKind; name: string; gist: string; text: string;
+  /** Other words a story uses for it (a node named "Noble phantasms and the release of the true name" is spoken of
+   *  as "noble phantasm"): a text that has one of them names the node, as its name does. */
+  aliases?: string[];
   parts?: { part: AbilityPart; text: string; visibility?: Visibility }[];
   who?: Id[]; event_id?: Id;
   /** A danger: the hours it happens in (from–to, may cross midnight; absent: any time) and how often someone there

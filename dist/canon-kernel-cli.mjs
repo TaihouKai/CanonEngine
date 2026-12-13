@@ -805,7 +805,7 @@ function settingNodes(L, state) {
   if (m) return m;
   const extra = runtimeAbilities(state);
   m = extra.length ? new Map(L.setting.nodes) : L.setting.nodes;
-  for (const { owner, ability: a } of extra) m.set(a.id, { id: a.id, kind: "ability", name: a.name, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
+  for (const { owner, ability: a } of extra) m.set(a.id, { id: a.id, kind: "ability", name: a.name, ...a.aliases?.length ? { aliases: a.aliases } : {}, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
   nodeCache.set(state, m);
   return m;
 }
@@ -1081,7 +1081,7 @@ function namedInText(index, text, owners = []) {
   for (const n of settingNodes(index.world, index.state).values()) {
     if (n.kind !== "concept" && n.kind !== "rule" && n.kind !== "ability") continue;
     if (n.owner && !own.has(n.owner)) continue;
-    const names = n.owner === n.id ? [n.name, ...index.world.entities.get(n.id)?.aliases || []] : [n.name];
+    const names = [n.name, ...n.aliases || [], ...n.owner === n.id ? index.world.entities.get(n.id)?.aliases || [] : []];
     let best = null;
     for (const f of names.flatMap(forms)) {
       const at = find(t, f);
@@ -1099,6 +1099,74 @@ function namedInText(index, text, owners = []) {
   }
   return kept.sort((a, b) => a.at - b.at).map((h) => ({ node: h.node, words: t.slice(h.at, h.end) }));
 }
+var spokenOf = (index, text) => uniq(index.scanEntities(text).map((m) => m.id)).filter((id) => index.entityExists(id));
+function namedNow(index, texts, owners, most = null) {
+  const text = texts.filter(Boolean).join("\n");
+  if (index.world.setting.none !== null || !text.trim()) return [];
+  const named = namedInText(index, text, uniq([...owners.filter((id) => index.entityExists(id)), ...spokenOf(index, text)]));
+  return most === null ? named : named.slice(0, most);
+}
+function readSetting(index, a) {
+  if (index.world.setting.none !== null) return null;
+  const most = a.most ?? null;
+  const named = namedNow(index, a.texts, a.owners || [], most);
+  const L = index.world, st = index.state;
+  const N = settingNodes(L, st);
+  const now = uniq(named.map((n) => n.node));
+  const waiting = [...a.carried || []].filter((c) => N.has(c.node) && !now.includes(c.node)).sort((x, y) => x.idle - y.idle);
+  const carried = most === null ? waiting : waiting.slice(0, Math.max(0, most - now.length));
+  const still = new Set(carried.map((c) => c.node));
+  const starts = [...now, ...still];
+  if (!starts.length) return null;
+  const are = /* @__PURE__ */ new Map();
+  for (const who of uniq([...(a.actors || []).filter((id) => index.entityExists(id)), ...spokenOf(index, a.texts.filter(Boolean).join("\n"))])) {
+    if (index.entityKind(who) !== "person") continue;
+    for (const l of linksOf(L, st, who)) {
+      const n = N.get(l.node);
+      if (n && !n.owner && (n.kind === "concept" || n.kind === "rule") && !starts.includes(n.id) && !are.has(n.id)) are.set(n.id, { who, label: l.label });
+    }
+  }
+  const walk = walkSetting(L, st, [...starts, ...are.keys()], {
+    maxDepth: 2,
+    fullDepth: 1,
+    budgetChars: a.chars,
+    inward: starts,
+    // from what someone is, only the rules it comes under
+    follow: (start, n) => !are.has(start) || n.kind === "rule",
+    // and of what someone is, the gist: it is there for the rules
+    gist: new Set(are.keys())
+  });
+  if (!walk.nodes.length) return null;
+  const words = new Map(named.map((n) => [n.node, n.words]));
+  const tie = (w) => {
+    const id = w.node.id;
+    if (words.has(id)) return { how: "named", words: words.get(id) };
+    if (still.has(id)) return { how: "carried" };
+    if (are.has(id) && w.depth === 1) return { how: "is", who: are.get(id).who, label: are.get(id).label };
+    return { how: "link", from: w.viaFrom, label: w.viaLabel, ...w.inward ? { inward: true } : {} };
+  };
+  return {
+    nodes: walk.nodes.map((w) => ({ ...w, tie: tie(w) })),
+    read: {
+      named,
+      ...carried.length ? { carried } : {},
+      are: [...are].filter(([id]) => walk.nodes.some((w) => w.node.id === id)).map(([node, x]) => ({ node, who: x.who })),
+      nodes: walk.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...w.inward ? { inward: true } : {}, from: w.viaFrom })),
+      left: walk.cut,
+      chars: walk.chars
+    }
+  };
+}
+function inPlayAfter(read3, turns) {
+  if (!read3 || turns < 1) return [];
+  const used = new Set(read3.used || []);
+  const named = uniq(read3.named.map((n) => n.node));
+  const kept = [
+    ...named.map((node) => ({ node, idle: 0 })),
+    ...(read3.carried || []).filter((c) => !named.includes(c.node)).map((c) => ({ node: c.node, idle: used.has(c.node) ? 0 : c.idle + 1 })).filter((c) => c.idle < turns)
+  ];
+  return [...kept, ...uniq([...read3.raised || []]).filter((id) => !kept.some((c) => c.node === id)).map((node) => ({ node, idle: turns - 1 }))];
+}
 
 // src/core/kernel/setting-graph.ts
 function indexSetting(pack) {
@@ -1109,7 +1177,7 @@ function indexSetting(pack) {
   for (const l of c.links || []) link(l);
   if (c.none === void 0) {
     for (const { owner, ability: a } of packAbilities(pack)) {
-      nodes.set(a.id, { id: a.id, kind: "ability", name: a.name, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, ...a.generated ? { generated: true } : {}, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
+      nodes.set(a.id, { id: a.id, kind: "ability", name: a.name, ...a.aliases?.length ? { aliases: a.aliases } : {}, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, ...a.generated ? { generated: true } : {}, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
       for (const l of a.links || []) link({ from: a.id, to: l.to, label: l.label });
     }
     const ents = new Map(pack.entities.map((e) => [e.id, e]));
@@ -1771,7 +1839,7 @@ function grudgesNow(state, tick = state.clock.lo, target) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.7.5";
+var API_VERSION = "0.7.6";
 var bad = (m) => {
   throw new EngineError("invalid_input", m);
 };
@@ -2237,6 +2305,55 @@ var query = {
       left: w.cut,
       chars: w.chars
     };
+  },
+  /** The setting in play for some texts: the whole of reading the setting graph by what is written, as one step.
+   *  The nodes the texts name (`named`) come whole; what they link to and what links to them, as gists; with them
+   *  what the people acting are in this setting (`actors`, and whoever the texts speak of: the concepts they are
+   *  linked to, as gists) and the rules those concepts come under — a rule often stands between the thing named and
+   *  the one who touches it. `owners`: those whose own things the texts may name (the scene). `carried`: what was in
+   *  play before these texts (the answer of `inPlayAfter` for the reading before): it starts the reading too, without
+   *  its name. `chars`: the budget (default 2500; null: no bound); what did not fit is in `left`. `most`: how many
+   *  nodes named or carried the reading starts from at most — those the texts name first, then the carried ones, the
+   *  least idle first (default: all). Each node says why it is there (`tie`). Nothing in play: no nodes. */
+  inPlay(s, o) {
+    if (!o || !Array.isArray(o.texts) || o.texts.some((x) => typeof x !== "string")) throw new EngineError("invalid_input", 'query.inPlay: "texts" is a list of texts');
+    for (const id of [...o.owners || [], ...o.actors || []]) there(s, id, "inPlay");
+    if (o.chars !== void 0 && o.chars !== null && !(typeof o.chars === "number" && o.chars > 0)) throw new EngineError("invalid_input", 'query.inPlay: "chars" is a number above 0, or null for no bound');
+    if (o.most !== void 0 && o.most !== null && !(Number.isInteger(o.most) && o.most >= 1)) throw new EngineError("invalid_input", 'query.inPlay: "most" is a whole number, 1 or more, or null for all');
+    const N = settingNodes(s.world, s._state);
+    for (const c of o.carried || []) if (!c || typeof c.node !== "string" || !N.has(c.node) || !Number.isInteger(c.idle) || c.idle < 0) throw new EngineError("invalid_input", 'query.inPlay: "carried" is a list of { node, idle }: a node of the setting and a whole number, 0 or more');
+    const r = readSetting(s._index, { texts: o.texts, owners: o.owners, actors: o.actors, carried: o.carried, chars: o.chars === null ? Infinity : o.chars ?? 2500, most: o.most ?? null });
+    if (!r) return { nodes: [], named: [], carried: [], are: [], left: [], chars: 0 };
+    return {
+      nodes: r.nodes.map((x) => ({
+        id: x.node.id,
+        kind: x.node.kind,
+        name: x.node.name,
+        ...x.node.owner ? { owner: x.node.owner } : {},
+        depth: x.depth,
+        full: x.full,
+        gist: x.node.gist,
+        ...x.full ? { text: x.node.text, ...x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {} } : {},
+        tie: x.tie
+      })),
+      named: r.read.named.map((n) => ({ node: n.node, name: N.get(n.node).name, words: n.words })),
+      carried: r.read.carried || [],
+      are: r.read.are,
+      left: r.read.left,
+      chars: r.read.chars
+    };
+  },
+  /** What stays in play after a reply to a reading (`inPlay`), for the next one's `carried`. What the reading named
+   *  stays; what it carried stays until `turns` replies in a row have gone by in which nothing named it (`again`:
+   *  the carried nodes the reply itself names — idle from 0 again); what the reply brings up by name and was not in
+   *  the reading (`raised`) is in play for the next turn only, unless named again. A host keeps the answer with the
+   *  reply and drops it when the story leaves the scene behind (a jump in time). */
+  inPlayAfter(s, o) {
+    if (!o || !Array.isArray(o.named)) throw new EngineError("invalid_input", 'query.inPlayAfter: "named" is the list of the nodes the reading named');
+    if (!Number.isInteger(o.turns) || o.turns < 0) throw new EngineError("invalid_input", 'query.inPlayAfter: "turns" is a whole number, 0 or more (0: nothing stays)');
+    const N = settingNodes(s.world, s._state);
+    for (const id of [...o.named, ...o.again || [], ...o.raised || [], ...(o.carried || []).map((c) => c?.node)]) if (typeof id !== "string" || !N.has(id)) throw new EngineError("invalid_input", `query.inPlayAfter: unknown node "${String(id)}"`);
+    return inPlayAfter({ named: o.named.map((node) => ({ node, words: "" })), carried: o.carried, are: [], nodes: [], left: [], chars: 0, used: o.again, raised: o.raised }, o.turns);
   },
   /** A marker of the world: whether it is settled (by an entry, at `at`; happened, or ruled out), and the time it is
    *  over at the latest when nothing settles it (by). */

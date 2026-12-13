@@ -56,7 +56,7 @@ export function settingNodes(L: World, state: KernelState): Map<Id, SettingNode>
   if (m) return m;
   const extra = runtimeAbilities(state);
   m = extra.length ? new Map(L.setting.nodes) : L.setting.nodes;
-  for (const { owner, ability: a } of extra) m.set(a.id, { id: a.id, kind: 'ability', name: a.name, gist: a.gist, text: a.text, parts: a.parts, ...(a.visibility ? { visibility: a.visibility } : {}), source_refs: a.source_refs, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...(a.of ? { of: a.of } : {}) });
+  for (const { owner, ability: a } of extra) m.set(a.id, { id: a.id, kind: 'ability', name: a.name, ...(a.aliases?.length ? { aliases: a.aliases } : {}), gist: a.gist, text: a.text, parts: a.parts, ...(a.visibility ? { visibility: a.visibility } : {}), source_refs: a.source_refs, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...(a.of ? { of: a.of } : {}) });
   nodeCache.set(state, m);
   return m;
 }

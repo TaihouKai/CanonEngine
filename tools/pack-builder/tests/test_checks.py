@@ -25,6 +25,21 @@ def st(ent, pred, val, op='set'):
 
 
 class ChecksTest(unittest.TestCase):
+    def test_setting_node_names(self):
+        # a node is found in a text by its name or one of its other names: a joined name without them is listed, an
+        # alias that is another node's name or too short is a problem
+        nodes = [{'id': 'np', 'kind': 'rule', 'name': '宝具与真名解放', 'aliases': ['宝具', '真名', '宝']},
+                 {'id': 'tn', 'kind': 'rule', 'name': '真名'},
+                 {'id': 'sc', 'kind': 'rule', 'name': '灵基与灵核'},
+                 {'id': 'ins', 'kind': 'ability', 'name': '气力绝缘（Insulation／Side Arm）'}]
+        pack = {'entities': [], 'initial_state': {'facts': []}, 'events': [], 'setting': {'basis': 'x', 'nodes': nodes, 'links': [{'from': 'np', 'to': 'sc', 'label': '依赖'}]}}
+        res, _ = checks.run(Project(), pack)
+        got = {title: lines for _, title, _, lines in res}
+        bad = got['设定节点的别名有问题']
+        self.assertEqual(len(bad), 2)
+        self.assertTrue(any('「真名」是另一个节点 tn' in x for x in bad) and any('「宝」太短' in x for x in bad))
+        self.assertEqual(got['名字不像故事里会整个写出来的设定节点'], ['sc 「灵基与灵核」'])
+
     def test_an_end_before_its_start(self):
         late = dict(st('a', 'status', '拒绝护卫'), until={'event': 'e1'})
         ok = dict(st('a', 'status', '复仇'), until={'event': 'e3'})

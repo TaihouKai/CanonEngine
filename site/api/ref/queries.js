@@ -145,12 +145,12 @@ return { both: brief(K.query.reach(st, { from: ['rook', 'vey'] })), near: brief(
      ['filled', 'boolean', 'False: leave out links that are a guess (a <code>link</code> entry with <code>filled</code>). Default true.', 'false：不走靠猜测补上的连线（带 <code>filled</code> 的 <code>link</code> 条目）。默认 true。'],
      ['inward', 'boolean | Id[]', 'Also the nodes that link to a start that is a node: true for every such start, or the starts to do it from. Default false.', '是否还取连向起点（起点本身是节点时）的节点：true 表示每个这样的起点，或给出要这样做的起点。默认 false。']] }),
   q('named', 'query.named(s, { text, owners? }) → { node, name, words }[]',
-    `<p>The nodes of the setting graph a text names, in the order of the text, each with the words that name it. With <a href="#query-reach"><code>reach</code></a> from these nodes (<code>inward</code>), it gives the part of the setting a text brings into play: for a narrator, a reviewer or any model of yours, in a fight or not.</p>
-<p><b>Code, no model.</b> A node is named when its name stands in the text: a concept, a rule or an ability (precedents and dangers are not named this way; they come with the people and places they belong to). A name written "A (B / C)" is named by any of A, B and C. A name inside a longer name the text also has is not a naming of its own ("lightning" inside "great lightning"); a name in letters must stand as a word; a name of one character, or of two letters, names nothing.</p>
+    `<p>The nodes of the setting graph a text names, in the order of the text, each with the words that name it. This is the first half of reading the setting by what is written; <a href="#query-inPlay"><code>inPlay</code></a> does the whole of it in one step. With <a href="#query-reach"><code>reach</code></a> from these nodes (<code>inward</code>) you can build a reading of your own: the part of the setting a text brings into play: for a narrator, a reviewer or any model of yours, in a fight or not.</p>
+<p><b>Code, no model.</b> A node is named when its name stands in the text: a concept, a rule or an ability (precedents and dangers are not named this way; they come with the people and places they belong to). A node is named by its other names too (<code>aliases</code>: the words a story uses where the name is one it never writes whole), and a name written "A (B / C)" by any of A, B and C. A name inside a longer name the text also has is not a naming of its own ("lightning" inside "great lightning"); a name in letters must stand as a word; a name of one character, or of two letters, names nothing.</p>
 <p><b>What belongs to one entity</b> — its own abilities, what an organization or an object is — counts only when that entity is among <code>owners</code>: give those in the scene and those the text speaks of. "Reflection" names someone's power only where they are.</p>
 <p>What a text only describes without naming ("she bends the light around her") is not found: that takes a model. <code>identify</code> does it for a confrontation.</p>`,
-    `<p>一段文字提到了设定图里的哪些节点，按文字里的先后顺序，各带上提到它的原词。再用 <a href="#query-reach"><code>reach</code></a> 从这些节点出发（带 <code>inward</code>），就得到这段文字牵涉到的那部分设定：给叙述者、审稿者或你自己的任何模型用，不论是不是在对抗里。</p>
-<p><b>纯代码，不调用模型。</b>节点的名字出现在文字里，就算被提到：概念、规则或能力（先例和危险不按名字认，它们跟着所属的人和地点来）。写成「A（B／C）」的名字，A、B、C 任何一个出现都算。被文字里另一个更长的名字包含的名字不单独算（「大雷击」里的「雷击」）；用字母写的名字必须是独立的词；一个字的名字、两个字母的名字不算。</p>
+    `<p>一段文字提到了设定图里的哪些节点，按文字里的先后顺序，各带上提到它的原词。这是「按文字取设定」的前一半；<a href="#query-inPlay"><code>inPlay</code></a> 一步做完整件事。想自己组装时，再用 <a href="#query-reach"><code>reach</code></a> 从这些节点出发（带 <code>inward</code>），就得到这段文字牵涉到的那部分设定：给叙述者、审稿者或你自己的任何模型用，不论是不是在对抗里。</p>
+<p><b>纯代码，不调用模型。</b>节点的名字出现在文字里，就算被提到：概念、规则或能力（先例和危险不按名字认，它们跟着所属的人和地点来）。节点的别名（<code>aliases</code>：名字本身是故事里不会整个写出来的说法时，故事实际用的词）出现也算；写成「A（B／C）」的名字，A、B、C 任何一个出现都算。被文字里另一个更长的名字包含的名字不单独算（「大雷击」里的「雷击」）；用字母写的名字必须是独立的词；一个字的名字、两个字母的名字不算。</p>
 <p><b>属于某一个实体的东西</b>——它自己的能力、一个组织或物件本身——只有当该实体在 <code>owners</code> 里时才算：把在场的人和文字里说到的人给进来。「反射」只有在它的主人在场时才是在说那个人的能力。</p>
 <p>文字只描述而没有说出名字的东西（「她让光线绕着自己弯曲」）认不出来，那需要模型。对抗里由 <code>identify</code> 来做。</p>`,
     `const w = K.createWorld({
@@ -173,6 +173,73 @@ return { named, withoutRook: K.query.named(st, { text }).map((n) => n.node),
   around: around.nodes.map((n) => n.id + (n.inward ? ' (links to ' + n.through.from + ': ' + n.through.label + ')' : n.depth > 1 ? ' (' + n.through.from + ' ' + n.through.label + ')' : ' (named)')) };`,
     { rows: [['text', 'string', 'The text to read.', '要读的文字。'],
      ['owners', 'Id[]', 'The entities in play: what belongs to one of them can be named. Default none.', '在场或被说到的实体：属于它们的东西才可能被提到。默认没有。']] }),
+  q('inPlay', 'query.inPlay(s, { texts, owners?, actors?, carried?, chars?, most? }) → { nodes, named, carried, are, left, chars }',
+    `<p>The setting in play for some texts: the whole of reading the setting graph by what is written, as one step. Code, no model. What a narrator or a reviewer is given so that a reply holds to the world's rules, in a fight or out of one.</p>
+<p><b>What it takes.</b> The nodes the texts name (as <a href="#query-named"><code>named</code></a> finds them) come whole. What they link to, and what links to them, comes as a gist each. With them goes <b>what the people acting are</b> in this setting — <code>actors</code>, and whoever the texts speak of: the concepts they are linked to, as gists — and the rules those concepts come under. A rule often stands between the thing named and the one who touches it: "one of the gifted who takes a second gift dies of it" hangs off "the gifted", and a text may name only the second gift.</p>
+<p><b>Across turns.</b> A second message in the same place seldom says the name again. Give <code>carried</code>, the answer of <a href="#query-inPlayAfter"><code>inPlayAfter</code></a> for the reading before: those nodes start the reading too, without their names.</p>
+<p><b>The numbers are yours.</b> <code>chars</code> is the budget for the nodes' texts; what did not fit is in <code>left</code>. <code>most</code> is how many nodes named or carried the reading starts from: those the texts name first, in the order of the text, then the carried ones, the least idle first. The kernel fixes neither.</p>
+<p>Each node: <code>{ id, kind, name, owner?, depth, full, gist, text?, parts?, tie }</code>. <code>tie</code> says why it is there: <code>{ how: 'named', words }</code>; <code>{ how: 'carried' }</code>; <code>{ how: 'is', who, label }</code> (what <code>who</code> is, by that link); <code>{ how: 'link', from, label, inward? }</code> (reached from <code>from</code>; <code>inward</code>: it links to <code>from</code>). Nothing in play: no nodes, and nothing to give.</p>`,
+    `<p>一些文字牵涉到的设定：「按文字取设定图」的整件事，一步做完。纯代码，不调用模型。给叙述者或审稿者，让一段回复守住这个世界的规矩，不管是不是在对抗中。</p>
+<p><b>取什么。</b>文字提到的节点（和 <a href="#query-named"><code>named</code></a> 认出的一样）给全文。它们连着的、连向它们的，各给一句概要。一起带上的还有<b>当事人是什么</b>——<code>actors</code>，以及文字里说到的人：他们连着的概念，各给一句——以及这些概念挂着的规律。规律常常夹在被提到的东西和碰它的人之间：「有天赋的人再得一份天赋会死」挂在「有天赋的人」上，而文字里可能只提到那第二份天赋。</p>
+<p><b>跨回合。</b>在同一个地方的第二句话很少再说一遍名字。把上一次的 <a href="#query-inPlayAfter"><code>inPlayAfter</code></a> 的结果作为 <code>carried</code> 给进来：这些节点不用名字也作为起点。</p>
+<p><b>数字由你定。</b><code>chars</code> 是节点文字的篇幅上限，放不下的在 <code>left</code> 里。<code>most</code> 是最多从几个提到或延续的节点出发：先是文字提到的（按文字里的顺序），再是延续的（最近提过的优先）。内核两样都不写死。</p>
+<p>每个节点：<code>{ id, kind, name, owner?, depth, full, gist, text?, parts?, tie }</code>。<code>tie</code> 说明它为什么在：<code>{ how: 'named', words }</code>；<code>{ how: 'carried' }</code>；<code>{ how: 'is', who, label }</code>（<code>who</code> 是什么，经那条连线）；<code>{ how: 'link', from, label, inward? }</code>（从 <code>from</code> 到达；<code>inward</code>：是它连向 <code>from</code>）。什么都没牵涉到：没有节点，也就什么都不用给。</p>`,
+    `const w = K.createWorld({
+  setting: { basis: 'Steel and a few born gifts.',
+    nodes: [
+      { id: 'gift', kind: 'concept', name: 'Gift (born power)', gist: 'A power one is born with.', text: 'A power one is born with; nobody has two.', source_refs: [] },
+      { id: 'gifted', kind: 'concept', name: 'Gifted', gist: 'One who has a gift.', text: 'One who has a gift.', source_refs: [] },
+      { id: 'r-two', kind: 'rule', name: 'No second gift', aliases: ['second gift'], gist: 'A second gift kills.', text: 'Whoever is given a second gift dies of it.', source_refs: [] },
+      { id: 'elixir', kind: 'concept', name: 'Elixir of gifts', aliases: ['elixir'], gist: 'A draught that gives a gift.', text: 'A draught that gives whoever drinks it a gift for a day.', source_refs: [] },
+    ],
+    links: [{ from: 'gifted', to: 'r-two', label: 'is bound by' }, { from: 'elixir', to: 'gift', label: 'gives' }] },
+  entities: [{ id: 'rook', name: 'Rook', kind: 'person' }],
+});
+const st = K.reduce(w, [{ type: 'link', at: 0, who: 'rook', node: 'gifted', label: 'is' }]);
+const brief = (r) => r.nodes.map((n) => n.name + ' (' + (n.full ? 'whole' : 'gist') + '; ' + (n.tie.how === 'named' ? 'named: ' + n.tie.words : n.tie.how === 'carried' ? 'in play since earlier' : n.tie.how === 'is' ? n.tie.who + ' ' + n.tie.label : n.tie.from + ' ' + n.tie.label) + ')');
+// Rook drinks: the text names only the elixir, the rule comes with what Rook is
+const first = K.query.inPlay(st, { texts: ['I hand Rook the elixir.'] });
+// the next message does not say the name
+const carried = K.query.inPlayAfter(st, { named: first.named.map((n) => n.node), turns: 3 });
+const second = K.query.inPlay(st, { texts: ['He drinks it in one go.'], actors: ['rook'], carried });
+return { first: brief(first), carried, second: brief(second), nothing: K.query.inPlay(st, { texts: ['Bread and rain.'], actors: ['rook'] }).nodes };`,
+    { rows: [['texts', 'string[]', 'The texts to read: a message, or a message and the reply to it.', '要读的文字：一条消息，或一条消息和对它的回复。'],
+     ['owners', 'Id[]', 'The entities in the scene: what belongs to one of them can be named (those the texts speak of count by themselves). Default none.', '在场的实体：属于它们的东西才可能被提到（文字里说到的人自动算上）。默认没有。'],
+     ['actors', 'Id[]', 'Those acting whatever the texts say (the one who writes "I"). What they are comes with the reading. Default none.', '不管文字怎么写都在行动的人（写「我」的那个人）。他们是什么会一起带上。默认没有。'],
+     ['carried', '{ node, idle }[]', 'What was in play before: the answer of <code>inPlayAfter</code>. Default none.', '之前牵涉到、仍然算数的：<code>inPlayAfter</code> 的结果。默认没有。'],
+     ['chars', 'number | null', 'The budget, in characters of the nodes\' texts. Default 2500; null: no bound.', '预算，按节点文字的字符数计。默认 2500；null：不限。'],
+     ['most', 'number | null', 'How many nodes named or carried the reading starts from at most. Default null: all.', '最多从几个提到或延续的节点出发。默认 null：全部。']] }),
+  q('inPlayAfter', 'query.inPlayAfter(s, { named, carried?, again?, raised?, turns }) → { node, idle }[]',
+    `<p>What stays in play after a reply to a reading (<a href="#query-inPlay"><code>inPlay</code></a>): the next reading's <code>carried</code>. Keep the answer with the reply; drop it when the story leaves the scene behind (a jump in time).</p>
+<ul><li>What the reading <b>named</b> stays, idle 0.</li>
+<li>What it <b>carried</b> stays one reply more idle, and is dropped once <code>turns</code> replies in a row have gone by without anything naming it. A carried node the reply itself names (<code>again</code>) is idle 0 again.</li>
+<li>What the reply <b>raised</b> — named in the reply, not in the reading — is in play for the next turn only, unless it is named again: the one who answers is answering what the reply showed.</li></ul>
+<p><code>turns</code> is yours to choose; 0 keeps nothing. To find <code>again</code> and <code>raised</code>, read the reply with <a href="#query-named"><code>named</code></a> and compare with the reading's nodes.</p>`,
+    `<p>一次取设定（<a href="#query-inPlay"><code>inPlay</code></a>）得到回复之后，什么继续算数：下一次的 <code>carried</code>。把结果和那条回复存在一起；故事离开这一场时（时间跳跃）丢掉它。</p>
+<ul><li>这一次<b>提到</b>的留下，idle 为 0。</li>
+<li>这一次<b>延续</b>的再多闲置一条回复；连续 <code>turns</code> 条回复里都没有任何文字提到它，就放下。回复自己提到的延续节点（<code>again</code>）重新从 0 算。</li>
+<li>回复<b>带出来</b>的——回复里提到、这一次没取的——只在下一回合算数，除非又被提到：接话的人是在回应回复里出现的东西。</li></ul>
+<p><code>turns</code> 由你定；0 表示什么都不留。要得到 <code>again</code> 和 <code>raised</code>，用 <a href="#query-named"><code>named</code></a> 读一遍回复，再和这一次取到的节点对比。</p>`,
+    `const w = K.createWorld({
+  setting: { basis: 'Steel and a few born gifts.',
+    nodes: [
+      { id: 'gift', kind: 'concept', name: 'Gift', gist: 'A power one is born with.', text: 'A power one is born with; nobody has two.', source_refs: [] },
+      { id: 'elixir', kind: 'concept', name: 'Elixir', gist: 'A draught that gives a gift.', text: 'A draught that gives whoever drinks it a gift for a day.', source_refs: [] },
+      { id: 'curse', kind: 'concept', name: 'Curse', gist: 'A gift turned on its bearer.', text: 'A gift turned on its bearer.', source_refs: [] },
+    ], links: [] },
+});
+const st = K.reduce(w, []);
+const turn1 = K.query.inPlayAfter(st, { named: ['elixir'], turns: 2 });
+// a reply that names nothing of it, then one that brings up the curse
+const turn2 = K.query.inPlayAfter(st, { named: [], carried: turn1, turns: 2 });
+const turn3 = K.query.inPlayAfter(st, { named: [], carried: turn2, raised: ['curse'], turns: 2 });
+const turn4 = K.query.inPlayAfter(st, { named: [], carried: turn3, turns: 2 });
+return { turn1, turn2, turn3, turn4 };`,
+    { rows: [['named', 'Id[]', 'The nodes the reading named.', '这一次提到的节点。'],
+     ['carried', '{ node, idle }[]', 'What the reading carried (its <code>carried</code>). Default none.', '这一次延续的（它的 <code>carried</code>）。默认没有。'],
+     ['again', 'Id[]', 'Of the nodes of the reading, those the reply itself names. Default none.', '这一次取到的节点里，回复自己提到的。默认没有。'],
+     ['raised', 'Id[]', 'Nodes the reply names that were not in the reading. Default none.', '回复提到、但这一次没取的节点。默认没有。'],
+     ['turns', 'number', 'For how many replies in a row a thing stays in play without being named.', '一样东西没人再提时，连续几条回复之内仍然算数。']] }),
   q('setting', 'query.setting(s) → { basis, nodes, links }',
     `<p>The setting graph as it stands: the nodes of the definition and every entity's abilities (with <code>owner</code>), and the links between them.</p>`,
     `<p>当前的设定图：定义里的节点和每个实体的能力（带 <code>owner</code>），以及它们之间的连线。</p>`,

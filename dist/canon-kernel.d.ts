@@ -3,6 +3,8 @@ interface Ability {
 	/** Unique among every ability and setting node of the world (a confrontation, a state, a witness refers to it by id). */
 	id: Id;
 	name: string;
+	/** Other words a story uses for it: a text that has one of them names the ability, as its name does. */
+	aliases?: string[];
 	/** One sentence: what it is in a fight (what the analysis gets of it further away). */
 	gist: string;
 	/** The whole of it in a few sentences. */
@@ -191,6 +193,9 @@ interface SettingNode {
 	name: string;
 	gist: string;
 	text: string;
+	/** Other words a story uses for it (a node named "Noble phantasms and the release of the true name" is spoken of
+	 *  as "noble phantasm"): a text that has one of them names the node, as its name does. */
+	aliases?: string[];
 	parts?: {
 		part: AbilityPart;
 		text: string;
@@ -348,7 +353,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.5";
+export declare const API_VERSION = "0.7.6";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -882,6 +887,90 @@ export declare const query: {
 		left: Id[];
 		chars: number;
 	};
+	/** The setting in play for some texts: the whole of reading the setting graph by what is written, as one step.
+	 *  The nodes the texts name (`named`) come whole; what they link to and what links to them, as gists; with them
+	 *  what the people acting are in this setting (`actors`, and whoever the texts speak of: the concepts they are
+	 *  linked to, as gists) and the rules those concepts come under — a rule often stands between the thing named and
+	 *  the one who touches it. `owners`: those whose own things the texts may name (the scene). `carried`: what was in
+	 *  play before these texts (the answer of `inPlayAfter` for the reading before): it starts the reading too, without
+	 *  its name. `chars`: the budget (default 2500; null: no bound); what did not fit is in `left`. `most`: how many
+	 *  nodes named or carried the reading starts from at most — those the texts name first, then the carried ones, the
+	 *  least idle first (default: all). Each node says why it is there (`tie`). Nothing in play: no nodes. */
+	inPlay(s: State, o: {
+		texts: string[];
+		owners?: Id[];
+		actors?: Id[];
+		carried?: {
+			node: Id;
+			idle: number;
+		}[];
+		chars?: number | null;
+		most?: number | null;
+	}): {
+		nodes: {
+			id: Id;
+			kind: string;
+			name: string;
+			owner?: Id;
+			depth: number;
+			full: boolean;
+			gist: string;
+			text?: string;
+			parts?: {
+				part: string;
+				text: string;
+			}[];
+			/** named: the texts name it (words). carried: in play since before. is: what `who` is (by the link `label`). link: reached from `from` by the link `label` (inward: it links to `from`). */
+			tie: {
+				how: "named";
+				words: string;
+			} | {
+				how: "carried";
+			} | {
+				how: "is";
+				who: Id;
+				label: string;
+			} | {
+				how: "link";
+				from: Id;
+				label: string | null;
+				inward?: true;
+			};
+		}[];
+		named: {
+			node: Id;
+			name: string;
+			words: string;
+		}[];
+		carried: {
+			node: Id;
+			idle: number;
+		}[];
+		are: {
+			node: Id;
+			who: Id;
+		}[];
+		left: Id[];
+		chars: number;
+	};
+	/** What stays in play after a reply to a reading (`inPlay`), for the next one's `carried`. What the reading named
+	 *  stays; what it carried stays until `turns` replies in a row have gone by in which nothing named it (`again`:
+	 *  the carried nodes the reply itself names — idle from 0 again); what the reply brings up by name and was not in
+	 *  the reading (`raised`) is in play for the next turn only, unless named again. A host keeps the answer with the
+	 *  reply and drops it when the story leaves the scene behind (a jump in time). */
+	inPlayAfter(s: State, o: {
+		named: Id[];
+		carried?: {
+			node: Id;
+			idle: number;
+		}[];
+		again?: Id[];
+		raised?: Id[];
+		turns: number;
+	}): {
+		node: Id;
+		idle: number;
+	}[];
 	/** A marker of the world: whether it is settled (by an entry, at `at`; happened, or ruled out), and the time it is
 	 *  over at the latest when nothing settles it (by). */
 	marker(s: State, id: Id): {

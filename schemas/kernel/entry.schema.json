@@ -8,6 +8,13 @@
       "additionalProperties": false,
       "description": "能力: something the entity can do — a person's power, technique or skill, what an object does, what members of an organization are trained in — told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each with who knows it. Holds from its from_event (null: the story start) until its until_event.",
       "properties": {
+        "aliases": {
+          "description": "Other words a story uses for it: a text that has one of them names the ability, as its name does.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "from_event": {
           "anyOf": [
             {

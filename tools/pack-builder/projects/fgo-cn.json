@@ -813,7 +813,7 @@
   "source_notes": "每个事件的 author_note 列出它所依据的脚本编号。摘要由模型根据脚本撰写，经代码整理与人工逐章核对；人物的常态、思考方式与能力依据从者资料，人物关系与称呼依据事件与脚本台词逐条核对。",
   "pack": {
     "pack_id": "fgo-chronicle",
-    "pack_version": "1.1.0",
+    "pack_version": "1.2.0",
     "release": "../../examples/fgo-chronicle.canon.json",
     "title": "Fate/Grand Order 编年史（主线）",
     "language": "zh-CN",

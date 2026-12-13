@@ -9,7 +9,7 @@ import { localTime } from './frames';
 import { tiesOf } from './confrontation';
 import type { MindProfile } from './types';
 import { settingNodes, fightNow, linksOf, statusesOf, styleOf, walkSetting } from './confrontation';
-import { namedInText } from './setting-read';
+import { inPlayAfter, namedInText, readSetting } from './setting-read';
 import { ABILITY_PARTS, type AbilityPart } from './types';
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './world';
 import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './reducer';
@@ -20,7 +20,7 @@ import { EngineError } from './util';
 import { agoLabel, formatTick, fromTick } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.7.5';
+export const API_VERSION = '0.7.6';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -516,6 +516,47 @@ export const query = {
         ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), ...(x.node.who ? { who: x.node.who } : {}) })),
       left: w.cut, chars: w.chars,
     };
+  },
+  /** The setting in play for some texts: the whole of reading the setting graph by what is written, as one step.
+   *  The nodes the texts name (`named`) come whole; what they link to and what links to them, as gists; with them
+   *  what the people acting are in this setting (`actors`, and whoever the texts speak of: the concepts they are
+   *  linked to, as gists) and the rules those concepts come under — a rule often stands between the thing named and
+   *  the one who touches it. `owners`: those whose own things the texts may name (the scene). `carried`: what was in
+   *  play before these texts (the answer of `inPlayAfter` for the reading before): it starts the reading too, without
+   *  its name. `chars`: the budget (default 2500; null: no bound); what did not fit is in `left`. `most`: how many
+   *  nodes named or carried the reading starts from at most — those the texts name first, then the carried ones, the
+   *  least idle first (default: all). Each node says why it is there (`tie`). Nothing in play: no nodes. */
+  inPlay(s: State, o: { texts: string[]; owners?: Id[]; actors?: Id[]; carried?: { node: Id; idle: number }[]; chars?: number | null; most?: number | null }): {
+    nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; full: boolean; gist: string; text?: string; parts?: { part: string; text: string }[];
+      /** named: the texts name it (words). carried: in play since before. is: what `who` is (by the link `label`). link: reached from `from` by the link `label` (inward: it links to `from`). */
+      tie: { how: 'named'; words: string } | { how: 'carried' } | { how: 'is'; who: Id; label: string } | { how: 'link'; from: Id; label: string | null; inward?: true } }[];
+    named: { node: Id; name: string; words: string }[]; carried: { node: Id; idle: number }[]; are: { node: Id; who: Id }[]; left: Id[]; chars: number;
+  } {
+    if (!o || !Array.isArray(o.texts) || o.texts.some((x) => typeof x !== 'string')) throw new EngineError('invalid_input', 'query.inPlay: "texts" is a list of texts');
+    for (const id of [...(o.owners || []), ...(o.actors || [])]) there(s, id, 'inPlay');
+    if (o.chars !== undefined && o.chars !== null && !(typeof o.chars === 'number' && o.chars > 0)) throw new EngineError('invalid_input', 'query.inPlay: "chars" is a number above 0, or null for no bound');
+    if (o.most !== undefined && o.most !== null && !(Number.isInteger(o.most) && o.most >= 1)) throw new EngineError('invalid_input', 'query.inPlay: "most" is a whole number, 1 or more, or null for all');
+    const N = settingNodes(s.world, s._state);
+    for (const c of o.carried || []) if (!c || typeof c.node !== 'string' || !N.has(c.node) || !Number.isInteger(c.idle) || c.idle < 0) throw new EngineError('invalid_input', 'query.inPlay: "carried" is a list of { node, idle }: a node of the setting and a whole number, 0 or more');
+    const r = readSetting(s._index, { texts: o.texts, owners: o.owners, actors: o.actors, carried: o.carried, chars: o.chars === null ? Infinity : o.chars ?? 2500, most: o.most ?? null });
+    if (!r) return { nodes: [], named: [], carried: [], are: [], left: [], chars: 0 };
+    return {
+      nodes: r.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, full: x.full, gist: x.node.gist,
+        ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), tie: x.tie })),
+      named: r.read.named.map((n) => ({ node: n.node, name: N.get(n.node)!.name, words: n.words })), carried: r.read.carried || [], are: r.read.are, left: r.read.left, chars: r.read.chars,
+    };
+  },
+  /** What stays in play after a reply to a reading (`inPlay`), for the next one's `carried`. What the reading named
+   *  stays; what it carried stays until `turns` replies in a row have gone by in which nothing named it (`again`:
+   *  the carried nodes the reply itself names — idle from 0 again); what the reply brings up by name and was not in
+   *  the reading (`raised`) is in play for the next turn only, unless named again. A host keeps the answer with the
+   *  reply and drops it when the story leaves the scene behind (a jump in time). */
+  inPlayAfter(s: State, o: { named: Id[]; carried?: { node: Id; idle: number }[]; again?: Id[]; raised?: Id[]; turns: number }): { node: Id; idle: number }[] {
+    if (!o || !Array.isArray(o.named)) throw new EngineError('invalid_input', 'query.inPlayAfter: "named" is the list of the nodes the reading named');
+    if (!Number.isInteger(o.turns) || o.turns < 0) throw new EngineError('invalid_input', 'query.inPlayAfter: "turns" is a whole number, 0 or more (0: nothing stays)');
+    const N = settingNodes(s.world, s._state);
+    for (const id of [...o.named, ...(o.again || []), ...(o.raised || []), ...(o.carried || []).map((c) => c?.node)]) if (typeof id !== 'string' || !N.has(id)) throw new EngineError('invalid_input', `query.inPlayAfter: unknown node "${String(id)}"`);
+    return inPlayAfter({ named: o.named.map((node) => ({ node, words: '' })), carried: o.carried, are: [], nodes: [], left: [], chars: 0, used: o.again, raised: o.raised }, o.turns);
   },
   /** A marker of the world: whether it is settled (by an entry, at `at`; happened, or ruled out), and the time it is
    *  over at the latest when nothing settles it (by). */

@@ -16,6 +16,8 @@ import { ABILITY_PARTS, PERCEIVE_KINDS } from './types';
 export interface Ability {
   /** Unique among every ability and setting node of the world (a confrontation, a state, a witness refers to it by id). */
   id: Id; name: string;
+  /** Other words a story uses for it: a text that has one of them names the ability, as its name does. */
+  aliases?: string[];
   /** One sentence: what it is in a fight (what the analysis gets of it further away). */
   gist: string;
   /** The whole of it in a few sentences. */

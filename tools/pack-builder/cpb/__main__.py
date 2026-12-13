@@ -85,7 +85,7 @@ def main(argv=None):
     ap.add_argument('--adopt', help='golden: pairs (a|b, comma separated) read in the builder output, copied into the verified relations')
     ap.add_argument('--note', help='golden --adopt: what the person checked')
     ap.add_argument('--apply', action='store_true', help='address: put the proposals (read first: work/<project>/out/address-review.txt) into the verified relations')
-    ap.add_argument('--part', choices=['nodes', 'golden', 'place', 'people', 'precedents', 'timing'], help='setting: which pass (nodes: proposals of the setting's nodes; golden: the review into the verified pool, then place; place: the pool into projects/<p>.setting.json in the pack shape; people needs the pool)')
+    ap.add_argument('--part', choices=['nodes', 'golden', 'place', 'people', 'precedents', 'timing'], help='setting: which pass (nodes: proposals of the nodes of the setting; golden: the review into the verified pool, then place; place: the pool into projects/<p>.setting.json in the pack shape; people needs the pool)')
     ap.add_argument('--only', help='setting --part people: only these person ids, comma separated')
     ap.add_argument('--offpeak', action='store_true', help='make model calls only at the off-peak price; stop when peak hours begin')
     args = ap.parse_args(argv)

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.66.0 — 2026-12-14
+
+Kernel interface 0.7.6. Example packs: A Certain Magical Index 7.3.0, Fate/Grand Order 1.2.0.
+
+- **A node of the setting can have other names.** A turn finds a node by its name standing in the text, and some names are never written whole: the Fate/Grand Order pack has "宝具与真名解放", "灵基与灵核", "魔力供给与契约", and a text that says only "宝具" or "灵核" named nothing. A node, and an entity's ability, now has `aliases`: the other words the story uses for it. Any of them names it, by the same rules as the name (two characters or three letters at least, the longer match wins).
+  - Both example packs were gone through node by node. Fate/Grand Order: 11 nodes got other names (宝具, 真名解放, 灵基, 灵核, 魔力供给, 契约, 相性, 知名度, 魔兽, 幻想种, Servant, Master …). A Certain Magical Index had the same problem and more of it: 38 nodes (个人现实, 虚数学区, AIM力场, Level 0, 卢恩, 暗部, 炼金术师, 魔术师 for 魔法师, the English names of powers …).
+  - Rules named as a statement ("超能力者使用魔术会受重伤") keep no alias where the story has no word for them: they are reached through the concept they hang off, as before.
+  - The pack builder carries `aliases` from the review file into the pack, lists the nodes whose name a story would not write whole and that have none, and refuses an alias that is another node's name or too short.
+  - A pack that uses `aliases` on a node or an ability needs this version of the engine.
+- **Reading the setting by what texts name is one step of the kernel.** Until now the kernel gave two parts (`query.named`, `query.reach`) and the extension put them together: what those acting are and the rules that come with it, what stays in play over the next turns, how many named nodes a turn starts from. Another host had to write that again.
+  - `query.inPlay(state, { texts, owners, actors, carried, chars, most })` does all of it and says of every node why it is there (named by which words, carried from before, what someone is, or reached over which link).
+  - `query.inPlayAfter(state, { named, carried, again, raised, turns })` gives what is still in play for the next turn.
+  - "At most 8 named nodes" was a number written in the code. The kernel has no such number now (`most` is the caller's; without it, all that are named). In the extension it is a setting, 「设定图（平时）」 in the advanced settings, 8 by default.
+  - The extension's own module only words the section for the narrator and the reviewer. What a game is given is the same as before for the same pack.
+
 ## 1.65.1 — 2026-12-14
 
 The website shows the setting graph (section 8 of `docs/SETTING_GRAPH_PLAN_ZH.md`). Nothing changes in a game.

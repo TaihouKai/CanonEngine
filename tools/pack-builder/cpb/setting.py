@@ -459,7 +459,7 @@ def attach(pack, golden, source_id):
         node = {k: n[k] for k in ('id', 'kind', 'name', 'gist', 'text') if k in n}
         if n.get('parts'):
             node['parts'] = [{'part': x['part'], 'text': x['text'], **({'visibility': x['visibility']} if x.get('visibility') else {})} for x in n['parts']]
-        for k in ('who', 'event_id', 'visibility', 'hours', 'frequency'):
+        for k in ('aliases', 'who', 'event_id', 'visibility', 'hours', 'frequency'):
             if n.get(k):
                 node[k] = n[k]
         nodes.append({**node, **sourced(n)})
@@ -648,7 +648,7 @@ def golden_setting(project, pack):
     nodes, links, seen = [], [], set()
     for n in kept:
         owner_ids = sorted({people[_key(o)] for o in n.get('owners') or [] if _key(o) in people})
-        node = {k: n[k] for k in ('id', 'kind', 'name', 'gist', 'text', 'hours', 'frequency') if n.get(k)}
+        node = {k: n[k] for k in ('id', 'kind', 'name', 'aliases', 'gist', 'text', 'hours', 'frequency') if n.get(k)}
         if n['kind'] == 'ability':
             node['parts'] = [{'part': p['part'], 'text': p['text'], **({'visibility': {'mode': 'secret', 'knower_ids': owner_ids}} if p.get('secret') else {})}
                              for p in n.get('parts') or [] if p.get('part') in PARTS and p.get('text')]
@@ -924,7 +924,7 @@ def place(project, pack):
     E = lambda i: ge.setdefault(i, {})
 
     def ability(n):
-        a = {k: n[k] for k in ('id', 'name', 'gist', 'text', 'parts', 'visibility', 'generated') if n.get(k)}
+        a = {k: n[k] for k in ('id', 'name', 'aliases', 'gist', 'text', 'parts', 'visibility', 'generated') if n.get(k)}
         a.setdefault('parts', [])
         return a
     # uses (review "uses": ability id -> the ability of the same entity it is a use of; one level), and the people

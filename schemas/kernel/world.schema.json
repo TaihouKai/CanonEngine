@@ -8,6 +8,13 @@
       "additionalProperties": false,
       "description": "能力: something the entity can do — a person's power, technique or skill, what an object does, what members of an organization are trained in — told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each with who knows it. Holds from its from_event (null: the story start) until its until_event.",
       "properties": {
+        "aliases": {
+          "description": "Other words a story uses for it: a text that has one of them names the ability, as its name does.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "from_event": {
           "anyOf": [
             {
@@ -645,6 +652,13 @@
       "additionalProperties": false,
       "description": "One node. gist: one sentence (what the analysis gets for a node further away); text: the whole of it — a concept's description, a rule with when it applies, a precedent's result and the reason the story gives. An ability is told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each with who knows it; a precedent names who fought whom and the event. Nodes are public unless their visibility says otherwise; a person always knows their own abilities. The setting index also holds every entity's abilities and what an entity is in a fight as nodes (owner: that entity; never written so in a pack).",
       "properties": {
+        "aliases": {
+          "description": "Other words a story uses for it (a node named \"Noble phantasms and the release of the true name\" is spoken of as \"noble phantasm\"): a text that has one of them names the node, as its name does.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "event_id": {
           "$ref": "#/definitions/Id"
         },

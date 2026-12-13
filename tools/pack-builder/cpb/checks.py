@@ -3,6 +3,7 @@ problem found in packs so far, checked over the whole pack, so it shows before t
 history pack 永远小问题不断"). A "problem" should be none; a "review" list is what the steps decided and a person
 may want to look over. Project options (`checks`): `leading`, names of the characters who must be there with their
 常态 and 思考方式; `dates`, days (YYYY-MM-DD) to show the organizations at."""
+import unicodedata
 import collections
 import datetime as dt
 import os
@@ -231,6 +232,31 @@ def run(project, pack):
     read_none = {tuple(sorted(k.split('|'))) for k in ((load_golden(project) if hasattr(project, 'path') else None) or {}).get('rejected') or {}}
     add('review', '共同事件很多却没有关系的人物对', '共同出现 15 件以上，包里没有两人的关系，已核对关系文件 rejected 里也没有「读过、不是关系」的记录（没生成，或没读）：看一眼',
         [f'{N(a)}–{N(b)}：{n} 件' for (a, b), n in pairs_without_relation(evs, E, rels, read_none)])
+
+    # 设定节点的名字: a turn finds a node by its name (or one of its other names, aliases) standing in the text, so a
+    # name must be something a story writes. A name that joins several things ("宝具与真名解放") or states a rule
+    # ("…会受重伤") is never written whole: without other names nothing names the node (a rule that hangs off a
+    # concept is still reached through it: listed for a person to read, not a problem).
+    cb = pack.get('setting') or {}
+    nodes = [n for n in cb.get('nodes') or [] if n.get('kind') in ('concept', 'rule', 'ability')]
+    key = lambda x: re.sub(r'[「」『』"“”]', '', unicodedata.normalize('NFKC', x).lower()).strip()  # noqa: E731
+    short = lambda x: len(x) < (3 if re.fullmatch(r"[a-z0-9 _.'-]+", x) else 2)  # noqa: E731
+    owner = {}
+    for n in nodes:
+        owner.setdefault(key(n['name']), n['id'])
+    bad_alias = []
+    for n in nodes:
+        for al in n.get('aliases') or []:
+            k = key(al)
+            if short(k):
+                bad_alias.append(f'{n["id"]} 「{n["name"]}」的别名「{al}」太短（一个字，或不到三个字母），会撞上普通的词')
+            if owner.get(k, n['id']) != n['id']:
+                bad_alias.append(f'{n["id"]} 「{n["name"]}」的别名「{al}」是另一个节点 {owner[k]} 的名字')
+    add('problem', '设定节点的别名有问题', '别名是故事里对这个节点的其他说法，文字里出现就算提到了它', bad_alias)
+    linked_to = {l['to'] for l in cb.get('links') or []}
+    joined = [f'{n["id"]} 「{n["name"]}」' + ('' if n['id'] in linked_to else '（也没有别的节点连向它）') for n in nodes
+              if not n.get('aliases') and not re.search(r'[（(]', n['name']) and re.search(r'[与和及、·]|.{9,}', n['name'])]
+    add('review', '名字不像故事里会整个写出来的设定节点', '合称（A与B）或一句话式的名字，文字里不会原样出现：给它别名（setting-review 的 edit.aliases / add 里的 aliases），或确认它靠连线取到就够', joined)
 
     # the version: a pack that differs from the one released (project pack.release) has a higher version — set by
     # hand in pack.pack_version (major: a format an older engine does not read, or a change of meaning; minor: content)
