@@ -64,6 +64,19 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual([o['until'] for o in e['canonical_effects']], [{'minutes': 60}])
         self.assertEqual(marks, {})
 
+    def test_an_end_is_the_one_decided_for_the_value(self):
+        from cpb import assemble
+        # x is read as y here, and y already has a state of its own in this event: each state has its decision under
+        # the id it was read as, and the one written for the value is the one that counts (the summary's, dropped
+        # under x, must not find y's decision and stay)
+        e = ev('e1', 1, [st('x', 'status', '昏迷（甲）'), st('y', 'status', '故障昏迷')], ids=['x', 'y'])
+        marks = {}
+        rv = {'ends': {'e1|x|status': {'value': '昏迷（甲）', 'until': 'drop', 'note': 'read'}, 'e1|y|status': {'value': '故障昏迷', 'until': {'minutes': 60}, 'note': 'read'}},
+              'events': {'e1': {'recast': {'x': 'y'}}}}
+        assemble.apply_ends([e], rv, {}, marks, {'x': {'id': 'x'}, 'y': {'id': 'y'}})
+        self.assertEqual([(o['fact']['entity_id'], o['fact']['value'], o['until']) for o in e['canonical_effects']], [('y', '故障昏迷', {'minutes': 60})])
+        self.assertEqual(marks, {})
+
     def test_an_end_is_found_under_the_entity_a_recast_gives(self):
         from cpb import assemble
         # in this event x is read as y (events.e1.recast, applied after the ends): the checked end names y

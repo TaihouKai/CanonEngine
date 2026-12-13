@@ -23224,18 +23224,8 @@
    "note": "核对：无"
   },
   "acqua.001.b11": {
-   "effects": [
-    {
-     "entity": "acqua-of-the-back",
-     "predicate": "whereabouts",
-     "value": "英国",
-     "op": "set",
-     "until": {
-      "event": "acqua.002.b9"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：acqua-of-the-back.whereabouts「英国」删去，这件事里成立的是事件自己写的状态"
   },
   "acqua.001.b12": {
    "effects": [],
@@ -23260,18 +23250,8 @@
    "note": "核对：无"
   },
   "acqua.001.b4": {
-   "effects": [
-    {
-     "entity": "acqua-of-the-back",
-     "predicate": "status",
-     "value": "要求上条一方一天内交出右手",
-     "op": "set",
-     "until": {
-      "event": "acqua.001.b11"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：acqua-of-the-back.status「要求上条一方一天内交出右手」删去，这件事里成立的是事件自己写的状态"
   },
   "acqua.001.b5": {
    "effects": [],
@@ -23411,18 +23391,8 @@
    "note": "核对：无"
   },
   "agitate.001.b16": {
-   "effects": [
-    {
-     "entity": "kaizumi-tsugutoshi",
-     "predicate": "status",
-     "value": "被上条松绑",
-     "op": "set",
-     "until": {
-      "minutes": 120
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：kaizumi-tsugutoshi.status「被上条松绑」删去，这件事里成立的是事件自己写的状态"
   },
   "agitate.001.b17": {
    "effects": [],
@@ -24235,18 +24205,8 @@
    "note": "核对：无"
   },
   "battle-royale.001.b27": {
-   "effects": [
-    {
-     "entity": "yomikawa-aiho",
-     "predicate": "injury",
-     "value": "腹部重伤",
-     "op": "set",
-     "until": {
-      "minutes": 20160
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：yomikawa-aiho.injury「腹部重伤」删去，这件事里成立的是事件自己写的状态"
   },
   "battle-royale.001.b28": {
    "effects": [],
@@ -24287,16 +24247,8 @@
    "note": "核对：无"
   },
   "battle-royale.001.b7": {
-   "effects": [
-    {
-     "entity": "group",
-     "predicate": "knows",
-     "value": "暗杀亲船最中的雇主是「SCHOOL」",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：group.knows「暗杀亲船最中的雇主是「SCHOOL」」删去，这件事里成立的是事件自己写的状态"
   },
   "battle-royale.001.b8": {
    "effects": [],
@@ -24369,16 +24321,8 @@
    "note": "核对：按提议"
   },
   "big-spider.001.b10": {
-   "effects": [
-    {
-     "entity": "hebitani-tsuguo",
-     "predicate": "status",
-     "value": "被擒",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：hebitani-tsuguo.status「被擒」删去，这件事里成立的是事件自己写的状态"
   },
   "big-spider.001.b11": {
    "effects": [],
@@ -24715,7 +24659,8 @@
      "until": {
       "minutes": 4320
      },
-     "note": "通读核对（2026-11-14）：红莲世界中身体多处烧伤"
+     "note": "通读核对（2026-11-14）：红莲世界中身体多处烧伤；逐条核对（2026-12-14）：事件自己写的「已痊愈」读错了，换掉",
+     "replace": true
     }
    ],
    "note": "核对：按提议"
@@ -24840,18 +24785,8 @@
    "note": "核对：无"
   },
   "blackmailer.001.b16": {
-   "effects": [
-    {
-     "entity": "frenda-seivelun",
-     "predicate": "injury",
-     "value": "负伤",
-     "op": "set",
-     "until": {
-      "event": "blackmailer.001.b17"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：frenda-seivelun.injury「负伤」删去，这件事里成立的是事件自己写的状态"
   },
   "blackmailer.001.b17": {
    "effects": [
@@ -24916,30 +24851,12 @@
    "note": "核对：无"
   },
   "british.001.b1": {
-   "effects": [
-    {
-     "entity": "england",
-     "predicate": "status",
-     "value": "被孤立，与法国处于冷战状态",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：england.status「被孤立，与法国处于冷战状态」删去，这件事里成立的是事件自己写的状态"
   },
   "british.001.b10": {
-   "effects": [
-    {
-     "entity": "kamijou-touma",
-     "predicate": "whereabouts",
-     "value": "水上飞机撤离福克斯通",
-     "op": "set",
-     "until": {
-      "event": "british.001.b14"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：kamijou-touma.whereabouts「水上飞机撤离福克斯通」删去，这件事里成立的是事件自己写的状态"
   },
   "british.001.b11": {
    "effects": [],
@@ -24969,16 +24886,9 @@
      "value": "毁坏",
      "op": "set",
      "until": "lasting"
-    },
-    {
-     "entity": "knight-leader",
-     "predicate": "status",
-     "value": "向女王请罪，获女王不予追究",
-     "op": "set",
-     "until": "lasting"
     }
    ],
-   "note": "核对：按提议"
+   "note": "核对：按提议；逐条核对（2026-12-14）：knight-leader.status「向女王请罪，获女王不予追究」删去，这件事里成立的是事件自己写的状态"
   },
   "british.001.b15": {
    "effects": [],
@@ -25174,18 +25084,8 @@
    "note": "核对：按提议"
   },
   "christmas-day.001.b17": {
-   "effects": [
-    {
-     "entity": "anna-sprengel",
-     "predicate": "status",
-     "value": "被拘留",
-     "op": "set",
-     "until": {
-      "event": "christmas-day.001.b19"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：anna-sprengel.status「被拘留」删去，这件事里成立的是事件自己写的状态"
   },
   "christmas-day.001.b18": {
    "effects": [],
@@ -26054,15 +25954,6 @@
      "until": "lasting"
     },
     {
-     "entity": "baba-yoshio",
-     "predicate": "status",
-     "value": "昏倒",
-     "op": "set",
-     "until": {
-      "minutes": 30
-     }
-    },
-    {
      "entity": "misaka-mikoto",
      "predicate": "knows",
      "value": "袭击者背后另有指使",
@@ -26070,7 +25961,7 @@
      "until": "lasting"
     }
    ],
-   "note": "核对：按提议"
+   "note": "核对：按提议；逐条核对（2026-12-14）：baba-yoshio.status「昏倒」删去，这件事里成立的是事件自己写的状态"
   },
   "daihasei-railgun.001.b22": {
    "effects": [
@@ -26228,15 +26119,6 @@
   "daihasei-railgun.001.b5": {
    "effects": [
     {
-     "entity": "misaka-10032",
-     "predicate": "status",
-     "value": "被施加多重精神防护",
-     "op": "set",
-     "until": {
-      "event": "daihasei-railgun.001.b39"
-     }
-    },
-    {
      "entity": "baba-yoshio",
      "predicate": "status",
      "value": "任务失败",
@@ -26246,7 +26128,7 @@
      }
     }
    ],
-   "note": "核对：按提议"
+   "note": "核对：按提议；逐条核对（2026-12-14）：misaka-10032.status「被施加多重精神防护」删去，这件事里成立的是事件自己写的状态"
   },
   "daihasei-railgun.001.b8": {
    "effects": [],
@@ -26620,13 +26502,6 @@
   "deep-blood.001.b24": {
    "effects": [
     {
-     "entity": "himegami-aisa",
-     "predicate": "status",
-     "value": "被雾丘女学院退学，失去宿舍，暂住月咏小萌家，后转入某高中并搬进学校宿舍",
-     "op": "set",
-     "until": "lasting"
-    },
-    {
      "entity": "misawa-cram-school",
      "predicate": "status",
      "value": "关闭",
@@ -26634,7 +26509,7 @@
      "until": "lasting"
     }
    ],
-   "note": "核对：按提议"
+   "note": "核对：按提议；逐条核对（2026-12-14）：himegami-aisa.status「被雾丘女学院退学，失去宿舍，暂住月咏小萌」删去，这件事里成立的是事件自己写的状态"
   },
   "deep-blood.001.b3": {
    "effects": [
@@ -26989,18 +26864,8 @@
    "note": "核对：无"
   },
   "dream-ranker.001.b39": {
-   "effects": [
-    {
-     "entity": "kuriba-ryouko",
-     "predicate": "injury",
-     "value": "已痊愈",
-     "op": "set",
-     "until": {
-      "event": "dream-ranker.001.b41"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：kuriba-ryouko.injury「已痊愈」删去，这件事里成立的是事件自己写的状态"
   },
   "dream-ranker.001.b4": {
    "effects": [],
@@ -28524,18 +28389,8 @@
    "note": "核对：无"
   },
   "honey-queen.001.b16": {
-   "effects": [
-    {
-     "entity": "meltdowner-lab",
-     "predicate": "status",
-     "value": "研究员停止抵抗",
-     "op": "set",
-     "until": {
-      "event": "honey-queen.001.b22"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：meltdowner-lab.status「研究员停止抵抗」删去，这件事里成立的是事件自己写的状态"
   },
   "honey-queen.001.b17": {
    "effects": [],
@@ -29213,15 +29068,6 @@
   "index.001.b3": {
    "effects": [
     {
-     "entity": "index",
-     "predicate": "whereabouts",
-     "value": "教会",
-     "op": "set",
-     "until": {
-      "event": "index.001.b5"
-     }
-    },
-    {
      "entity": "index-headpiece",
      "predicate": "holder",
      "value": "上条当麻",
@@ -29229,7 +29075,7 @@
      "until": "lasting"
     }
    ],
-   "note": "核对：按提议"
+   "note": "核对：按提议；逐条核对（2026-12-14）：index.whereabouts「教会」删去，这件事里成立的是事件自己写的状态"
   },
   "index.001.b4": {
    "effects": [],
@@ -30642,15 +30488,6 @@
   "los-angeles.001.b2": {
    "effects": [
     {
-     "entity": "kamijou-touma",
-     "predicate": "whereabouts",
-     "value": "美国（洛杉矶）",
-     "op": "set",
-     "until": {
-      "event": "los-angeles.001.b4"
-     }
-    },
-    {
      "entity": "sphynx",
      "predicate": "holder",
      "value": "吹寄制理",
@@ -30658,7 +30495,7 @@
      "until": "lasting"
     }
    ],
-   "note": "核对：按提议"
+   "note": "核对：按提议；逐条核对（2026-12-14）：kamijou-touma.whereabouts「美国（洛杉矶）」删去，这件事里成立的是事件自己写的状态"
   },
   "los-angeles.001.b20": {
    "effects": [],
@@ -30673,16 +30510,8 @@
    "note": "核对：无"
   },
   "los-angeles.001.b4": {
-   "effects": [
-    {
-     "entity": "kamijou-touma",
-     "predicate": "knows",
-     "value": "敌人线索指向梅尔莎白·格萝瑟利",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：kamijou-touma.knows「敌人线索指向梅尔莎白·格萝瑟利」删去，这件事里成立的是事件自己写的状态"
   },
   "los-angeles.001.b5": {
    "effects": [],
@@ -31286,35 +31115,12 @@
    "note": "核对：无"
   },
   "necromancer.001.b1": {
-   "effects": [
-    {
-     "entity": "esther-rosenthal",
-     "predicate": "status",
-     "value": "被干比古一方拘禁后逃脱",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：esther-rosenthal.status「被干比古一方拘禁后逃脱」删去，这件事里成立的是事件自己写的状态"
   },
   "necromancer.001.b10": {
-   "effects": [
-    {
-     "entity": "taowu",
-     "predicate": "status",
-     "value": "威胁解除",
-     "op": "set",
-     "until": "lasting"
-    },
-    {
-     "entity": "hishigata-mikihiko",
-     "predicate": "status",
-     "value": "威胁解除",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：taowu.status「威胁解除」删去，这件事里成立的是事件自己写的状态；逐条核对（2026-12-14）：hishigata-mikihiko.status「威胁解除」删去，这件事里成立的是事件自己写的状态"
   },
   "necromancer.001.b11": {
    "effects": [],
@@ -31337,18 +31143,8 @@
    "note": "核对：无"
   },
   "necromancer.001.b6": {
-   "effects": [
-    {
-     "entity": "disciplinary-action",
-     "predicate": "status",
-     "value": "失去后台",
-     "op": "set",
-     "until": {
-      "event": "necromancer.001.b10"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：disciplinary-action.status「失去后台」删去，这件事里成立的是事件自己写的状态"
   },
   "necromancer.001.b7": {
    "effects": [],
@@ -32129,18 +31925,8 @@
    "note": "核对：无"
   },
   "othinus.002.b21": {
-   "effects": [
-    {
-     "entity": "marian-slingeneyer",
-     "predicate": "status",
-     "value": "下落不明",
-     "op": "set",
-     "until": {
-      "minutes": 1440
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：marian-slingeneyer.status「下落不明」删去，这件事里成立的是事件自己写的状态"
   },
   "othinus.002.b22": {
    "effects": [],
@@ -32963,16 +32749,8 @@
    "note": "核对：无"
   },
   "prehistory.001.b27": {
-   "effects": [
-    {
-     "entity": "coronzon",
-     "predicate": "whereabouts",
-     "value": "英国",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：coronzon.whereabouts「英国」删去，这件事里成立的是事件自己写的状态"
   },
   "prehistory.001.b28": {
    "effects": [],
@@ -34234,16 +34012,8 @@
    "note": "核对：无"
   },
   "silent-party.001.b25": {
-   "effects": [
-    {
-     "entity": "janie",
-     "predicate": "status",
-     "value": "被唤醒",
-     "op": "set",
-     "until": "lasting"
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：janie.status「被唤醒」删去，这件事里成立的是事件自己写的状态"
   },
   "silent-party.001.b26": {
    "effects": [],
@@ -34294,18 +34064,8 @@
    "note": "核对：无"
   },
   "sisters.001.b11": {
-   "effects": [
-    {
-     "entity": "nunotaba-shinobu",
-     "predicate": "status",
-     "value": "加入暗部组织「STUDY」",
-     "op": "set",
-     "until": {
-      "event": "silent-party.001.b1"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：nunotaba-shinobu.status「加入暗部组织「STUDY」」删去，这件事里成立的是事件自己写的状态"
   },
   "sisters.001.b12": {
    "effects": [],
@@ -35000,13 +34760,6 @@
   "three-stories.001.b5": {
    "effects": [
     {
-     "entity": "etzali",
-     "predicate": "status",
-     "value": "被制服，背叛有翼者归来",
-     "op": "set",
-     "until": "lasting"
-    },
-    {
      "entity": "kamijou-touma",
      "predicate": "knows",
      "value": "艾扎力真心喜欢御坂美琴，且袭击仍会继续",
@@ -35014,7 +34767,7 @@
      "until": "lasting"
     }
    ],
-   "note": "核对：按提议"
+   "note": "核对：按提议；逐条核对（2026-12-14）：etzali.status「被制服，背叛有翼者归来」删去，这件事里成立的是事件自己写的状态"
   },
   "three-stories.001.b6": {
    "effects": [
@@ -35524,18 +35277,8 @@
    "note": "核对：按提议"
   },
   "wwiii.001.b15": {
-   "effects": [
-    {
-     "entity": "fiamma-of-the-right",
-     "predicate": "status",
-     "value": "被击败，第三只手消失",
-     "op": "set",
-     "until": {
-      "event": "wwiii.001.b20"
-     }
-    }
-   ],
-   "note": "核对：按提议"
+   "effects": [],
+   "note": "核对：按提议；逐条核对（2026-12-14）：fiamma-of-the-right.status「被击败，第三只手消失」删去，这件事里成立的是事件自己写的状态"
   },
   "wwiii.001.b16": {
    "effects": [

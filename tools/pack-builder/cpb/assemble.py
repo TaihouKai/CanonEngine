@@ -926,19 +926,25 @@ def apply_ends(events, rv, proposals, marks_of, by_id, told_again=()):
     # 毁坏, written for the pack's id, was not found
     into = _merged_into(rv)
 
-    def found(table, ev_id, ent, pred):
+    def found(table, ev_id, ent, pred, val=None):
         # ... and by the entity a person read it as in this event (review `events.<id>.recast`, applied after this too)
         cast = ((rv.get('events') or {}).get(ev_id) or {}).get('recast') or {}
         # the id the built pack ends up with comes first: a decision is written for that one, and an older proposal
         # under the id the name went to before (月球迪拜: a safehouse told as another story's place) must not win
-        for i in (into.get(cast.get(ent)), cast.get(ent), into.get(ent), ent):
-            r = table.get(reviews.end_key(ev_id, i, pred)) if i else None
-            if r is not None:
+        got = [r for r in (table.get(reviews.end_key(ev_id, i, pred)) if i else None for i in (into.get(cast.get(ent)), cast.get(ent), into.get(ent), ent)) if r is not None]
+        # a decision is for one value. Where a recast or a merge puts two states of an event on one entity and predicate,
+        # each has its own decision under the id it was read as: the one written for this value wins over the first
+        # found (live: toaru agitate.001.b24, 恋查 recast as #028: the summary's state, dropped by hand under `rensa`,
+        # was looked up under `rensa-028`, found the decision for the other state there, and stayed in the pack)
+        for r in got:
+            if val is not None and decided_for(r, val):
                 return r
+        if got:
+            return got[0]
         # an event told again goes into the one kept (below), and the states it carries there are read, and decided, as
         # that event's (live: fgo w302.015.b6 into w302.014.b10 - 苏鲁特's 真身现界, decided under the kept event, came out lasting)
         kept = told_again.get(ev_id) if isinstance(told_again, dict) else None
-        return found(table, kept, ent, pred) if kept else None
+        return found(table, kept, ent, pred, val) if kept else None
 
     # what a person's corrections take out next (review `events.<id>.drop`, an entity dropped): no end to decide
     out_ents = {a for a, c in (rv.get('entities') or {}).items() if c.get('drop')}
@@ -952,14 +958,14 @@ def apply_ends(events, rv, proposals, marks_of, by_id, told_again=()):
         unchecked = undecided = 0
         # a state a person found wrong (the summary misread the source): out, with its outcome
         def decided(o):
-            r = found(rv['ends'], ev['id'], *_target(o))
+            r = found(rv['ends'], ev['id'], *_target(o), o['fact']['value'])
             if decided_for(r, o['fact']['value']):
                 return r, True
             if 'until' in o:
                 # a checked impact says how long it holds: the model's proposal for that state does not take it out
                 # (live: fgo w103.015.b6, 魔神佛钮司 已消灭 written by hand, dropped by a proposal made after it)
                 return None, False
-            p = found(proposals, ev['id'], *_target(o))
+            p = found(proposals, ev['id'], *_target(o), o['fact']['value'])
             return (p, False) if p and p.get('value') == o['fact']['value'] else (None, False)
         drop = [o for o in ev['canonical_effects'] if o.get('op', 'set') == 'set' and (decided(o)[0] or {}).get('until') == 'drop']
         proposed_drops = sum(1 for o in drop if not decided(o)[1])
@@ -981,8 +987,8 @@ def apply_ends(events, rv, proposals, marks_of, by_id, told_again=()):
             if op == 'unset':
                 continue
             ent, pred = _target(o)
-            r = found(rv['ends'], ev['id'], ent, pred) if op == 'set' else None
-            prop = found(proposals, ev['id'], ent, pred) if op == 'set' else None
+            r = found(rv['ends'], ev['id'], ent, pred, o['fact']['value']) if op == 'set' else None
+            prop = found(proposals, ev['id'], ent, pred, o['fact']['value']) if op == 'set' else None
             # a state whose value is an entity (who holds it) is decided for that entity under the id a person's merge
             # gives it (live: fgo w202.017.b12, the grail held by a 海伦娜 merged into 海伦娜 later: the decided end was
             # not found and the holding came out lasting)
