@@ -3,6 +3,8 @@
 // bootstrap a new game runs), and the timeline window — the extension's own — shows the result, with its 组织成员
 // and 常态 views. Nothing here reads the pack's format by itself, so the site follows the engine when packs change.
 import { statsOf, type PackStats } from './stats';
+import { settingDemo, type SettingDemo } from './setting';
+export { loadSetting } from './setting';
 import { validatePackText, buildBootstrap, reduce, GameIndex, WorldIndex, parseOriginLabel, formatTick, GraphPanel, packGraph, currentGraph, setLang, t, membershipView, natureView, type LoadedPack, type WorldState, type LedgerRecord, type NatureViewData } from '../../src/core';
 
 export type DemoStats = PackStats;
@@ -11,6 +13,8 @@ export interface Demo {
   /** Everyone with a way of thinking or a nature, as the timeline's 常态 view lists them (spoilers on). */
   nature: NatureViewData;
   setLang(l: 'en' | 'zh'): void;
+  /** The pack's setting graph, as a game at the end of its story has it. */
+  setting: SettingDemo;
   /** The engine's own interface text, in the current language. */
   label(key: string): string;
 }
@@ -72,10 +76,12 @@ export async function startDemo(url: string, host: HTMLElement, controls: HTMLEl
     timer = setTimeout(() => { world = worldAt(tick); panel.refreshIfChanged(`${tick}`); }, 180);
   });
 
-  const all = natureView(worldAt(hi).idx, true);
+  const end = worldAt(hi);
+  const all = natureView(end.idx, true);
   return {
     stats: statsOf(r),
     nature: all,
+    setting: settingDemo(L, end.state),
     setLang(l) { setLang(l); label(); panel.refreshIfChanged(`${tick}|${l}`); },
     label: (key) => t(key),
   };

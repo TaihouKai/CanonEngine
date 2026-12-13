@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.65.1 — 2026-12-14
+
+The website shows the setting graph (section 8 of `docs/SETTING_GRAPH_PLAN_ZH.md`). Nothing changes in a game.
+
+- **"The setting, as a graph" on the home page** (<https://taihoukai.github.io/SillyTavern-CanonEngine/#setting>, in the menu as Setting): the engine's own reading of an example pack's setting graph, drawn.
+  - From a person or a thing: pick one of those offered or search by name. The graph around it is drawn as the engine takes it: what is given whole, what as one line, what was reached against a link, with each link's name.
+  - From a sentence: write what a player might write. The words that name something are marked, the graph they bring into play is drawn, and the section the narrator would be given is shown as it is. A sentence that names nothing shows that nothing is added.
+  - A budget slider: drag it down and see which nodes are left out first.
+  - Click a node for its text and the way it was reached from the start; double-click (or "Start from here") to walk from it.
+  - Both example packs (A Certain Magical Index, Fate/Grand Order; the second is loaded when chosen), English and Chinese, and a phone's width.
+- A link straight to a section of the home page that the live demo fills (`#minds`, `#chronicle`, `#setting`) now loads the demo at once and stays on that section when the page grows.
+- For hosts: `src/core/index.ts` also exports `settingInPlay`, `walkSetting`, `settingNodes` and `linksOf`.
+- New page test `tests/e2e/site-setting.mjs` (15 checks).
+
 ## 1.65.0 — 2026-12-14
 
 Kernel interface `0.7.5`. Layer 1 of `docs/SETTING_GRAPH_PLAN_ZH.md`: the setting graph is read in any turn, not only in fights. No extra request to the model.

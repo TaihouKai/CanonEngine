@@ -5,6 +5,7 @@ import { startTurn } from './turn.js';
 import { startOrbit } from './orbit.js';
 import { renderMinds } from './minds.js';
 import { startBuilder } from './builder.js';
+import { startSetting } from './setting.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // the live demo is the engine's own code (js/engine-demo.js, built by scripts/build-site.mjs); everything the page
@@ -112,24 +113,35 @@ fetch('data/stats.json').then((r) => r.json()).then((s) => {
 lazy('#builder', (el) => startBuilder(el, () => stats || demo?.stats, reduced));
 
 // the engine and the example pack (7 MB): loaded when the visitor nears the minds or the chronicle
-let demoStarted = false;
+let demoStarted = false, moved = false;
+for (const ev of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(ev, () => { moved = true; }, { once: true, passive: true });
 const startDemo = () => {
   if (demoStarted) return;
   demoStarted = true;
   import('./engine-demo.js')
-    .then((m) => m.startDemo('data/toaru-index.canon.json', document.getElementById('engine-demo'), document.getElementById('demo-controls'), lang()))
-    .then((d) => {
+    .then((m) => m.startDemo('data/toaru-index.canon.json', document.getElementById('engine-demo'), document.getElementById('demo-controls'), lang()).then((d) => [m, d]))
+    .then(([m, d]) => {
       demo = d;
+      // the setting graph, read by the engine: drawn while it is on screen
+      lazy('#sg', (el) => { const c = startSetting(el, d.setting, m.loadSetting, reduced); c.resume(); return c; });
       document.querySelector('.demo-loading')?.remove();
       if (!stats) { vars.events = d.stats.events.toLocaleString('en-US'); vars.arcs = d.stats.arcs; apply(lang(), vars); for (const el of document.querySelectorAll('[data-count]')) countUp(el, d.stats[el.dataset.count]); }
       renderMinds(document.getElementById('mind-deck'), d.nature, d.label);
       document.addEventListener('langchange', () => renderMinds(document.getElementById('mind-deck'), d.nature, d.label));
+      // what was just drawn made the page longer: a visitor who came by a link to a section and has not moved is put back on it
+      if (['#minds', '#chronicle', '#setting'].includes(location.hash) && !moved) requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: 'instant' }));
     })
     .catch((e) => {
       console.error('demo', e);
       const el = document.querySelector('.demo-loading');
       if (el) el.textContent = t('chron.failed');
+      const sg = document.querySelector('#sg .sg-msg');
+      if (sg) { sg.classList.remove('busy'); sg.removeAttribute('data-i18n'); sg.textContent = t('chron.failed'); }
     });
 };
 const demoObs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { demoObs.disconnect(); startDemo(); } }, { rootMargin: '1200px 0px' });
-for (const id of ['minds', 'chronicle']) demoObs.observe(document.getElementById(id));
+for (const id of ['minds', 'chronicle', 'setting']) demoObs.observe(document.getElementById(id));
+// a link straight to one of them
+const atDemo = () => { if (['#minds', '#chronicle', '#setting'].includes(location.hash)) { demoObs.disconnect(); startDemo(); } };
+atDemo();
+addEventListener('hashchange', atDemo);

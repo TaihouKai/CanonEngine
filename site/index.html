@@ -28,6 +28,7 @@
       <a href="#you" data-i18n="nav.you"></a>
       <a href="#minds" data-i18n="nav.minds"></a>
       <a href="#chronicle" data-i18n="nav.chronicle"></a>
+      <a href="#setting" data-i18n="nav.setting"></a>
       <a href="#builder" data-i18n="nav.builder"></a>
       <a href="api/" data-i18n="nav.api"></a>
     </nav>
@@ -164,7 +165,57 @@
       </div>
     </section>
 
-    <!-- 06 BUILDER -->
+    <!-- 06 SETTING -->
+    <section class="sec wide" id="setting">
+      <div class="sec-head reveal">
+        <div class="kicker" data-i18n="sg.kicker"></div>
+        <h2 data-i18n="sg.title"></h2>
+        <p class="lead" data-i18n="sg.lead"></p>
+      </div>
+      <div class="sg reveal" id="sg">
+        <div class="sg-bar">
+          <div class="sg-tabs"><button data-mode="around" class="on" data-i18n="sg.mode.around"></button><button data-mode="say" data-i18n="sg.mode.say"></button></div>
+          <div class="sg-packs"><button data-pack="toaru" class="on" data-i18n="sg.pack.toaru"></button><button data-pack="fgo" data-i18n="sg.pack.fgo"></button></div>
+        </div>
+        <div class="sg-body">
+          <div class="sg-stage">
+            <canvas></canvas>
+            <div class="sg-msg busy" data-i18n="sg.loading"></div>
+            <div class="sg-legend">
+              <span class="lg-start" data-i18n="sg.lg.start"></span>
+              <span class="lg-whole" data-i18n="sg.lg.whole"></span>
+              <span class="lg-gist" data-i18n="sg.lg.gist"></span>
+              <span class="lg-inward" data-i18n="sg.lg.inward"></span>
+              <span class="lg-cut" data-i18n="sg.lg.cut"></span>
+            </div>
+          </div>
+          <aside class="sg-side">
+            <div class="sg-in" data-for="around">
+              <input class="sg-q" type="search" autocomplete="off" data-i18n-ph="sg.search">
+              <div class="sg-hits"></div>
+              <div class="sg-chips sg-picks"></div>
+            </div>
+            <div class="sg-in" data-for="say" hidden>
+              <textarea class="sg-text" rows="2" data-i18n-ph="sg.write"></textarea>
+              <div class="sg-echo"></div>
+              <div class="sg-chips sg-says"></div>
+            </div>
+            <div class="sg-budget">
+              <label><span data-i18n="sg.budget"></span><output></output></label>
+              <input type="range" min="200" max="4000" step="100" value="2500" aria-label="budget">
+              <div class="sg-meter"><i></i></div>
+              <div class="sg-count"></div>
+            </div>
+            <div class="sg-detail"></div>
+            <details class="sg-raw" hidden><summary data-i18n="sg.raw"></summary><pre></pre></details>
+          </aside>
+        </div>
+        <div class="chron-hint" data-i18n="sg.hint"></div>
+        <div class="chron-data" data-i18n="sg.data"></div>
+      </div>
+    </section>
+
+    <!-- 07 BUILDER -->
     <section class="sec" id="builder">
       <div class="sec-head reveal">
         <div class="kicker" data-i18n="build.kicker"></div>

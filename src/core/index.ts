@@ -21,7 +21,8 @@ export { validatePackText, lintPack, type LoadedPack, type LintIssue, type PackV
 export { buildBootstrap } from './game/schedule';
 export { reduce, type WorldState } from './game/ledger';
 export { GameIndex } from './game/game-index';
-export { WorldIndex } from './kernel';
+export { WorldIndex, walkSetting, settingNodes, linksOf } from './kernel';
+export { settingInPlay } from './setting';
 export { aspectReader, aspectWritten, ASPECTS, type Ability, type Aspects, type AspectKey, type SettingLink, type Fighting } from './kernel';
 export { formatTick, fromTick, parseTickLabel, parseDateLabel, parseOriginLabel } from './kernel';
 export { newId, sha256, deepClone, EngineError } from './kernel';

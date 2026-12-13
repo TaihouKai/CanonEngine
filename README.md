@@ -256,7 +256,7 @@ The engine's memory and reasoning are usable without SillyTavern and without a h
 | `tests/unit` | Domain/runtime acceptance tests (vitest) |
 | `tests/e2e` | Real ST/Horae integration proof (Playwright + mock OpenAI-compatible server) |
 | `tools/pack-builder` | canon-pack-builder: builds history packs from story sources (Python; `python -m unittest discover -s tests` in that folder) |
-| `site/` | The website (GitHub Pages). Its live demo (`site/src/demo.ts`) is the engine's own code — pack loading, the canon replayed to a chosen day, the timeline window — bundled by `scripts/build-site.mjs`; `.github/workflows/pages.yml` builds and deploys it on every push that changes it, the engine or the examples |
+| `site/` | The website (GitHub Pages). Its live demo (`site/src/demo.ts`) is the engine's own code — pack loading, the canon replayed to a chosen day, the timeline window, and the setting graph read from a person, a thing or a sentence (`site/src/setting.ts`, drawn by `site/js/setting.js`) — bundled by `scripts/build-site.mjs`; `.github/workflows/pages.yml` builds and deploys it on every push that changes it, the engine or the examples |
 
 ```
 npm install
@@ -268,6 +268,7 @@ node scripts/build-site.mjs                   # the website into site/; preview 
 node tests/e2e/mockServer.mjs 5555 &          # then, with ST running on :8000 and this extension installed:
 node tests/e2e/integration.mjs                # or a section: node tests/e2e/integration.mjs S5
 node scripts/build-site.mjs && node tests/e2e/play.mjs   # Canon Engine Play with the mock server (no SillyTavern)
+node tests/e2e/site-setting.mjs               # the home page's setting graph section (after build-site)
 node tests/e2e/story-session.mjs
 node dist/canon-lint.mjs path/to/pack.canon.json   # validate a pack (structure + semantics)
 ```
