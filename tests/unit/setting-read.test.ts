@@ -133,6 +133,28 @@ describe('设定: a turn that names something of the setting gets that part of t
     expect(JSON.stringify(y.model.tasks('evaluate').at(-1)!.input)).not.toContain('SETTING IN PLAY');
   });
 
+  it('SR5b what was named stays in play for the turns that follow, until a few replies in a row have not named it', async () => {
+    const x = await setup();
+    await turn(x, 'I ask the old sailor what firearms the patrols carry.', 'Rifles, mostly. [S6]');
+    await turn(x, 'I look closer at the one on his shoulder.', 'An old bolt-action. [S7]');
+    expect(ctx(x)).toMatch(/- Firearms \[cb-firearms\] \(rule; in play since earlier\)/);
+    expect(review(x)).toContain('in play since earlier');
+    expect(kept(x)).toMatchObject({ named: [], carried: [{ node: 'cb-firearms', idle: 0 }] });
+    expect(x.engine.settingReads()[0]).toMatchObject({ named: [], carried: [{ id: 'cb-firearms' }] });
+    // a reply that names it itself keeps it in play
+    await turn(x, 'I nod.', 'He pats the stock: firearms like this outlast their owners. [S8]');
+    expect(kept(x)).toMatchObject({ carried: [{ node: 'cb-firearms', idle: 1 }], used: ['cb-firearms'] });
+    await turn(x, 'I smile.', 'He smiles back. [S9]');
+    expect(kept(x)).toMatchObject({ carried: [{ node: 'cb-firearms', idle: 0 }], used: [] });
+    // three replies in a row without it: gone
+    await turn(x, 'I wait.', 'The tide comes in. [S10]');
+    await turn(x, 'I wait more.', 'Gulls. [S11]');
+    expect(kept(x)).toMatchObject({ carried: [{ node: 'cb-firearms', idle: 2 }] });
+    await turn(x, 'I go on waiting.', 'Nothing. [S12]');
+    expect(ctx(x)).not.toContain('SETTING IN PLAY');
+    expect(kept(x)).toBeUndefined();
+  });
+
   it('SR6 the budget: what does not fit is left out and told', async () => {
     const x = await setup();
     const index = x.engine.current!.index;

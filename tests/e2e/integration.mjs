@@ -1047,7 +1047,14 @@ try {
     await page.waitForFunction(() => /Firearms/.test(document.querySelector('#canon-inspector [data-key="cbn-focus"] .ci-title')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
     check(results, 'SP04 the node clicked is the focus', /Firearms/.test(await page.$eval('#canon-inspector [data-key="cbn-focus"] .ci-title', (e) => e.textContent).catch(() => '')));
     await page.click('#canon-inspector [data-act="close"]').catch(() => {});
+    // the turn after: what was named is still in play, without its name
+    await mock('/control', { mainQueue: ['An old bolt-action, well oiled. SP_MORE'], clearLogs: true });
+    await send(page, 'I look closer at the one on his shoulder.');
+    await waitIdle(page);
+    const more = (await mainLogs()).map(promptText).join('\n');
+    check(results, 'SP04b the next turn still has it, though the message does not name it', more.includes('Firearms [cb-firearms] (rule; in play since earlier)'), String(more.includes('SETTING IN PLAY')));
     // a turn that names nothing gets nothing; the option turns the feature off
+    await freshChat();
     await mock('/control', { mainQueue: ['The harbor is quiet. SP_TWO'], clearLogs: true });
     await send(page, 'I look around the harbor.');
     await waitIdle(page);

@@ -75,8 +75,9 @@ flowchart LR
 
 设定 (the setting graph in any turn) is a module of the same kind (`src/core/setting`, through `setting/index.ts`). The graph is the pack's section `setting`; a fight is one reader of it, this module the other:
 - `read.ts`: before the reply, the nodes the player's message names are found by code (kernel `namedInText`: a concept, a rule or an ability whose name stands in the text; what belongs to one entity only where that entity is in play). The walk starts from them: the named nodes whole, what they link to and what links to them in a line each, within a budget. With them goes what those acting are in the setting (the player characters and the people the message speaks of: the concepts they are linked to) and the rules those concepts come under, since a rule often stands between the thing named and the one who touches it. The GM gets it as a required section (SETTING IN PLAY); the reviewer gets the same read of the message and the reply, and reports a reply that plainly goes against it as a note that does not force a rewrite.
-- No model call, and nothing added to a turn that names nothing of the setting.
-- What was read is kept with the reply (`Interpretation.setting`, ids only): the nodes named with their words, the nodes taken, those left out for the budget, and which of them the reply itself names. `docs/SETTING_GRAPH_PLAN_ZH.md` says what these records are for.
+- What was named stays in play for the following turns without its name (`inPlayAfter`): each reply's record carries it on with a count of the replies that went by without the player or the reply naming it, and it is dropped at `settingCarryTurns` (3) or when the story jumps in time.
+- No model call, and nothing added to a turn with nothing in play.
+- What was read is kept with the reply (`Interpretation.setting`, ids only): the nodes named with their words, those carried from the turns before, the nodes taken, those left out for the budget, and which of them the reply itself names. `docs/SETTING_GRAPH_PLAN_ZH.md` says what these records are for.
 - The same two steps are public for any host: `query.named` and `query.reach` with `inward`.
 
 NSFW 模式 (the world holds back while the player wants a scene uninterrupted) is a small module of the same kind (`src/core/nsfw/index.ts`):
