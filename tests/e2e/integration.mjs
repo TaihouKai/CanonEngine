@@ -1025,6 +1025,49 @@ try {
     const role1 = await page.evaluate(() => window.CanonEngine.host.readTranscript()[0]?.role);
     check(results, 'GS02 switched off, the greeting is story again and is read', role1 === 'gm' && (await read()) > 0, `role=${role1} reads=${await read()}`);
   }
+  if (want('S23')) {
+    console.log('\n== S23 设定: a turn that names something of the setting graph gets that part of it ==');
+    await freshChat();
+    await mock('/control', { mainQueue: ['The old sailor shrugs: rifles, mostly. Firearms are for the Union. SP_ONE'], clearLogs: true });
+    await send(page, 'I ask the old sailor what firearms the patrols carry.');
+    await waitIdle(page);
+    const draft = (await mainLogs()).map(promptText).join('\n');
+    const review = JSON.stringify((await taskLogs('evaluate')).map((l) => l.input));
+    check(results, 'SP01 the game master gets the node named, outside any fight, and the reviewer gets it with its own line', draft.includes('SETTING IN PLAY') && draft.includes('Firearms [cb-firearms] (rule; named: «firearms»)') && !draft.includes('For the review:') && review.includes('SETTING IN PLAY') && review.includes('For the review:'), `draft=${draft.includes('SETTING IN PLAY')} review=${review.includes('SETTING IN PLAY')}`);
+    const kept = await page.evaluate(() => window.CanonEngine.engine.settingReads());
+    check(results, 'SP02 the reply keeps what it was given (ids), and that the reply names it too', kept.length === 1 && kept[0].named[0]?.id === 'cb-firearms' && kept[0].named[0]?.used === true, JSON.stringify(kept).slice(0, 300));
+    if (!(await page.$('#canon-inspector'))) await page.click('.canon-status [data-act="inspect"]');
+    await page.waitForSelector('#canon-inspector [data-tab="setting"]', { timeout: 15000 });
+    await page.click('#canon-inspector [data-tab="setting"]');
+    await page.waitForSelector('#canon-inspector details[data-key="st-reads"]', { timeout: 15000 });
+    await page.evaluate(() => { document.querySelector('#canon-inspector details[data-key="st-reads"]').open = true; });
+    const listed = await page.$eval('#canon-inspector details[data-key="st-reads"]', (d) => d.innerText);
+    check(results, 'SP03 the inspector lists it on the 设定图 page; clicking the node puts it at the centre of the graph', /Firearms ✓/.test(listed), listed.slice(0, 200));
+    await page.click('#canon-inspector details[data-key="st-reads"] [data-act="cb-node"][data-node="cb-firearms"]');
+    await page.waitForFunction(() => /Firearms/.test(document.querySelector('#canon-inspector [data-key="cbn-focus"] .ci-title')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+    check(results, 'SP04 the node clicked is the focus', /Firearms/.test(await page.$eval('#canon-inspector [data-key="cbn-focus"] .ci-title', (e) => e.textContent).catch(() => '')));
+    await page.click('#canon-inspector [data-act="close"]').catch(() => {});
+    // the turn after: what was named is still in play, without its name
+    await mock('/control', { mainQueue: ['An old bolt-action, well oiled. SP_MORE'], clearLogs: true });
+    await send(page, 'I look closer at the one on his shoulder.');
+    await waitIdle(page);
+    const more = (await mainLogs()).map(promptText).join('\n');
+    check(results, 'SP04b the next turn still has it, though the message does not name it', more.includes('Firearms [cb-firearms] (rule; in play since earlier)'), String(more.includes('SETTING IN PLAY')));
+    // a turn that names nothing gets nothing; the option turns the feature off
+    await freshChat();
+    await mock('/control', { mainQueue: ['The harbor is quiet. SP_TWO'], clearLogs: true });
+    await send(page, 'I look around the harbor.');
+    await waitIdle(page);
+    const plain = (await mainLogs()).map(promptText).join('\n');
+    const has = await page.$('#canon-engine-settings [data-set="settingInPlay"]');
+    await page.evaluate(() => { window.CanonEngine.engine.settings.settingInPlay = false; });
+    await mock('/control', { mainQueue: ['Rifles. SP_THREE'], clearLogs: true });
+    await send(page, 'I ask again about the firearms.');
+    await waitIdle(page);
+    const off = (await mainLogs()).map(promptText).join('\n');
+    await page.evaluate(() => { window.CanonEngine.engine.settings.settingInPlay = true; });
+    check(results, 'SP05 a turn that names nothing of the setting gets nothing added; with the option off, none does; the option is in the settings', !plain.includes('SETTING IN PLAY') && !off.includes('SETTING IN PLAY') && !!has, `plain=${plain.includes('SETTING IN PLAY')} off=${off.includes('SETTING IN PLAY')} option=${!!has}`);
+  }
 } catch (e) {
   console.error('FATAL', e);
   try { await page.screenshot({ path: join(ROOT, 'tests', 'e2e', 'out', 'fatal.png') }); } catch { /* ignore */ }

@@ -5,6 +5,7 @@
 //   and chips to move the focus (a node's name on either page does too). Its own page under 世界 (user, 2026-11-20:
 //   the setting is not part of fighting; 主动敌对's dangers and the player's abilities hang on it too).
 import type { CombatChange, CombatViewData as CombatView } from '../combat';
+import type { SettingReadView } from '../setting';
 import { kindColor, mountSettingGraph } from './setting-graph';
 import { t } from './i18n';
 
@@ -72,7 +73,7 @@ export function combatHtml(v: CombatView | null, query: string, picked: Readonly
 /** The 设定 page. The filter box (query, in the view) finds nodes by name or text and people by name. mount: draws
  *  the graph in root once it is in the document (pick: a point clicked); big: the inside of the large window that shows
  *  the graph again (mount draws there too). */
-export function settingHtml(v: CombatView | null, tip: (k: string) => string): { html: string; secs: { id: string; label: string }[]; big?: string; mount?: (root: HTMLElement, pick: (id: string) => void) => void } {
+export function settingHtml(v: CombatView | null, tip: (k: string) => string, reads: SettingReadView[] = []): { html: string; secs: { id: string; label: string }[]; big?: string; mount?: (root: HTMLElement, pick: (id: string) => void) => void } {
   if (!v) return { html: empty(t('graphNoData')), secs: [] };
   if (v.none !== null) return { html: empty(t('stNone').replace('{r}', v.none)), secs: [] };
   const knownBy = (k: string[] | null) => (k ? chip(k.length ? t('cbKnownBy').replace('{w}', k.join('、')) : t('cbSecret'), 'warn') : '');
@@ -118,7 +119,19 @@ export function settingHtml(v: CombatView | null, tip: (k: string) => string): {
       + `<div class="ci-muted">${esc(t('cbSearchHint').replace('{all}', String(S.total)))}</div>`;
   const setting = fold('cb-basis', t('cbBasisFold'), `<div class="ci-muted">${esc(v.basis)}</div>`) + graph + `<div class="ci-cbfind">${finder}</div>`
     + (S.hidden ? `<div class="ci-muted">${esc(t('cbHidden').replace('{n}', String(S.hidden)))}</div>` : '');
-  const html = sec('cb-setting', t('cbSetting'), setting, tip('cbSettingTip'), 'ci-keep');
+  // what the last replies were given of it: the things the message named, what those acting are, the rest taken
+  // (✓: the reply itself names it), what did not fit
+  const mark = (x: { id: string; name: string; kind: string; used?: boolean }) => `<button class="ci-nodechip${S.focus?.id === x.id ? ' ci-on' : ''}" data-act="cb-node" data-node="${esc(x.id)}">${dot(x.kind)}${esc(x.name)}${x.used ? ' ✓' : ''}</button>`;
+  const read = (r: SettingReadView) => `<div class="ci-item"><div class="ci-head"><span class="ci-muted">${esc(r.when)}</span><span class="ci-sp"></span><span class="ci-muted">${esc(t('stReadSize').replace('{n}', String(r.named.length + r.carried.length + r.are.length + r.taken.length)).replace('{c}', String(r.chars)))}</span></div><div class="ci-body">`
+    + (r.named.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadNamed'))}</span>${r.named.map(mark).join('')}</div>` : '')
+    + (r.carried.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadCarried'))}</span>${r.carried.map(mark).join('')}</div>` : '')
+    + (r.are.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadAre'))}</span>${r.are.map((x) => `<span class="ci-muted">${esc(x.who)}:</span>${mark(x)}`).join('')}</div>` : '')
+    + (r.taken.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadTaken'))}</span>${r.taken.map(mark).join('')}</div>` : '')
+    + (r.left.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadLeft'))}</span>${r.left.map(mark).join('')}</div>` : '')
+    + (r.raised.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadRaised'))}</span>${r.raised.map(mark).join('')}</div>` : '')
+    + `</div></div>`;
+  const given = fold('st-reads', `${t('stReads')} · ${reads.length}`, reads.length ? `<div class="ci-muted">${esc(t('stReadsHint'))}</div>${reads.map(read).join('')}` : `<div class="ci-muted">${esc(t('stReadsNone'))}</div>`);
+  const html = sec('cb-setting', t('cbSetting'), setting + given, tip('cbSettingTip'), 'ci-keep');
   const mount = (root: HTMLElement, pick: (id: string) => void) => {
     const c = root.querySelector<HTMLCanvasElement>('canvas.ci-cbgraph');
     // in the large window (this page's own markup): three steps out, the names written larger

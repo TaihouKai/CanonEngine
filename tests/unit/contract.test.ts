@@ -21,7 +21,7 @@ describe('the public interface holds', () => {
 
   it('CT2 the exported names are these', () => {
     expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'query', 'read', 'reduce']);
-    expect(Object.keys(api.query).sort()).toEqual(['confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'knowledge', 'knowsOf', 'links', 'marker', 'now', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
+    expect(Object.keys(api.query).sort()).toEqual(['confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.foresee).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.deliberate).sort()).toEqual(['accept', 'prepare']);

@@ -193,6 +193,8 @@ export interface PacketInput {
   minds?: string;
   /** 战斗分析: the ruling of this turn's fight (the GM writes it; the reviewer checks the reply against it). */
   combat?: string;
+  /** 设定: what the setting says of the things this turn's texts name (setting/read.ts; the reviewer's copy has its line). */
+  setting?: string;
   /** 状态 of the people here (combat/reply.ts statesSection). */
   states?: string;
   /** Who in the scene knows about the player (GM only; the reviewer gets the groups as input). */
@@ -531,6 +533,7 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   if (mind) required.push(mind);
   if (inp.minds && !inp.review) required.push(inp.minds);
   if (inp.combat) required.push(inp.combat);
+  if (inp.setting) required.push(inp.setting);
   if (inp.states) required.push(inp.states);
   // The player in the world and their decisions: required, never dropped for budget, also for the reviewer.
   if (inp.presence) required.push(inp.presence);

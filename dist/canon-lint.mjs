@@ -29194,7 +29194,9 @@ function indexSetting(pack2) {
   }
   const precedentsOf = /* @__PURE__ */ new Map();
   for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
-  return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, precedentsOf };
+  const linksTo = /* @__PURE__ */ new Map();
+  for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...linksTo.get(l.to) || [], l]);
+  return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, linksTo, precedentsOf };
 }
 function lintSetting(pack2, err, warn) {
   const c = pack2.setting;

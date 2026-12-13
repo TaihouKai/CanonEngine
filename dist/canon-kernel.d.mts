@@ -348,7 +348,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.4";
+export declare const API_VERSION = "0.7.5";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -827,19 +827,36 @@ export declare const query: {
 			label: string;
 		}[];
 	};
+	/** The nodes of the setting a text names, in the order of the text, with the words that name each: concepts,
+	 *  rules and abilities whose name stands in it. What belongs to one entity (its own abilities, what an
+	 *  organization or an object is) counts only when that entity is among `owners` (those in the scene, those the
+	 *  text speaks of). Code, no model: what a text only describes is not found. With `reach` (from these nodes,
+	 *  `inward`): the part of the setting a text brings into play. */
+	named(s: State, o: {
+		text: string;
+		owners?: Id[];
+	}): {
+		node: Id;
+		name: string;
+		words: string;
+	}[];
 	/** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
 	 *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
 	 *  then outward along the links between nodes up to maxDepth (default 3). The walk never goes into another entity.
 	 *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist. In the order of what
 	 *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
 	 *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
-	 *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own. */
+	 *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
+	 *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
+	 *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
+	 *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`). */
 	reach(s: State, o: {
 		from: Id[];
 		maxDepth?: number;
 		fullDepth?: number;
 		chars?: number | null;
 		filled?: boolean;
+		inward?: boolean | Id[];
 	}): {
 		nodes: {
 			id: Id;
@@ -852,6 +869,7 @@ export declare const query: {
 				from: Id;
 				label: string | null;
 			};
+			/** it links to `through.from` (the walk went against the link). */ inward?: true;
 			full: boolean;
 			gist: string;
 			text?: string;

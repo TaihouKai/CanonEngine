@@ -385,7 +385,7 @@ export function createInspector(d: InspectorDeps) {
         return combatHtml(E().combatView(spoilers, q, cbFocus), q, cbPicked, d.tip);
       }
       case 'setting': {
-        const pg = settingHtml(E().combatView(spoilers, filters.get('setting') || '', cbFocus), d.tip);
+        const pg = settingHtml(E().combatView(spoilers, filters.get('setting') || '', cbFocus), d.tip, E().settingReads());
         return { ...pg, mount: (root) => pg.mount?.(root, (id) => { cbFocus = id; render(true); }) };
       }
       case 'names': {

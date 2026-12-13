@@ -53,6 +53,7 @@ const MODULES = {
   combat: { 'src/core/combat/state': ['src/core/game/'], 'src/core/combat/prompts': ['src/core/runtime/prompts.ts'] },
   hostility: { 'src/core/hostility/state': ['src/core/game/'], 'src/core/hostility/prompts': ['src/core/runtime/prompts.ts'] },
   nsfw: {},
+  setting: {},
 };
 for (const f of walk('src/core')) {
   const from = rel(f);

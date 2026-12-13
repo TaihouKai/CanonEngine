@@ -982,10 +982,10 @@ var CanonKernel = (() => {
     const tick = opts.tick ?? state.clock.lo;
     const N = settingNodes(L, state);
     const seen = /* @__PURE__ */ new Map();
-    const reach = (node, depth, from, viaFrom, viaLabel) => {
+    const reach = (node, depth, from, viaFrom, viaLabel, inward) => {
       const s = seen.get(node);
       if (!s) {
-        seen.set(node, { depth, from: /* @__PURE__ */ new Set([from]), viaFrom, viaLabel, order: seen.size });
+        seen.set(node, { depth, from: /* @__PURE__ */ new Set([from]), viaFrom, viaLabel, order: seen.size, ...inward ? { inward } : {} });
         return true;
       }
       s.from.add(from);
@@ -993,6 +993,8 @@ var CanonKernel = (() => {
         s.depth = depth;
         s.viaFrom = viaFrom;
         s.viaLabel = viaLabel;
+        if (inward) s.inward = true;
+        else delete s.inward;
         return true;
       }
       return false;
@@ -1015,18 +1017,21 @@ var CanonKernel = (() => {
       for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
         const next = [];
         for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
-          if (!N.has(l.to)) continue;
+          if (!N.has(l.to) || opts.follow && !opts.follow(e, N.get(l.to))) continue;
           const before = seen.get(l.to)?.from.has(e);
           reach(l.to, d, e, n, l.label);
           if (!before) next.push(l.to);
         }
         frontier = next;
       }
+      if ((opts.inward === true || Array.isArray(opts.inward) && opts.inward.includes(e)) && N.has(e) && opts.maxDepth >= 2) {
+        for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from).owner && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
+      }
     }
     const startSet = new Set(starts);
     const startAt = new Map(starts.map((x, i) => [x, i]));
     const when2 = (n) => n.event_id && opts.when ? opts.when(n.event_id) : null;
-    const tierOf = (n, depth) => n.kind === "precedent" ? (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
+    const tierOf = (n, depth, inward) => inward ? 3 : n.kind === "precedent" ? (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
     const all = [...seen.entries()].map(([id, s]) => {
       const node = N.get(id);
       const from = [...s.from].sort((a, b) => startAt.get(a) - startAt.get(b));
@@ -1034,12 +1039,13 @@ var CanonKernel = (() => {
       return {
         node,
         depth: s.depth,
-        full: s.depth <= opts.fullDepth,
+        full: s.depth <= opts.fullDepth && !opts.gist?.has(id),
         from,
         viaFrom: s.viaFrom,
         viaLabel: s.viaLabel,
-        via: `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
-        tier: tierOf(node, s.depth),
+        ...s.inward ? { inward: true } : {},
+        via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
+        tier: tierOf(node, s.depth, s.inward),
         order: s.order,
         // precedents: over in the story before now first, then the nearest in time
         past: t && t.hi <= tick ? 0 : 1,
@@ -1078,9 +1084,53 @@ var CanonKernel = (() => {
         continue;
       }
       chars += size;
-      nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel });
+      nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...w.inward ? { inward: true } : {} });
     }
     return { nodes, cut, chars };
+  }
+
+  // src/core/kernel/setting-read.ts
+  var ASCII = /^[a-z0-9 _.'-]+$/;
+  function forms(name) {
+    const n = name.normalize("NFKC").toLowerCase().replace(/[「」『』"“”]/g, "").trim();
+    const out = /* @__PURE__ */ new Set([n]);
+    const m = n.match(/^(.*?)\s*\((.*)\)\s*$/);
+    if (m) for (const x of [m[1], ...m[2].split(/[/、,]/)]) out.add(x.trim());
+    return [...out].filter((x) => ASCII.test(x) ? x.length >= 3 : [...x].length >= 2);
+  }
+  function find(text, form, from = 0) {
+    if (!ASCII.test(form)) return text.indexOf(form, from);
+    for (let i = text.indexOf(form, from); i >= 0; i = text.indexOf(form, i + 1)) {
+      const before = i ? text[i - 1] : " ", after = text[i + form.length] || " ";
+      if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return i;
+    }
+    return -1;
+  }
+  function namedInText(index, text, owners = []) {
+    const t = String(text || "").normalize("NFKC").toLowerCase();
+    if (!t.trim()) return [];
+    const own = new Set(owners);
+    const hits = [];
+    for (const n of settingNodes(index.world, index.state).values()) {
+      if (n.kind !== "concept" && n.kind !== "rule" && n.kind !== "ability") continue;
+      if (n.owner && !own.has(n.owner)) continue;
+      const names = n.owner === n.id ? [n.name, ...index.world.entities.get(n.id)?.aliases || []] : [n.name];
+      let best = null;
+      for (const f of names.flatMap(forms)) {
+        const at = find(t, f);
+        if (at >= 0 && (!best || f.length > best.form.length)) best = { form: f, at, end: at + f.length };
+      }
+      if (best) hits.push({ node: n.id, ...best });
+    }
+    hits.sort((a, b) => b.end - b.at - (a.end - a.at));
+    const kept = [];
+    for (const h of hits) {
+      const inside = (at2) => kept.some((k) => k.at <= at2 && at2 + h.form.length <= k.end && k.form.length > h.form.length);
+      let at = h.at;
+      while (at >= 0 && inside(at)) at = find(t, h.form, at + 1);
+      if (at >= 0) kept.push({ ...h, at, end: at + h.form.length });
+    }
+    return kept.sort((a, b) => a.at - b.at).map((h) => ({ node: h.node, words: t.slice(h.at, h.end) }));
   }
 
   // src/core/kernel/setting-graph.ts
@@ -1104,7 +1154,9 @@ var CanonKernel = (() => {
     }
     const precedentsOf = /* @__PURE__ */ new Map();
     for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
-    return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, precedentsOf };
+    const linksTo = /* @__PURE__ */ new Map();
+    for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...linksTo.get(l.to) || [], l]);
+    return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, linksTo, precedentsOf };
   }
 
   // src/core/kernel/world.ts
@@ -1752,7 +1804,7 @@ var CanonKernel = (() => {
   }
 
   // src/core/kernel/kernel.ts
-  var API_VERSION = "0.7.4";
+  var API_VERSION = "0.7.5";
   var bad = (m) => {
     throw new EngineError("invalid_input", m);
   };
@@ -2167,13 +2219,27 @@ var CanonKernel = (() => {
         links: [...s.world.setting.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label }))
       };
     },
+    /** The nodes of the setting a text names, in the order of the text, with the words that name each: concepts,
+     *  rules and abilities whose name stands in it. What belongs to one entity (its own abilities, what an
+     *  organization or an object is) counts only when that entity is among `owners` (those in the scene, those the
+     *  text speaks of). Code, no model: what a text only describes is not found. With `reach` (from these nodes,
+     *  `inward`): the part of the setting a text brings into play. */
+    named(s, o) {
+      if (!o || typeof o.text !== "string") throw new EngineError("invalid_input", 'query.named: "text" is the text to read');
+      for (const id of o.owners || []) there(s, id, "named");
+      const N = settingNodes(s.world, s._state);
+      return namedInText(s._index, o.text, o.owners || []).map((n) => ({ node: n.node, name: N.get(n.node).name, words: n.words }));
+    },
     /** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
      *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
      *  then outward along the links between nodes up to maxDepth (default 3). The walk never goes into another entity.
      *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist. In the order of what
      *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
      *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
-     *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own. */
+     *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
+     *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
+     *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
+     *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`). */
     reach(s, o) {
       if (!o || !Array.isArray(o.from) || !o.from.length) throw new EngineError("invalid_input", 'query.reach: "from" is a list of entities or nodes, at least one');
       const N = settingNodes(s.world, s._state);
@@ -2185,7 +2251,7 @@ var CanonKernel = (() => {
       };
       if (o.chars !== void 0 && o.chars !== null && !(typeof o.chars === "number" && o.chars > 0)) throw new EngineError("invalid_input", 'query.reach: "chars" is a number above 0, or null for no bound');
       const maxDepth = depth(o.maxDepth, "maxDepth", 3);
-      const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, "fullDepth", 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9e3, ...o.filled === false ? { objective: true } : {} });
+      const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, "fullDepth", 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9e3, ...o.filled === false ? { objective: true } : {}, ...o.inward ? { inward: o.inward } : {} });
       return {
         nodes: w.nodes.map((x) => ({
           id: x.node.id,
@@ -2195,6 +2261,7 @@ var CanonKernel = (() => {
           depth: x.depth,
           from: x.from,
           through: { from: x.viaFrom, label: x.viaLabel },
+          ...x.inward ? { inward: true } : {},
           full: x.full,
           gist: x.node.gist,
           ...x.full ? { text: x.node.text, ...x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {} } : {},
@@ -8363,7 +8430,8 @@ SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,
     };
     const describe = (id) => (L.entities.get(id)?.static_description || index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
     const inFight = now.things.map((t) => t.node).filter((x) => N.has(x));
-    const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight]);
+    const named = namedInText(index, a.message, [...fighters, ...bystanders]).map((n) => n.node);
+    const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight, ...named]);
     const walk = walkSetting(L, index.state, starts, { ...a.settings, when: a.when });
     const objective = new Set(walkSetting(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
     const sourceText = new Map((a.sources || []).map((x) => [x.ref, x.text]));
@@ -8921,15 +8989,15 @@ SHAPE: {"reasoning":"","joins":[],"${o.kOutcomes}":[{"quote":"","stands":true,"b
         c.warn(`relation "${label}" ignored: two with no relation yet need what they are to each other (bond)`);
         continue;
       }
-      const forms = formsShown(r.address, people, label);
+      const forms2 = formsShown(r.address, people, label);
       const quotes = ["\u300C\u300D", "\u300E\u300F", "\u201C\u201D", '""', "\u2018\u2019", "''"];
-      if (bond && c.index.relationNow(people[0], people[1]) && forms.some((f) => quotes.some((q) => bond.includes(q[0] + f.term + q[1])))) {
+      if (bond && c.index.relationNow(people[0], people[1]) && forms2.some((f) => quotes.some((q) => bond.includes(q[0] + f.term + q[1])))) {
         c.warn(`relation "${label}": bond \u300C${bond}\u300D not taken: it writes out a form of address, which goes in address; the bond stays as it was`);
         bond = "";
       }
       const views = people.map((who) => {
         const v = cleanViews(r.views, people, c.ref).find((x) => x.who === who);
-        const address = forms.filter((f) => f.by === who).map((f) => ({ term: f.term, use: f.use, ...f.when ? { when: f.when } : {} }));
+        const address = forms2.filter((f) => f.by === who).map((f) => ({ term: f.term, use: f.use, ...f.when ? { when: f.when } : {} }));
         return { who, ...address.length ? { address } : {}, sees: v?.sees || "" };
       }).filter((v) => v.sees || v.address?.length);
       const together = String(r.together || "").trim().slice(0, 400);
@@ -9335,8 +9403,8 @@ NOW_RULE
         seen.add(`${a}|${b}`);
         const side = (who) => {
           const v = r.views.find((x) => x.who === who);
-          const forms = (v?.address || []).map((f) => `${f.term} (${f.use}${f.when ? `: ${f.when}` : ""})`).join(", ");
-          return v ? ` | ${who}: ${v.sees || "-"}${forms ? `; calls the other: ${forms}` : ""}` : "";
+          const forms2 = (v?.address || []).map((f) => `${f.term} (${f.use}${f.when ? `: ${f.when}` : ""})`).join(", ");
+          return v ? ` | ${who}: ${v.sees || "-"}${forms2 ? `; calls the other: ${forms2}` : ""}` : "";
         };
         out.push(`${a} & ${b}: ${r.bond}${r.ended ? " (over)" : ""}${side(a)}${side(b)}${r.together ? ` | together: ${r.together}` : ""}`);
         if (out.length >= 30) return out;

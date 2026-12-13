@@ -2,7 +2,7 @@
 
 This is the independent input-format specification for an author or coding agent creating a **new history data file**. Read it without needing the earlier design conversation. The companion `schemas/canon-pack.schema.json` is the exact structural contract. `examples/demo/demo.canon.json` is a complete valid example using an invented world.
 
-This guide is current for Canon Engine 1.64.0. The file format is `schema_version: "3.0.0"`: what an entity has (常态, 思考方式, 对抗倾向, abilities, links into the setting) lives in its `aspects`, and the setting graph is the section `setting` (see §3; in `2.0.0` it was called `combat`). A `1.0.0` or `2.0.0` pack is refused with a message that says so; rebuild it, or for `2.0.0` rename the section and the version. There is no lorebook input path. `examples/demo/unrelated-history.canon.json` is a second complete example with events independent of the main Hard chain.
+This guide is current for Canon Engine 1.65.0. The file format is `schema_version: "3.0.0"`: what an entity has (常态, 思考方式, 对抗倾向, abilities, links into the setting) lives in its `aspects`, and the setting graph is the section `setting` (see §3; in `2.0.0` it was called `combat`). A `1.0.0` or `2.0.0` pack is refused with a message that says so; rebuild it, or for `2.0.0` rename the section and the version. There is no lorebook input path. `examples/demo/unrelated-history.canon.json` is a second complete example with events independent of the main Hard chain.
 
 ## 1. Scope and intended workflow
 
@@ -254,6 +254,11 @@ When a fight is going on, the engine has a model judge each turn before the GM w
   - every person links to at least what kind of person they are;
   - a rule hangs off what it applies to (the concept → the rule), not the other way;
   - an ability links to the concept it belongs to.
+- **Outside fights: any turn that names something of the setting.** The graph is not only for the judge. When the player's message names a node, the GM and the reviewer get that part of the graph, fight or no fight, with no extra model call (the judge gets what a message names as well).
+  - A node is named when its `name` stands in the message: a concept, a rule or an ability. So **a node's name is the word people in the story use for the thing**, not a description of it ("AIM扩散力场", not "关于力场的规律"). Other words for the same thing go in brackets after the name, separated by `／` or `、`: "气力绝缘（Insulation／Side Arm）" is named by any of the three. A name of one character (or two letters) names nothing: it would match ordinary words.
+  - What belongs to one entity (its own abilities, what an organization or an object is) is named only where that entity is in the scene or spoken of: "反射" is someone's power only where they are.
+  - From the named nodes the engine takes what they link to and what links to them, a line each. It also takes what the people acting are (the concepts the player character and the people spoken of are linked to) and the rules those concepts link to. This is why a rule hangs off the concept it applies to: "an esper who uses magic is badly hurt" is found when an esper touches magic, though the message names only magic.
+  - What was named stays in play for the next few turns without its name. A turn with nothing in play gets nothing added. The inspector's 设定图 page lists what the last replies were given.
 - **对抗倾向 (`aspects.combat_style` on a person).** How the person acts in a confrontation, as five sentences, in versions like 常态:
   - `start` (出手): when they start a fight themselves;
   - `force` (下手): how much of their strength they use, whether they kill, when they go all out;

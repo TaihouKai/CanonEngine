@@ -5,7 +5,7 @@ import type { CanonPack } from '../game/types';
 export const STORAGE_VERSION = 1;
 /** Release version: shown to users, and written into campaigns and backups as the version that made them (kept equal
  *  to package.json/manifest.json by a unit test). */
-export const ENGINE_RELEASE = '1.64.0';
+export const ENGINE_RELEASE = '1.65.0';
 
 export type RecordDraft = Omit<LedgerRecord, 'sequence' | 'branchId' | 'commitId'>;
 
@@ -59,6 +59,10 @@ export interface Interpretation {
   timeBound?: number;
   /** 战斗分析: the ruling this reply was written from (the panel shows it). */
   combat?: import('../combat').Ruling;
+  /** 设定: what this reply was given of the setting graph (ids only: the nodes its texts named, those taken around
+   *  them, those left out for the budget), which of them the reply itself names (used), and what else of the
+   *  setting the reply names (raised: in play for the next turn). */
+  setting?: import('../setting').SettingRead & { used: Id[]; raised?: Id[] };
   flashback: boolean;
   /** Ids of scene entities depicted (for the next turn's scene scope). */
   sceneEntities: Id[];
