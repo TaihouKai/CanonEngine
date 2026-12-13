@@ -1006,7 +1006,7 @@ function walkSetting(L, state, starts, opts) {
     return {
       node,
       depth: s.depth,
-      full: s.depth <= opts.fullDepth,
+      full: s.depth <= opts.fullDepth && !opts.gist?.has(id),
       from,
       viaFrom: s.viaFrom,
       viaLabel: s.viaLabel,
@@ -1771,7 +1771,7 @@ function grudgesNow(state, tick = state.clock.lo, target) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.7.4";
+var API_VERSION = "0.7.5";
 var bad = (m) => {
   throw new EngineError("invalid_input", m);
 };
@@ -8397,7 +8397,8 @@ function judgeTurn(a) {
   };
   const describe = (id) => (L.entities.get(id)?.static_description || index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
   const inFight = now.things.map((t) => t.node).filter((x) => N.has(x));
-  const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight]);
+  const named = namedInText(index, a.message, [...fighters, ...bystanders]).map((n) => n.node);
+  const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight, ...named]);
   const walk = walkSetting(L, index.state, starts, { ...a.settings, when: a.when });
   const objective = new Set(walkSetting(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
   const sourceText = new Map((a.sources || []).map((x) => [x.ref, x.text]));

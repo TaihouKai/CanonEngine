@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.65.0 — 2026-12-14
+
+Kernel interface `0.7.5`. Layer 1 of `docs/SETTING_GRAPH_PLAN_ZH.md`: the setting graph is read in any turn, not only in fights. No extra request to the model.
+
+- **A turn that names something of the setting gets that part of the graph.** When the player's message names a node of the pack's setting graph (a concept, a rule, an ability: its name stands in the message), the game master gets what the setting says of it before writing: the named nodes whole, then what they link to and what links to them, a line each. With them goes what those acting are in the setting (the concepts the player character and the people spoken of are linked to) and the rules those concepts come under: "an esper who uses magic is badly hurt" is found when an esper touches magic, though the message names only magic. Before 1.65.0 the graph reached the game master only through a fight's ruling.
+  - The reviewer gets the same read of the message and of the reply. A reply that plainly goes against the setting is reported as a note; it does not force a rewrite.
+  - What belongs to one entity (its own abilities, what an organization is) is named only where that entity is in the scene or spoken of. A turn that names nothing of the setting gets nothing added.
+  - Found by name in code, so a thing the message only describes is not found. Node names should be the words the story uses; other words for the same thing go in brackets after the name (see the authoring guide).
+  - In a fight, the judge is also shown what the message itself names (a rule turned to use, a shared ability), whoever it is linked to.
+- **The inspector's 设定图 page lists what the last replies were given**: the things the message named, what those acting are, what was taken with them, what did not fit; ✓ marks what the reply itself names. Clicking one centres the graph on it.
+- **Settings → Advanced → 设定图（平时）**: the switch (on by default) and the size limit (2500 characters).
+- **Kernel**: `query.named(s, { text, owners? })`, the nodes a text names; `query.reach` takes `inward` (from a start that is a node, also the nodes that link to it). Together they give any host the part of the setting a text brings into play. `judge` starts its walk from what the message names as well.
+- The extension's requests to the model are unchanged for every turn that names nothing of the setting.
+
 ## 1.64.0 — 2026-12-14
 
 Pack format `3.0.0`; kernel interface `0.7.4` (names of types only). The extension's requests to the model are unchanged.

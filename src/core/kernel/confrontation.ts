@@ -239,6 +239,7 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
    *  step, after everything reached along the links, and never into what belongs to one entity: what depends on it,
    *  what is made of it, what counters it. For reading by what a text names; a fight's walk does not. */ inward?: boolean | readonly Id[];
   /** Which of the nodes beyond a start's own are taken from that start (none given: all). */ follow?: (start: Id, node: SettingNode) => boolean;
+  /** Nodes given as their gist however near they are. */ gist?: ReadonlySet<Id>;
   /** When a node's event is, for a world that has events in time (precedents are told in their order). */ when?: (eventId: Id) => { lo: number; hi: number; exact: boolean } | null }): Walk {
   const tick = opts.tick ?? state.clock.lo;
   const N = settingNodes(L, state);
@@ -278,7 +279,7 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     const node = N.get(id)!;
     const from = [...s.from].sort((a, b) => startAt.get(a)! - startAt.get(b)!);
     const t = when(node);
-    return { node, depth: s.depth, full: s.depth <= opts.fullDepth, from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? 'was in it'}`, tier: tierOf(node, s.depth, s.inward), order: s.order,
+    return { node, depth: s.depth, full: s.depth <= opts.fullDepth && !opts.gist?.has(id), from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? 'was in it'}`, tier: tierOf(node, s.depth, s.inward), order: s.order,
       // precedents: over in the story before now first, then the nearest in time
       past: t && t.hi <= tick ? 0 : 1, distance: t ? Math.abs(t.lo - tick) : Infinity };
   });

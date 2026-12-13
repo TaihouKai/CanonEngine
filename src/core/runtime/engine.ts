@@ -25,7 +25,7 @@ import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type G
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { settleRelations } from './relate';
 import { NSFW_SECTION } from '../nsfw';
-import { namedNow, settingInPlay, type SettingRead } from '../setting';
+import { namedNow, settingInPlay, settingReadsView, type SettingRead, type SettingReadView } from '../setting';
 import { dangerSources, grudgesForReview, grudgesNow, hostileDue, hostileSection, hostilityPanelRecord, hostilityView, type DangerLevel, type HostileDue, type HostilityChange, type HostilityViewData } from '../hostility';
 import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromMessage, fightNow, fightNowInput, identifyInFight, judgeFight, panelRecord, rulingForReview, rulingRecord, statesSection, type CombatChange, type CombatViewData, type FightOut, type Ruling } from '../combat';
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
@@ -3620,6 +3620,13 @@ export class CanonEngine {
     if (!this.campaign() || !this.current) return 0;
     const f = fightNow(this.current.replay.state);
     return f.ongoing ? Math.max(1, f.participants.length) : 0;
+  }
+
+  /** 设定: what the last replies were given of the setting graph (setting/panel.ts), latest first. */
+  settingReads(): SettingReadView[] {
+    if (!this.campaign() || !this.current) return [];
+    const reads = this.current.replay.applied.filter((a) => a.interp.setting).map((a) => ({ tick: a.interp.sceneEnd?.lo ?? this.current!.replay.state.clock.lo, read: a.interp.setting! }));
+    return settingReadsView(this.current.index, reads, this.campaign()!.binding.originDate);
   }
 
   /** 战斗: the fight, the last rulings, everyone's states and 对抗倾向 and the setting around a focus, as the inspector's

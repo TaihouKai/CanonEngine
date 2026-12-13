@@ -110,6 +110,8 @@ describe('设定: a turn that names something of the setting gets that part of t
     expect(review(x)).toContain('For the review:');
     expect(kept(x)).toMatchObject({ named: [{ node: 'cb-firearms', words: 'firearms' }], left: [], used: ['cb-firearms'] });
     expect(kept(x)!.nodes[0]).toEqual({ id: 'cb-firearms', depth: 1, from: 'cb-firearms' });
+    // the inspector's view of it: names for the ids, ✓ where the reply names the thing too
+    expect(x.engine.settingReads()).toMatchObject([{ named: [{ id: 'cb-firearms', name: 'Firearms', kind: 'rule', words: 'firearms', used: true }], are: [], left: [] }]);
     // no request beyond those of any turn
     expect(x.model.tasks('combat').length + x.model.tasks('combat_fill').length + x.model.tasks('combat_who').length).toBe(0);
   });

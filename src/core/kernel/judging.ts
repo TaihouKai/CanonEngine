@@ -5,6 +5,7 @@
 // stops it; states, objects changing hands, things that stop, who saw what). Worked out on live games.
 // A caller may put the acts of some of the people in a message of its own (someone plays them): `played`.
 import type { FactDelta, FactValue, Id, StatusChange, Until, Witnessed } from './types';
+import { namedInText } from './setting-read';
 import { ABILITY_PARTS } from './types';
 import type { World } from './world';
 import type { WorldIndex } from './world-query';
@@ -111,8 +112,10 @@ export function judgeTurn(a: {
   // 2. what the fight needs
   // (the people here who may join are walked from too: what they can do is part of the turn)
   // (and the things of the setting at work in it: a device running, an object used)
+  // (and what the message itself names of the setting — a rule turned to use, a shared ability — whoever it is linked to)
   const inFight = now.things.map((t) => t.node).filter((x) => N.has(x));
-  const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight]);
+  const named = namedInText(index, a.message, [...fighters, ...bystanders]).map((n) => n.node);
+  const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight, ...named]);
   const walk = walkSetting(L, index.state, starts, { ...a.settings, when: a.when });
   const objective = new Set(walkSetting(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
   const sourceText = new Map<string, string>((a.sources || []).map((x) => [x.ref, x.text]));

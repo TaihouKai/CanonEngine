@@ -1116,7 +1116,7 @@ function walkSetting(L, state, starts, opts) {
     return {
       node,
       depth: s.depth,
-      full: s.depth <= opts.fullDepth,
+      full: s.depth <= opts.fullDepth && !opts.gist?.has(id),
       from,
       viaFrom: s.viaFrom,
       viaLabel: s.viaLabel,
@@ -6973,7 +6973,8 @@ function judgeTurn(a) {
   };
   const describe = (id) => (L.entities.get(id)?.static_description || index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
   const inFight = now.things.map((t2) => t2.node).filter((x) => N.has(x));
-  const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight]);
+  const named = namedInText(index, a.message, [...fighters, ...bystanders]).map((n) => n.node);
+  const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight, ...named]);
   const walk2 = walkSetting(L, index.state, starts, { ...a.settings, when: a.when });
   const objective = new Set(walkSetting(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
   const sourceText = new Map((a.sources || []).map((x) => [x.ref, x.text]));
@@ -43179,7 +43180,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.64.0";
+var ENGINE_RELEASE = "1.65.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -47163,7 +47164,7 @@ function namedNow(index, texts, owners) {
   if (index.pack.setting.none !== null || !text.trim()) return [];
   return namedInText(index, text, uniq([...owners.filter((id) => index.entityExists(id)), ...spokenOf(index, text)])).slice(0, NAMED_MAX);
 }
-var HEAD = `SETTING IN PLAY (\u8BBE\u5B9A: what this world's setting says of the things the player's message or the scene names, and of what those acting are in it. Rules of the world, not events: nothing in it happened, and none of it is a cue to bring something up). Where the reply touches these things it holds to them \u2014 what a power does and cannot do, what it needs, what it costs, what stops it, what happens to someone of one kind who touches a thing of another. First the things named and what those acting are, whole; then what they are tied to, in a line each ("A \u2014how\u2192 B"). Never recite it. A character knows of it what they would know; a part marked not public, only those named with it.`;
+var HEAD = `SETTING IN PLAY (\u8BBE\u5B9A: what this world's setting says of the things the player's message or the scene names, and of what those acting are in it. Rules of the world, not events: nothing in it happened, and none of it is a cue to bring something up). Where the reply touches these things it holds to them \u2014 what a power does and cannot do, what it needs, what it costs, what stops it, what happens to someone of one kind who touches a thing of another. First the things named, whole; then what those acting are and what all these are tied to, in a line each ("A \u2014how\u2192 B"). Never recite it. A character knows of it what they would know; a part marked not public, only those named with it.`;
 var REVIEW = "For the review: a reply that plainly goes against an entry here with no cause in the story (a power doing what its text rules out) is reported in violations with blocking=false \u2014 noted, not a reason to rewrite. What the setting does not say is free.";
 function settingInPlay(index, a) {
   const named = namedNow(index, a.texts, a.owners);
@@ -47185,7 +47186,9 @@ function settingInPlay(index, a) {
     budgetChars: a.settings?.budgetChars ?? DEFAULT_SETTING_READ.budgetChars,
     inward: starts,
     // from what someone is, only the rules it comes under
-    follow: (start, n) => !are.has(start) || n.kind === "rule"
+    follow: (start, n) => !are.has(start) || n.kind === "rule",
+    // and of what someone is, the gist: it is there for the rules, the Persona and the pack say the rest
+    gist: new Set(are.keys())
   });
   if (!walk2.nodes.length) return null;
   const words = new Map(named.map((n) => [n.node, n.words]));
@@ -47202,6 +47205,30 @@ function settingInPlay(index, a) {
     section: [HEAD, ...a.review ? [REVIEW] : [], ...lines].join("\n"),
     read: { named, are: [...are].filter(([id]) => walk2.nodes.some((w) => w.node.id === id)).map(([node, x]) => ({ node, who: x.who })), nodes: walk2.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...w.inward ? { inward: true } : {}, from: w.viaFrom })), left: walk2.cut, chars: walk2.chars }
   };
+}
+
+// src/core/setting/panel.ts
+function settingReadsView(index, reads, origin, last2 = 5) {
+  const N = settingNodes(index.pack, index.state);
+  const shown = (id) => {
+    const n = N.get(id);
+    return n ? { id, name: n.name, kind: n.owner === n.id ? index.entityKind(n.id) || n.kind : n.kind } : null;
+  };
+  const list = (ids, more) => ids.flatMap((id) => {
+    const s = shown(id);
+    return s ? [{ ...s, ...more(id) }] : [];
+  });
+  return reads.slice(-last2).reverse().map(({ tick, read: r }) => {
+    const used = new Set(r.used), named = new Map(r.named.map((n) => [n.node, n.words])), are = new Map((r.are || []).map((a) => [a.node, a.who]));
+    return {
+      when: formatTick(tick, origin),
+      named: list([...named.keys()], (id) => ({ words: named.get(id), used: used.has(id) })),
+      are: list([...are.keys()], (id) => ({ who: index.entityExists(are.get(id)) ? index.entityName(are.get(id)) : are.get(id) })),
+      taken: list(r.nodes.map((n) => n.id).filter((id) => !named.has(id) && !are.has(id)), (id) => ({ used: used.has(id) })),
+      left: list(r.left, () => ({})),
+      chars: r.chars
+    };
+  });
 }
 
 // src/core/runtime/planner.ts
@@ -51501,6 +51528,12 @@ ${lines.join("\n")}`;
     const f = fightNow(this.current.replay.state);
     return f.ongoing ? Math.max(1, f.participants.length) : 0;
   }
+  /** 设定: what the last replies were given of the setting graph (setting/panel.ts), latest first. */
+  settingReads() {
+    if (!this.campaign() || !this.current) return [];
+    const reads = this.current.replay.applied.filter((a) => a.interp.setting).map((a) => ({ tick: a.interp.sceneEnd?.lo ?? this.current.replay.state.clock.lo, read: a.interp.setting }));
+    return settingReadsView(this.current.index, reads, this.campaign().binding.originDate);
+  }
   /** 战斗: the fight, the last rulings, everyone's states and 对抗倾向 and the setting around a focus, as the inspector's
    *  战斗 page shows them (combat/panel.ts). query: the page's search box; focus: the setting's centre (null: the page's
    *  own pick). */
@@ -52412,6 +52445,14 @@ var D = {
   combatSrc_fill: { zh: "\u8865\u586B", en: "filled in" },
   combatFighting: { zh: "\u6218\u6597\u4E2D", en: "fighting" },
   cbSetting: { zh: "\u8BBE\u5B9A", en: "Setting" },
+  stReads: { zh: "\u6700\u8FD1\u7684\u56DE\u590D\u5E26\u4E86\u54EA\u4E9B\u8BBE\u5B9A", en: "What the last replies were given of the setting" },
+  stReadsHint: { zh: "\u4F60\u7684\u6D88\u606F\u91CC\u63D0\u5230\u8BBE\u5B9A\u56FE\u91CC\u7684\u4E1C\u897F\u65F6\uFF0C\u5F15\u64CE\u628A\u56FE\u91CC\u76F8\u5173\u7684\u4E00\u6BB5\u4EA4\u7ED9\u5199\u6B63\u6587\u548C\u5BA1\u7A3F\u7684\u6A21\u578B\u3002\u5E26 \u2713 \u7684\u662F\u56DE\u590D\u6B63\u6587\u91CC\u4E5F\u51FA\u73B0\u4E86\u7684\u3002\u70B9\u4E00\u4E2A\u653E\u5230\u56FE\u7684\u4E2D\u5FC3\u3002", en: "When your message names something of the setting graph, the engine gives the part of the graph around it to the models that write and review the reply. \u2713: the reply names it too. Click one to centre the graph on it." },
+  stReadsNone: { zh: "\u8FD8\u6CA1\u6709\u3002\u4F60\u7684\u6D88\u606F\u91CC\u63D0\u5230\u8BBE\u5B9A\u56FE\u91CC\u7684\u4E1C\u897F\uFF08\u4E00\u79CD\u80FD\u529B\u3001\u4E00\u6761\u89C4\u5219\u3001\u4E00\u4E2A\u6982\u5FF5\u7684\u540D\u5B57\uFF09\u65F6\uFF0C\u8FD9\u91CC\u4F1A\u5217\u51FA\u90A3\u4E00\u56DE\u5408\u5E26\u4E0A\u7684\u8BBE\u5B9A\u3002", en: "None yet. When your message names something of the setting graph (an ability, a rule, a concept), what that turn was given is listed here." },
+  stReadNamed: { zh: "\u6D88\u606F\u91CC\u63D0\u5230\u7684\uFF1A", en: "Named in the message:" },
+  stReadAre: { zh: "\u5F53\u4E8B\u4EBA\u662F\u4EC0\u4E48\uFF1A", en: "What those acting are:" },
+  stReadTaken: { zh: "\u8FDE\u5E26\u53D6\u51FA\u7684\uFF1A", en: "Taken with them:" },
+  stReadLeft: { zh: "\u7BC7\u5E45\u4E0D\u591F\u6CA1\u5E26\u4E0A\u7684\uFF1A", en: "Left out for size:" },
+  stReadSize: { zh: "{n} \u4E2A\u8282\u70B9 \xB7 {c} \u5B57\u7B26", en: "{n} nodes \xB7 {c} characters" },
   stNone: { zh: "\u8FD9\u4E2A\u5267\u672C\u6CA1\u6709\u8BBE\u5B9A\uFF1A{r}", en: "This pack has no setting: {r}" },
   cbSettingTip: { zh: "\u5267\u672C\u7684\u8BBE\u5B9A\uFF1A\u9ED8\u8BA4\u6309\u4EC0\u4E48\u5224\u65AD\uFF08\u6BD4\u5982\u73B0\u5B9E\u7269\u7406\uFF09\uFF0C\u4EE5\u53CA\u6982\u5FF5\u3001\u89C4\u5219\u3001\u80FD\u529B\u3001\u5148\u4F8B\u3001\u5371\u9669\u8FD9\u4E9B\u8282\u70B9\u548C\u5B83\u4EEC\u4E4B\u95F4\u7684\u8FDE\u63A5\u3002\u4EBA\u7269\uFF08\u5305\u62EC\u4F60\uFF09\u3001\u5730\u70B9\u548C\u7EC4\u7EC7\u6302\u5728\u8FD9\u4E9B\u8282\u70B9\u4E0A\uFF1A\u6218\u6597\u65F6 CanonEngine \u4ECE\u53C2\u6218\u8005\u6302\u7740\u7684\u8282\u70B9\u51FA\u53D1\uFF0C\u6CBF\u8FDE\u63A5\u53D6\u8D44\u6599\u4EA4\u7ED9\u5224\u5B9A\uFF1B\u4E3B\u52A8\u654C\u5BF9\u4ECE\u5730\u70B9\u6302\u7740\u7684\u5371\u9669\u91CC\u627E\u4F1A\u627E\u4E0A\u4F60\u7684\u4EBA\u3002\n\u56FE\u4EE5\u4E00\u4E2A\u8282\u70B9\u6216\u4E00\u4E2A\u4EBA\u4E3A\u4E2D\u5FC3\uFF0C\u753B\u51FA\u5468\u56F4\u4E24\u5C42\uFF1A\u70B9\u56FE\u4E0A\u7684\u70B9\u5C31\u4EE5\u5B83\u4E3A\u4E2D\u5FC3\u5C55\u5F00\uFF0C\u9F20\u6807\u505C\u5728\u70B9\u4E0A\u80FD\u770B\u5230\u5B83\u7684\u6BCF\u6761\u8FDE\u63A5\uFF1B\u56FE\u4E0B\u9762\u662F\u4E2D\u5FC3\u7684\u5168\u6587\u548C\u8FDE\u63A5\u3002\u4E0B\u9762\u7684\u6807\u7B7E\u3001\u9875\u9762\u4E0A\u4EFB\u4F55\u84DD\u8272\u7684\u8282\u70B9\u540D\uFF0C\u4EE5\u53CA\u641C\u7D22\u6846\uFF08\u6309\u540D\u5B57\u6216\u5185\u5BB9\u627E\u8282\u70B9\uFF0C\u6309\u540D\u5B57\u627E\u4EBA\uFF09\u90FD\u80FD\u6362\u4E2D\u5FC3\u3002", en: "The pack's setting: what holds by default (e.g. real-world physics) and its nodes \u2014 concepts, rules, abilities, precedents, dangers \u2014 with their links. People (you too), places and organizations are linked to them: in a fight Canon Engine walks the links out from the nodes the fighters are linked to and gives what it finds to the ruling; \u4E3B\u52A8\u654C\u5BF9 finds who may come for you among the dangers a place is linked to.\nThe graph shows two steps around one node or person: click a point to centre on it, hover one to see its links; under it the centre in full with its links. The chips below, any node name on the page and the search box (nodes by name or text, people by name) move the centre too." },
   cbFound: { zh: "\u641C\u7D22\u5230 {n} \u4E2A\uFF08\u8282\u70B9\u6309\u540D\u5B57\u6216\u5185\u5BB9\uFF0C\u4EBA\u6309\u540D\u5B57\uFF09\u3002\u70B9\u4E00\u4E2A\u653E\u5230\u56FE\u7684\u4E2D\u5FC3\u3002", en: "{n} found (nodes by name or text, people by name). Click one to centre the graph on it." },
@@ -54407,7 +54448,7 @@ function combatHtml(v, query2, picked, tip2) {
   const html = sec("cb-now", t("combatNow"), fight, tip2("combatTip"), "ci-keep") + sec("cb-rulings", t("combatRulings"), v.rulings.length ? v.rulings.map(ruling).join("") : empty(t("combatNoRulings"))) + sec("cb-people", t("combatPeople"), note + people.map(person).join("") + (v.hidden ? `<div class="ci-muted">${esc3(t("combatHidden").replace("{n}", String(v.hidden)))}</div>` : ""));
   return { html, secs };
 }
-function settingHtml(v, tip2) {
+function settingHtml(v, tip2, reads = []) {
   if (!v) return { html: empty(t("graphNoData")), secs: [] };
   if (v.none !== null) return { html: empty(t("stNone").replace("{r}", v.none)), secs: [] };
   const knownBy = (k) => k ? chip2(k.length ? t("cbKnownBy").replace("{w}", k.join("\u3001")) : t("cbSecret"), "warn") : "";
@@ -54441,7 +54482,10 @@ function settingHtml(v, tip2) {
   const big = S.focus ? `<div class="ci-big-head">${dot(S.focus.kind)}<b class="ci-title">${esc3(S.focus.name)}</b><span class="ci-muted">${esc3(t("cbBigSteps"))}</span><span class="ci-sp"></span><button class="menu_button ci-x" data-act="cb-big-close" title="${esc3(t("ciClose"))}">\u2715</button></div>${wide.canvas}${wide.cap}` : void 0;
   const finder = S.found ? `<div class="ci-muted">${esc3(t("cbFound").replace("{n}", String(S.found.length)))}</div><div class="ci-chips">${S.found.map(nodeChip).join("")}</div>${S.more ? `<div class="ci-muted">${esc3(t("cbMore").replace("{n}", String(S.more)))}</div>` : ""}` : (S.starts.length ? `<div class="ci-chips"><span class="ci-muted">${esc3(t("cbStarts"))}</span>${S.starts.map(nodeChip).join("")}</div>` : "") + S.byKind.map((k) => fold(`cbk-${k.kind}`, `${t("cbKind_" + k.kind)} \xB7 ${k.items.length}`, `<div class="ci-chips">${k.items.map((i) => nodeChip({ ...i, kind: k.kind })).join("")}</div>`)).join("") + `<div class="ci-muted">${esc3(t("cbSearchHint").replace("{all}", String(S.total)))}</div>`;
   const setting = fold("cb-basis", t("cbBasisFold"), `<div class="ci-muted">${esc3(v.basis)}</div>`) + graph + `<div class="ci-cbfind">${finder}</div>` + (S.hidden ? `<div class="ci-muted">${esc3(t("cbHidden").replace("{n}", String(S.hidden)))}</div>` : "");
-  const html = sec("cb-setting", t("cbSetting"), setting, tip2("cbSettingTip"), "ci-keep");
+  const mark = (x) => `<button class="ci-nodechip${S.focus?.id === x.id ? " ci-on" : ""}" data-act="cb-node" data-node="${esc3(x.id)}">${dot(x.kind)}${esc3(x.name)}${x.used ? " \u2713" : ""}</button>`;
+  const read3 = (r) => `<div class="ci-item"><div class="ci-head"><span class="ci-muted">${esc3(r.when)}</span><span class="ci-sp"></span><span class="ci-muted">${esc3(t("stReadSize").replace("{n}", String(r.named.length + r.are.length + r.taken.length)).replace("{c}", String(r.chars)))}</span></div><div class="ci-body"><div class="ci-chips"><span class="ci-muted">${esc3(t("stReadNamed"))}</span>${r.named.map(mark).join("")}</div>` + (r.are.length ? `<div class="ci-chips"><span class="ci-muted">${esc3(t("stReadAre"))}</span>${r.are.map((x) => `<span class="ci-muted">${esc3(x.who)}:</span>${mark(x)}`).join("")}</div>` : "") + (r.taken.length ? `<div class="ci-chips"><span class="ci-muted">${esc3(t("stReadTaken"))}</span>${r.taken.map(mark).join("")}</div>` : "") + (r.left.length ? `<div class="ci-chips"><span class="ci-muted">${esc3(t("stReadLeft"))}</span>${r.left.map(mark).join("")}</div>` : "") + `</div></div>`;
+  const given = fold("st-reads", `${t("stReads")} \xB7 ${reads.length}`, reads.length ? `<div class="ci-muted">${esc3(t("stReadsHint"))}</div>${reads.map(read3).join("")}` : `<div class="ci-muted">${esc3(t("stReadsNone"))}</div>`);
+  const html = sec("cb-setting", t("cbSetting"), setting + given, tip2("cbSettingTip"), "ci-keep");
   const mount = (root, pick) => {
     const c = root.querySelector("canvas.ci-cbgraph");
     const inBig = !!c?.closest(".ci-big");
@@ -54826,7 +54870,7 @@ function createInspector(d) {
         return combatHtml(E2().combatView(spoilers, q, cbFocus), q, cbPicked, d.tip);
       }
       case "setting": {
-        const pg = settingHtml(E2().combatView(spoilers, filters.get("setting") || "", cbFocus), d.tip);
+        const pg = settingHtml(E2().combatView(spoilers, filters.get("setting") || "", cbFocus), d.tip, E2().settingReads());
         return { ...pg, mount: (root) => pg.mount?.(root, (id) => {
           cbFocus = id;
           render(true);

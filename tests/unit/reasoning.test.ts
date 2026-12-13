@@ -639,6 +639,15 @@ describe('reasoning: judge rules a turn of a confrontation by the setting graph'
   ];
   const ruling = (o: object) => answer({ reasoning: 'r', exchanges: [{ actor: 'rook', text: 'Rook swings.', basis: [{ ref: 'iron-skin' }] }, { actor: 'vey', text: 'Vey calls lightning.', basis: [{ ref: 'nowhere' }] }], statuses: [], over: false, ...o });
 
+  it('J0b what the message itself names of the setting is shown to the judge, whoever it is linked to', () => {
+    const s = reduce(jw(), [{ type: 'confrontation', at: 10, participants: ['vey', 'bel'] }]);
+    const shown = (message: string) => JSON.parse(judge.prepare(s, { message })!.messages[1].content.replace(/^[^\n]*\n/, '')).nodes.map((n: { id: string }) => n.id);
+    expect(shown('Vey points at the gate.')).toEqual(['storm-call']);
+    expect(shown('Vey points at the iron gate: metal carries lightning, and Bel is leaning on it.')).toEqual(['storm-call', 'r-metal']);
+    // what belongs to someone who is not there is not named
+    expect(shown('Vey remembers a man with iron skin.')).toEqual(['storm-call']);
+  });
+
   it('J0 query.reach: the part of the setting some people reach, by depth and within a budget — the walk the judge is shown', () => {
     const s = reduce(jw(), [...before, { type: 'link', at: 10, who: 'bel', node: 'r-metal', label: 'may know', filled: true }]);
     const r = query.reach(s, { from: ['rook', 'vey'] });
