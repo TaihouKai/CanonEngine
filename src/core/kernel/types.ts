@@ -103,6 +103,11 @@ export interface SettingNode {
   /** Other words a story uses for it (a node named "Noble phantasms and the release of the true name" is spoken of
    *  as "noble phantasm"): a text that has one of them names the node, as its name does. */
   aliases?: string[];
+  /** What must be so for it to hold, when it does not hold everywhere in this world: the conditions themselves, not
+   *  whose it is ("the command spells are made and resupplied by an institution's summoning system, not granted by a
+   *  Grail" — whoever brings that about in a story has it). Wherever the node is given, whole or as its gist, its
+   *  premise is given with it. */
+  premise?: string;
   parts?: { part: AbilityPart; text: string; visibility?: Visibility }[];
   who?: Id[]; event_id?: Id;
   /** A danger: the hours it happens in (from–to, may cross midnight; absent: any time) and how often someone there

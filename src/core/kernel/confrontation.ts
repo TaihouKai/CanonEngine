@@ -232,7 +232,8 @@ export interface Walk { nodes: WalkedNode[]; /** reached but left out for the bu
  *  same two or more of them;
  *  depth 2; further out; then up to PRECEDENTS_EACH other fights of each (those already over in the story first, the
  *  nearest in time first). Within each, the starts take turns, so no one's long history crowds out another's
- *  abilities. Past the budget the rest is left out (listed in cut). */
+ *  abilities. Past the budget the rest is left out (listed in cut). A node's premise counts in its size: it goes
+ *  wherever the node goes. */
 export const PRECEDENTS_EACH = 3;
 export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { maxDepth: number; fullDepth: number; budgetChars: number; tick?: number; /** only what holds without filled-in links (what can stand against the player's words). */ objective?: boolean;
   /** From a start that is a node (true: every such start; or those listed), also the nodes that link to it — one
@@ -312,7 +313,7 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
   const nodes: WalkedNode[] = [], cut: Id[] = [];
   let chars = 0;
   for (const w of list) {
-    const size = (w.full ? w.node.text.length + (w.node.parts || []).reduce((n, p) => n + p.text.length, 0) : w.node.gist.length) + w.node.name.length + 20;
+    const size = (w.full ? w.node.text.length + (w.node.parts || []).reduce((n, p) => n + p.text.length, 0) : w.node.gist.length) + (w.node.premise || '').length + w.node.name.length + 20;
     if (cut.length || (chars + size > opts.budgetChars && nodes.length)) { cut.push(w.node.id); continue; }   // in order: once over, the rest is out
     chars += size;
     nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...(w.inward ? { inward: true as const } : {}) });

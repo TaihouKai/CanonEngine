@@ -215,6 +215,7 @@ export function startSetting(root, first, load, reduced) {
       + (n.parent ? `<div class="sg-d-path">${pathOf(n)}</div>` : '')
       + `<div class="sg-d-how h-${how}">${t('sg.how.' + how, { words: esc(n.named || '') })}</div>`
       + (n.text ? `<p class="sg-d-text">${esc(n.text).replace(/\n/g, '<br>')}</p>` : '')
+      + (n.premise ? `<p class="sg-d-text sg-d-premise"><b>${t('sg.premise')}</b> ${esc(n.premise)}</p>` : '')
       + (st.id !== n.id || st.mode !== 'around' ? `<button class="sg-go" data-go="${esc(n.id)}">${t('sg.from')}</button>` : '');
   };
   const showCount = () => {

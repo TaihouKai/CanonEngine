@@ -196,6 +196,11 @@ interface SettingNode {
 	/** Other words a story uses for it (a node named "Noble phantasms and the release of the true name" is spoken of
 	 *  as "noble phantasm"): a text that has one of them names the node, as its name does. */
 	aliases?: string[];
+	/** What must be so for it to hold, when it does not hold everywhere in this world: the conditions themselves, not
+	 *  whose it is ("the command spells are made and resupplied by an institution's summoning system, not granted by a
+	 *  Grail" — whoever brings that about in a story has it). Wherever the node is given, whole or as its gist, its
+	 *  premise is given with it. */
+	premise?: string;
 	parts?: {
 		part: AbilityPart;
 		text: string;
@@ -353,7 +358,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.6";
+export declare const API_VERSION = "0.7.7";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -823,7 +828,8 @@ export declare const query: {
 			kind: string;
 			name: string;
 			gist: string;
-			text: string;
+			text: string; /** what must be so for it to hold (left out: it holds everywhere in this world). */
+			premise?: string;
 			owner?: Id;
 		}[];
 		links: {
@@ -854,7 +860,8 @@ export declare const query: {
 	 *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
 	 *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
 	 *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
-	 *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`). */
+	 *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`).
+	 *  A node that holds only under a condition gives it as `premise`, whole or as a gist. */
 	reach(s: State, o: {
 		from: Id[];
 		maxDepth?: number;
@@ -877,6 +884,7 @@ export declare const query: {
 			/** it links to `through.from` (the walk went against the link). */ inward?: true;
 			full: boolean;
 			gist: string;
+			premise?: string;
 			text?: string;
 			parts?: {
 				part: string;
@@ -895,7 +903,9 @@ export declare const query: {
 	 *  play before these texts (the answer of `inPlayAfter` for the reading before): it starts the reading too, without
 	 *  its name. `chars`: the budget (default 2500; null: no bound); what did not fit is in `left`. `most`: how many
 	 *  nodes named or carried the reading starts from at most — those the texts name first, then the carried ones, the
-	 *  least idle first (default: all). Each node says why it is there (`tie`). Nothing in play: no nodes. */
+	 *  least idle first (default: all). Each node says why it is there (`tie`). A node that holds only under a
+	 *  condition gives it as `premise`, whole or as a gist: whoever reads the node reads what must be so for it to
+	 *  hold. Nothing in play: no nodes. */
 	inPlay(s: State, o: {
 		texts: string[];
 		owners?: Id[];
@@ -915,6 +925,7 @@ export declare const query: {
 			depth: number;
 			full: boolean;
 			gist: string;
+			premise?: string;
 			text?: string;
 			parts?: {
 				part: string;

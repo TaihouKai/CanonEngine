@@ -87,6 +87,7 @@ export function settingHtml(v: CombatView | null, tip: (k: string) => string, re
       ...(n.of ? [`<div class="ci-muted">${esc(t('cbUseOf').replace('{a}', n.of.name))} ${nodeBtn(n.of.id, n.of.name)}</div>`] : []),
       ...(n.gist ? [`<div class="ci-muted">${esc(n.gist)}</div>`] : []),
       ...(n.text && n.text !== n.gist ? [`<div>${esc(n.text)}</div>`] : []),
+      ...(n.premise ? [`<div><b>${esc(t('cbPremise'))}：</b>${esc(n.premise)}</div>`] : []),
       ...(n.parts.length ? [`<table class="ci-kv">${n.parts.map((p) => `<tr><th>${esc(t('cbPart_' + p.part))}</th><td>${esc(p.text)} ${knownBy(p.knowers)}</td></tr>`).join('')}</table>`] : []),
       ...(n.who.length ? [`<div><b>${esc(t('cbWho'))}：</b>${esc(n.who.join('、'))}</div>`] : []),
       ...(n.event ? [`<div><b>${esc(t('cbEvent'))}：</b>${esc(n.event)}</div>`] : []),

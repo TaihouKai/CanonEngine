@@ -24,6 +24,8 @@ export interface SgNode {
   parent?: string; label?: string;
   /** the text as given (whole or the gist); for a node left out, its gist. */
   text: string;
+  /** what must be so for it to hold: given with it. */
+  premise?: string;
 }
 export interface SgEdge { from: string; to: string; label: string; /** a link the reading went along (the others only hold between nodes shown). */ walked?: true }
 export interface SgView { nodes: SgNode[]; edges: SgEdge[]; chars: number; budget: number; cut: number; /** the section the narrator is given (from a sentence). */ section?: string; named?: { node: string; words: string }[] }
@@ -55,7 +57,7 @@ export function settingDemo(L: LoadedPack, state: WorldState): SettingDemo {
   // the view of a walk: the nodes taken with what each was reached from, those left out, and every link among them
   const view = (taken: { id: string; depth: number; inward?: true; from: string; label?: string | null }[], left: string[], roots: Map<string, { entity?: true; parent?: string; label?: string; named?: string }>, gists: Set<string>, chars: number, budget: number): SgView => {
     const nodes = new Map<string, SgNode>();
-    const add = (n: SgNode) => { if (!nodes.has(n.id)) nodes.set(n.id, n); };
+    const add = (n: SgNode) => { if (!nodes.has(n.id)) nodes.set(n.id, N.get(n.id)?.premise && !n.entity ? { ...n, premise: N.get(n.id)!.premise } : n); };
     for (const [id, r] of roots) if (r.entity) add({ id, name: nameOf(id), kind: index.entityKind(id) || 'person', level: 0, how: 'start', entity: true, text: '' });
     const pending = [...taken];
     for (let pass = 0; pending.length && pass < 6; pass++) {

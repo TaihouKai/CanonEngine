@@ -1364,6 +1364,11 @@
           },
           "uniqueItems": true
         },
+        "premise": {
+          "description": "What must be so for it to hold, when it does not hold everywhere in this world. Written as the conditions themselves, not as whose it is: \"the command spells are made and resupplied by an institution's summoning system, not granted by a Grail (in the original: Chaldea)\" — whoever brings that about in a story has it. Wherever the node is read, whole or as its gist, the premise is read with it. For a concept, a rule or an ability.",
+          "type": "string",
+          "minLength": 1
+        },
         "gist": {
           "type": "string",
           "minLength": 1

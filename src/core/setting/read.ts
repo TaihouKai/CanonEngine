@@ -18,7 +18,7 @@ export const namedNow = (index: GameIndex, texts: string[], owners: Id[], namedM
 /** What stays in play after a reply (kernel inPlayAfter, with the engine's number of turns). */
 export const inPlayAfter = (read: Parameters<typeof after>[0], carryTurns = DEFAULT_SETTING_READ.carryTurns): Carried[] => after(read, carryTurns);
 
-const HEAD = 'SETTING IN PLAY (设定: what this world\'s setting says of the things the player\'s message names or the turns before brought into play, and of what those acting are in it. Rules of the world, not events: nothing in it happened, and none of it is a cue to bring something up). Where the reply touches these things it holds to them — what a power does and cannot do, what it needs, what it costs, what stops it, what happens to someone of one kind who touches a thing of another. First the things named, whole; then what those acting are and what all these are tied to, in a line each ("A —how→ B"). Never recite it. A character knows of it what they would know; a part marked not public, only those named with it.';
+const HEAD = 'SETTING IN PLAY (设定: what this world\'s setting says of the things the player\'s message names or the turns before brought into play, and of what those acting are in it. Rules of the world, not events: nothing in it happened, and none of it is a cue to bring something up). Where the reply touches these things it holds to them — what a power does and cannot do, what it needs, what it costs, what stops it, what happens to someone of one kind who touches a thing of another. First the things named, whole; then what those acting are and what all these are tied to, in a line each ("A —how→ B"). An entry with a premise ("holds only where: …") does not hold everywhere: it holds where what the premise says is so in the story — as the world stands, or as the story itself has brought it about, by whoever — and where it is not so, things go by the entries without one. Never recite it. A character knows of it what they would know; a part marked not public, only those named with it.';
 const REVIEW = 'For the review: a reply that plainly goes against an entry here with no cause in the story (a power doing what its text rules out) is reported in violations with blocking=false — noted, not a reason to rewrite. What the setting does not say is free.';
 
 /** The setting in play for this turn: the section for the game master (review: with the reviewer's line), and what
@@ -34,8 +34,9 @@ export function settingInPlay(index: GameIndex, a: { texts: string[]; owners: Id
   const lines = r.nodes.map((w) => {
     const n = w.node, t = w.tie;
     const tie = t.how === 'named' ? `named: «${t.words}»` : t.how === 'carried' ? 'in play since earlier' : t.how === 'is' ? `${index.entityName(t.who)} —${t.label}→ ${n.name}` : t.inward ? `${n.name} —${t.label}→ ${label(t.from)}` : `${label(t.from)} —${t.label ?? 'has'}→ ${n.name}`;
-    if (!w.full) return `- ${n.name} [${n.id}] (${what(n)}; ${tie}): ${n.gist}${secret(n.visibility)}`;
-    return [`- ${n.name} [${n.id}] (${what(n)}; ${tie})${secret(n.visibility)}: ${n.text}`, ...(n.parts || []).filter((p) => p.text.trim()).map((p) => `    ${p.part}: ${p.text}${secret(p.visibility)}`)].join('\n');
+    const premise = n.premise ? ` (holds only where: ${n.premise})` : '';
+    if (!w.full) return `- ${n.name} [${n.id}] (${what(n)}; ${tie}): ${n.gist}${premise}${secret(n.visibility)}`;
+    return [`- ${n.name} [${n.id}] (${what(n)}; ${tie})${secret(n.visibility)}: ${n.text}${premise}`, ...(n.parts || []).filter((p) => p.text.trim()).map((p) => `    ${p.part}: ${p.text}${secret(p.visibility)}`)].join('\n');
   });
   return { section: [HEAD, ...(a.review ? [REVIEW] : []), ...lines].join('\n'), read: r.read };
 }

@@ -20,7 +20,7 @@ import { EngineError } from './util';
 import { agoLabel, formatTick, fromTick } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.7.6';
+export const API_VERSION = '0.7.7';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -472,9 +472,9 @@ export const query = {
   },
   /** The setting graph confrontations are judged by: what the world runs on (basis), its nodes (concepts, rules,
    *  abilities, precedents; owner: whose ability it is) and the links between them. Empty for a world without one. */
-  setting(s: State): { basis: string; nodes: { id: Id; kind: string; name: string; gist: string; text: string; owner?: Id }[]; links: { from: Id; to: Id; label: string }[] } {
+  setting(s: State): { basis: string; nodes: { id: Id; kind: string; name: string; gist: string; text: string; /** what must be so for it to hold (left out: it holds everywhere in this world). */ premise?: string; owner?: Id }[]; links: { from: Id; to: Id; label: string }[] } {
     const N = settingNodes(s.world, s._state);
-    return { basis: s.world.setting.basis, nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...(n.owner ? { owner: n.owner } : {}) })),
+    return { basis: s.world.setting.basis, nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...(n.premise ? { premise: n.premise } : {}), ...(n.owner ? { owner: n.owner } : {}) })),
       links: [...s.world.setting.linksFrom.values()].flat().map((l) => ({ from: l.from, to: l.to, label: l.label })) };
   },
   /** The nodes of the setting a text names, in the order of the text, with the words that name each: concepts,
@@ -497,11 +497,12 @@ export const query = {
    *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
    *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
    *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
-   *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`). */
+   *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`).
+   *  A node that holds only under a condition gives it as `premise`, whole or as a gist. */
   reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean; inward?: boolean | Id[] }): {
     nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; /** which of `from` reach it. */ from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a precedent it was in). */ through: { from: Id; label: string | null };
       /** it links to `through.from` (the walk went against the link). */ inward?: true;
-      full: boolean; gist: string; text?: string; parts?: { part: string; text: string }[]; who?: Id[] }[];
+      full: boolean; gist: string; premise?: string; text?: string; parts?: { part: string; text: string }[]; who?: Id[] }[];
     left: Id[]; chars: number;
   } {
     if (!o || !Array.isArray(o.from) || !o.from.length) throw new EngineError('invalid_input', 'query.reach: "from" is a list of entities or nodes, at least one');
@@ -512,7 +513,7 @@ export const query = {
     const maxDepth = depth(o.maxDepth, 'maxDepth', 3);
     const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}), ...(o.inward ? { inward: o.inward } : {}) });
     return {
-      nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, ...(x.inward ? { inward: true as const } : {}), full: x.full, gist: x.node.gist,
+      nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, ...(x.inward ? { inward: true as const } : {}), full: x.full, gist: x.node.gist, ...(x.node.premise ? { premise: x.node.premise } : {}),
         ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), ...(x.node.who ? { who: x.node.who } : {}) })),
       left: w.cut, chars: w.chars,
     };
@@ -525,9 +526,11 @@ export const query = {
    *  play before these texts (the answer of `inPlayAfter` for the reading before): it starts the reading too, without
    *  its name. `chars`: the budget (default 2500; null: no bound); what did not fit is in `left`. `most`: how many
    *  nodes named or carried the reading starts from at most — those the texts name first, then the carried ones, the
-   *  least idle first (default: all). Each node says why it is there (`tie`). Nothing in play: no nodes. */
+   *  least idle first (default: all). Each node says why it is there (`tie`). A node that holds only under a
+   *  condition gives it as `premise`, whole or as a gist: whoever reads the node reads what must be so for it to
+   *  hold. Nothing in play: no nodes. */
   inPlay(s: State, o: { texts: string[]; owners?: Id[]; actors?: Id[]; carried?: { node: Id; idle: number }[]; chars?: number | null; most?: number | null }): {
-    nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; full: boolean; gist: string; text?: string; parts?: { part: string; text: string }[];
+    nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; full: boolean; gist: string; premise?: string; text?: string; parts?: { part: string; text: string }[];
       /** named: the texts name it (words). carried: in play since before. is: what `who` is (by the link `label`). link: reached from `from` by the link `label` (inward: it links to `from`). */
       tie: { how: 'named'; words: string } | { how: 'carried' } | { how: 'is'; who: Id; label: string } | { how: 'link'; from: Id; label: string | null; inward?: true } }[];
     named: { node: Id; name: string; words: string }[]; carried: { node: Id; idle: number }[]; are: { node: Id; who: Id }[]; left: Id[]; chars: number;
@@ -541,7 +544,7 @@ export const query = {
     const r = readSetting(s._index, { texts: o.texts, owners: o.owners, actors: o.actors, carried: o.carried, chars: o.chars === null ? Infinity : o.chars ?? 2500, most: o.most ?? null });
     if (!r) return { nodes: [], named: [], carried: [], are: [], left: [], chars: 0 };
     return {
-      nodes: r.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, full: x.full, gist: x.node.gist,
+      nodes: r.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, full: x.full, gist: x.node.gist, ...(x.node.premise ? { premise: x.node.premise } : {}),
         ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), tie: x.tie })),
       named: r.read.named.map((n) => ({ node: n.node, name: N.get(n.node)!.name, words: n.words })), carried: r.read.carried || [], are: r.read.are, left: r.read.left, chars: r.read.chars,
     };

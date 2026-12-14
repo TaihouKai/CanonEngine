@@ -72,13 +72,20 @@ describe('combat section of a pack', () => {
     expect(msgs(p).errors.join('\n')).toMatch(/战斗中 \(fighting\) is not for a person/);
   });
 
-  it('CB4 every person has 对抗倾向; a node nobody reaches and a person linked to nothing are warnings', () => {
+  it('CB4 every person has 对抗倾向; a person linked to nothing is a warning; a node no entity is linked to is none (a text names it)', () => {
     const p = demoRaw() as any;
     p.entities.push({ id: 'tomas', name: 'Tomas', aliases: [], kind: 'person', static_description: 'A docker.', source_refs: ['example-source'] });
     p.setting.nodes.push({ id: 'cb-lonely', kind: 'rule', name: 'x', gist: 'x', text: 'x', generated: true, source_refs: [] });
     const m = msgs(p);
     expect(m.errors.join('\n')).toMatch(/entities\/\d+\/aspects\/combat_style every person has 对抗倾向/);
-    expect(m.warnings.join('\n')).toMatch(/no entity reaches "cb-lonely"/);
+    expect(m.warnings.join('\n')).not.toMatch(/cb-lonely/);
+    // what must be so for a node to hold (premise): said, and for what a text names
+    const q = demoRaw() as any;
+    q.setting.nodes.push({ id: 'cb-cond', kind: 'rule', name: 'y', gist: 'y', text: 'y', premise: ' ', generated: true, source_refs: [] });
+    q.setting.nodes.find((x: any) => x.kind === 'precedent').premise = 'only there';
+    const pm = msgs(q).errors.join('\n');
+    expect(pm).toMatch(/premise a premise says what must be so/);
+    expect(pm).toMatch(/premise a premise is for a concept, a rule or an ability of the setting, not a precedent/);
     p.entities[p.entities.length - 1].aspects = { combat_style: [{ from_event: 'medic-ambush', start: 'a', force: 'a', response: 'a', limit: 'a', stop: 'a' }] };
     const n = msgs(p);
     expect(n.errors.join('\n')).toMatch(/the first version holds at the story start/);

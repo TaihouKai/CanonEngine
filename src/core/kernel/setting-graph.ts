@@ -80,6 +80,8 @@ export function lintSetting(pack: WorldSource, err: Report, warn: Report): void 
       if (new Set(parts).size < parts.length) err(`${at}/parts`, 'the same part twice');
       for (const p of parts) if (!ABILITY_PARTS.includes(p)) err(`${at}/parts`, `unknown part "${p}"`);
     }
+    if (n.premise !== undefined && !n.premise.trim()) err(`${at}/premise`, 'a premise says what must be so for the node to hold (leave it out for what holds everywhere)');
+    if (n.premise !== undefined && (n.kind === 'precedent' || n.kind === 'danger')) err(`${at}/premise`, `a premise is for a concept, a rule or an ability of the setting, not a ${n.kind} (a precedent is of its event, a danger of its place)`);
     if ((n.who || n.event_id) && n.kind !== 'precedent') err(`${at}`, `who and event_id are for precedents, not a ${n.kind}`);
     if (n.kind === 'precedent' && !n.who?.length) err(`${at}/who`, 'a precedent names who was in it');
     if ((n.hours || n.frequency) && n.kind !== 'danger') err(`${at}`, `hours and frequency are for dangers, not a ${n.kind}`);
@@ -99,8 +101,6 @@ export function lintSetting(pack: WorldSource, err: Report, warn: Report): void 
   // what an organization, object or other entity is in a fight (战斗中) is a node too: its id is the entity's
   const fighting = new Set(pack.entities.filter((e) => e.aspects?.fighting).map((e) => e.id));
   const isNode = (id: Id) => ids.has(id) || abilityIds.has(id) || fighting.has(id);
-  const reached = new Set<string>();
-  const out = new Map<string, string[]>();
   const seen = new Set<string>();
   (c.links || []).forEach((l, i) => {
     const at = `/setting/links/${i}`;
@@ -110,25 +110,20 @@ export function lintSetting(pack: WorldSource, err: Report, warn: Report): void 
     const key = `${l.from}>${l.to}`;
     if (seen.has(key)) warn(`${at}`, `a second link ${l.from} → ${l.to}`);
     seen.add(key);
-    out.set(l.from, [...(out.get(l.from) || []), l.to]);
   });
   const fromEntities = new Set<Id>();
   pack.entities.forEach((e, i) => {
     (e.aspects?.setting || []).forEach((l, j) => {
       if (!isNode(l.node)) err(`/entities/${i}/aspects/setting/${j}/node`, ents.has(l.node) ? `"${l.node}" is an entity that says nothing of what it is in a fight (aspects.fighting); what someone holds or belongs to is a fact of the world (holder, members)` : `unknown node "${l.node}"`);
       if (l.node === e.id) err(`/entities/${i}/aspects/setting/${j}/node`, 'a link to itself');
-      reached.add(l.node); fromEntities.add(l.node);
+      fromEntities.add(l.node);
     });
     (e.aspects?.abilities || []).forEach((a, j) => {
-      reached.add(a.id);
-      (a.links || []).forEach((l, k) => { if (!isNode(l.to)) err(`/entities/${i}/aspects/abilities/${j}/links/${k}/to`, `unknown node "${l.to}"`); out.set(a.id, [...(out.get(a.id) || []), l.to]); });
+      (a.links || []).forEach((l, k) => { if (!isNode(l.to)) err(`/entities/${i}/aspects/abilities/${j}/links/${k}/to`, `unknown node "${l.to}"`); });
     });
   });
-  for (const n of nodes) if (n.kind === 'precedent' && n.who?.some((w) => ents.has(w))) reached.add(n.id);
-  const queue = [...reached];
-  while (queue.length) for (const t of out.get(queue.shift()!) || []) if (!reached.has(t)) { reached.add(t); queue.push(t); }
   nodes.forEach((n, i) => { if (n.kind === 'danger' && !fromEntities.has(n.id)) err(`/setting/nodes/${i}`, `the danger "${n.id}" is linked from no place or organization: nobody ever meets it`); });
-  nodes.forEach((n, i) => { if (!reached.has(n.id)) warn(`/setting/nodes/${i}`, `no entity reaches "${n.id}" through links: a fight never gets it`); });
+  // (a concept, a rule or an ability no entity is linked to is still read: whenever a text names it — setting-read.ts)
   for (const { e, i } of people) {
     if (!e.aspects?.combat_style) err(`/entities/${i}/aspects/combat_style`, 'every person has 对抗倾向 in a pack with a setting graph (start, force, response, limit, stop; "照常人" when nothing sets them apart)');
     if (!e.aspects?.setting?.length && !e.aspects?.abilities?.length) warn(`/entities/${i}`, `"${e.id}" has no abilities and links to nothing of the setting: a fight knows nothing of what they are (link at least what kind of person they are)`);

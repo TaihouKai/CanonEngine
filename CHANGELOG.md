@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.67.0 — 2026-12-14
+
+Kernel interface 0.7.7. Example pack: Fate/Grand Order 1.3.0.
+
+- **A node of the setting can say what must be so for it to hold: `premise`.** Some of a setting holds everywhere in its world and some only under conditions: a way of one organization, the people of one land, what one incident made possible. Read without those conditions, the second kind is taken for the common run (a command spell that comes back every day, in an ordinary Holy Grail War). A node now gives them in `premise`, written as conditions and not as whose it is, so that whoever brings them about in a story has it.
+  - The engine gives the premise wherever it gives the node: with its whole text, with its one-line gist, to the fight's judge, in the inspector and on the website's graph. The narrator and the reviewer are told that such an entry holds only where its premise is so in the story, as the world stands or as the story has brought it about, and that elsewhere the entries without one stand.
+  - `query.inPlay`, `query.reach` and `query.setting` return it. It counts in the budget.
+  - A pack is no longer warned of a concept, rule or ability no entity is linked to: since 1.65 a text names it.
+  - The pack builder carries `premise` from the review file, and a node may name a source of its own (the project's `extra_sources`).
+  - A pack that uses `premise` needs this version of the engine.
+- **The Fate/Grand Order pack's setting graph is the setting of the wider work now** (Fate, TYPE-MOON), so a game that is not the story of Chaldea (an ordinary Holy Grail War) is not read by Chaldea's rules.
+  - What holds everywhere is written without the game's stage: the basis, servants, masters, magi, mana supply, command spells, phantasmal beasts and the rest no longer speak of singularities, Lostbelts or Fujimaru.
+  - What only holds under conditions says them: 16 nodes have a premise (demi-servants, pseudo-servants, Grand servants, shadow servants, phantoms, demon god pillars, Lostbelt kings, Crypters, the fairies of Britain, Yaga, the Heroic Spirit Swordmasters, simple summoning, the summoning system that stands in for a Grail, rayshift, singularities, Lostbelts). The command spell and mana supply nodes tell the ordinary rule first and then how it goes where an institution's system makes and feeds them.
+  - 22 nodes of the wider work were added: the Holy Grail War, the Grail, summoning, heroic spirits, spirit form, mystery, magecraft, mystic codes, bounded fields, reality marbles, mystic eyes, the Age of Gods, the Counter Force, the Root, the Mage's Association, the Church, vampires, homunculi, and four of the game's own (the summoning system, rayshift, singularities, Lostbelts). The general ones are the editor's, from the common setting of the works; the pack names that as a second source.
+  - "亚从者" is no longer another name of Mash: the word names the concept.
+
 ## 1.66.0 — 2026-12-14
 
 Kernel interface 0.7.6. Example packs: A Certain Magical Index 7.3.1, Fate/Grand Order 1.2.0.

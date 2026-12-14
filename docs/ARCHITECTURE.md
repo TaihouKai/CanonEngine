@@ -79,6 +79,7 @@ flowchart LR
 - What the reply itself names of the setting and was not given (`raised`) is in play for the next turn only, unless named again.
 - No model call, and nothing added to a turn with nothing in play.
 - What was read is kept with the reply (`Interpretation.setting`, ids only): the nodes named with their words, those carried from the turns before, the nodes taken, those left out for the budget, and which of them the reply itself names. `docs/SETTING_GRAPH_PLAN_ZH.md` says what these records are for.
+- A node may say what must be so for it to hold (`premise`: for a thing of one organization, one place, one incident, written as conditions). It is given with the node in every form — whole, as a gist, to the fight's judge, in the inspector — and the section tells the narrator that such an entry holds only where its premise is so in the story, as the world stands or as the story has brought it about.
 - For any host: `query.inPlay` is this whole reading in one call (texts, who is there, who acts, what is carried, the budget, how many starts at most) and says of every node why it is there (`tie`: named by which words, carried, what someone is, or reached over which link); `query.inPlayAfter` gives what stays in play for the next turn. The two steps it is made of stay public too: `query.named` and `query.reach` with `inward`.
 
 NSFW 模式 (the world holds back while the player wants a scene uninterrupted) is a small module of the same kind (`src/core/nsfw/index.ts`):

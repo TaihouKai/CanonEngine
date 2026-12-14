@@ -1753,7 +1753,9 @@ def build(project, out_path=None, raw=False):
                      'notes': f'覆盖 {chapters[0]["title"]} 至 {chapters[-1]["title"]}。'},
         'sources': [{'id': 'source-scripts', 'title': project.get('source_title', '剧情脚本（Atlas Academy 数据）'),
                      'locator': project.get('source_locator', f'https://static.atlasacademy.io/{src.get("region")}/Script/'), 'kind': 'primary',
-                     'notes': project.get('source_notes', '每个事件的 author_note 列出它所依据的脚本编号。摘要由模型根据脚本撰写，经代码整理。')}],
+                     'notes': project.get('source_notes', '每个事件的 author_note 列出它所依据的脚本编号。摘要由模型根据脚本撰写，经代码整理。')},
+                    # (what else the pack draws on, by hand: the project's "extra_sources", whole source records)
+                    *(project.get('extra_sources') or [])],
         'predicates': preds,
         'entities': ents,
         'initial_state': {'at': {'day': start // 1440, 'minute': 0}, 'facts': init_facts},

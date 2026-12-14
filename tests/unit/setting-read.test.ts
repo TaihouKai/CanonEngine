@@ -245,6 +245,20 @@ describe('设定: a turn that names something of the setting gets that part of t
     expect(settingInPlay(index, { texts: ['Bread and rain.'], owners: [] })).toBeNull();
   });
 
+  it('SR6b the section says a premise with the entry, whole or as a line', async () => {
+    const x = await setup();
+    const index = x.engine.current!.index;
+    const N = index.pack.setting.nodes;
+    N.set('cb-firearms', { ...N.get('cb-firearms')!, premise: 'There is powder to be had.' });
+    try {
+      const whole = settingInPlay(index, { texts: ['Firearms.'], owners: [] })!;
+      expect(whole.section).toMatch(/- Firearms \[cb-firearms\] \(rule; named: «firearms»\): .*\(holds only where: There is powder to be had\.\)/);
+      expect(whole.section).toMatch(/An entry with a premise \("holds only where: …"\) does not hold everywhere/);
+      const line = settingInPlay(index, { texts: ['A Union soldier.'], owners: [] })!;
+      expect(line.section).toMatch(/- Firearms \[cb-firearms\] \(rule; [^)]*→ Firearms\): [^\n]*\(holds only where: There is powder to be had\.\)/);
+    } finally { N.set('cb-firearms', (({ premise: _p, ...n }) => n)(N.get('cb-firearms')!)); }
+  });
+
   it('SR7 with what is named goes what those acting are, and the rules that kind comes under — not their abilities, not the rest', async () => {
     const raw = demoRaw() as any;
     raw.setting.nodes.push({ id: 'cb-medic', kind: 'concept', name: 'Field medic', gist: 'Trained to treat wounds.', text: 'Trained to treat wounds under fire.', generated: true, source_refs: [] },
@@ -273,5 +287,35 @@ describe('设定: a turn that names something of the setting gets that part of t
     expect(settingInPlay(index, { texts: ['I look at the firearms.'], owners: [] })!.read.are).toEqual([]);
     // named nothing: what someone is does not come by itself
     expect(settingInPlay(index, { texts: ['I talk to Mira.'], owners: [], actors: ['mira'] })).toBeNull();
+  });
+});
+
+describe('设定: a node that holds only under a condition says it (premise)', () => {
+  const w = () => createWorld({
+    predicates: [],
+    setting: { basis: 'Seals and sworn spirits.', nodes: [
+      { id: 'seal', kind: 'rule', name: 'Seal', gist: 'Three strokes that bind a spirit.', text: 'Three strokes on the hand; each binds the sworn spirit once.', source_refs: [] },
+      { id: 'works', kind: 'concept', name: 'Seal works', gist: 'A workshop that makes seals and renews them.', text: 'A workshop that makes seals for its people and renews one stroke a day.', premise: 'Someone has built such a workshop and it still reaches the one who bears the seal.', source_refs: [] },
+    ], links: [{ from: 'works', to: 'seal', label: 'makes' }] },
+    entities: [{ id: 'rook', name: 'Rook', kind: 'person' }],
+  } as never);
+
+  it('SR9 the premise goes wherever the node goes: with its gist, with its whole text, in the section and in the size', () => {
+    const s = reduce(w(), []);
+    // tied to the thing named: given as its gist, with what must be so for it to hold
+    const r = query.inPlay(s, { texts: ['He spent a stroke of his seal.'] });
+    const works = r.nodes.find((n) => n.id === 'works')!;
+    expect(works.full).toBe(false);
+    expect(works.premise).toMatch(/built such a workshop/);
+    expect(r.nodes.find((n) => n.id === 'seal')!.premise).toBeUndefined();
+    // named itself: whole, and the premise still
+    const whole = query.inPlay(s, { texts: ['The seal works of the north.'] }).nodes.find((n) => n.id === 'works')!;
+    expect(whole.full).toBe(true);
+    expect(whole.premise).toMatch(/still reaches/);
+    expect(query.setting(s).nodes.find((n) => n.id === 'works')!.premise).toMatch(/workshop/);
+    expect(query.reach(s, { from: ['works'] }).nodes[0].premise).toMatch(/workshop/);
+    // the budget counts it
+    const bare = query.inPlay(s, { texts: ['He spent a stroke of his seal.'] }).chars;
+    expect(bare).toBeGreaterThan('Three strokes on the hand; each binds the sworn spirit once.'.length + 'A workshop that makes seals and renews them.'.length + 'Someone has built such a workshop and it still reaches the one who bears the seal.'.length);
   });
 });

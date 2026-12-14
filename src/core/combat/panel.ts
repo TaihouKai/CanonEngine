@@ -43,7 +43,7 @@ export interface GraphEdge { from: Id; to: Id; label: string | null; later?: boo
  *  knows it when not everyone does, and its links both ways (an entity's as they hold now; with spoilers, also those
  *  still to come). out label null: a precedent the entity was in. */
 export interface SettingNodeView {
-  id: Id; kind: string; entity: boolean; name: string; /** an ability's: whose it is. */ owner?: string; /** a use's: the ability it is a use of. */ of?: { id: Id; name: string }; gist: string; text: string; generated: boolean; knowers: string[] | null;
+  id: Id; kind: string; entity: boolean; name: string; /** an ability's: whose it is. */ owner?: string; /** a use's: the ability it is a use of. */ of?: { id: Id; name: string }; gist: string; text: string; /** what must be so for it to hold. */ premise?: string; generated: boolean; knowers: string[] | null;
   parts: { part: string; text: string; knowers: string[] | null }[];
   who: string[]; event: string | null; hours: string; frequency: string;
   out: { node: Id; name: string; label: string | null; how?: string }[];
@@ -218,7 +218,7 @@ function settingView(idx: GameIndex, spoilers: boolean, listed: CombatViewData['
     }
     if (!n) return { id, kind: 'concept', entity: false, name: id, gist: '', text: '', generated: false, knowers: null, parts: [], who: [], event: null, hours: '', frequency: '', out: outs, in: ins };
     return {
-      id, kind: n.kind, entity: false, name: n.name, ...(n.owner ? { owner: name(n.owner) } : {}), ...(n.of ? { of: { id: n.of, name: name(n.of) } } : {}), gist: n.gist, text: n.text, generated: !!n.generated, knowers: knowers(n.visibility),
+      id, kind: n.kind, entity: false, name: n.name, ...(n.owner ? { owner: name(n.owner) } : {}), ...(n.of ? { of: { id: n.of, name: name(n.of) } } : {}), gist: n.gist, text: n.text, ...(n.premise ? { premise: n.premise } : {}), generated: !!n.generated, knowers: knowers(n.visibility),
       parts: (n.parts || []).map((p) => ({ part: p.part, text: p.text, knowers: knowers(p.visibility) })),
       who: (n.who || []).filter(isEntity).map(name), event: n.event_id ? L.events.get(n.event_id)?.title || n.event_id : null,
       hours: n.hours ? `${n.hours.from}–${n.hours.to}` : '', frequency: n.frequency || '',
@@ -230,7 +230,7 @@ function settingView(idx: GameIndex, spoilers: boolean, listed: CombatViewData['
   const q = query.trim().toLowerCase();
   let found: CombatViewData['setting']['found'] = null, more = 0;
   if (q) {
-    const hay = (n: (typeof all)[number]) => [n.name, n.gist, n.text, ...(n.parts || []).map((p) => p.text)].join('\n').toLowerCase();
+    const hay = (n: (typeof all)[number]) => [n.name, n.gist, n.text, n.premise || '', ...(n.parts || []).map((p) => p.text)].join('\n').toLowerCase();
     const hits = shown.filter((n) => hay(n).includes(q)).sort((a, b) => Number(!a.name.toLowerCase().includes(q)) - Number(!b.name.toLowerCase().includes(q)));
     const who = [...adj.keys()].filter((id) => isEntity(id) && idx.allNames(id).some((x) => x.toLowerCase().includes(q))).sort(byName).slice(0, 10);
     more = Math.max(0, hits.length - SETTING_MAX);

@@ -126,6 +126,19 @@ class PlaceTest(unittest.TestCase):
 
 
 class PeopleTest(unittest.TestCase):
+    def test_a_premise_and_a_source_of_its_own_go_into_the_pack(self):
+        # what must be so for a node to hold, and where the editor took it from when not from the pack's first source
+        pk = pack()
+        g = {'basis': 'b', 'nodes': [{'id': 'seal', 'kind': 'rule', 'name': '令咒', 'gist': 'g', 'text': 't'},
+                                     {'id': 'works', 'kind': 'concept', 'name': '召唤系统', 'gist': 'g', 'text': 't', 'premise': '有人造出了这样的系统', 'source': 'wider'}], 'links': []}
+        setting.attach(pk, g, 's')
+        by = {n['id']: n for n in pk['setting']['nodes']}
+        self.assertEqual(by['works']['premise'], '有人造出了这样的系统')
+        self.assertEqual(by['works']['source_refs'], ['wider'])
+        self.assertNotIn('source', by['works'])
+        self.assertNotIn('premise', by['seal'])
+        self.assertEqual(by['seal']['source_refs'], ['s'])
+
     def test_a_use_follows_its_ability_to_a_renamed_id(self):
         # two people wrote an ability under the same id: the second gets a number, and its own use must point to that one
         d = tempfile.mkdtemp()

@@ -211,6 +211,7 @@ const D: Record<string, { zh: string; en: string }> = {
   cbKnownBy: { zh: '只有 {w} 知道', en: 'known only to {w}' },
   cbSecret: { zh: '秘密', en: 'secret' },
   cbWho: { zh: '交手的人', en: 'Who fought' },
+  cbPremise: { zh: '成立的前提', en: 'Holds only where' },
   cbEvent: { zh: '事件', en: 'Event' },
   cbOut: { zh: '连到', en: 'Links to' },
   cbIn: { zh: '连到它的', en: 'Linked from' },
