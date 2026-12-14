@@ -95,7 +95,8 @@ export type AbilityPart = (typeof ABILITY_PARTS)[number];
 /** One node. gist: one sentence (what the analysis gets for a node further away); text: the whole of it — a
  *  concept's description, a rule with when it applies, a precedent's result and the reason the story gives.
  *  An ability is told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each
- *  with who knows it; a precedent names who fought whom and the event. Nodes are public unless their visibility says
+ *  with who knows it; a precedent names who of this world fought whom and the event, and may be linked to what it is a
+ *  case of (a fight of people the world does not have is brought by those links alone). Nodes are public unless their visibility says
  *  otherwise; a person always knows their own abilities. The setting index also holds every entity's abilities and
  *  what an entity is in a fight as nodes (owner: that entity; never written so in a pack). */
 export interface SettingNode {

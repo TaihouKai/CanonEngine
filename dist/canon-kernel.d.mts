@@ -358,7 +358,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.7";
+export declare const API_VERSION = "0.7.8";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -861,7 +861,11 @@ export declare const query: {
 	 *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
 	 *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
 	 *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`).
-	 *  A node that holds only under a condition gives it as `premise`, whole or as a gist. */
+	 *  A node that holds only under a condition gives it as `premise`, whole or as a gist.
+	 *  alike: true adds, last, the few precedents none of `from` was in that are most of the same kind as a meeting
+	 *  of these (as `judge` does): a precedent is a case of the nodes it is linked to and of what the people in it are;
+	 *  each comes with `alike`, the nodes it shares with `from`, the most telling first. So people the world never
+	 *  wrote still get how such meetings went. Not with filled: false. */
 	reach(s: State, o: {
 		from: Id[];
 		maxDepth?: number;
@@ -869,6 +873,7 @@ export declare const query: {
 		chars?: number | null;
 		filled?: boolean;
 		inward?: boolean | Id[];
+		alike?: boolean;
 	}): {
 		nodes: {
 			id: Id;
@@ -882,6 +887,7 @@ export declare const query: {
 				label: string | null;
 			};
 			/** it links to `through.from` (the walk went against the link). */ inward?: true;
+			/** a fight of others of the same kind: the nodes it shares with `from` (through.from: the first of them). */ alike?: Id[];
 			full: boolean;
 			gist: string;
 			premise?: string;
@@ -1104,7 +1110,8 @@ export interface RulingCore {
 		depth: number;
 		full: boolean;
 		from: Id;
-		label: string | null;
+		label: string | null; /** a fight of others of the same kind (`from`: the node it shares that says the most). */
+		alike?: true;
 	}[];
 }
 export interface Message {

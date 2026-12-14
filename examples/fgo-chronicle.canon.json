@@ -1,7 +1,7 @@
 {
  "schema_version": "3.0.0",
  "pack_id": "fgo-chronicle",
- "pack_version": "1.3.0",
+ "pack_version": "1.4.0",
  "title": "Fate/Grand Order 编年史（主线）",
  "language": "zh-CN",
  "description": "FGO 主线剧情的编年史。事件按迦勒底一侧经历的时间排列；特异点、异闻带等地的当地年代写在每个事件的时间说明里。由 canon-pack-builder 依据 Atlas Academy 提供的国服剧情脚本与从者资料制作，逐章人工核对；年份按日服惯例。",
@@ -11084,6 +11084,10 @@
      {
       "node": "independent-action",
       "label": "职阶技能（单独行动 B）"
+     },
+     {
+      "node": "slayer-of-dragons",
+      "label": "是（远东的屠龙者）"
      }
     ],
     "combat_style": [
@@ -13177,6 +13181,10 @@
      {
       "node": "riding",
       "label": "职阶技能（骑乘 B）"
+     },
+     {
+      "node": "slayer-of-dragons",
+      "label": "是（屠了邪龙法夫纳，沐浴过龙血）"
      }
     ],
     "combat_style": [
@@ -15030,6 +15038,10 @@
      {
       "node": "mad-enhancement",
       "label": "职阶技能（狂化 E-）"
+     },
+     {
+      "node": "slayer-of-dragons",
+      "label": "是（以屠龙闻名）"
      }
     ],
     "combat_style": [
@@ -15421,6 +15433,14 @@
      {
       "node": "divinity",
       "label": "职阶技能（神性 B）"
+     },
+     {
+      "node": "slayer-of-dragons",
+      "label": "是（北欧的屠龙英雄）"
+     },
+     {
+      "node": "dragon-kind",
+      "label": "吞下龙的心脏，身具龙种的魔力炉心"
      }
     ],
     "combat_style": [
@@ -17857,6 +17877,10 @@
      {
       "node": "riding",
       "label": "职阶技能（骑乘 B）"
+     },
+     {
+      "node": "slayer-of-dragons",
+      "label": "是（壮士歌里屠龙的勇者）"
      }
     ],
     "combat_style": [
@@ -29457,6 +29481,10 @@
      {
       "node": "riding",
       "label": "职阶技能（骑乘 B）"
+     },
+     {
+      "node": "slayer-of-dragons",
+      "label": "有击退邪龙的逸闻"
      }
     ],
     "combat_style": [
@@ -36230,6 +36258,10 @@
       "node": "mad-enhancement",
       "label": "被龙之魔女强制狂化",
       "until_event": "w108.003.b3"
+     },
+     {
+      "node": "slayer-of-dragons",
+      "label": "有降伏龙种塔拉斯克的逸闻"
      }
     ],
     "combat_style": [
@@ -37370,8 +37402,8 @@
    "aspects": {
     "setting": [
      {
-      "node": "phantasmal-beast",
-      "label": "纯血之龙（只剩尸骸与留在星之内海入口的意志）"
+      "node": "dragon-kind",
+      "label": "是（纯血之龙，只剩尸骸与留在星之内海入口的意志）"
      }
     ],
     "combat_style": [
@@ -38140,8 +38172,8 @@
    "aspects": {
     "setting": [
      {
-      "node": "phantasmal-beast",
-      "label": "巨大的魔龙"
+      "node": "dragon-kind",
+      "label": "是（巨大的魔龙）"
      }
     ],
     "combat_style": [
@@ -41820,8 +41852,8 @@
     ],
     "setting": [
      {
-      "node": "phantasmal-beast",
-      "label": "龙种（邪龙）"
+      "node": "dragon-kind",
+      "label": "是（邪龙）"
      }
     ],
     "combat_style": [
@@ -520170,6 +520202,37 @@
     ]
    },
    {
+    "id": "dragon-kind",
+    "kind": "concept",
+    "name": "龙种",
+    "gist": "幻想种的顶点：龙，以及靠龙的血肉、心脏带上了龙之因子的存在；屠龙的传说和武具对它们格外有效。",
+    "text": "龙种是幻想种里位阶最高的一类，躯体、魔力和吐息都远在寻常魔兽之上；靠龙的血肉、心脏而带上龙之因子的存在也算在内。双足飞龙之类的亚种远弱于真正的龙。屠过龙的英雄，和为屠龙而成的武具、宝具，对龙种格外有效。",
+    "aliases": [
+     "邪龙",
+     "巨龙",
+     "飞龙",
+     "龙之因子"
+    ],
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
+    "id": "slayer-of-dragons",
+    "kind": "concept",
+    "name": "屠龙者",
+    "gist": "以屠龙、降龙的事迹留名的英雄：对上龙种占上风。",
+    "text": "以屠龙、降龙的事迹留名的英雄。按传说的相性，他们和他们屠龙的武具对龙种格外有效，面对龙和飞龙时占上风。这份优势只对龙种，对别的对手没有额外的好处。",
+    "aliases": [
+     "屠龙",
+     "屠龙的英雄",
+     "屠龙英雄"
+    ],
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
     "id": "servant-parameters",
     "kind": "rule",
     "name": "参数与阶级",
@@ -528120,6 +528183,21 @@
     "from": "heroic-spirit",
     "to": "servant",
     "label": "被召唤为"
+   },
+   {
+    "from": "dragon-kind",
+    "to": "phantasmal-beast",
+    "label": "属于（其中的顶点）"
+   },
+   {
+    "from": "slayer-of-dragons",
+    "to": "dragon-kind",
+    "label": "克制"
+   },
+   {
+    "from": "slayer-of-dragons",
+    "to": "legend-affinity",
+    "label": "依据"
    },
    {
     "from": "root",

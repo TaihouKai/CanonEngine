@@ -623,7 +623,7 @@ def review_path(project):
 
 def golden_setting(project, pack):
     """Writes the setting nodes a person kept (projects/<project>.setting-review.json: "setting" {id: keep | drop: why |
-    {keep, edit}} over merged.json, and "add": nodes written by hand; a node may give "aliases", a "premise" — what
+    {keep, edit}} over merged.json, and "add": nodes written by hand — also a fight as a precedent: "who" for those of the pack who were in it, links to what it is a case of (a fight of people the pack does not have is brought by those links alone); a node may give "aliases", a "premise" — what
     must be so for it to hold at all, for a special case of the setting — and a "source", one of the project's
     "extra_sources") into projects/<project>.setting.json, with the
     links between kept nodes. The people's links, abilities and 对抗倾向 already in that file are kept. A node's owners
@@ -652,7 +652,7 @@ def golden_setting(project, pack):
     nodes, links, seen = [], [], set()
     for n in kept:
         owner_ids = sorted({people[_key(o)] for o in n.get('owners') or [] if _key(o) in people})
-        node = {k: n[k] for k in ('id', 'kind', 'name', 'aliases', 'premise', 'source', 'gist', 'text', 'hours', 'frequency') if n.get(k)}
+        node = {k: n[k] for k in ('id', 'kind', 'name', 'aliases', 'premise', 'source', 'gist', 'text', 'who', 'event_id', 'hours', 'frequency') if n.get(k)}
         if n['kind'] == 'ability':
             node['parts'] = [{'part': p['part'], 'text': p['text'], **({'visibility': {'mode': 'secret', 'knower_ids': owner_ids}} if p.get('secret') else {})}
                              for p in n.get('parts') or [] if p.get('part') in PARTS and p.get('text')]

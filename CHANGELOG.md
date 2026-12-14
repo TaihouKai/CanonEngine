@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.68.0 — 2026-12-14
+
+Kernel interface 0.7.8. Example pack: Fate/Grand Order 1.4.0.
+
+- **A fight gets the story's fights of the same kind, whoever is in it.** A precedent used to come only with someone who was in it. In a story without those people (a Holy Grail War whose masters and servants are all new) a fight got none, even when the turn was exactly such a meeting: a Noble Phantasm against Magic Resistance, a dragon slayer against a dragon. Now a precedent is also a case of something: of the nodes of the setting it is linked to, and of what the people in it are (the concepts, rules and shared abilities they are linked to, themselves or through an ability of their own). A fight gets, after everything of its own people, the three precedents nobody there was in that are most like it. How alike: what the precedent shares with those here, over all that either is, each node counting the more the fewer precedents are a case of it. So a duel of just such two comes before a melee that had such two in it.
+  - The judge is told that such a precedent is no part of the history of anyone in the fight and that nobody there need know of it: it shows how a meeting of that kind has gone and counts as far as this one is like it. It never stops something the player states as done, as a rule or an ability can. The inspector lists it as "a fight of others" with what it shares.
+  - A precedent no longer has to name people of the pack. A fight of people the pack does not have is written without `who`, names them in its text, and is linked to what it is a case of. A precedent with neither `who` nor such a link is refused: nothing would bring it.
+  - `query.reach` takes `alike: true` for the same walk; each such node carries `alike`, the nodes it shares.
+  - The pack builder takes a precedent written by hand in the review file's `add` (`who`, `event_id`, links).
+  - What makes two fights of the same kind is what the pack's graph has as nodes and what its people are linked to. Nothing needs rebuilding: packs built before work as they are.
+- **Fate/Grand Order pack 1.4.0**: two nodes, 龙种 (dragon kind) and 屠龙者 (dragon slayer), with the people the pack's own texts show as such linked to them (seven slayers, four of dragon kind), so that a slayer meeting a dragon finds 齐格飞 against 法夫纳.
+
 ## 1.67.0 — 2026-12-14
 
 Kernel interface 0.7.7. Example pack: Fate/Grand Order 1.3.0.

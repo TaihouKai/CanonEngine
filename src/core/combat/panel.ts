@@ -15,7 +15,7 @@ type Origin = { y: number; m: number; d: number } | null;
 export interface CombatViewData {
   none: string | null; basis: string;
   fight: { ongoing: boolean; people: { id: Id; name: string; /** how the player's message called them, when it gave no name, and why they were taken for this person. */ as?: string; asWhy?: string }[]; /** the setting's things at work in it. */ things: { node: Id; name: string; why: string }[]; source: string | null; since: string | null };
-  rulings: { when: string; reasoning: string; walked: { node: Id; name: string; kind: string; depth: number; full: boolean; via: string; label: string | null; /** a thing at work in the fight: reached as itself. */ inFight?: boolean; used: boolean }[]; cut: { node: Id; name: string }[]; exchanges: { who: string; text: string; basis: string[]; unsupported?: boolean }[]; stopped: { quote: string; why: string; basis: string[] }[]; states: string[]; stands: string[]; joined: string[]; /** things at work in the fight that stopped this turn (names). */ ended?: string[]; over: boolean; overWhy: string; stopAt: string; filled: string[]; notes: string[] }[];
+  rulings: { when: string; reasoning: string; walked: { node: Id; name: string; kind: string; depth: number; full: boolean; via: string; label: string | null; /** a thing at work in the fight: reached as itself. */ inFight?: boolean; /** a fight of others of the same kind (via: what it shares that says the most). */ alike?: boolean; used: boolean }[]; cut: { node: Id; name: string }[]; exchanges: { who: string; text: string; basis: string[]; unsupported?: boolean }[]; stopped: { quote: string; why: string; basis: string[] }[]; states: string[]; stands: string[]; joined: string[]; /** things at work in the fight that stopped this turn (names). */ ended?: string[]; over: boolean; overWhy: string; stopAt: string; filled: string[]; notes: string[] }[];
   people: { id: Id; name: string; player?: boolean; fighting?: boolean; /** fighting, the player, with states, or changed in this game (the rest only when searched for). */ relevant: boolean; states: { text: string; count: number | null; until: string; /** the thing at work in the fight it lasts while (its name). */ while?: string; source: string }[]; style: { start: string; force: string; response: string; limit: string; stop: string; source: string } | null; links: { node: string; name: string; kind: string; label: string; source: string; /** the engine's own link (see LinkNow.how): the panel names it. */ how?: string; /** what it comes with (an object, an organization). */ via?: string }[] }[];
   hidden: number;
   /** The setting (设定图) around one focus — a node, or someone linked to nodes —: the graph two steps out (at most
@@ -97,7 +97,7 @@ export function combatView(idx: GameIndex, spoilers: boolean, player: Id | null 
       reasoning: r.reasoning || '',
       walked: (r.walked || []).filter((w) => N.has(w.node)).map((w) => ({
         node: w.node, name: N.get(w.node)!.name, kind: N.get(w.node)!.kind, depth: w.depth, full: w.full,
-        via: N.get(w.from)?.name || name(w.from), label: w.label, ...(w.from === w.node ? { inFight: true } : {}),
+        via: N.get(w.from)?.name || name(w.from), label: w.label, ...(w.from === w.node ? { inFight: true } : {}), ...(w.alike ? { alike: true } : {}),
         used: [...r.exchanges.flatMap((x) => x.basis), ...(r.outcomes || []).flatMap((o) => o.basis)].some((b) => b.ref === w.node),
       })),
       cut: r.cut.filter((id) => N.has(id)).map((id) => ({ node: id, name: N.get(id)!.name })),

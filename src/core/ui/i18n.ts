@@ -225,6 +225,7 @@ const D: Record<string, { zh: string; en: string }> = {
   cbVia: { zh: '第 {d} 层，来自 {f}', en: "distance {d}, from {f}" },
   cbInFight: { zh: '在这场战斗中起作用', en: 'at work in this fight' },
   cbWasIn: { zh: '{w} 参与过', en: "{w} was in it" },
+  cbAlike: { zh: '别人的同类交手（同为 {w}）', en: "a fight of others, alike in {w}" },
   cbGist: { zh: '只给了摘要', en: "gist only" },
   cbCut: { zh: '超出篇幅没有给的：', en: "Left out for the size limit: " },
   combatPeopleNote: { zh: '{n} 人：战斗中的人、你、有状态的人和本局有改动的人。其余 {all} 人里的任何人，在搜索框输入名字就能看到和修改。', en: '{n} people: those fighting, you, anyone with states or changed in this game. Type a name in the search box to see and edit anyone of the {all}.' },

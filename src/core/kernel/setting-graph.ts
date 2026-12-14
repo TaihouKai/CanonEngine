@@ -19,7 +19,15 @@ export interface SettingIndex {
   linksTo: Map<Id, SettingNodeLink[]>;
   /** Precedents by the people in them. */
   precedentsOf: Map<Id, Id[]>;
+  /** Precedents by what they are a case of: the nodes of the setting (those that belong to no one entity) a
+   *  precedent is linked to, and those the people in it are linked to — themselves or through an ability of their
+   *  own. A fight of others who are such things finds them (confrontation.ts walkSetting `alike`). */
+  casesOf: Map<Id, Id[]>;
+  /** The same the other way: what each precedent is a case of. */
+  caseOf: Map<Id, Id[]>;
 }
+/** A node a thing can be a case of: a concept, a rule or an ability that belongs to no one entity. */
+export const isShared = (n: SettingNode | undefined): boolean => !!n && !n.owner && (n.kind === 'concept' || n.kind === 'rule' || n.kind === 'ability');
 
 export function indexSetting(pack: WorldSource): SettingIndex {
   const c = pack.setting || { none: '' };
@@ -43,7 +51,22 @@ export function indexSetting(pack: WorldSource): SettingIndex {
   for (const n of c.nodes || []) if (n.kind === 'precedent') for (const w of n.who || []) precedentsOf.set(w, [...(precedentsOf.get(w) || []), n.id]);
   const linksTo = new Map<Id, SettingNodeLink[]>();
   for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...(linksTo.get(l.to) || []), l]);
-  return { none: c.none !== undefined ? c.none : null, basis: c.basis || '', nodes, linksFrom, linksTo, precedentsOf };
+  // what each entity is, as written: what it is linked to, and what its own abilities are linked to
+  const are = new Map<Id, Set<Id>>();
+  const is = (who: Id, node: Id) => { if (isShared(nodes.get(node))) are.set(who, (are.get(who) || new Set()).add(node)); };
+  if (c.none === undefined) {
+    for (const { owner, setting } of packSetting(pack)) for (const l of setting) is(owner, l.node);
+    for (const { owner, ability: a } of packAbilities(pack)) for (const l of a.links || []) is(owner, l.to);
+  }
+  const casesOf = new Map<Id, Id[]>(), caseOf = new Map<Id, Id[]>();
+  for (const n of c.nodes || []) {
+    if (n.kind !== 'precedent') continue;
+    const of = new Set<Id>((linksFrom.get(n.id) || []).map((l) => l.to).filter((to) => isShared(nodes.get(to))));
+    for (const w of n.who || []) for (const k of are.get(w) || []) of.add(k);
+    for (const k of of) casesOf.set(k, [...(casesOf.get(k) || []), n.id]);
+    caseOf.set(n.id, [...of]);
+  }
+  return { none: c.none !== undefined ? c.none : null, basis: c.basis || '', nodes, linksFrom, linksTo, precedentsOf, casesOf, caseOf };
 }
 
 type Report = (p: string, m: string) => void;
@@ -83,7 +106,9 @@ export function lintSetting(pack: WorldSource, err: Report, warn: Report): void 
     if (n.premise !== undefined && !n.premise.trim()) err(`${at}/premise`, 'a premise says what must be so for the node to hold (leave it out for what holds everywhere)');
     if (n.premise !== undefined && (n.kind === 'precedent' || n.kind === 'danger')) err(`${at}/premise`, `a premise is for a concept, a rule or an ability of the setting, not a ${n.kind} (a precedent is of its event, a danger of its place)`);
     if ((n.who || n.event_id) && n.kind !== 'precedent') err(`${at}`, `who and event_id are for precedents, not a ${n.kind}`);
-    if (n.kind === 'precedent' && !n.who?.length) err(`${at}/who`, 'a precedent names who was in it');
+    // (those in it who are not of this world are told in its text: a fight of the wider work, of people the pack does not have)
+    if (n.kind === 'precedent' && !n.who?.length && !(c.links || []).some((l) => l.from === n.id && nodes.some((m) => m.id === l.to && m.kind !== 'precedent' && m.kind !== 'danger')))
+      err(`${at}/who`, 'a precedent names who of this world was in it (who), or is linked to what it is a case of (a link from it to a concept, a rule or an ability of the setting): nothing else brings it into a fight');
     if ((n.hours || n.frequency) && n.kind !== 'danger') err(`${at}`, `hours and frequency are for dangers, not a ${n.kind}`);
     if (n.kind === 'danger' && !n.frequency) err(`${at}/frequency`, 'a danger says how often someone there meets it (common, occasional, rare)');
     if (n.hours && n.hours.from === n.hours.to) err(`${at}/hours`, 'hours from and to are the same: leave hours out for any time of day');

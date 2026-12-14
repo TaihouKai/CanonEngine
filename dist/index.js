@@ -897,6 +897,133 @@ function factHistory(state, entity, predicate) {
   return [...state.facts.get(factKey(entity, predicate)) || []];
 }
 
+// src/core/kernel/setting-graph.ts
+var isShared = (n) => !!n && !n.owner && (n.kind === "concept" || n.kind === "rule" || n.kind === "ability");
+function indexSetting(pack2) {
+  const c = pack2.setting || { none: "" };
+  const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
+  const linksFrom = /* @__PURE__ */ new Map();
+  const link = (l) => linksFrom.set(l.from, [...linksFrom.get(l.from) || [], l]);
+  for (const l of c.links || []) link(l);
+  if (c.none === void 0) {
+    for (const { owner, ability: a } of packAbilities(pack2)) {
+      nodes.set(a.id, { id: a.id, kind: "ability", name: a.name, ...a.aliases?.length ? { aliases: a.aliases } : {}, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, ...a.generated ? { generated: true } : {}, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
+      for (const l of a.links || []) link({ from: a.id, to: l.to, label: l.label });
+    }
+    const ents = new Map(pack2.entities.map((e) => [e.id, e]));
+    for (const { owner, fighting } of packSetting(pack2)) {
+      if (!fighting) continue;
+      const e = ents.get(owner);
+      nodes.set(owner, { id: owner, kind: "concept", name: e.name, gist: fighting.gist, text: fighting.text, ...fighting.visibility ? { visibility: fighting.visibility } : {}, source_refs: e.source_refs, owner });
+    }
+  }
+  const precedentsOf = /* @__PURE__ */ new Map();
+  for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
+  const linksTo = /* @__PURE__ */ new Map();
+  for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...linksTo.get(l.to) || [], l]);
+  const are = /* @__PURE__ */ new Map();
+  const is = (who, node) => {
+    if (isShared(nodes.get(node))) are.set(who, (are.get(who) || /* @__PURE__ */ new Set()).add(node));
+  };
+  if (c.none === void 0) {
+    for (const { owner, setting } of packSetting(pack2)) for (const l of setting) is(owner, l.node);
+    for (const { owner, ability: a } of packAbilities(pack2)) for (const l of a.links || []) is(owner, l.to);
+  }
+  const casesOf = /* @__PURE__ */ new Map(), caseOf = /* @__PURE__ */ new Map();
+  for (const n of c.nodes || []) {
+    if (n.kind !== "precedent") continue;
+    const of = new Set((linksFrom.get(n.id) || []).map((l) => l.to).filter((to) => isShared(nodes.get(to))));
+    for (const w of n.who || []) for (const k of are.get(w) || []) of.add(k);
+    for (const k of of) casesOf.set(k, [...casesOf.get(k) || [], n.id]);
+    caseOf.set(n.id, [...of]);
+  }
+  return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, linksTo, precedentsOf, casesOf, caseOf };
+}
+function lintSetting(pack2, err, warn) {
+  const c = pack2.setting;
+  if (!c) {
+    err("/setting", "the pack has its setting graph: setting.none with the reason it has none, or setting.basis with nodes and links");
+    return;
+  }
+  const ents = new Map(pack2.entities.map((e) => [e.id, e]));
+  const evs = new Set((pack2.events || []).map((e) => e.id));
+  const sources = new Set((pack2.sources || []).map((s) => s.id));
+  const people = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.kind === "person");
+  const withCombat = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.aspects && (x.e.aspects.combat_style || x.e.aspects.abilities || x.e.aspects.setting || x.e.aspects.fighting));
+  if (c.none !== void 0) {
+    if (!c.none.trim()) err("/setting/none", "none gives the reason the pack has no setting graph (e.g. the story has no fighting worth judging and no powers to keep straight)");
+    if (c.basis !== void 0 || c.nodes?.length || c.links?.length) err("/setting", "a pack with setting.none gives no basis, nodes or links");
+    for (const { i } of withCombat) warn(`/entities/${i}/aspects`, "aspects of the setting graph (\u5BF9\u6297\u503E\u5411, \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D) in a pack without one (setting.none)");
+    return;
+  }
+  if (!c.basis?.trim()) err("/setting/basis", "basis says what the world runs on by default (e.g. real-world physics)");
+  const nodes = c.nodes || [];
+  if (!nodes.length) err("/setting/nodes", "a setting graph has nodes (or the pack says setting.none)");
+  const ids = /* @__PURE__ */ new Set();
+  nodes.forEach((n, i) => {
+    const at = `/setting/nodes/${i}`;
+    if (ids.has(n.id)) err(`${at}/id`, `duplicate node id "${n.id}"`);
+    if (ents.has(n.id)) err(`${at}/id`, `"${n.id}" is also an entity id: what belongs to one entity is written on it (aspects), and nodes need their own ids`);
+    ids.add(n.id);
+    if (n.parts && n.kind !== "ability") err(`${at}/parts`, `parts are for abilities, not a ${n.kind}`);
+    if (n.kind === "ability") {
+      const parts = (n.parts || []).map((p) => p.part);
+      if (!parts.includes("effect")) err(`${at}/parts`, 'an ability says what it does (a part "effect")');
+      if (new Set(parts).size < parts.length) err(`${at}/parts`, "the same part twice");
+      for (const p of parts) if (!ABILITY_PARTS.includes(p)) err(`${at}/parts`, `unknown part "${p}"`);
+    }
+    if (n.premise !== void 0 && !n.premise.trim()) err(`${at}/premise`, "a premise says what must be so for the node to hold (leave it out for what holds everywhere)");
+    if (n.premise !== void 0 && (n.kind === "precedent" || n.kind === "danger")) err(`${at}/premise`, `a premise is for a concept, a rule or an ability of the setting, not a ${n.kind} (a precedent is of its event, a danger of its place)`);
+    if ((n.who || n.event_id) && n.kind !== "precedent") err(`${at}`, `who and event_id are for precedents, not a ${n.kind}`);
+    if (n.kind === "precedent" && !n.who?.length && !(c.links || []).some((l) => l.from === n.id && nodes.some((m) => m.id === l.to && m.kind !== "precedent" && m.kind !== "danger")))
+      err(`${at}/who`, "a precedent names who of this world was in it (who), or is linked to what it is a case of (a link from it to a concept, a rule or an ability of the setting): nothing else brings it into a fight");
+    if ((n.hours || n.frequency) && n.kind !== "danger") err(`${at}`, `hours and frequency are for dangers, not a ${n.kind}`);
+    if (n.kind === "danger" && !n.frequency) err(`${at}/frequency`, "a danger says how often someone there meets it (common, occasional, rare)");
+    if (n.hours && n.hours.from === n.hours.to) err(`${at}/hours`, "hours from and to are the same: leave hours out for any time of day");
+    for (const w of n.who || []) if (!ents.has(w)) err(`${at}/who`, `unknown entity "${w}"`);
+    if (n.event_id && !evs.has(n.event_id)) err(`${at}/event_id`, `unknown event "${n.event_id}"`);
+    const vis = [n.visibility, ...(n.parts || []).map((p) => p.visibility)].filter(Boolean);
+    for (const v of vis) for (const k of v.knower_ids) if (!ents.has(k)) err(`${at}`, `visibility names an unknown entity "${k}"`);
+    for (const s of n.source_refs) if (!sources.has(s)) err(`${at}/source_refs`, `unknown source "${s}"`);
+    if (!n.source_refs.length && !n.generated) err(`${at}/source_refs`, "a node says where it comes from (source_refs), or that a model wrote it (generated: true)");
+  });
+  const abilities = packAbilities(pack2);
+  const abilityIds = new Set(abilities.map((x) => x.ability.id));
+  for (const id of abilityIds) if (ids.has(id)) err("/setting/nodes", `"${id}" is both a node of the setting and an entity's ability`);
+  const fighting = new Set(pack2.entities.filter((e) => e.aspects?.fighting).map((e) => e.id));
+  const isNode = (id) => ids.has(id) || abilityIds.has(id) || fighting.has(id);
+  const seen = /* @__PURE__ */ new Set();
+  (c.links || []).forEach((l, i) => {
+    const at = `/setting/links/${i}`;
+    if (!isNode(l.from) || fighting.has(l.from)) err(`${at}/from`, ents.has(l.from) ? `"${l.from}" is an entity: what it is linked to is written on it (aspects.setting)` : `unknown node "${l.from}"`);
+    if (!isNode(l.to)) err(`${at}/to`, ents.has(l.to) ? `"${l.to}" is an entity that says nothing of what it is in a fight (aspects.fighting): a link goes to a node` : `unknown node "${l.to}"`);
+    if (l.from === l.to) err(`${at}`, "a link to itself");
+    const key2 = `${l.from}>${l.to}`;
+    if (seen.has(key2)) warn(`${at}`, `a second link ${l.from} \u2192 ${l.to}`);
+    seen.add(key2);
+  });
+  const fromEntities = /* @__PURE__ */ new Set();
+  pack2.entities.forEach((e, i) => {
+    (e.aspects?.setting || []).forEach((l, j) => {
+      if (!isNode(l.node)) err(`/entities/${i}/aspects/setting/${j}/node`, ents.has(l.node) ? `"${l.node}" is an entity that says nothing of what it is in a fight (aspects.fighting); what someone holds or belongs to is a fact of the world (holder, members)` : `unknown node "${l.node}"`);
+      if (l.node === e.id) err(`/entities/${i}/aspects/setting/${j}/node`, "a link to itself");
+      fromEntities.add(l.node);
+    });
+    (e.aspects?.abilities || []).forEach((a, j) => {
+      (a.links || []).forEach((l, k) => {
+        if (!isNode(l.to)) err(`/entities/${i}/aspects/abilities/${j}/links/${k}/to`, `unknown node "${l.to}"`);
+      });
+    });
+  });
+  nodes.forEach((n, i) => {
+    if (n.kind === "danger" && !fromEntities.has(n.id)) err(`/setting/nodes/${i}`, `the danger "${n.id}" is linked from no place or organization: nobody ever meets it`);
+  });
+  for (const { e, i } of people) {
+    if (!e.aspects?.combat_style) err(`/entities/${i}/aspects/combat_style`, 'every person has \u5BF9\u6297\u503E\u5411 in a pack with a setting graph (start, force, response, limit, stop; "\u7167\u5E38\u4EBA" when nothing sets them apart)');
+    if (!e.aspects?.setting?.length && !e.aspects?.abilities?.length) warn(`/entities/${i}`, `"${e.id}" has no abilities and links to nothing of the setting: a fight knows nothing of what they are (link at least what kind of person they are)`);
+  }
+}
+
 // src/core/kernel/confrontation.ts
 var READ = aspectReader(["abilities", "setting", "combat_style"]);
 var emptyCombatState = () => ({ links: [], statuses: [], styles: [], fights: [], witnessed: [] });
@@ -1059,6 +1186,7 @@ function walkSetting(L, state, starts, opts) {
   const tick = opts.tick ?? state.clock.lo;
   const N = settingNodes(L, state);
   const seen = /* @__PURE__ */ new Map();
+  const kinds = /* @__PURE__ */ new Map();
   const reach = (node, depth, from, viaFrom, viaLabel, inward) => {
     const s = seen.get(node);
     if (!s) {
@@ -1082,8 +1210,15 @@ function walkSetting(L, state, starts, opts) {
       reach(e, 1, e, e, null);
       frontier.push(e);
     }
+    const is = new Set(isShared(N.get(e)) ? [e] : []);
+    kinds.set(e, is);
     for (const l of linksOf(L, state, e, tick)) {
       if (opts.objective && l.source === "fill") continue;
+      const n = N.get(l.node);
+      if (isShared(n)) is.add(n.id);
+      else if (n?.owner) {
+        for (const x of L.setting.linksFrom.get(n.id) || []) if (isShared(N.get(x.to))) is.add(x.to);
+      }
       reach(l.node, 1, e, e, l.via && l.via !== l.node ? `${l.label} (through ${l.via}, which they ${l.how === "holds" ? "hold" : "belong to"})` : l.label);
       frontier.push(l.node);
     }
@@ -1105,10 +1240,22 @@ function walkSetting(L, state, starts, opts) {
       for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from).owner && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
     }
   }
+  if (opts.alike && !opts.objective) {
+    const weight = (k) => 1 / (L.setting.casesOf.get(k)?.length || 1);
+    const here = new Set([...kinds.values()].flatMap((is) => [...is]));
+    const found = /* @__PURE__ */ new Map();
+    for (const [e, is] of kinds) for (const k of is) for (const p of L.setting.casesOf.get(k) || []) if (!seen.has(p) && N.has(p)) found.set(p, (found.get(p) || /* @__PURE__ */ new Set()).add(e));
+    for (const [p, from] of found) {
+      const of = L.setting.caseOf.get(p) || [];
+      const shared2 = of.filter((k) => here.has(k)).sort((a, b) => weight(b) - weight(a));
+      const sum = (ks) => [...ks].reduce((n, k) => n + weight(k), 0);
+      seen.set(p, { depth: 2, from, viaFrom: shared2[0], viaLabel: null, order: seen.size, alike: shared2, score: sum(shared2) / sum(/* @__PURE__ */ new Set([...of, ...here])) });
+    }
+  }
   const startSet = new Set(starts);
   const startAt = new Map(starts.map((x, i) => [x, i]));
   const when2 = (n) => n.event_id && opts.when ? opts.when(n.event_id) : null;
-  const tierOf = (n, depth, inward) => inward ? 3 : n.kind === "precedent" ? (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
+  const tierOf = (n, depth, inward, alike) => n.kind === "precedent" ? alike ? 5 : (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : inward ? 3 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
   const all = [...seen.entries()].map(([id, s]) => {
     const node = N.get(id);
     const from = [...s.from].sort((a, b) => startAt.get(a) - startAt.get(b));
@@ -1121,15 +1268,18 @@ function walkSetting(L, state, starts, opts) {
       viaFrom: s.viaFrom,
       viaLabel: s.viaLabel,
       ...s.inward ? { inward: true } : {},
-      via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
-      tier: tierOf(node, s.depth, s.inward),
+      ...s.alike ? { alike: s.alike } : {},
+      score: s.score || 0,
+      via: s.alike ? `a fight of others, of the same kind in: ${s.alike.join(", ")}` : s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
+      tier: tierOf(node, s.depth, s.inward, s.alike),
       order: s.order,
       // precedents: over in the story before now first, then the nearest in time
       past: t2 && t2.hi <= tick ? 0 : 1,
       distance: t2 ? Math.abs(t2.lo - tick) : Infinity
     };
   });
-  all.sort((a, b) => a.tier - b.tier || b.from.length - a.from.length || a.past - b.past || a.distance - b.distance || a.order - b.order);
+  const byWeight = (a, b) => a.tier - b.tier || b.score - a.score || b.from.length - a.from.length || a.past - b.past || a.distance - b.distance || a.order - b.order;
+  all.sort(byWeight);
   const shared = /* @__PURE__ */ new Map();
   for (const w of all) {
     if (w.tier !== 1) continue;
@@ -1138,16 +1288,18 @@ function walkSetting(L, state, starts, opts) {
     shared.set(k, n + 1);
     if (n >= PRECEDENTS_EACH) w.tier = 4;
   }
-  all.sort((a, b) => a.tier - b.tier || b.from.length - a.from.length || a.past - b.past || a.distance - b.distance || a.order - b.order);
+  all.sort(byWeight);
   const turns = /* @__PURE__ */ new Map(), each = /* @__PURE__ */ new Map();
   const ranked2 = [];
+  let others = 0;
   for (const w of all) {
+    if (w.tier === 5 && others++ >= PRECEDENTS_EACH) continue;
     if (w.tier === 4) {
       if (!w.from.some((x) => (each.get(x) || 0) < PRECEDENTS_EACH)) continue;
       w.from.forEach((x) => each.set(x, (each.get(x) || 0) + 1));
     }
     const k = `${w.tier}|${w.from[0]}`;
-    const turn = turns.get(k) || 0;
+    const turn = w.tier === 5 ? others : turns.get(k) || 0;
     turns.set(k, turn + 1);
     ranked2.push({ ...w, turn });
   }
@@ -1161,7 +1313,7 @@ function walkSetting(L, state, starts, opts) {
       continue;
     }
     chars += size;
-    nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...w.inward ? { inward: true } : {} });
+    nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...w.inward ? { inward: true } : {}, ...w.alike ? { alike: w.alike } : {} });
   }
   return { nodes, cut, chars };
 }
@@ -1277,115 +1429,6 @@ function inPlayAfter(read3, turns) {
     ...(read3.carried || []).filter((c) => !named.includes(c.node)).map((c) => ({ node: c.node, idle: used.has(c.node) ? 0 : c.idle + 1 })).filter((c) => c.idle < turns)
   ];
   return [...kept, ...uniq([...read3.raised || []]).filter((id) => !kept.some((c) => c.node === id)).map((node) => ({ node, idle: turns - 1 }))];
-}
-
-// src/core/kernel/setting-graph.ts
-function indexSetting(pack2) {
-  const c = pack2.setting || { none: "" };
-  const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
-  const linksFrom = /* @__PURE__ */ new Map();
-  const link = (l) => linksFrom.set(l.from, [...linksFrom.get(l.from) || [], l]);
-  for (const l of c.links || []) link(l);
-  if (c.none === void 0) {
-    for (const { owner, ability: a } of packAbilities(pack2)) {
-      nodes.set(a.id, { id: a.id, kind: "ability", name: a.name, ...a.aliases?.length ? { aliases: a.aliases } : {}, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, ...a.generated ? { generated: true } : {}, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
-      for (const l of a.links || []) link({ from: a.id, to: l.to, label: l.label });
-    }
-    const ents = new Map(pack2.entities.map((e) => [e.id, e]));
-    for (const { owner, fighting } of packSetting(pack2)) {
-      if (!fighting) continue;
-      const e = ents.get(owner);
-      nodes.set(owner, { id: owner, kind: "concept", name: e.name, gist: fighting.gist, text: fighting.text, ...fighting.visibility ? { visibility: fighting.visibility } : {}, source_refs: e.source_refs, owner });
-    }
-  }
-  const precedentsOf = /* @__PURE__ */ new Map();
-  for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
-  const linksTo = /* @__PURE__ */ new Map();
-  for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...linksTo.get(l.to) || [], l]);
-  return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, linksTo, precedentsOf };
-}
-function lintSetting(pack2, err, warn) {
-  const c = pack2.setting;
-  if (!c) {
-    err("/setting", "the pack has its setting graph: setting.none with the reason it has none, or setting.basis with nodes and links");
-    return;
-  }
-  const ents = new Map(pack2.entities.map((e) => [e.id, e]));
-  const evs = new Set((pack2.events || []).map((e) => e.id));
-  const sources = new Set((pack2.sources || []).map((s) => s.id));
-  const people = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.kind === "person");
-  const withCombat = pack2.entities.map((e, i) => ({ e, i })).filter((x) => x.e.aspects && (x.e.aspects.combat_style || x.e.aspects.abilities || x.e.aspects.setting || x.e.aspects.fighting));
-  if (c.none !== void 0) {
-    if (!c.none.trim()) err("/setting/none", "none gives the reason the pack has no setting graph (e.g. the story has no fighting worth judging and no powers to keep straight)");
-    if (c.basis !== void 0 || c.nodes?.length || c.links?.length) err("/setting", "a pack with setting.none gives no basis, nodes or links");
-    for (const { i } of withCombat) warn(`/entities/${i}/aspects`, "aspects of the setting graph (\u5BF9\u6297\u503E\u5411, \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D) in a pack without one (setting.none)");
-    return;
-  }
-  if (!c.basis?.trim()) err("/setting/basis", "basis says what the world runs on by default (e.g. real-world physics)");
-  const nodes = c.nodes || [];
-  if (!nodes.length) err("/setting/nodes", "a setting graph has nodes (or the pack says setting.none)");
-  const ids = /* @__PURE__ */ new Set();
-  nodes.forEach((n, i) => {
-    const at = `/setting/nodes/${i}`;
-    if (ids.has(n.id)) err(`${at}/id`, `duplicate node id "${n.id}"`);
-    if (ents.has(n.id)) err(`${at}/id`, `"${n.id}" is also an entity id: what belongs to one entity is written on it (aspects), and nodes need their own ids`);
-    ids.add(n.id);
-    if (n.parts && n.kind !== "ability") err(`${at}/parts`, `parts are for abilities, not a ${n.kind}`);
-    if (n.kind === "ability") {
-      const parts = (n.parts || []).map((p) => p.part);
-      if (!parts.includes("effect")) err(`${at}/parts`, 'an ability says what it does (a part "effect")');
-      if (new Set(parts).size < parts.length) err(`${at}/parts`, "the same part twice");
-      for (const p of parts) if (!ABILITY_PARTS.includes(p)) err(`${at}/parts`, `unknown part "${p}"`);
-    }
-    if (n.premise !== void 0 && !n.premise.trim()) err(`${at}/premise`, "a premise says what must be so for the node to hold (leave it out for what holds everywhere)");
-    if (n.premise !== void 0 && (n.kind === "precedent" || n.kind === "danger")) err(`${at}/premise`, `a premise is for a concept, a rule or an ability of the setting, not a ${n.kind} (a precedent is of its event, a danger of its place)`);
-    if ((n.who || n.event_id) && n.kind !== "precedent") err(`${at}`, `who and event_id are for precedents, not a ${n.kind}`);
-    if (n.kind === "precedent" && !n.who?.length) err(`${at}/who`, "a precedent names who was in it");
-    if ((n.hours || n.frequency) && n.kind !== "danger") err(`${at}`, `hours and frequency are for dangers, not a ${n.kind}`);
-    if (n.kind === "danger" && !n.frequency) err(`${at}/frequency`, "a danger says how often someone there meets it (common, occasional, rare)");
-    if (n.hours && n.hours.from === n.hours.to) err(`${at}/hours`, "hours from and to are the same: leave hours out for any time of day");
-    for (const w of n.who || []) if (!ents.has(w)) err(`${at}/who`, `unknown entity "${w}"`);
-    if (n.event_id && !evs.has(n.event_id)) err(`${at}/event_id`, `unknown event "${n.event_id}"`);
-    const vis = [n.visibility, ...(n.parts || []).map((p) => p.visibility)].filter(Boolean);
-    for (const v of vis) for (const k of v.knower_ids) if (!ents.has(k)) err(`${at}`, `visibility names an unknown entity "${k}"`);
-    for (const s of n.source_refs) if (!sources.has(s)) err(`${at}/source_refs`, `unknown source "${s}"`);
-    if (!n.source_refs.length && !n.generated) err(`${at}/source_refs`, "a node says where it comes from (source_refs), or that a model wrote it (generated: true)");
-  });
-  const abilities = packAbilities(pack2);
-  const abilityIds = new Set(abilities.map((x) => x.ability.id));
-  for (const id of abilityIds) if (ids.has(id)) err("/setting/nodes", `"${id}" is both a node of the setting and an entity's ability`);
-  const fighting = new Set(pack2.entities.filter((e) => e.aspects?.fighting).map((e) => e.id));
-  const isNode = (id) => ids.has(id) || abilityIds.has(id) || fighting.has(id);
-  const seen = /* @__PURE__ */ new Set();
-  (c.links || []).forEach((l, i) => {
-    const at = `/setting/links/${i}`;
-    if (!isNode(l.from) || fighting.has(l.from)) err(`${at}/from`, ents.has(l.from) ? `"${l.from}" is an entity: what it is linked to is written on it (aspects.setting)` : `unknown node "${l.from}"`);
-    if (!isNode(l.to)) err(`${at}/to`, ents.has(l.to) ? `"${l.to}" is an entity that says nothing of what it is in a fight (aspects.fighting): a link goes to a node` : `unknown node "${l.to}"`);
-    if (l.from === l.to) err(`${at}`, "a link to itself");
-    const key2 = `${l.from}>${l.to}`;
-    if (seen.has(key2)) warn(`${at}`, `a second link ${l.from} \u2192 ${l.to}`);
-    seen.add(key2);
-  });
-  const fromEntities = /* @__PURE__ */ new Set();
-  pack2.entities.forEach((e, i) => {
-    (e.aspects?.setting || []).forEach((l, j) => {
-      if (!isNode(l.node)) err(`/entities/${i}/aspects/setting/${j}/node`, ents.has(l.node) ? `"${l.node}" is an entity that says nothing of what it is in a fight (aspects.fighting); what someone holds or belongs to is a fact of the world (holder, members)` : `unknown node "${l.node}"`);
-      if (l.node === e.id) err(`/entities/${i}/aspects/setting/${j}/node`, "a link to itself");
-      fromEntities.add(l.node);
-    });
-    (e.aspects?.abilities || []).forEach((a, j) => {
-      (a.links || []).forEach((l, k) => {
-        if (!isNode(l.to)) err(`/entities/${i}/aspects/abilities/${j}/links/${k}/to`, `unknown node "${l.to}"`);
-      });
-    });
-  });
-  nodes.forEach((n, i) => {
-    if (n.kind === "danger" && !fromEntities.has(n.id)) err(`/setting/nodes/${i}`, `the danger "${n.id}" is linked from no place or organization: nobody ever meets it`);
-  });
-  for (const { e, i } of people) {
-    if (!e.aspects?.combat_style) err(`/entities/${i}/aspects/combat_style`, 'every person has \u5BF9\u6297\u503E\u5411 in a pack with a setting graph (start, force, response, limit, stop; "\u7167\u5E38\u4EBA" when nothing sets them apart)');
-    if (!e.aspects?.setting?.length && !e.aspects?.abilities?.length) warn(`/entities/${i}`, `"${e.id}" has no abilities and links to nothing of the setting: a fight knows nothing of what they are (link at least what kind of person they are)`);
-  }
 }
 
 // src/core/kernel/world.ts
@@ -7031,7 +7074,7 @@ function judgeTurn(a) {
   const inFight = now.things.map((t2) => t2.node).filter((x) => N.has(x));
   const named = namedInText(index, a.message, [...fighters, ...bystanders]).map((n) => n.node);
   const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight, ...named]);
-  const walk2 = walkSetting(L, index.state, starts, { ...a.settings, when: a.when });
+  const walk2 = walkSetting(L, index.state, starts, { ...a.settings, when: a.when, alike: true });
   const objective = new Set(walkSetting(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
   const sourceText = new Map((a.sources || []).map((x) => [x.ref, x.text]));
   const at = index.state.clock.hi;
@@ -7081,7 +7124,7 @@ function judgeTurn(a) {
       name: w.node.name,
       ...w.node.owner && w.node.owner !== w.node.id ? { of: name2(w.node.owner) } : {},
       ...w.node.of ? { use_of: w.node.of } : {},
-      reached: w.viaFrom === w.node.id ? `at work in this fight: ${now.things.find((t2) => t2.node === w.node.id)?.why || ""}` : w.via,
+      reached: w.alike ? `nobody here was in it: a fight of others, of the same kind in ${w.alike.map((k) => N.get(k)?.name || k).join(", ")}` : w.viaFrom === w.node.id ? `at work in this fight: ${now.things.find((t2) => t2.node === w.node.id)?.why || ""}` : w.via,
       ...w.node.premise ? { premise: w.node.premise } : {},
       ...w.full ? { text: w.node.text, ...w.node.parts ? { parts: w.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}, ...w.node.who ? { who: w.node.who } : {} } : { gist: w.node.gist }
     })),
@@ -7262,14 +7305,14 @@ function judgeTurn(a) {
       cut: walk2.cut,
       notes,
       reasoning: String(out.reasoning || "").trim().slice(0, 1500),
-      walked: walk2.nodes.map((w) => ({ node: w.node.id, depth: w.depth, full: w.full, from: w.viaFrom, label: w.viaLabel }))
+      walked: walk2.nodes.map((w) => ({ node: w.node.id, depth: w.depth, full: w.full, from: w.viaFrom, label: w.viaLabel, ...w.alike ? { alike: true } : {} }))
     };
   };
   return { input, again, ruling };
 }
 function judgeTask(o) {
   return `TASK: Judge this turn of a fight \u2014 a confrontation whose result depends on one side's abilities against the other's. ${o.writer}: what happens is yours to decide.
-Input: basis (what this world runs on by default); fighters (id, name, called \u2014 words the story uses for them, as ${o.msg} may: those words mean them \u2014, description, states now, world_now \u2014 what the world's record says of them at this moment: an injury, a condition, a form; hold the fight to it, as to their states \u2014, \u5BF9\u6297\u503E\u5411 \u2014 how they act in a fight \u2014, what they are linked to); nodes (the setting and what the fighters have: concepts, rules, abilities told in parts \u2014 each person's own and ${o.played}'s too \u2014, what an organization or object they belong to or hold is in a fight, precedents \u2014 how such fights went ${o.before}; a node with use_of is a use of that ability: the ability's conditions, cost, limits and counters hold for the use too; a node with premise holds in this fight only where what its premise says is so \u2014 as the world stands or as the story has brought it about); ${o.sources}; relations between the fighters; knows (what each fighter knows of the others' abilities: a part not listed for them is unknown to them; of ${o.played}'s powers, each knows what their known_to_all says \u2014 someone famous is known by what they are famous for \u2014 and more only through what the story showed them); ${o.kMessage} ${o.messageIs} and statements (what they establish as happening and what they only attempt); recent (the end of the story so far); time; ${o.kFixed}, when given: what the story brings about later, each only by its event (only_by) \u2014 someone here caught or killed, a thing here destroyed: it does NOT happen in this fight, whatever anyone does. An attempt at it falls short in a way that fits (it misses, is held off or interrupted, the thing survives damaged, they get away), the fight goes on around it, and ${o.anOutcome} that would bring it about is stopped with basis [{"ref": that line's ref}]. Nobody in the story knows of these lines.
+Input: basis (what this world runs on by default); fighters (id, name, called \u2014 words the story uses for them, as ${o.msg} may: those words mean them \u2014, description, states now, world_now \u2014 what the world's record says of them at this moment: an injury, a condition, a form; hold the fight to it, as to their states \u2014, \u5BF9\u6297\u503E\u5411 \u2014 how they act in a fight \u2014, what they are linked to); nodes (the setting and what the fighters have: concepts, rules, abilities told in parts \u2014 each person's own and ${o.played}'s too \u2014, what an organization or object they belong to or hold is in a fight, precedents \u2014 how such fights went ${o.before}; one reached as "a fight of others" is no part of the history of anyone here and nobody here need know of it: it shows how a meeting of that kind has gone, and counts as far as this one is like it \u2014 what the people in it had that those here have not decides nothing here; a node with use_of is a use of that ability: the ability's conditions, cost, limits and counters hold for the use too; a node with premise holds in this fight only where what its premise says is so \u2014 as the world stands or as the story has brought it about); ${o.sources}; relations between the fighters; knows (what each fighter knows of the others' abilities: a part not listed for them is unknown to them; of ${o.played}'s powers, each knows what their known_to_all says \u2014 someone famous is known by what they are famous for \u2014 and more only through what the story showed them); ${o.kMessage} ${o.messageIs} and statements (what they establish as happening and what they only attempt); recent (the end of the story so far); time; ${o.kFixed}, when given: what the story brings about later, each only by its event (only_by) \u2014 someone here caught or killed, a thing here destroyed: it does NOT happen in this fight, whatever anyone does. An attempt at it falls short in a way that fits (it misses, is held off or interrupted, the thing survives damaged, they get away), the fight goes on around it, and ${o.anOutcome} that would bring it about is stopped with basis [{"ref": that line's ref}]. Nobody in the story knows of these lines.
 1. Authority: an objective mechanism (a node, a source) > what ${o.msg} establishes > your judgement. What ${o.author} writes their own character does, and what that act physically does \u2014 they pull the trigger and the bullet hits \u2014 happens. What it then does to someone else beyond what ${o.author} wrote is yours to judge by the mechanisms.
    ${o.kOutcomes}: EVERY outcome ${o.msg} states for ${o.played}'s act \u2014 a hit, a cut, a wound, a kill, someone falling, an escape, an object taken \u2014 once each, quote = ${o.author}'s words, verbatim. stands: true when it happens as written; false ONLY when an objective mechanism stops it (a reflection, a precognitive dodge, a body that such a blow cannot harm, what is so of someone now \u2014 an object they do not hold, an arm they no longer have \u2014, a line of ${o.kFixed}): then basis (node ids; a source ref with its words, verbatim) and why. Without such a mechanism it stands, whatever you would judge. [] when the message states no outcome. outcomes_that_stand, when given: these happen as written \u2014 rule the rest around them. not_destroyed, when given: these things are not destroyed this turn (${o.kFixed} keeps them) \u2014 rule again with that: damaged, switched off, out of reach, the fight going on around them.
 2. basis for every exchange: the refs you decided by \u2014 node ids; source refs with quote ${o.ownSource}; a fighter's \u5BF9\u6297\u503E\u5411 as "style:<fighter id>" with its words; what is so of a fighter or someone present now \u2014 a line of their states, holds or world_now \u2014 as "world:<their id>" with its words \u2014 or [{"ref":"judgement"}] with unsupported true when nothing in the input decides it; then judge by the common sense of this world's basis. A node's text is the setting: use it as written, do not invent powers, weaknesses or rules it does not have.
@@ -43377,7 +43420,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.67.0";
+var ENGINE_RELEASE = "1.68.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -45191,6 +45234,7 @@ function combatView(idx, spoilers, player, origin, rulings, query2 = "", focus =
         via: N.get(w.from)?.name || name2(w.from),
         label: w.label,
         ...w.from === w.node ? { inFight: true } : {},
+        ...w.alike ? { alike: true } : {},
         used: [...r.exchanges.flatMap((x) => x.basis), ...(r.outcomes || []).flatMap((o) => o.basis)].some((b) => b.ref === w.node)
       })),
       cut: r.cut.filter((id) => N.has(id)).map((id) => ({ node: id, name: N.get(id).name })),
@@ -52687,6 +52731,7 @@ var D = {
   cbVia: { zh: "\u7B2C {d} \u5C42\uFF0C\u6765\u81EA {f}", en: "distance {d}, from {f}" },
   cbInFight: { zh: "\u5728\u8FD9\u573A\u6218\u6597\u4E2D\u8D77\u4F5C\u7528", en: "at work in this fight" },
   cbWasIn: { zh: "{w} \u53C2\u4E0E\u8FC7", en: "{w} was in it" },
+  cbAlike: { zh: "\u522B\u4EBA\u7684\u540C\u7C7B\u4EA4\u624B\uFF08\u540C\u4E3A {w}\uFF09", en: "a fight of others, alike in {w}" },
   cbGist: { zh: "\u53EA\u7ED9\u4E86\u6458\u8981", en: "gist only" },
   cbCut: { zh: "\u8D85\u51FA\u7BC7\u5E45\u6CA1\u6709\u7ED9\u7684\uFF1A", en: "Left out for the size limit: " },
   combatPeopleNote: { zh: "{n} \u4EBA\uFF1A\u6218\u6597\u4E2D\u7684\u4EBA\u3001\u4F60\u3001\u6709\u72B6\u6001\u7684\u4EBA\u548C\u672C\u5C40\u6709\u6539\u52A8\u7684\u4EBA\u3002\u5176\u4F59 {all} \u4EBA\u91CC\u7684\u4EFB\u4F55\u4EBA\uFF0C\u5728\u641C\u7D22\u6846\u8F93\u5165\u540D\u5B57\u5C31\u80FD\u770B\u5230\u548C\u4FEE\u6539\u3002", en: "{n} people: those fighting, you, anyone with states or changed in this game. Type a name in the search box to see and edit anyone of the {all}." },
@@ -54608,7 +54653,7 @@ function combatHtml(v, query2, picked, tip2) {
   const fight = v.fight.ongoing ? `<div class="ci-banner ci-bad"><b>${t("combatFightOn").split("{p}").map((x) => esc3(x.replace("{t}", v.fight.since || ""))).join(v.fight.people.map((p) => p.as ? `<span title="${esc3(p.asWhy || "")}">${esc3(t("combatFightAs").replace("{n}", p.name).replace("{as}", p.as))}</span>` : esc3(p.name)).join("\u3001"))}</b>${v.fight.things.length ? `<div class="ci-meta">${esc3(t("combatThings"))}${v.fight.things.map((x) => `<span title="${esc3(x.why)}">${nodeBtn(x.node, x.name)}</span>`).join("\u3001")}</div>` : ""}<div class="ci-actions">${btn2(t("combatEnd"), `data-act="cb-fight-off" title="${esc3(t("combatEndTip"))}"`)}</div></div>` : `<div class="ci-bar"><span>${esc3(t("combatFightOff"))}</span><span class="ci-sp"></span>${btn2(t("combatStart"), `data-act="cb-fight-on" title="${esc3(t("combatStartTip"))}"`)}</div>`;
   const ruling = (r, i) => {
     const head = `<span class="ci-title ci-when">${esc3(r.when)}</span>${r.over ? chip2(t("combatOver") + r.overWhy, "muted") : chip2(t("combatGoesOn"), "warn")}${r.joined?.length ? chip2(`${t("combatJoined")}\uFF1A${r.joined.join("\u3001")}`, "accent") : ""}${r.ended?.length ? chip2(`${t("combatEnded")}\uFF1A${r.ended.join("\u3001")}`, "muted") : ""}`;
-    const walked = r.walked.map((w) => `<li>${nodeBtn(w.node, w.name)} ${chip2(t("cbKind_" + w.kind), "muted")}${w.used ? chip2(t("cbUsed"), "accent") : ""}<span class="ci-meta">${esc3(t("cbVia").replace("{d}", String(w.depth)).replace("{f}", w.inFight ? t("cbInFight") : w.label === null ? t("cbWasIn").replace("{w}", w.via) : `${w.via}\u300C${w.label}\u300D`))}${w.full ? "" : ` \xB7 ${esc3(t("cbGist"))}`}</span></li>`).join("");
+    const walked = r.walked.map((w) => `<li>${nodeBtn(w.node, w.name)} ${chip2(t("cbKind_" + w.kind), "muted")}${w.used ? chip2(t("cbUsed"), "accent") : ""}<span class="ci-meta">${esc3(t("cbVia").replace("{d}", String(w.depth)).replace("{f}", w.inFight ? t("cbInFight") : w.alike ? t("cbAlike").replace("{w}", w.via) : w.label === null ? t("cbWasIn").replace("{w}", w.via) : `${w.via}\u300C${w.label}\u300D`))}${w.full ? "" : ` \xB7 ${esc3(t("cbGist"))}`}</span></li>`).join("");
     const why = `<div class="ci-cbwhy">${r.reasoning ? `<div><b>${esc3(t("cbReasoning"))}\uFF1A</b>${esc3(r.reasoning)}</div>` : `<div class="ci-muted">${esc3(t("cbNoReasoning"))}</div>`}<div><b>${esc3(t("cbWalked").replace("{n}", String(r.walked.length)))}</b></div>${walked ? `<ol class="ci-cbwalk">${walked}</ol>` : `<div class="ci-muted">${esc3(t("cbNoWalked"))}</div>`}` + (r.cut.length ? `<div class="ci-muted">${esc3(t("cbCut"))}${r.cut.map((c) => nodeBtn(c.node, c.name)).join("\u3001")}</div>` : "") + "</div>";
     const whyFold = (key3) => fold(`${key3}-why`, t("cbWhy").replace("{n}", String(r.walked.length)), why, "ci-cbwhyfold");
     const inner = (r.stopped.length ? r.stopped.map((o) => `<div class="ci-banner ci-warn">${esc3(t("combatOverrides"))}\xAB${esc3(o.quote)}\xBB\uFF1A${esc3(o.why)}<div class="ci-meta">${esc3(o.basis.join("\uFF1B"))}</div></div>`).join("") : "") + `<ol class="ci-cbex">${r.exchanges.map((x) => `<li><b>${esc3(x.who)}</b>\uFF1A${esc3(x.text)}<div class="ci-meta">${x.unsupported ? esc3(t("combatUnsupported")) : esc3(x.basis.join("\uFF1B"))}</div></li>`).join("")}</ol>` + (r.states.length ? `<div><b>${esc3(t("combatStates"))}\uFF1A</b>${esc3(r.states.join("\uFF1B"))}</div>` : "") + (r.stands.length ? `<div class="ci-muted">${esc3(t("combatStands"))}${r.stands.map((s) => `\xAB${esc3(s)}\xBB`).join(" ")}</div>` : "") + (!r.over && r.stopAt ? `<div class="ci-muted">${esc3(t("combatStop"))}${esc3(r.stopAt)}</div>` : "") + (r.filled.length ? `<div class="ci-muted">${esc3(t("combatFilled"))}${esc3(r.filled.join("\uFF1B"))}</div>` : "") + (r.notes.length ? `<div class="ci-muted">${esc3(t("combatNotes"))}${esc3(r.notes.join("\uFF1B"))}</div>` : "");

@@ -214,4 +214,41 @@ describe('combat as this game has it', () => {
     expect(ids.indexOf('cb-triage')).toBeGreaterThan(pairs[2][1]);
     expect(ids.indexOf('cb-triage')).toBeLessThan(pairs[3][1]);
   });
+
+  it('CS5d a fight of others of the same kind: a precedent is a case of what it is linked to and of what the people in it are; a meeting of people the world never wrote finds it', () => {
+    const raw = demoRaw();
+    const ev = raw.events.map((e) => e.id);
+    // a fight of people the world does not have: no who, linked to what it is a case of
+    raw.setting!.nodes!.push({ id: 'cb-siege', kind: 'precedent', name: 'The siege of the mill', gist: 'Soldiers with rifles held the mill against a crowd.', text: 'Soldiers with rifles held the mill against a crowd.', source_refs: ['example-source'] } as never);
+    raw.setting!.links!.push({ from: 'cb-siege', to: 'cb-soldier', label: 'a case of' } as never);
+    raw.setting!.nodes!.push({ id: 'cb-brawl', kind: 'precedent', name: 'A brawl', gist: 'x', text: 'y', who: ['mira'], event_id: ev[0], source_refs: ['example-source'] } as never);
+    const r = validatePack(raw);
+    expect(r.errors.map((e) => e.message)).toEqual([]);
+    const L = r.loaded!;
+    expect(L.setting.caseOf.get('cb-siege')).toEqual(['cb-soldier']);
+    expect(L.setting.caseOf.get('cb-brawl')).toEqual(['cb-ordinary']);                       // what mira is
+    expect(new Set(L.setting.caseOf.get('cb-ambush'))).toEqual(new Set(['cb-ordinary', 'cb-firearms']));   // what mira and the council are
+    const st = reduce(L, []);
+    const o = { maxDepth: 3, fullDepth: 2, budgetChars: Infinity };
+    const pre = (starts: string[], more = {}) => walkSetting(L, st, starts, { ...o, ...more }).nodes.filter((n) => n.node.kind === 'precedent').map((n) => [n.node.id, n.alike || null]);
+    // the union's soldiers were in no fight of the story: nothing without `alike`, the siege with it
+    expect(pre(['union'])).toEqual([]);
+    expect(pre(['union'], { alike: true })).toEqual([['cb-siege', ['cb-soldier']]]);
+    // another's fight is no mechanism of this one
+    expect(pre(['union'], { alike: true, objective: true })).toEqual([]);
+    // someone who is an ordinary person (the node itself as the start): the fights of ordinary people, the one that
+    // is of just that first (the ambush was of the council's guns too)
+    expect(pre(['cb-ordinary'], { alike: true })).toEqual([['cb-brawl', ['cb-ordinary']], ['cb-ambush', ['cb-ordinary']]]);
+    // those who were in a fight have it as their own, not as another's
+    expect(pre(['mira'], { alike: true })).toEqual([['cb-ambush', null], ['cb-brawl', null]]);
+    // only the few most alike
+    const many = demoRaw();
+    for (let i = 0; i < 9; i++) { many.setting!.nodes!.push({ id: `cb-s${i}`, kind: 'precedent', name: `S${i}`, gist: 'x', text: 'y', source_refs: ['example-source'] } as never); many.setting!.links!.push({ from: `cb-s${i}`, to: 'cb-soldier', label: 'a case of' } as never); }
+    const M = load(many);
+    expect(walkSetting(M, reduce(M, []), ['union'], { ...o, alike: true }).nodes.filter((n) => n.alike).length).toBe(3);
+    // a precedent that names nobody of the world and is linked to nothing is brought by nothing: refused
+    const bad = demoRaw();
+    bad.setting!.nodes!.push({ id: 'cb-nowhere', kind: 'precedent', name: 'N', gist: 'x', text: 'y', source_refs: ['example-source'] } as never);
+    expect(validatePack(bad).errors.map((e) => `${e.path} ${e.message}`).join('\n')).toMatch(/who a precedent names who of this world was in it \(who\), or is linked to what it is a case of/);
+  });
 });

@@ -8,6 +8,7 @@ import type { KernelState } from './reducer';
 import { factAt } from './reducer';
 import { normalizeName } from './values';
 import { aspectReader, runtimeAbilities } from './aspects';
+import { isShared } from './setting-graph';
 
 const READ = aspectReader(['abilities', 'setting', 'combat_style'] as const);
 
@@ -221,7 +222,8 @@ export function knowsNode(L: World, state: KernelState, who: Id, nodeId: Id, par
   return state.combat.witnessed.some((w) => w.node === nodeId && (!w.part || !part || w.part === part) && w.who.includes(who));
 }
 
-export interface WalkedNode { node: SettingNode; /** reached against a link's direction: it links to the start it was reached from (walkSetting `inward`). */ inward?: true; depth: number; /** whole text (near) or only the gist (further away). */ full: boolean; /** who in the fight reaches it. */ from: Id[]; via: string;
+export interface WalkedNode { node: SettingNode; /** reached against a link's direction: it links to the start it was reached from (walkSetting `inward`). */ inward?: true;
+  /** a fight of others, of the same kind as this one (walkSetting `alike`): the nodes of the setting it shares with those here, the most telling first. */ alike?: Id[]; depth: number; /** whole text (near) or only the gist (further away). */ full: boolean; /** who in the fight reaches it. */ from: Id[]; via: string;
   /** what it was reached from (an entity or a node) and by which link (null: a precedent the entity was in). */ viaFrom: Id; viaLabel: string | null }
 export interface Walk { nodes: WalkedNode[]; /** reached but left out for the budget. */ cut: Id[]; chars: number }
 
@@ -231,9 +233,17 @@ export interface Walk { nodes: WalkedNode[]; /** reached but left out for the bu
  *  Order (what the budget keeps first): what the starts are linked to; up to PRECEDENTS_EACH original fights of the
  *  same two or more of them;
  *  depth 2; further out; then up to PRECEDENTS_EACH other fights of each (those already over in the story first, the
- *  nearest in time first). Within each, the starts take turns, so no one's long history crowds out another's
+ *  nearest in time first); then, with `alike`, up to PRECEDENTS_EACH fights of others that are of the same kind.
+ *  Within each, the starts take turns, so no one's long history crowds out another's
  *  abilities. Past the budget the rest is left out (listed in cut). A node's premise counts in its size: it goes
- *  wherever the node goes. */
+ *  wherever the node goes.
+ *  A fight of the same kind: a precedent none of the starts was in, that is a case of what the starts are (the index's
+ *  casesOf: what it is linked to, what the people in it are) — what a start is being the shared nodes it is linked to,
+ *  those its own abilities are linked to, and itself when it is such a node. The fewer precedents are a case of a
+ *  node, the more it says (its weight: one over how many); how alike a precedent is: the weight of what it shares
+ *  with the starts, over the weight of all that either is — a duel of just such two is more alike than a melee that
+ *  had such two in it. The most alike come. So a meeting of people the world never wrote (a war of new masters and
+ *  servants) still has how such meetings went. */
 export const PRECEDENTS_EACH = 3;
 export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { maxDepth: number; fullDepth: number; budgetChars: number; tick?: number; /** only what holds without filled-in links (what can stand against the player's words). */ objective?: boolean;
   /** From a start that is a node (true: every such start; or those listed), also the nodes that link to it — one
@@ -241,10 +251,12 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
    *  what is made of it, what counters it. For reading by what a text names; a fight's walk does not. */ inward?: boolean | readonly Id[];
   /** Which of the nodes beyond a start's own are taken from that start (none given: all). */ follow?: (start: Id, node: SettingNode) => boolean;
   /** Nodes given as their gist however near they are. */ gist?: ReadonlySet<Id>;
+  /** Also the fights of others that are of the same kind (never with `objective`: another's fight is no mechanism of this one). */ alike?: boolean;
   /** When a node's event is, for a world that has events in time (precedents are told in their order). */ when?: (eventId: Id) => { lo: number; hi: number; exact: boolean } | null }): Walk {
   const tick = opts.tick ?? state.clock.lo;
   const N = settingNodes(L, state);
-  const seen = new Map<Id, { depth: number; from: Set<Id>; viaFrom: Id; viaLabel: string | null; order: number; inward?: true }>();
+  const seen = new Map<Id, { depth: number; from: Set<Id>; viaFrom: Id; viaLabel: string | null; order: number; inward?: true; alike?: Id[]; score?: number }>();
+  const kinds = new Map<Id, Set<Id>>();
   const reach = (node: Id, depth: number, from: Id, viaFrom: Id, viaLabel: string | null, inward?: true) => {
     const s = seen.get(node);
     if (!s) { seen.set(node, { depth, from: new Set([from]), viaFrom, viaLabel, order: seen.size, ...(inward ? { inward } : {}) }); return true; }
@@ -256,7 +268,12 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     let frontier: Id[] = [];
     // a thing at work in the fight (a node): itself first
     if (N.has(e)) { reach(e, 1, e, e, null); frontier.push(e); }
-    for (const l of linksOf(L, state, e, tick)) { if (opts.objective && l.source === 'fill') continue; reach(l.node, 1, e, e, l.via && l.via !== l.node ? `${l.label} (through ${l.via}, which they ${l.how === 'holds' ? 'hold' : 'belong to'})` : l.label); frontier.push(l.node); }
+    const is = new Set<Id>(isShared(N.get(e)) ? [e] : []);
+    kinds.set(e, is);
+    for (const l of linksOf(L, state, e, tick)) { if (opts.objective && l.source === 'fill') continue;
+      const n = N.get(l.node);
+      if (isShared(n)) is.add(n!.id); else if (n?.owner) for (const x of L.setting.linksFrom.get(n.id) || []) if (isShared(N.get(x.to))) is.add(x.to);
+      reach(l.node, 1, e, e, l.via && l.via !== l.node ? `${l.label} (through ${l.via}, which they ${l.how === 'holds' ? 'hold' : 'belong to'})` : l.label); frontier.push(l.node); }
     for (const p of L.setting.precedentsOf.get(e) || []) { reach(p, 1, e, e, null); frontier.push(p); }
     for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
       const next: Id[] = [];
@@ -271,20 +288,35 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     // what links to a node the walk started from (not followed further)
     if ((opts.inward === true || (Array.isArray(opts.inward) && opts.inward.includes(e))) && N.has(e) && opts.maxDepth >= 2) for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from)!.owner && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
   }
+  // fights of others of the same kind: the precedents that are a case of what the starts are
+  if (opts.alike && !opts.objective) {
+    const weight = (k: Id) => 1 / (L.setting.casesOf.get(k)?.length || 1);
+    const here = new Set([...kinds.values()].flatMap((is) => [...is]));
+    const found = new Map<Id, Set<Id>>();
+    for (const [e, is] of kinds) for (const k of is) for (const p of L.setting.casesOf.get(k) || []) if (!seen.has(p) && N.has(p)) found.set(p, (found.get(p) || new Set<Id>()).add(e));
+    for (const [p, from] of found) {
+      const of = L.setting.caseOf.get(p) || [];
+      const shared = of.filter((k) => here.has(k)).sort((a, b) => weight(b) - weight(a));
+      const sum = (ks: Iterable<Id>) => [...ks].reduce((n, k) => n + weight(k), 0);
+      seen.set(p, { depth: 2, from, viaFrom: shared[0], viaLabel: null, order: seen.size, alike: shared, score: sum(shared) / sum(new Set([...of, ...here])) });
+    }
+  }
   const startSet = new Set(starts);
   const startAt = new Map(starts.map((x, i) => [x, i]));
   const when = (n: SettingNode) => (n.event_id && opts.when ? opts.when(n.event_id) : null);
-  const tierOf = (n: SettingNode, depth: number, inward?: true) =>
-    inward ? 3 : n.kind === 'precedent' ? ((n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4) : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
+  const tierOf = (n: SettingNode, depth: number, inward?: true, alike?: Id[]) =>
+    n.kind === 'precedent' ? (alike ? 5 : (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4) : inward ? 3 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
   const all = [...seen.entries()].map(([id, s]) => {
     const node = N.get(id)!;
     const from = [...s.from].sort((a, b) => startAt.get(a)! - startAt.get(b)!);
     const t = when(node);
-    return { node, depth: s.depth, full: s.depth <= opts.fullDepth && !opts.gist?.has(id), from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), via: s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? 'was in it'}`, tier: tierOf(node, s.depth, s.inward), order: s.order,
+    return { node, depth: s.depth, full: s.depth <= opts.fullDepth && !opts.gist?.has(id), from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), ...(s.alike ? { alike: s.alike } : {}), score: s.score || 0,
+      via: s.alike ? `a fight of others, of the same kind in: ${s.alike.join(', ')}` : s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? 'was in it'}`, tier: tierOf(node, s.depth, s.inward, s.alike), order: s.order,
       // precedents: over in the story before now first, then the nearest in time
       past: t && t.hi <= tick ? 0 : 1, distance: t ? Math.abs(t.lo - tick) : Infinity };
   });
-  all.sort((a, b) => a.tier - b.tier || b.from.length - a.from.length || a.past - b.past || a.distance - b.distance || a.order - b.order);
+  const byWeight = (a: typeof all[number], b: typeof all[number]) => a.tier - b.tier || b.score - a.score || b.from.length - a.from.length || a.past - b.past || a.distance - b.distance || a.order - b.order;
+  all.sort(byWeight);
   // a few original fights of the same people come first, the rest with the other fights (live: nine fights two of
   // them were in, most of them side by side, pushed out the rules of the runes and of an esper using magic)
   const shared = new Map<string, number>();
@@ -295,17 +327,19 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     shared.set(k, n + 1);
     if (n >= PRECEDENTS_EACH) w.tier = 4;
   }
-  all.sort((a, b) => a.tier - b.tier || b.from.length - a.from.length || a.past - b.past || a.distance - b.distance || a.order - b.order);
+  all.sort(byWeight);
   // the starts take turns within each tier (a node's turn: how many of its first start's came before it there)
   const turns = new Map<string, number>(), each = new Map<Id, number>();
   const ranked: (typeof all[number] & { turn: number })[] = [];
+  let others = 0;
   for (const w of all) {
+    if (w.tier === 5 && others++ >= PRECEDENTS_EACH) continue;   // only the few most alike
     if (w.tier === 4) {   // only a few other fights of each
       if (!w.from.some((x) => (each.get(x) || 0) < PRECEDENTS_EACH)) continue;
       w.from.forEach((x) => each.set(x, (each.get(x) || 0) + 1));
     }
     const k = `${w.tier}|${w.from[0]}`;
-    const turn = turns.get(k) || 0;
+    const turn = w.tier === 5 ? others : turns.get(k) || 0;   // (those alike: in the order of how alike)
     turns.set(k, turn + 1);
     ranked.push({ ...w, turn });
   }
@@ -316,7 +350,7 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     const size = (w.full ? w.node.text.length + (w.node.parts || []).reduce((n, p) => n + p.text.length, 0) : w.node.gist.length) + (w.node.premise || '').length + w.node.name.length + 20;
     if (cut.length || (chars + size > opts.budgetChars && nodes.length)) { cut.push(w.node.id); continue; }   // in order: once over, the rest is out
     chars += size;
-    nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...(w.inward ? { inward: true as const } : {}) });
+    nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...(w.inward ? { inward: true as const } : {}), ...(w.alike ? { alike: w.alike } : {}) });
   }
   return { nodes, cut, chars };
 }

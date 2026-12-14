@@ -338,6 +338,31 @@
    "text": "英灵的传说决定了谁克制谁：屠龙的英雄对龙、弑神者对有神性的对手、讨伐过某类怪物的人对那类怪物，都占上风；同一个传说里的仇敌和死因，对当事人格外有效。从者的灵基还受知名度和信仰的影响：在其传说广为流传的土地上，力量乃至宝具都会更强。"
   },
   {
+   "id": "dragon-kind",
+   "kind": "concept",
+   "name": "龙种",
+   "aliases": [
+    "邪龙",
+    "巨龙",
+    "飞龙",
+    "龙之因子"
+   ],
+   "gist": "幻想种的顶点：龙，以及靠龙的血肉、心脏带上了龙之因子的存在；屠龙的传说和武具对它们格外有效。",
+   "text": "龙种是幻想种里位阶最高的一类，躯体、魔力和吐息都远在寻常魔兽之上；靠龙的血肉、心脏而带上龙之因子的存在也算在内。双足飞龙之类的亚种远弱于真正的龙。屠过龙的英雄，和为屠龙而成的武具、宝具，对龙种格外有效。"
+  },
+  {
+   "id": "slayer-of-dragons",
+   "kind": "concept",
+   "name": "屠龙者",
+   "aliases": [
+    "屠龙",
+    "屠龙的英雄",
+    "屠龙英雄"
+   ],
+   "gist": "以屠龙、降龙的事迹留名的英雄：对上龙种占上风。",
+   "text": "以屠龙、降龙的事迹留名的英雄。按传说的相性，他们和他们屠龙的武具对龙种格外有效，面对龙和飞龙时占上风。这份优势只对龙种，对别的对手没有额外的好处。"
+  },
+  {
    "id": "servant-parameters",
    "kind": "rule",
    "name": "参数与阶级",
@@ -6873,6 +6898,21 @@
    "label": "被召唤为"
   },
   {
+   "from": "dragon-kind",
+   "to": "phantasmal-beast",
+   "label": "属于（其中的顶点）"
+  },
+  {
+   "from": "slayer-of-dragons",
+   "to": "dragon-kind",
+   "label": "克制"
+  },
+  {
+   "from": "slayer-of-dragons",
+   "to": "legend-affinity",
+   "label": "依据"
+  },
+  {
    "from": "root",
    "to": "counter-force",
    "label": "招来"
@@ -7242,8 +7282,8 @@
   "albion": {
    "setting": [
     {
-     "node": "phantasmal-beast",
-     "label": "纯血之龙（只剩尸骸与留在星之内海入口的意志）"
+     "node": "dragon-kind",
+     "label": "是（纯血之龙，只剩尸骸与留在星之内海入口的意志）"
     }
    ]
   },
@@ -9607,6 +9647,10 @@
     {
      "node": "mad-enhancement",
      "label": "职阶技能（狂化 E-）"
+    },
+    {
+     "node": "slayer-of-dragons",
+     "label": "是（以屠龙闻名）"
     }
    ]
   },
@@ -12360,6 +12404,10 @@
     {
      "node": "riding",
      "label": "职阶技能（骑乘 B）"
+    },
+    {
+     "node": "slayer-of-dragons",
+     "label": "是（壮士歌里屠龙的勇者）"
     }
    ]
   },
@@ -13782,8 +13830,8 @@
   "fafnir": {
    "setting": [
     {
-     "node": "phantasmal-beast",
-     "label": "龙种（邪龙）"
+     "node": "dragon-kind",
+     "label": "是（邪龙）"
     }
    ]
   },
@@ -14898,6 +14946,10 @@
     {
      "node": "riding",
      "label": "职阶技能（骑乘 B）"
+    },
+    {
+     "node": "slayer-of-dragons",
+     "label": "有击退邪龙的逸闻"
     }
    ]
   },
@@ -18780,8 +18832,8 @@
   "ladon": {
    "setting": [
     {
-     "node": "phantasmal-beast",
-     "label": "巨大的魔龙"
+     "node": "dragon-kind",
+     "label": "是（巨大的魔龙）"
     }
    ]
   },
@@ -19851,6 +19903,10 @@
      "node": "mad-enhancement",
      "label": "被龙之魔女强制狂化",
      "until_event": "w108.003.b3"
+    },
+    {
+     "node": "slayer-of-dragons",
+     "label": "有降伏龙种塔拉斯克的逸闻"
     }
    ]
   },
@@ -25116,6 +25172,10 @@
     {
      "node": "riding",
      "label": "职阶技能（骑乘 B）"
+    },
+    {
+     "node": "slayer-of-dragons",
+     "label": "是（屠了邪龙法夫纳，沐浴过龙血）"
     }
    ]
   },
@@ -25223,6 +25283,14 @@
     {
      "node": "divinity",
      "label": "职阶技能（神性 B）"
+    },
+    {
+     "node": "slayer-of-dragons",
+     "label": "是（北欧的屠龙英雄）"
+    },
+    {
+     "node": "dragon-kind",
+     "label": "吞下龙的心脏，身具龙种的魔力炉心"
     }
    ]
   },
@@ -25968,6 +26036,10 @@
     {
      "node": "independent-action",
      "label": "职阶技能（单独行动 B）"
+    },
+    {
+     "node": "slayer-of-dragons",
+     "label": "是（远东的屠龙者）"
     }
    ]
   },

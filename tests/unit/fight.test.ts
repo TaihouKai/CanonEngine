@@ -245,6 +245,22 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
     expect(x.engine.combatView(true, 'ambush')!.setting.found!.map((n) => n.id)).toEqual(['cb-ambush']);
   });
 
+  it('CF6d a fight of others of the same kind reaches the judge, marked as nobody\'s here; the panel lists it so', async () => {
+    const raw = demoRaw();
+    // a fight of people the pack does not have, a case of an ordinary person in a fight (what Mira is)
+    raw.setting!.nodes!.push({ id: 'cb-dockfight', kind: 'precedent', name: 'The fight on the dock', gist: 'A clerk with no training was beaten down by a docker in seconds.', text: 'A clerk with no training was beaten down by a docker in seconds.', source_refs: ['example-source'] } as never);
+    raw.setting!.links!.push({ from: 'cb-dockfight', to: 'cb-ordinary', label: 'a case of' } as never);
+    const x = await setup(raw);
+    await turn(x, 'I hit the thug.', 'He reels. [F13]', {
+      extract: { fight: { state: 'starts', participants: ['mira'] } },
+      combat: () => ({ reasoning: 'As on the dock.', exchanges: [{ actor: me(x), text: 'Ash hits Mira.', basis: [{ ref: 'cb-dockfight' }] }], statuses: [], over: false }),
+    });
+    const given = x.model.tasks('combat').at(-1)!.input.nodes.find((n: any) => n.id === 'cb-dockfight');
+    expect(given).toMatchObject({ kind: 'precedent', reached: 'nobody here was in it: a fight of others, of the same kind in Ordinary person' });
+    const w = x.engine.combatView(false)!.rulings[0].walked.find((w) => w.node === 'cb-dockfight')!;
+    expect(w).toMatchObject({ alike: true, via: 'Ordinary person', used: true });
+  });
+
   it('CF6c the large window\'s graph goes one step further out (three), the panel\'s stays at two', async () => {
     const raw = demoRaw() as any;
     const node = (id: string, kind: string) => ({ id, kind, name: id, gist: id, text: id, source_refs: ['example-source'] });

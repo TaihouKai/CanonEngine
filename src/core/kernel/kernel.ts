@@ -20,7 +20,7 @@ import { EngineError } from './util';
 import { agoLabel, formatTick, fromTick } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.7.7';
+export const API_VERSION = '0.7.8';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -498,10 +498,15 @@ export const query = {
    *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
    *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
    *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`).
-   *  A node that holds only under a condition gives it as `premise`, whole or as a gist. */
-  reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean; inward?: boolean | Id[] }): {
+   *  A node that holds only under a condition gives it as `premise`, whole or as a gist.
+   *  alike: true adds, last, the few precedents none of `from` was in that are most of the same kind as a meeting
+   *  of these (as `judge` does): a precedent is a case of the nodes it is linked to and of what the people in it are;
+   *  each comes with `alike`, the nodes it shares with `from`, the most telling first. So people the world never
+   *  wrote still get how such meetings went. Not with filled: false. */
+  reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean; inward?: boolean | Id[]; alike?: boolean }): {
     nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; /** which of `from` reach it. */ from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a precedent it was in). */ through: { from: Id; label: string | null };
       /** it links to `through.from` (the walk went against the link). */ inward?: true;
+      /** a fight of others of the same kind: the nodes it shares with `from` (through.from: the first of them). */ alike?: Id[];
       full: boolean; gist: string; premise?: string; text?: string; parts?: { part: string; text: string }[]; who?: Id[] }[];
     left: Id[]; chars: number;
   } {
@@ -511,9 +516,9 @@ export const query = {
     const depth = (v: unknown, what: string, d: number) => { if (v === undefined) return d; if (!Number.isInteger(v) || (v as number) < 1) throw new EngineError('invalid_input', `query.reach: "${what}" is a whole number, 1 or more`); return v as number; };
     if (o.chars !== undefined && o.chars !== null && !(typeof o.chars === 'number' && o.chars > 0)) throw new EngineError('invalid_input', 'query.reach: "chars" is a number above 0, or null for no bound');
     const maxDepth = depth(o.maxDepth, 'maxDepth', 3);
-    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}), ...(o.inward ? { inward: o.inward } : {}) });
+    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}), ...(o.inward ? { inward: o.inward } : {}), ...(o.alike ? { alike: true } : {}) });
     return {
-      nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, ...(x.inward ? { inward: true as const } : {}), full: x.full, gist: x.node.gist, ...(x.node.premise ? { premise: x.node.premise } : {}),
+      nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, ...(x.inward ? { inward: true as const } : {}), ...(x.alike ? { alike: x.alike } : {}), full: x.full, gist: x.node.gist, ...(x.node.premise ? { premise: x.node.premise } : {}),
         ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), ...(x.node.who ? { who: x.node.who } : {}) })),
       left: w.cut, chars: w.chars,
     };
