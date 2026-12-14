@@ -57,6 +57,9 @@
      "to": "servant",
      "label": "属于"
     }
+   ],
+   "aliases": [
+    "剑士职阶"
    ]
   },
   {
@@ -70,6 +73,9 @@
      "to": "servant",
      "label": "属于"
     }
+   ],
+   "aliases": [
+    "弓兵职阶"
    ]
   },
   {
@@ -83,6 +89,9 @@
      "to": "servant",
      "label": "属于"
     }
+   ],
+   "aliases": [
+    "枪兵职阶"
    ]
   },
   {
@@ -96,6 +105,9 @@
      "to": "servant",
      "label": "属于"
     }
+   ],
+   "aliases": [
+    "骑兵职阶"
    ]
   },
   {
@@ -109,6 +121,9 @@
      "to": "servant",
      "label": "属于"
     }
+   ],
+   "aliases": [
+    "魔术师职阶"
    ]
   },
   {
@@ -122,6 +137,9 @@
      "to": "servant",
      "label": "属于"
     }
+   ],
+   "aliases": [
+    "暗匿者职阶"
    ]
   },
   {
@@ -135,6 +153,9 @@
      "to": "servant",
      "label": "属于"
     }
+   ],
+   "aliases": [
+    "狂战士职阶"
    ]
   },
   {
