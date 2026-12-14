@@ -30,6 +30,8 @@ const D: Record<string, { zh: string; en: string }> = {
   ok: { zh: '通过', en: 'Passed' },
   failed: { zh: '未通过', en: 'Failed' },
   coverage: { zh: '覆盖时间', en: 'Coverage' },
+  noTimeline: { zh: '只有设定，没有剧情时间线：故事从你定的时间开始', en: 'Setting only, no story timeline: the story starts when you say' },
+  settingPackIn: { zh: '所用设定包', en: 'Setting pack inside' },
   hardCount: { zh: 'HARD 锚点数', en: 'Hard anchors' },
   warnings: { zh: '需作者复查的提示', en: 'Author review warnings' },
   startTime: { zh: '开局时间（D天数 时:分，或填写第0天日期后用 年-月-日 时:分）', en: 'Starting time (D<day> HH:MM, or YYYY-MM-DD HH:MM when the day-0 date is set)' },

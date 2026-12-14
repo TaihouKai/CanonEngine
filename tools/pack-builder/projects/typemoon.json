@@ -1,0 +1,29 @@
+{
+  "name": "typemoon",
+  "kind": "setting",
+  "pack": {
+    "pack_id": "typemoon-setting",
+    "pack_version": "1.0.0",
+    "release": "../../examples/settings/typemoon.canon.json",
+    "file": "typemoon.canon.json",
+    "title": "型月世界设定",
+    "language": "zh-CN",
+    "description": "TYPE-MOON 各作品共通的世界设定（Fate 各作、空之境界、月姬、魔法使之夜、埃尔梅罗二世事件簿等）：世界的构造、魔法与魔术、魔术协会与圣堂教会、从者与圣杯战争、吸血种与退魔等。只有设定，没有人物和剧情：可以单独用来开一局自己的故事，也是同一世界观各部编年史共用的设定。只在特定条件下成立的条目写明了前提。"
+  },
+  "sources": [
+    {
+      "id": "source-scripts",
+      "title": "剧情脚本与从者资料（Atlas Academy 数据，国服文本）",
+      "locator": "https://static.atlasacademy.io/CN/Script/ ；https://api.atlasacademy.io/export/CN/ （本地快照）",
+      "kind": "primary",
+      "notes": "每个事件的 author_note 列出它所依据的脚本编号。摘要由模型根据脚本撰写，经代码整理与人工逐章核对；人物的常态、思考方式与能力依据从者资料，人物关系与称呼依据事件与脚本台词逐条核对。"
+    },
+    {
+      "id": "source-typemoon",
+      "title": "TYPE-MOON 各作品的通行设定（Fate 各作、空之境界、月姬、魔法使之夜、埃尔梅罗二世事件簿等及其设定资料）",
+      "locator": "编者依据各作品及其设定资料整理",
+      "kind": "editorial",
+      "notes": "设定图里不限于《Fate/Grand Order》的条目（世界的构造、魔法、魔术的原理与各门类、魔术协会与圣堂教会、冬木及各地的圣杯战争、吸血种与魔等）由编者依据 TYPE-MOON 各作品的通行设定撰写，拿不准的地方对照 TYPE-MOON Wiki 的相应条目核对过，没有逐条对照原文；其余条目依据剧情脚本与从者资料。"
+    }
+  ]
+}

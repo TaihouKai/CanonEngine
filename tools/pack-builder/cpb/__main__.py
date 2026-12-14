@@ -4,7 +4,7 @@ import sys
 
 import os
 
-from . import adapters, address, assemble, corrections, deaths, dedupe, ends, impacts, llm, mind, nature, relations, report, review, skeleton, start, steps, setting
+from . import adapters, address, assemble, corrections, deaths, dedupe, ends, impacts, llm, mind, nature, relations, report, review, skeleton, start, steps, setting, settingpack
 from . import prompts as P
 from .config import Project, load_global
 from .util import ROOT, log, read_json, write_json
@@ -72,7 +72,7 @@ def main(argv=None):
         except (AttributeError, ValueError):
             pass
     ap = argparse.ArgumentParser(prog='python -m cpb', description='Build a Canon Engine history pack from a story source.')
-    ap.add_argument('command', choices=['fetch', 'corpus', 'scan', 'estimate', 'summarize', 'dedupe', 'chapters', 'entities', 'build', 'nature', 'mind', 'relations', 'golden', 'address', 'ends', 'impacts', 'start', 'deaths', 'setting', 'run', 'status'])
+    ap.add_argument('command', choices=['fetch', 'corpus', 'scan', 'estimate', 'summarize', 'dedupe', 'chapters', 'entities', 'build', 'nature', 'mind', 'relations', 'golden', 'address', 'ends', 'impacts', 'start', 'deaths', 'setting', 'release', 'run', 'status'])
     ap.add_argument('-p', '--project', default='fgo-cn', help='project name under projects/ or a path to a project file')
     ap.add_argument('--config', help='global config file (default: config.json)')
     ap.add_argument('--chapters', help='only these chapter ids, comma separated (e.g. w100,w101)')
@@ -92,8 +92,20 @@ def main(argv=None):
     gcfg = load_global(args.config)
     project = Project(args.project)
     chapters = set(args.chapters.split(',')) if args.chapters else None
-    src = adapters.get(project)
     cmd = args.command
+    if cmd == 'release':
+        # what was built, copied to where the project publishes it
+        settingpack.release(project)
+        return 0
+    if setting.is_setting_project(project):
+        # a setting pack: only a setting, written by hand and verified — nothing to fetch, no story steps
+        if cmd == 'build':
+            settingpack.build(project, gcfg)
+            return 0
+        if cmd != 'setting' or args.part not in ('nodes', 'golden', 'place'):
+            log(f'{project.name} makes a setting pack: setting --part nodes|golden|place, build, release')
+            return 2
+    src = None if setting.is_setting_project(project) else adapters.get(project)
 
     if cmd in ('fetch', 'run'):
         src.fetch(project, refresh=args.refresh)
@@ -254,7 +266,7 @@ def main(argv=None):
         # 战斗: proposals for the setting's nodes, the people's links / abilities / 对抗倾向, the story's fights; a person
         # reads them and keeps what holds in projects/<project>.setting.json (the build puts that into the pack)
         src_path = args.pack or project.p('out', project.get('pack', {}).get('file') or f'{project.get("pack", {}).get("pack_id", project.name)}.canon.json')
-        pk = read_json(src_path)
+        pk = settingpack.skeleton(project) if setting.is_setting_project(project) else read_json(src_path)
         if not pk:
             log(f'setting: no pack at {src_path} (build first, or give --pack)')
             return 2
@@ -337,7 +349,12 @@ def main(argv=None):
         # 设定图: the verified setting data (none yet: the pack says so, and the check lists it as a problem)
         cg = read_json(setting.golden_path(project), None)
         log(setting.attach(pk, cg, (pk.get('sources') or [{}])[0].get('id', 'source')) if cg else 'setting: no verified data yet')
-        assemble.write_pack(project, path, pk)
+        if cg and cg.get('setting_pack'):
+            # built on a setting pack: what was assembled is the part of the story; the pack is the two composed
+            if not settingpack.compose_story(gcfg, project, pk, path):
+                return 2
+        else:
+            assemble.write_pack(project, path, pk)
         res = report.lint(gcfg, path)
         report.write(project, read_json(path) or pack, rep, chrep, clock, path, res, cl.ledger if cl else None)
         if res is not None:

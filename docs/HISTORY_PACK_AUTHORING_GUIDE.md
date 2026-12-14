@@ -33,6 +33,10 @@ The runtime engine is general-purpose. No Toaru-specific dates, characters, even
 | `events` | Actual canonical event descriptions and their structured fields |
 | `edges` | Typed relations between events; use an empty array when unnecessary |
 | `relations` | Optional: how two people stand with each other, in stages that begin at events (see 关系) |
+| `setting` | The setting graph, or the reason the pack has none (see 战斗) |
+| `setting_pack` | Optional: the setting pack this pack is built on, which is inside it (see "A setting pack, and a pack built on one") |
+
+`entities`, `events`, `arcs` and `edges` may be empty: a pack with a setting and no events is a world with no story of its own (a setting pack). A game on it has no timeline to follow and starts on whatever day the player says.
 
 Unknown fields are rejected rather than silently interpreted. Arrays have no inherent chronological meaning. IDs, time bounds, and relations determine order. Keep all IDs stable when rearranging or revising a pack. IDs use lowercase ASCII letters, digits, dot, underscore and hyphen, starting with a letter. Names and prose can be Chinese, Japanese, English, or another language.
 
@@ -275,6 +279,23 @@ When a fight is going on, the engine has a model judge each turn before the GM w
   - Errors: a node or ability with neither `source_refs` nor `generated`, an aspect on a kind of entity it is not for, two abilities with one id, and, when the pack has combat, a person without `combat_style`.
   - Warnings: a person with no abilities and no link into the setting. (A concept, rule or ability no entity is linked to is fine: it is read whenever a text names it.)
 - **Building.** canon-pack-builder: `python -m cpb setting -p <project> --part nodes` proposes nodes from the setting's wiki pages (those not already in the main dumps). A person reads every proposal and records keep, drop or an edit in `projects/<project>.setting-review.json`, together with nodes and links written by hand. `--part golden` writes what was kept into the verified pool (`work/<project>/setting/pool.json`). `--part people` then proposes each person's links, own abilities and 对抗倾向. A setting ability the wiki gives the person must be linked or rejected, never written again. `--part precedents` proposes the original story's fights. Each pass is read the same way. `--part place` (also at the end of `golden`) writes `projects/<project>.setting.json` in the pack's shape: every node goes where the review's `placement` says (`setting`, `{"owner": id}`, `{"entity": id}` when the node is that entity of the pack, `{"merge": node}`, `{"drop": why}`), and `uses` (ability id → the ability of the same entity it is a use of); by default a person's own ability goes to that person and a setting ability one entity uses to it; a node named like an entity must be decided. An entity's link to a node now on another entity is a tie (`ties`: `fact`, `link` or `drop`; `fact` by default where the pack's facts have it), and `holders` adds who holds an object from an event (until one). `build` puts the verified file into the pack. Without it, the pack says `none` and the checks list it as a problem.
+
+### A setting pack, and a pack built on one
+
+The setting of a world belongs to no one story of it. What magecraft is, what a Servant is, how an esper's level is counted: a chronicle of one story of that world needs all of it, another chronicle of the same world needs the same, and a player who wants only the world and a story of their own needs nothing else. So the setting can be a pack of its own.
+
+- **A setting pack** is an ordinary pack that is only a setting: `setting` with `basis`, `nodes` and `links`, its `sources` and `predicates`, and empty `entities`, `events`, `arcs` and `edges` (no `relations`, no `frames`, no facts in `initial_state`). Its nodes are concepts, rules and abilities. A fight of a story's people (a precedent with `who` or `event_id`) is that story's, and so is a danger (it is of a place): neither belongs in a setting pack. It is valid on its own and can be imported as it is.
+- **A pack built on it** is made in two parts. The setting pack is one. The other is the story's part: everything a pack has, except that its `setting` holds only what is the story's — `nodes` (its fights as precedents, its dangers, a concept only this story has), `links` (every link that touches one of those), and `knowers` — and that it names the setting pack: `"setting_pack": { "pack_id": "...", "pack_version": "...", "title": "...", "included": false }`. The story's people link to the setting pack's nodes by id (`aspects.setting`, an ability's `links`) exactly as if the nodes were in the file.
+- **`knowers`**: what the setting pack keeps secret (a node, or one part of an ability, with `visibility.mode: "secret"`) names nobody as knowing, since the pack has no people. The story says who of its people knows: `"knowers": [{ "node": "teleport", "part": "limits", "knower_ids": ["shirai-kuroko"] }]` (`part` left out for a node as a whole).
+- **Composing.** The two parts are put together into the one file a game is started from:
+
+  ```
+  node dist/canon-compose.mjs story/my-tale.story.json settings/my-world.canon.json -o my-tale.canon.json
+  ```
+
+  The result is the story's part with the setting pack's `basis`, its nodes and links before the story's own, the sources and predicates the story did not declare, the knowers written into the nodes, and `setting_pack.included: true`. It is validated like any pack, and nothing is written when it does not hold. Composing refuses what would say a thing twice or differently: a node id or a link in both parts, a `basis` in the story's part, a source or predicate both declare under one id with different words, a setting pack of another id, version or title than the one the story names.
+- **What a game reads.** Only the composed pack. It carries the setting it was made with, and `setting_pack` says which pack and version that was; a newer version of the setting pack changes nothing in a game that is running, and reaches a story's pack when that pack is composed again and given a new version. The story's part alone is not a pack: importing it is refused with a message that names the setting pack it lacks.
+- **In this repository** the three files of each example are kept together: `examples/<pack>.canon.json` (what you import), `examples/story/<pack>.story.json` and `examples/settings/<world>.canon.json`. A test composes the last two and checks that the result is the first, to the letter.
 
 ## 4. Sources and provenance
 
@@ -614,6 +635,7 @@ The shipped implementation keeps this guide and `schemas/canon-pack.schema.json`
 ```
 node dist/canon-lint.mjs my-world.canon.json          # human-readable report, exit code 1 on errors
 node dist/canon-lint.mjs my-world.canon.json --json   # machine-readable report
+node dist/canon-compose.mjs my-tale.story.json my-world.canon.json -o my-tale.canon.json   # a story's part and its setting pack, as one pack
 ```
 
 The report lists each event's classification, time label and HARD contract, which can serve as the anchor classification list in the authoring report. The extension shows the same errors (with JSON paths) in its import wizard and never imports an invalid pack.

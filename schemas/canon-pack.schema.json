@@ -108,8 +108,7 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/entity"
-      },
-      "minItems": 1
+      }
     },
     "initial_state": {
       "type": "object",
@@ -140,8 +139,7 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/event"
-      },
-      "minItems": 1
+      }
     },
     "edges": {
       "type": "array",
@@ -155,6 +153,18 @@
       "items": {
         "$ref": "#/$defs/relation"
       }
+    },
+    "setting_pack": {
+      "description": "The setting pack this pack is built on: a pack that is only a setting (no entities, no events), shared by every story of that world. A pack a game is started from has it inside (included: true): its setting graph holds that pack's nodes and links beside its own, put there by composing the two, and this entry says which pack and version they are. With included: false the file is only the story's part (what the pack builder writes beside the setting pack): it is not a pack to start a game from until it is composed with that setting pack.",
+      "type": "object",
+      "properties": {
+        "pack_id": { "$ref": "#/$defs/id" },
+        "pack_version": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "included": { "type": "boolean" }
+      },
+      "required": ["pack_id", "pack_version", "title", "included"],
+      "additionalProperties": false
     },
     "setting": {
       "description": "设定图: the setting as a graph, read whenever the story touches it (a confrontation is judged by it). Either none (the reason the pack has no setting graph) or basis (what the world runs on by default) with the setting: nodes that belong to no one entity, and links between nodes. What an entity has or is, is written on it (aspects).",

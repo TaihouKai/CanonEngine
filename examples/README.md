@@ -2,12 +2,25 @@
 
 ## History packs
 
-The packs of real works that Canon Engine maintains. Load one of these to play.
+The packs of real works that Canon Engine maintains. Load one of these to play: each is one file, with everything in it.
 
 | File | What it is |
 | --- | --- |
 | `toaru-index.canon.json` | A full chronicle of *A Certain Magical Index* (Old Testament, New Testament, Genesis Testament and side stories): 1,873 events, 1,640 entities, 75 arcs, with natures and ways of thinking for the people who have a wiki page of their own. Built by `tools/pack-builder` from the sources below only. It is kept up to date here whenever it is rebuilt. |
 | `fgo-chronicle.canon.json` | A chronicle of the main story of *Fate/Grand Order* (Fuyuki to the prologue of the final chapter: Part 1, Epic of Remnant, Part 2 and the four Ordeal Calls), in Chinese: 3,721 events, 1,069 entities (462 people), 31 arcs, 662 relations with forms of address, natures and ways of thinking, and the setting graph (abilities, 对抗倾向, the story's own fights). Its setting graph is written as the setting of the wider work, Fate and TYPE-MOON: what holds everywhere (the Holy Grail War, summoning, command spells, mystery, magecraft) carries nothing of this game's stage, the wider setting is there to be read without a lorebook (how the world is built, the five Magics, the principles and schools of magecraft, the Mage's Association with the Clock Tower's departments, the Church, the Grail Wars of Fuyuki and elsewhere, True Ancestors, Dead Apostles and the demon-hunting families: some 250 nodes in all), and what only this game has (Chaldea's summoning system, demi-servants, Lostbelts) says in a `premise` what must be so for it to hold. Built by `tools/pack-builder` (project `projects/fgo-cn.json`) and read by hand step by step. It is kept up to date here whenever it is rebuilt. |
+
+### How they are made: `story/` and `settings/`
+
+The setting of a world (what magecraft is, what a Level 5 is) belongs to no one story of it, so each of the two packs above is made of two parts, kept here beside it:
+
+| File | What it is |
+| --- | --- |
+| `settings/typemoon.canon.json` | The setting of TYPE-MOON's works, and nothing else: 254 nodes (concepts, rules, abilities) and the links between them, no people, no events. A pack of its own: import it to play a story of your own in that world, starting on whatever day you choose. |
+| `settings/toaru.canon.json` | The setting of *A Certain Magical Index* in the same way: 138 nodes. |
+| `story/fgo-chronicle.story.json` | The story's part of the *Fate/Grand Order* pack: its people, events and relations, the story's own fights as precedents, and each person's links into the setting. It names the setting pack it is built on and does not contain it, so it is **not a pack to import**: the engine refuses it and says what is missing. |
+| `story/toaru-index.story.json` | The story's part of the *A Certain Magical Index* pack. |
+
+`<pack>.canon.json` is exactly `story/<pack>.story.json` composed with its setting pack (`node dist/canon-compose.mjs <story part> <setting pack> -o <pack>`); the pack builder writes all three, and a test (`tests/unit/compose.test.ts`) composes the two parts and checks the result against the pack. A game reads only the pack it was started from, which says in `setting_pack` which setting pack and version is inside it. The sources and rights below hold for the parts as for the packs.
 
 ## `demo/`: synthetic packs for tests and demos
 

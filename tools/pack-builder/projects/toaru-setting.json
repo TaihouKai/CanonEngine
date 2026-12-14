@@ -1,0 +1,25 @@
+{
+  "name": "toaru-setting",
+  "kind": "setting",
+  "pack": {
+    "pack_id": "toaru-setting",
+    "pack_version": "1.0.0",
+    "release": "../../examples/settings/toaru.canon.json",
+    "file": "toaru.canon.json",
+    "title": "魔法禁书目录 世界设定",
+    "language": "zh-CN",
+    "description": "《魔法禁书目录》系列的世界设定：科学侧的超能力与能力开发、等级，魔法侧的魔术、术式与位阶，以及两侧相遇时的规矩。只有设定，没有人物和剧情：可以单独用来开一局自己的故事，也是这个世界观各部编年史共用的设定。"
+  },
+  "sources": [
+    {
+      "id": "source-scripts",
+      "title": "魔禁维基（灰机wiki）篇章页、时间线与考据页；英文 Toaru Wiki（fandom）篇章页与人物经历",
+      "locator": "https://toaru.huijiwiki.com/ ；https://toarumajutsunoindex.fandom.com/ （本地快照）",
+      "kind": "primary",
+      "notes": "每个事件的 author_note 写明它所依据的篇章页。摘要由模型根据维基页面撰写，经代码整理与人工通读核对。"
+    }
+  ],
+  "spelling": {
+    "沉利": "沈利"
+  }
+}

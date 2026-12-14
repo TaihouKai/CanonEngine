@@ -72,6 +72,78 @@ def pairs_without_relation(evs, E, rels, read_none=(), least=15):
     return [(k, n) for k, n in shared.most_common() if n >= least and k not in rels and k not in read_none]
 
 
+def setting_checks(pack):
+    """The checks of the nodes of the setting graph (of any pack: one with a story, or a setting pack)."""
+    out = []
+
+    def add(kind, title, what, lines):
+        out.append((kind, title, what, lines))
+    # 设定节点的名字: a turn finds a node by its name (or one of its other names, aliases) standing in the text, so a
+    # name must be something a story writes. A name that joins several things ("宝具与真名解放") or states a rule
+    # ("…会受重伤") is never written whole: without other names nothing names the node (a rule that hangs off a
+    # concept is still reached through it: listed for a person to read, not a problem).
+    cb = pack.get('setting') or {}
+    nodes = [n for n in cb.get('nodes') or [] if n.get('kind') in ('concept', 'rule', 'ability')]
+    key = lambda x: re.sub(r'[「」『』"“”]', '', unicodedata.normalize('NFKC', x).lower()).strip()  # noqa: E731
+    short = lambda x: len(x) < (3 if re.fullmatch(r"[a-z0-9 _.'-]+", x) else 2)  # noqa: E731
+    owner = {}
+    for n in nodes:
+        owner.setdefault(key(n['name']), n['id'])
+    bad_alias = []
+    for n in nodes:
+        for al in n.get('aliases') or []:
+            k = key(al)
+            if short(k):
+                bad_alias.append(f'{n["id"]} 「{n["name"]}」的别名「{al}」太短（一个字，或不到三个字母），会撞上普通的词')
+            if owner.get(k, n['id']) != n['id']:
+                bad_alias.append(f'{n["id"]} 「{n["name"]}」的别名「{al}」是另一个节点 {owner[k]} 的名字')
+    add('problem', '设定节点的别名有问题', '别名是故事里对这个节点的其他说法，文字里出现就算提到了它', bad_alias)
+    linked_to = {l['to'] for l in cb.get('links') or []}
+    joined = [f'{n["id"]} 「{n["name"]}」' + ('' if n['id'] in linked_to else '（也没有别的节点连向它）') for n in nodes
+              if not n.get('aliases') and not re.search(r'[（(]', n['name']) and re.search(r'[与和及、·]|.{9,}', n['name'])]
+    add('review', '名字不像故事里会整个写出来的设定节点', '合称（A与B）或一句话式的名字，文字里不会原样出现：给它别名（setting-review 的 edit.aliases / add 里的 aliases），或确认它靠连线取到就够', joined)
+
+    return out
+
+
+def version_check(project, pack):
+    """The pack against the one released (project pack.release); for a pack built on a setting pack, also its story part against the one released beside it (pack.release_story)."""
+    out = []
+
+    def add(kind, title, what, lines):
+        out.append((kind, title, what, lines))
+    # the version: a pack that differs from the one released (project pack.release) has a higher version — set by
+    # hand in pack.pack_version (major: a format an older engine does not read, or a change of meaning; minor: content)
+    rel = (project.get('pack') or {}).get('release')
+    released = read_json(os.path.join(ROOT, rel), None) if rel else None
+    if released:
+        ver = lambda p: tuple(int(x) for x in re.findall(r'\d+', str(p.get('pack_version', '0')))[:3])  # noqa: E731
+        strip = lambda p: {k: v for k, v in p.items() if k != 'pack_version'}  # noqa: E731
+        bad = []
+        if ver(pack) < ver(released):
+            bad.append(f'版本 {pack.get("pack_version")} 低于已发布的 {released.get("pack_version")}')
+        elif ver(pack) == ver(released) and strip(pack) != strip(released):
+            bad.append(f'内容和已发布的 {released.get("pack_version")}（{rel}）不同，版本号却没变：提高 pack.pack_version')
+        add('problem', '历史包变了，版本号没变', '游戏里换包、看版本都靠它', bad)
+        # a pack built on a setting pack is published as three files: the pack, the part of the story, the setting pack
+        if hasattr(project, 'path') and project.get('setting_pack') and ver(pack) == ver(released) and strip(pack) == strip(released):
+            from . import setting, settingpack
+            off = []
+            rs = (project.get('pack') or {}).get('release_story')
+            if not rs:
+                off.append('项目没写故事部分发布在哪里（pack.release_story）')
+            elif read_json(os.path.join(ROOT, rs), None) != read_json(settingpack.story_path(project), None):
+                off.append(f'已发布的故事部分（{rs}）和这次构建出的不一样')
+            bp = setting.base_of(project)['project']
+            brel = (bp.get('pack') or {}).get('release')
+            if not brel:
+                off.append(f'设定项目 {bp.name} 没写发布在哪里（pack.release）')
+            elif read_json(os.path.join(ROOT, brel), None) != read_json(settingpack.pack_path(bp), None):
+                off.append(f'已发布的设定包（{brel}）和这次用来拼合的不一样')
+            add('problem', '发布的三份文件对不上', '成品 = 故事部分 + 设定包，三份一起发布：python -m cpb release（设定项目和故事项目各一次）', off)
+    return out
+
+
 def run(project, pack):
     """[(kind "problem"/"review", title, what it means, [lines])]."""
     E = {e['id']: e for e in pack['entities']}
@@ -233,44 +305,7 @@ def run(project, pack):
     add('review', '共同事件很多却没有关系的人物对', '共同出现 15 件以上，包里没有两人的关系，已核对关系文件 rejected 里也没有「读过、不是关系」的记录（没生成，或没读）：看一眼',
         [f'{N(a)}–{N(b)}：{n} 件' for (a, b), n in pairs_without_relation(evs, E, rels, read_none)])
 
-    # 设定节点的名字: a turn finds a node by its name (or one of its other names, aliases) standing in the text, so a
-    # name must be something a story writes. A name that joins several things ("宝具与真名解放") or states a rule
-    # ("…会受重伤") is never written whole: without other names nothing names the node (a rule that hangs off a
-    # concept is still reached through it: listed for a person to read, not a problem).
-    cb = pack.get('setting') or {}
-    nodes = [n for n in cb.get('nodes') or [] if n.get('kind') in ('concept', 'rule', 'ability')]
-    key = lambda x: re.sub(r'[「」『』"“”]', '', unicodedata.normalize('NFKC', x).lower()).strip()  # noqa: E731
-    short = lambda x: len(x) < (3 if re.fullmatch(r"[a-z0-9 _.'-]+", x) else 2)  # noqa: E731
-    owner = {}
-    for n in nodes:
-        owner.setdefault(key(n['name']), n['id'])
-    bad_alias = []
-    for n in nodes:
-        for al in n.get('aliases') or []:
-            k = key(al)
-            if short(k):
-                bad_alias.append(f'{n["id"]} 「{n["name"]}」的别名「{al}」太短（一个字，或不到三个字母），会撞上普通的词')
-            if owner.get(k, n['id']) != n['id']:
-                bad_alias.append(f'{n["id"]} 「{n["name"]}」的别名「{al}」是另一个节点 {owner[k]} 的名字')
-    add('problem', '设定节点的别名有问题', '别名是故事里对这个节点的其他说法，文字里出现就算提到了它', bad_alias)
-    linked_to = {l['to'] for l in cb.get('links') or []}
-    joined = [f'{n["id"]} 「{n["name"]}」' + ('' if n['id'] in linked_to else '（也没有别的节点连向它）') for n in nodes
-              if not n.get('aliases') and not re.search(r'[（(]', n['name']) and re.search(r'[与和及、·]|.{9,}', n['name'])]
-    add('review', '名字不像故事里会整个写出来的设定节点', '合称（A与B）或一句话式的名字，文字里不会原样出现：给它别名（setting-review 的 edit.aliases / add 里的 aliases），或确认它靠连线取到就够', joined)
-
-    # the version: a pack that differs from the one released (project pack.release) has a higher version — set by
-    # hand in pack.pack_version (major: a format an older engine does not read, or a change of meaning; minor: content)
-    rel = (project.get('pack') or {}).get('release')
-    released = read_json(os.path.join(ROOT, rel), None) if rel else None
-    if released:
-        ver = lambda p: tuple(int(x) for x in re.findall(r'\d+', str(p.get('pack_version', '0')))[:3])  # noqa: E731
-        strip = lambda p: {k: v for k, v in p.items() if k != 'pack_version'}  # noqa: E731
-        bad = []
-        if ver(pack) < ver(released):
-            bad.append(f'版本 {pack.get("pack_version")} 低于已发布的 {released.get("pack_version")}')
-        elif ver(pack) == ver(released) and strip(pack) != strip(released):
-            bad.append(f'内容和已发布的 {released.get("pack_version")}（{rel}）不同，版本号却没变：提高 pack.pack_version')
-        add('problem', '历史包变了，版本号没变', '游戏里换包、看版本都靠它', bad)
+    out += setting_checks(pack) + version_check(project, pack)
     return out, snaps
 
 

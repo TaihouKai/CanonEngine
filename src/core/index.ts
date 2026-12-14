@@ -17,6 +17,7 @@ export { interpretationsFor, baseKey } from './runtime/replay';
 export { membershipView, natureView, type MembershipView, type NatureViewData } from './runtime/views';
 
 // history packs and the world
+export { composePack, settingOnlyProblems, type ComposeResult } from './game/compose';
 export { validatePackText, lintPack, type LoadedPack, type LintIssue, type PackValidationResult } from './game/pack';
 export { buildBootstrap } from './game/schedule';
 export { reduce, type WorldState } from './game/ledger';

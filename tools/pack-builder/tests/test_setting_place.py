@@ -43,7 +43,7 @@ def pool():
 class PlaceTest(unittest.TestCase):
     def run_place(self, review, the_pool=None):
         d = tempfile.mkdtemp()
-        proj = type('P', (), {'name': 'x', 'p': lambda self, *a: os.path.join(d, *a)})()
+        proj = type('P', (), {'name': 'x', 'p': lambda self, *a: os.path.join(d, *a), 'get': lambda self, k, default=None: default})()
         os.makedirs(os.path.join(d, 'setting'), exist_ok=True)
         with open(setting.pool_path(proj), 'w', encoding='utf8') as f:
             json.dump(the_pool or pool(), f, ensure_ascii=False)
@@ -142,7 +142,7 @@ class PeopleTest(unittest.TestCase):
     def test_a_use_follows_its_ability_to_a_renamed_id(self):
         # two people wrote an ability under the same id: the second gets a number, and its own use must point to that one
         d = tempfile.mkdtemp()
-        proj = type('P', (), {'name': 'x', 'p': lambda self, *a: os.path.join(d, *a)})()
+        proj = type('P', (), {'name': 'x', 'p': lambda self, *a: os.path.join(d, *a), 'get': lambda self, k, default=None: default})()
         os.makedirs(os.path.join(d, 'setting', 'people'), exist_ok=True)
         ab = lambda i, of=None: {'id': i, 'name': i, 'gist': 'g', 'text': 't', 'parts': [P()], **({'of': of} if of else {})}  # noqa: E731
         st = [{'from_event': None, 'start': 'a', 'force': 'a', 'response': 'a', 'limit': 'a', 'stop': 'a'}]

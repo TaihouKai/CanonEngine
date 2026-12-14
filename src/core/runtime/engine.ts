@@ -536,7 +536,7 @@ export class CanonEngine {
   // ---------------------------------------------------------------------------------------------
   // Binding
 
-  previewPack(text: string): { ok: boolean; errors: LintIssue[]; warnings: LintIssue[]; summary?: { originLabel: string; title: string; version: string; packId: string; hash: string; hardCount: number; events: number; entities: number; coverage: string; hard: { id: string; title: string; when: string; required: string }[]; arcs: { id: string; title: string; lo: number }[] } } {
+  previewPack(text: string): { ok: boolean; errors: LintIssue[]; warnings: LintIssue[]; summary?: { originLabel: string; title: string; version: string; packId: string; hash: string; hardCount: number; events: number; entities: number; coverage: string; timeline: boolean; settingPack: { title: string; packId: string; version: string } | null; nodes: number; hard: { id: string; title: string; when: string; required: string }[]; arcs: { id: string; title: string; lo: number }[] } } {
     const r = validatePackText(text);
     if (!r.ok || !r.loaded) return { ok: false, errors: r.errors, warnings: r.warnings };
     const L = r.loaded;
@@ -545,6 +545,11 @@ export class CanonEngine {
       summary: {
         originLabel: L.pack.calendar.origin_label, title: L.pack.title, version: L.pack.pack_version, packId: L.pack.pack_id, hash: L.hash, hardCount: L.hardEvents.length, events: L.pack.events.length,
         entities: L.pack.entities.length, coverage: `${formatTick(L.coverage.start)} – ${formatTick(L.coverage.end)}`,
+        // no events: the pack has no timeline (a setting pack), and a game on it starts at any time
+        timeline: L.events.size > 0,
+        // the setting pack it was composed with, when it was built on one
+        settingPack: L.pack.setting_pack ? { title: L.pack.setting_pack.title, packId: L.pack.setting_pack.pack_id, version: L.pack.setting_pack.pack_version } : null,
+        nodes: L.pack.setting.nodes?.length || 0,
         hard: L.hardEvents.map((id) => { const e = L.events.get(id)!; return { id, title: e.title, when: e.when.label, required: e.required_description || '' }; }),
         // each arc with the time of its first event (a host offers them as start points: just before that event)
         arcs: L.pack.arcs.map((a) => ({ id: a.id, title: a.title, lo: Math.min(...L.timeIndex.filter((x) => L.events.get(x.id)!.arc_id === a.id).map((x) => x.lo)) }))
@@ -569,7 +574,8 @@ export class CanonEngine {
     const r = validatePackText(packText);
     if (!r.ok || !r.loaded) throw new EngineError('invalid_pack', r.errors.map((e) => `${e.path}: ${e.message}`).join('\n'));
     const L = r.loaded;
-    if (opts.startTick < L.coverage.start || opts.startTick > L.coverage.end) throw new EngineError('unresolved_start_time', `Start ${formatTick(opts.startTick)} is outside the pack coverage ${formatTick(L.coverage.start)}–${formatTick(L.coverage.end)}.`);
+    // (a pack with no events has no timeline: the story starts when the player says)
+    if (L.events.size && (opts.startTick < L.coverage.start || opts.startTick > L.coverage.end)) throw new EngineError('unresolved_start_time', `Start ${formatTick(opts.startTick)} is outside the pack coverage ${formatTick(L.coverage.start)}–${formatTick(L.coverage.end)}.`);
     const boot = buildBootstrap(L, opts.startTick);
     const entries = this.host.readTranscript();
     const prev = this.campaign();
@@ -1828,7 +1834,7 @@ export class CanonEngine {
         let index = this.current!.index;
         const clock = committedState.clock.lo;
 
-        if (clock > pack.coverage.end && !this.coverageNoticeShown) {
+        if (pack.events.size && clock > pack.coverage.end && !this.coverageNoticeShown) {
           this.coverageNoticeShown = true;
           this.notice('warn', `Pack coverage ended at ${formatTick(pack.coverage.end, c.binding.originDate)}. No further canon is scheduled; bind an updated pack to continue with authored history.`);
         }

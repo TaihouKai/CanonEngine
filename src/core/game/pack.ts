@@ -4,7 +4,8 @@ import { type Fact, type FactValue, type Id, type PackPredicate, type PackRelati
 import { type Effect, EXACT_PRECISIONS } from './types';
 import { whenToStoryTime } from './when';
 import { effectTarget, effectToDelta } from './effects';
-import type { CanonPack, Condition, PackEvent } from './types';
+import type { CanonPack, Condition, PackEvent, SettingPackRef } from './types';
+import { STORY_PART_ERROR } from './compose';
 import { SUMMARY_LABELS, renderSummary, type EventSummary } from './summary';
 
 export interface LintIssue { level: 'error' | 'warning'; path: string; message: string }
@@ -76,6 +77,11 @@ export function validatePack(raw: unknown): PackValidationResult {
   }
   if (raw && typeof raw === 'object' && (raw as { schema_version?: unknown }).schema_version === '2.0.0') {
     return { ok: false, errors: [{ level: 'error', path: '/schema_version', message: PACK_2_ERROR }], warnings: [] };
+  }
+  // the story's part of a pack built on a setting pack, without that pack: not a pack yet (compose.ts)
+  const ref = raw && typeof raw === 'object' ? (raw as { setting_pack?: SettingPackRef }).setting_pack : undefined;
+  if (ref && typeof ref === 'object' && ref.included === false) {
+    return { ok: false, errors: [{ level: 'error', path: '/setting_pack', message: STORY_PART_ERROR(ref) }], warnings: [] };
   }
   // a pack Canon already loaded (a pinned snapshot) carries its structured summary as `sections`: back to the authored form
   if (raw && typeof raw === 'object' && Array.isArray((raw as { events?: unknown[] }).events)) {
@@ -482,7 +488,8 @@ export function lintPack(input: CanonPack): { errors: LintIssue[]; warnings: Lin
       }
     }
   }
-  if (!pack.events.some((e) => e.when.earliest)) warn('/coverage', 'coverage promises scheduled play but no finite-time events exist');
+  // (a pack with no events at all has no timeline to play along: a setting pack, or a world someone made by hand)
+  if (pack.events.length && !pack.events.some((e) => e.when.earliest)) warn('/coverage', 'coverage promises scheduled play but no finite-time events exist');
   lintFrames(pack, entities, err, warn);
   lintAspects(pack, err, warn);
   lintRelations(pack, err, warn);

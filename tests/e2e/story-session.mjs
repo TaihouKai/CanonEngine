@@ -6,7 +6,7 @@
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { launch, openST, connect, newChat, send, chat, engineState, mock, check, sleep, waitIdle, ROOT } from './lib.mjs';
+import { launch, openST, connect, newChat, send, chat, engineState, mock, mainLogs, promptText, check, sleep, waitIdle, ROOT } from './lib.mjs';
 
 const OUT = join(ROOT, 'tests', 'e2e', 'out');
 mkdirSync(OUT, { recursive: true });
@@ -142,6 +142,45 @@ try {
   const libPreview = await page.$eval('.canon-modal', (e) => e.innerText);
   check(results, 'Choosing the saved pack opens the binding wizard', /Harbor Convergence/.test(libPreview));
   await shot('07-library');
+  await page.click('.canon-modal [data-close]');
+  // ---- a pack built on a setting pack, and the setting pack alone ----
+  const choose = async (file) => {
+    const [ch] = await Promise.all([page.waitForEvent('filechooser'), page.evaluate(() => document.querySelector('#canon-engine-settings [data-act="enable"]').click())]);
+    await page.waitForTimeout(400);
+    await ch.setFiles(file);
+  };
+  // the story's part of a pack is not a pack: the wizard says which setting pack it lacks
+  await choose(join(ROOT, 'examples', 'story', 'fgo-chronicle.story.json'));
+  await page.waitForSelector('.canon-modal .canon-note.err', { timeout: 30000 });
+  const refused = await page.$eval('.canon-modal', (e) => e.innerText);
+  check(results, 'The story part of a pack is refused, naming the setting pack it lacks', /typemoon-setting@1\.0\.0/.test(refused) && /Import the complete pack/.test(refused) && !(await page.$('.canon-modal .canon-confirm')), refused.slice(0, 260));
+  await page.click('.canon-modal [data-close]');
+  // a setting pack has no timeline: any start time, no events to start before
+  await choose(join(ROOT, 'examples', 'settings', 'typemoon.canon.json'));
+  await page.waitForSelector('.canon-modal .canon-confirm', { timeout: 30000 });
+  const world = await page.$eval('.canon-modal', (e) => e.innerText);
+  const beforeHidden = await page.$eval('.canon-modal .canon-start-ev', (e) => e.closest('label').hidden);
+  check(results, 'A setting pack is offered as a world with no timeline', /型月世界设定/.test(world) && /只有设定|Setting only/.test(world) && beforeHidden && !/HARD|Hard anchors/.test(world), world.slice(0, 260));
+  await page.fill('.canon-modal .canon-start', 'D3 21:30');
+  await page.fill('.canon-modal .canon-origin', '2004-01-30');
+  await page.click('.canon-modal .canon-confirm');
+  await page.waitForSelector('.canon-modal .canon-undo', { timeout: 60000 });
+  const bound = await page.evaluate(() => { const E = window.CanonEngine.engine; return { events: E.pack().pack.events.length, nodes: E.pack().pack.setting.nodes.length, clock: E.current.replay.state.clock.lo, origin: E.campaign().binding.originDate, rec: E.campaign().recoveryState.status }; });
+  check(results, 'A game on it starts at the time the player gave', bound.events === 0 && bound.nodes > 200 && bound.clock === 3 * 1440 + 21 * 60 + 30 && bound.origin?.y === 2004 && bound.rec === 'ok', JSON.stringify(bound));
+  await page.click('.canon-modal [data-close]');
+  await mock('/control', { clearLogs: true, mainQueue: ['伦敦的雾气贴着石墙，时钟塔的钟声刚刚敲过九下。'] });
+  await send(page, '我走进时钟塔的矿石科教室，准备今天的宝石魔术课。');
+  await waitIdle(page);
+  const worldChat = await chat(page);
+  const worldPrompt = promptText((await mainLogs()).slice(-1)[0]);
+  check(results, 'A turn runs on the setting pack, with the setting the message names and no word of a story that ran out', /钟声/.test(worldChat[worldChat.length - 1]?.mes || '') && /SETTING IN PLAY/.test(worldPrompt) && /jewel-magecraft/.test(worldPrompt) && !/PACK COVERAGE ENDED/.test(worldPrompt), `${worldPrompt.length} chars`);
+  // a composed pack says which setting pack is inside it
+  await newChat(page);
+  await page.waitForTimeout(800);
+  await choose(join(ROOT, 'examples', 'toaru-index.canon.json'));
+  await page.waitForSelector('.canon-modal .canon-confirm', { timeout: 60000 });
+  const composed = await page.$eval('.canon-modal', (e) => e.innerText);
+  check(results, 'A pack built on a setting pack shows which one is inside it', /魔法禁书目录 世界设定/.test(composed) && /toaru-setting/.test(composed) && /HARD|Hard anchors/.test(composed), composed.slice(0, 260));
   await page.click('.canon-modal [data-close]');
 } catch (e) {
   console.error('FATAL', e);

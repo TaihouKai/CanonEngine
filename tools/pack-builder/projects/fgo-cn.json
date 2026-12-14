@@ -813,12 +813,13 @@
   "source_notes": "每个事件的 author_note 列出它所依据的脚本编号。摘要由模型根据脚本撰写，经代码整理与人工逐章核对；人物的常态、思考方式与能力依据从者资料，人物关系与称呼依据事件与脚本台词逐条核对。",
   "pack": {
     "pack_id": "fgo-chronicle",
-    "pack_version": "1.5.0",
+    "pack_version": "1.6.0",
     "release": "../../examples/fgo-chronicle.canon.json",
     "title": "Fate/Grand Order 编年史（主线）",
     "language": "zh-CN",
     "description": "FGO 主线剧情的编年史。事件按迦勒底一侧经历的时间排列；特异点、异闻带等地的当地年代写在每个事件的时间说明里。由 canon-pack-builder 依据 Atlas Academy 提供的国服剧情脚本与从者资料制作，逐章人工核对；年份按日服惯例。",
-    "time_zone_label": "迦勒底时间（各地当地年代见事件时间说明）"
+    "time_zone_label": "迦勒底时间（各地当地年代见事件时间说明）",
+    "release_story": "../../examples/story/fgo-chronicle.story.json"
   },
   "frames": {
     "default": "迦勒底",
@@ -1157,13 +1158,5 @@
       "description": "宽弘五年平安京的阴阳师：安倍晴明不在时实际掌管阴阳寮，任宫中护卫。灵魂被『异星之神』的使徒 Alterego Limbo 吞噬，Limbo 借他的身份当上天览圣杯战争的第七位术者。"
     }
   ],
-  "extra_sources": [
-    {
-      "id": "source-typemoon",
-      "title": "TYPE-MOON 各作品的通行设定（Fate 各作、空之境界、月姬、魔法使之夜、埃尔梅罗二世事件簿等及其设定资料）",
-      "locator": "编者依据各作品及其设定资料整理",
-      "kind": "editorial",
-      "notes": "设定图里不限于《Fate/Grand Order》的条目（世界的构造、魔法、魔术的原理与各门类、魔术协会与圣堂教会、冬木及各地的圣杯战争、吸血种与魔等）由编者依据 TYPE-MOON 各作品的通行设定撰写，拿不准的地方对照 TYPE-MOON Wiki 的相应条目核对过，没有逐条对照原文；其余条目依据剧情脚本与从者资料。"
-    }
-  ]
+  "setting_pack": "typemoon"
 }

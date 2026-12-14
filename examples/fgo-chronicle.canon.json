@@ -1,7 +1,7 @@
 {
  "schema_version": "3.0.0",
  "pack_id": "fgo-chronicle",
- "pack_version": "1.5.0",
+ "pack_version": "1.6.0",
  "title": "Fate/Grand Order 编年史（主线）",
  "language": "zh-CN",
  "description": "FGO 主线剧情的编年史。事件按迦勒底一侧经历的时间排列；特异点、异闻带等地的当地年代写在每个事件的时间说明里。由 canon-pack-builder 依据 Atlas Academy 提供的国服剧情脚本与从者资料制作，逐章人工核对；年份按日服惯例。",
@@ -562400,5 +562400,11 @@
     "source-scripts"
    ]
   }
- ]
+ ],
+ "setting_pack": {
+  "pack_id": "typemoon-setting",
+  "pack_version": "1.0.0",
+  "title": "型月世界设定",
+  "included": true
+ }
 }

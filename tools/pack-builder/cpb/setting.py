@@ -192,7 +192,7 @@ def gen_setting(project, client, pack, lang):
 def menu_of(golden, person=None):
     """The setting's concepts and the abilities no one person of the pack owns, as the people pass sees them; with a
     person, the setting's abilities that person owns come after them (link these, do not write them again)."""
-    nodes = [n for n in golden.get('nodes', []) if n.get('origin') == 'setting']
+    nodes = [n for n in golden.get('nodes', []) if n.get('origin') in ('setting', 'base')]
     gen = [f'{n["id"]} | {n["kind"]} | {n["name"]} | {n["gist"]}' for n in nodes if n['kind'] == 'concept' or (n['kind'] == 'ability' and not n.get('owner_ids'))]
     own = [f'{n["id"]} | {n["kind"]} | {n["name"]} | {n["gist"]}' for n in nodes if n['kind'] != 'concept' and person in (n.get('owner_ids') or [])] if person else []
     return gen + (['', "This person's abilities already in the setting: link these, never write them again under abilities. Some come only later in the story: link those with from_event (the event where they are gained).", *own] if own else [])
@@ -441,6 +441,34 @@ def pool_path(project):
     return project.p('setting', 'pool.json')
 
 
+def is_setting_project(project):
+    """A project that makes a setting pack: a pack that is only a setting ("kind": "setting" in the project file), with
+    no story — nothing fetched, no people, no events. Its nodes are written by hand in its review file ("add"), or
+    proposed from its wiki's pages like any project's."""
+    return project.get('kind') == 'setting'
+
+
+def base_of(project):
+    """The setting pack a story project is built on ("setting_pack": the name of the setting project), as verified:
+    {"project", "ref": {pack_id, pack_version, title}, "basis", "nodes", "links"} — or None for a project that carries
+    its whole setting itself. A story built on a setting pack adds to it and never changes it: the pack's nodes are
+    in the story's pool as they are (origin "base"), its people link to them, and the story's own part holds only
+    what is the story's."""
+    name = project.get('setting_pack')
+    if not name:
+        return None
+    from .config import Project
+    bp = Project(name)
+    if not is_setting_project(bp):
+        raise SystemExit(f'setting_pack {name!r}: that project does not make a setting pack ("kind": "setting")')
+    g = read_json(golden_path(bp), None)
+    if not g or g.get('none'):
+        raise SystemExit(f'setting_pack {name!r}: no verified setting yet (python -m cpb setting -p {name} --part golden)')
+    meta = bp.get('pack') or {}
+    return {'project': bp, 'ref': {'pack_id': meta.get('pack_id', bp.name), 'pack_version': meta.get('pack_version', '1.0.0'), 'title': meta.get('title', bp.name)},
+            'basis': g['basis'], 'nodes': g.get('nodes') or [], 'links': g.get('links') or []}
+
+
 def attach(pack, golden, source_id):
     """Puts the golden file into the pack: pack.setting (basis or none, the setting's nodes, the links between nodes),
     each entity's combat aspects (能力, 设定归属, 战斗中, a person's 对抗倾向) and the holders it decided (a fact set at
@@ -466,7 +494,13 @@ def attach(pack, golden, source_id):
                 node[k] = n[k]
         nodes.append({**node, **sourced(n)})
     links = [{k: l[k] for k in ('from', 'to', 'label')} for l in golden.get('links', [])]
-    pack['setting'] = {'basis': golden['basis'], 'nodes': nodes, 'links': links}
+    if golden.get('setting_pack'):
+        # built on a setting pack: this is the story's part (its own nodes and links, who of its people knows what
+        # the setting keeps secret); the build composes it with that pack into the pack a game starts from
+        pack['setting'] = {'nodes': nodes, 'links': links, **({'knowers': golden['knowers']} if golden.get('knowers') else {})}
+        pack['setting_pack'] = {**golden['setting_pack'], 'included': False}
+    else:
+        pack['setting'] = {'basis': golden['basis'], 'nodes': nodes, 'links': links}
     styles, ge = golden.get('styles', {}), golden.get('entities', {})
     n_ab = n_ent = n_st = 0
     for e in pack['entities']:
@@ -497,10 +531,11 @@ def attach(pack, golden, source_id):
         for x in (h['object'], h['holder']):
             if x not in ev['entity_ids']:
                 ev['entity_ids'].append(x)
-    return f'setting: {len(nodes)} setting nodes, {len(links)} links, {n_ab} abilities on {n_ent} entities, 对抗倾向 for {n_st} people, {len(golden.get("holders") or [])} holders'
+    return f'setting: {len(nodes)} setting nodes, {len(links)} links, {n_ab} abilities on {n_ent} entities, 对抗倾向 for {n_st} people, {len(golden.get("holders") or [])} holders' + (
+        f' — the story\'s part, built on {golden["setting_pack"]["pack_id"]}@{golden["setting_pack"]["pack_version"]}' if golden.get('setting_pack') else '')
 
 
-def problems(pack, golden):
+def problems(pack, golden, base=None):
     """What keeps the golden file from being complete (checks of `build`): people without 对抗倾向 or without any link
     into the setting, links to nodes that do not exist."""
     if not golden:
@@ -510,6 +545,7 @@ def problems(pack, golden):
     out = []
     ge = golden.get('entities') or {}
     ids = {n['id'] for n in golden.get('nodes', [])} | {a['id'] for g in ge.values() for a in g.get('abilities') or []} | {i for i, g in ge.items() if g.get('fighting')}
+    ids |= {n['id'] for n in (base or {}).get('nodes') or []}
     styles = golden.get('styles', {})
     for e in pack['entities']:
         if e['kind'] != 'person':
@@ -645,7 +681,18 @@ def golden_setting(project, pack):
         if d == 'keep' or (isinstance(d, dict) and d.get('keep')):
             kept.append({**n, **((d.get('edit') or {}) if isinstance(d, dict) else {})})
     kept += [dict(a, owners=a.get('owners') or []) for a in rv.get('add') or []]
+    base = base_of(project)
+    base_ids = {n['id'] for n in base['nodes']} if base else set()
+    twice = sorted(n['id'] for n in kept if n['id'] in base_ids)
+    if twice:
+        raise SystemExit(f'setting golden: {len(twice)} nodes kept here are nodes of the setting pack {base["ref"]["pack_id"]} (first: {twice[:5]}): '
+                         'the pack has them — drop them in this review ("setting": {id: "drop: in the setting pack"}), or change them in the setting project')
+    if base and rv.get('basis'):
+        raise SystemExit('setting golden: the basis comes with the setting pack; this review gives none')
     names = {}
+    for n in (base['nodes'] if base else []):     # a story's node may link to a node of the setting pack, by id or name
+        for nm in [n['id'], n['name']]:
+            names.setdefault(_key(nm), n['id'])
     for n in kept:
         for nm in [n['id'], n['name'], *[o['name'] for o in n.get('others') or []]]:
             names.setdefault(_key(nm), n['id'])
@@ -674,7 +721,10 @@ def golden_setting(project, pack):
             links.append({'from': l['from'], 'to': l['to'], 'label': l['label'], **({'from_entity': True} if l.get('from_entity') else {})})
     # a node id that is also an entity id (an organization, a drone, an item of the pack) gets its own id
     ents = {e['id'] for e in pack['entities']}
-    renamed, taken = {}, {n['id'] for n in nodes} | ents
+    clash = sorted(base_ids & ents)
+    if clash:
+        raise SystemExit(f'setting golden: entities with the id of a node of the setting pack (first: {clash[:5]}): the pack\'s ids are fixed — give the entity another id')
+    renamed, taken = {}, {n['id'] for n in nodes} | ents | base_ids
     for n in nodes:
         if n['id'] in ents:
             new, k = n['id'] + '-cb', 2
@@ -692,13 +742,28 @@ def golden_setting(project, pack):
     path = pool_path(project)
     old = read_json(path, {}) or {}
     ids = {n['id'] for n in nodes}
-    keep_nodes = [n for n in old.get('nodes') or [] if n.get('origin') != 'setting' and n['id'] not in ids]
-    keep_links = [l for l in old.get('links') or [] if l.get('origin') != 'setting' and (l['to'] in ids or any(k['id'] == l['to'] for k in keep_nodes))]
     for l in links:
         l['origin'] = 'setting'
-    out = {'basis': rv.get('basis') or old.get('basis') or '', 'nodes': nodes + keep_nodes, 'links': links + keep_links, 'styles': old.get('styles') or {}, 'renamed': renamed}
+    if base:
+        # the setting pack's nodes and links, as they are: nothing here renames, places or drops them
+        bad = [f'{l["from"]} -> {l["to"]}' for l in links if l['from'] in base_ids and l['to'] in base_ids and any(b['from'] == l['from'] and b['to'] == l['to'] for b in base['links'])]
+        if bad:
+            raise SystemExit(f'setting golden: links the setting pack already has (first: {bad[:5]}): leave them out here')
+        # (review "owners": {node of the setting pack: [people of this story who have it]} — whom the people pass
+        # offers it to as theirs already; the pack itself names nobody)
+        owners = rv.get('owners') or {}
+        bad = sorted(k for k in owners if k not in base_ids) + sorted(w for v in owners.values() for w in v if w not in ents)
+        if bad:
+            raise SystemExit(f'setting golden: "owners" names what is not a node of the setting pack or not an entity (first: {bad[:5]})')
+        nodes = [{**n, 'origin': 'base', 'owner_ids': sorted(owners.get(n['id']) or [])} for n in base['nodes']] + nodes
+        links = [{'from': l['from'], 'to': l['to'], 'label': l['label'], 'origin': 'base'} for l in base['links']] + links
+        ids |= base_ids
+    keep_nodes = [n for n in old.get('nodes') or [] if n.get('origin') not in ('setting', 'base') and n['id'] not in ids]
+    keep_links = [l for l in old.get('links') or [] if l.get('origin') not in ('setting', 'base') and (l['to'] in ids or any(k['id'] == l['to'] for k in keep_nodes))]
+    out = {'basis': (base['basis'] if base else rv.get('basis') or old.get('basis') or ''), 'nodes': nodes + keep_nodes, 'links': links + keep_links, 'styles': old.get('styles') or {}, 'renamed': renamed,
+           **({'setting_pack': base['ref']} if base else {})}
     write_json(path, out)
-    log(f'setting golden: {len(nodes)} setting nodes, {len(links)} links between them; kept from before: {len(keep_nodes)} nodes, {len(keep_links)} links, {len(out["styles"])} 对抗倾向 — {path}')
+    log((f'setting golden: built on {base["ref"]["pack_id"]}@{base["ref"]["pack_version"]} ({len(base_ids)} nodes of it). ' if base else '') + f'setting golden: {len(nodes)} setting nodes, {len(links)} links between them; kept from before: {len(keep_nodes)} nodes, {len(keep_links)} links, {len(out["styles"])} 对抗倾向 — {path}')
     return out
 
 
@@ -859,7 +924,12 @@ def place(project, pack):
     decided. An entity's link to a node now on another entity is a tie (review "ties", "<entity>|<node>"): "fact" (who
     holds an object or belongs to an organization: the pack's facts, or a holder the review adds under "holders"),
     "link" (a link into the setting to it: a kind of equipment, a network, a ship they command) or "drop"; "fact" is the
-    default where the facts have it."""
+    default where the facts have it.
+
+    A project built on a setting pack (base_of): the pack's nodes stay what they are — in the setting, never placed,
+    renamed or dropped here — and are not written again; the golden file holds the story's own nodes and the links
+    that are not the pack's, names the pack ("setting_pack") and says who of the story's people knows what the pack
+    keeps secret (review "knowers": {node id: {part, or "" for the node as a whole: [entity ids]}})."""
     rv = read_json(review_path(project), {}) or {}
     pl, ties, holders = rv.get('placement') or {}, rv.get('ties') or {}, rv.get('holders') or []
     uses = rv.get('uses') or {}
@@ -885,8 +955,17 @@ def place(project, pack):
             return {'owner': (n.get('owner_ids') or [None])[0]}
         li = linkers.get(n['id']) or set()
         return {'owner': next(iter(li))} if len(li) == 1 else 'setting'
+    based = pool.get('setting_pack')
+    base_ids = {i for i, n in nodes.items() if n.get('origin') == 'base'}
+    if bool(based) != bool(project.get('setting_pack')):
+        raise SystemExit('setting place: the pool was made ' + ('on a setting pack' if based else 'without a setting pack') + ', the project now says otherwise: run --part golden again')
     where, open_, bad = {}, [], []
     for n in nodes.values():
+        if n['id'] in base_ids:      # of the setting pack: there, as it is
+            if n['id'] in pl:
+                bad.append(f'{n["id"]}: a node of the setting pack is not placed here')
+            where[n['id']] = 'setting'
+            continue
         d = pl.get(n['id'])
         if d is None:
             d = default(n)
@@ -923,7 +1002,7 @@ def place(project, pack):
     # where each node ends up as a node: itself (the setting, an ability on an entity) or the entity it is (what an
     # organization or object is in a fight: its node is the entity)
     target = lambda i: i if kind_of(i) != 'entity' or (nodes[i]['kind'] == 'ability' and where[i].get('as') != 'fighting') else on(i)
-    out_nodes = [{k: v for k, v in n.items() if k not in ('origin', 'owner_ids')} for i, n in nodes.items() if where[i] == 'setting']
+    out_nodes = [{k: v for k, v in n.items() if k not in ('origin', 'owner_ids')} for i, n in nodes.items() if where[i] == 'setting' and i not in base_ids]
     ge, notes = {}, []
     E = lambda i: ge.setdefault(i, {})
 
@@ -964,9 +1043,14 @@ def place(project, pack):
     if bad_uses:
         raise SystemExit('setting place: fix the review\'s "uses":\n  ' + '\n  '.join(bad_uses))
     out_links = []
+    base_pairs = {(l['from'], l['to']) for l in between if l.get('origin') == 'base'}
     for l in between:
+        if l.get('origin') == 'base':     # the setting pack's own links come with it
+            continue
         f, t = resolve(l['from']), resolve(l['to'])
         if not f or not t:
+            continue
+        if (f, t) in base_pairs:          # (a node merged into one of the pack's brings a link the pack has)
             continue
         tt = target(t)
         if target(f) == tt or (kind_of(f) == 'entity' and kind_of(t) == 'entity' and on(f) == on(t)):
@@ -1020,11 +1104,28 @@ def place(project, pack):
         g['setting'] = [x for x in g.get('setting') or [] if not ((x['node'], x.get('from_event')) in seen or seen.add((x['node'], x.get('from_event'))))]
         if not g['setting']:
             g.pop('setting')
-    out = {'basis': pool.get('basis') or '', 'nodes': out_nodes, 'links': out_links, 'entities': dict(sorted(ge.items())),
-           'styles': pool.get('styles') or {}, 'holders': holders}
+    # who of the story's people knows what the setting pack keeps secret
+    knowers, bad_kn = [], []
+    for nid, parts in sorted((rv.get('knowers') or {}).items()):
+        n = nodes.get(nid)
+        for part, who in sorted((parts or {}).items()):
+            at = f'knowers {nid}{"." + part if part else ""}'
+            holder = (next((x for x in n.get('parts') or [] if x['part'] == part), None) if part else n) if n else None
+            if nid not in base_ids:
+                bad_kn.append(f'{at}: not a node of the setting pack (who knows a secret of a node of the story is written on that node)')
+            elif not holder or (holder.get('visibility') or {}).get('mode') != 'secret':
+                bad_kn.append(f'{at}: the setting pack does not keep it secret')
+            elif not who or any(w not in ents for w in who):
+                bad_kn.append(f'{at}: {[w for w in who or [] if w not in ents] or "nobody"}: the entities of the pack who know')
+            else:
+                knowers.append({'node': nid, **({'part': part} if part else {}), 'knower_ids': sorted(set(who))})
+    if bad_kn:
+        raise SystemExit('setting place: fix "knowers" in the review:' + ''.join(chr(10) + '  ' + x for x in bad_kn))
+    out = {'basis': '' if based else pool.get('basis') or '', 'nodes': out_nodes, 'links': out_links, 'entities': dict(sorted(ge.items())),
+           'styles': pool.get('styles') or {}, 'holders': holders, **({'setting_pack': based, 'knowers': knowers} if based else {})}
     write_json(golden_path(project), out)
     n_ab = sum(len(g.get('abilities') or []) for g in ge.values())
-    log(f'setting place: {len(out_nodes)} setting nodes, {len(out_links)} links, {n_ab} abilities and {sum(1 for g in ge.values() if g.get("fighting"))} 战斗中 on {len(ge)} entities, {len(holders)} holders — {golden_path(project)}')
+    log((f'setting place: the part of the story, built on {based["pack_id"]}@{based["pack_version"]} ({len(base_ids)} nodes of it, {len(knowers)} secrets with knowers). ' if based else '') + f'setting place: {len(out_nodes)} setting nodes, {len(out_links)} links, {n_ab} abilities and {sum(1 for g in ge.values() if g.get("fighting"))} 战斗中 on {len(ge)} entities, {len(holders)} holders — {golden_path(project)}')
     for x in notes:
         log('  ' + x)
     return out

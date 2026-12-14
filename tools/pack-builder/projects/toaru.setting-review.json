@@ -7,40 +7,48 @@
   "aeon-of-isis": "drop: 泰勒玛时代论，不影响战斗",
   "aeon-of-osiris": "drop: 泰勒玛时代论，不影响战斗",
   "aethyrs": "drop: 以诺魔法的灵性领域，背景知识",
-  "agnese-forces": "keep",
-  "aim-burst": "keep",
-  "aim-thought-being": "keep",
-  "aim-thought-entity": "keep",
-  "alchemist": {
+  "agnese-forces": {
    "keep": true,
    "edit": {
-    "aliases": [
-     "炼金术师"
-    ]
+    "links": []
    }
   },
-  "alchemy": "keep",
+  "aim-burst": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "aim-thought-being": "drop: 在设定包里（toaru-setting）",
+  "aim-thought-entity": "drop: 在设定包里（toaru-setting）",
+  "alchemist": "drop: 在设定包里（toaru-setting）",
+  "alchemy": "drop: 在设定包里（toaru-setting）",
   "alice-anotherbible": "drop: 一个人物，不在包里",
-  "amakusa-christian": "keep",
+  "amakusa-christian": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "amravati": "drop: 神话地名",
   "anatomy-mechatronics": "drop: 研究计划，不影响战斗",
-  "angel": "keep",
-  "anglican-church": "keep",
-  "annihilation-of-white": "drop: 与包里人物无关的部队",
-  "aradia": "drop: 神话人物",
-  "archangel-gabriel": {
+  "angel": "drop: 在设定包里（toaru-setting）",
+  "anglican-church": {
    "keep": true,
    "edit": {
-    "text": "大天使加百列体现「神之力」，属性为水，是月亮的守护者、蓝色的支配者、后方的保护者。因元素扭曲被削弱时，仍强于一方通行、风斩冰华等数名角色的合力。能操纵天体（加速地球自转让夜晚立刻到来），并能以极快速度长距离移动、歼灭整支部队。"
+    "links": []
    }
   },
-  "archangel-michael": "keep",
+  "annihilation-of-white": "drop: 与包里人物无关的部队",
+  "aradia": "drop: 神话人物",
+  "archangel-gabriel": "drop: 在设定包里（toaru-setting）",
+  "archangel-michael": "drop: 在设定包里（toaru-setting）",
   "arrowhead-comet": "drop: 一次事件里的武器，不会再用",
   "arthurian-legend": "drop: 传说来源，不是机制",
-  "artificial-angel": "keep",
+  "artificial-angel": "drop: 在设定包里（toaru-setting）",
   "artificial-valkyrie": "drop: 包内没有可确认的后天女武神（剪牛仔裤狂魔只写「有女武神的性质」）",
   "astrology": "drop: 占卜体系",
-  "battle-nun": "keep",
+  "battle-nun": "drop: 在设定包里（toaru-setting）",
   "battle-nun-in-training": "drop: 与战斗修女重复（英文）",
   "bell-magic": "drop: 泛称，无包内持有者",
   "black-rescue-team": "drop: 暗部后勤单位",
@@ -49,70 +57,41 @@
   "carolingian-legends": "drop: 传说来源",
   "charlemagnic-knight-magic": "drop: 只出现一次的流派名",
   "chef": "drop: 次要人物",
-  "chemicaloid": "keep",
+  "chemicaloid": "drop: 在设定包里（toaru-setting）",
   "chemicaloid-twins": "drop: 与化学造人重复",
-  "christianity": "keep",
+  "christianity": "drop: 在设定包里（toaru-setting）",
   "clairvoyant": "drop: 与透视能力重复（人物类型）",
   "clear-coffin": "drop: 术式里援引的概念，不影响战斗",
   "clonoth": "drop: 已写在白金之翼里",
-  "coffin": "keep",
+  "coffin": "drop: 在设定包里（toaru-setting）",
   "coven-compass-witch-unit": "drop: 与包里人物无关的部队",
   "cracks": "drop: 冷僻，无包内持有者",
-  "crossist": "keep",
+  "crossist": "drop: 在设定包里（toaru-setting）",
   "crystal-tower": "drop: 一次事件里的设施",
   "cu-chulainn": "drop: 神话人物",
-  "curse": "keep",
+  "curse": "drop: 在设定包里（toaru-setting）",
   "cutia-virginroad": "drop: 一个人物（英文）",
-  "cyborg": "keep",
+  "cyborg": "drop: 在设定包里（toaru-setting）",
   "daat": "drop: 卡巴拉概念",
   "dark-side": "drop: 社会背景；暗部组织另有节点",
-  "dark-side-organization": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "暗部"
-    ]
-   }
-  },
-  "demon": "keep",
+  "dark-side-organization": "drop: 在设定包里（toaru-setting）",
+  "demon": "drop: 在设定包里（toaru-setting）",
   "dion-fortune": "drop: 一个人物",
   "divine-treasure": "drop: 泛称",
   "dosojin": "drop: 比喻用的神道概念",
-  "dual-skill": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Dual Skill"
-    ]
-   }
-  },
+  "dual-skill": "drop: 在设定包里（toaru-setting）",
   "dual-skill-esper": "drop: 与多重能力重复",
   "dummy-skill": "drop: 不是异能",
   "egyptian-mythology-magic": "drop: 无包内持有者",
   "eidai-himegimi": "drop: 头衔，不是战斗力",
   "ein-sof-ohr": "drop: 卡巴拉概念",
   "elder-sister": "drop: 次要人物",
-  "electromaster": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "发电能力者",
-     "Electromaster"
-    ]
-   }
-  },
-  "element": "keep",
+  "electromaster": "drop: 在设定包里（toaru-setting）",
+  "element": "drop: 在设定包里（toaru-setting）",
   "elemental-tablets": "drop: 以诺魔法的分区",
   "elementals": "drop: 炼金术概念",
-  "enochian-magic": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "以诺魔术"
-    ]
-   }
-  },
-  "esper": "keep",
+  "enochian-magic": "drop: 在设定包里（toaru-setting）",
+  "esper": "drop: 在设定包里（toaru-setting）",
   "esper-awakening": "drop: 无人链接，觉醒情节",
   "etzali": "drop: 一个人物；他的枪另有节点",
   "evil-god": "drop: 克苏鲁神话背景",
@@ -120,19 +99,34 @@
   "extrasensory-perception": "drop: 能力分类，不决定战斗",
   "fairy": "drop: 与包里战斗无关",
   "fallen-angel": "drop: 恶魔节点已涵盖",
-  "feng-shui": "keep",
-  "five-over": "keep",
+  "feng-shui": "drop: 在设定包里（toaru-setting）",
+  "five-over": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "four-elementals": "drop: 炼金术概念",
   "four-fiends": "drop: 神话名，已写在棺材里",
   "fudou-myouou": "drop: 宗教形象",
   "full-tuning": "drop: 一个人物",
   "fuse-kazari": "drop: 人物；人工天使另有节点",
   "galahad": "drop: 传说人物",
-  "gate-of-the-gods-come-from-the-heavens": "keep",
-  "gemstone": "keep",
+  "gate-of-the-gods-come-from-the-heavens": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "gemstone": "drop: 在设定包里（toaru-setting）",
   "genseikon": "drop: 已写在棺材里",
   "girls": "drop: 培育计划，不决定战斗",
-  "god-s-right-seat": "keep",
+  "god-s-right-seat": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "golden-dawn": "drop: 结社历史；黄金系魔术另有节点",
   "grand-master-magician": "drop: 泛称",
   "great-table": "drop: 以诺魔法的图表",
@@ -144,29 +138,14 @@
   "hermeticism": "drop: 思想体系背景",
   "hero": "drop: 计划里的论文概念",
   "hinduism": "drop: 宗教背景",
-  "holism-esper": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "整体论"
-    ]
-   }
-  },
+  "holism-esper": "drop: 在设定包里（toaru-setting）",
   "holistic-esper": "drop: 与整体论超能力者重复",
   "holy-shroud-of-turin": "drop: 已写在步行教会里",
   "homunculus": "drop: 炼金术概念",
   "hoor-pa-kraat": "drop: 神话背景",
   "iizumi-rita": "drop: 一个人物",
-  "imaginary-number-district": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "虚数学区",
-     "五行机关"
-    ]
-   }
-  },
-  "impure-magic-god": "keep",
+  "imaginary-number-district": "drop: 在设定包里（toaru-setting）",
+  "impure-magic-god": "drop: 在设定包里（toaru-setting）",
   "izanami": "drop: 神话背景",
   "johns-pen-mode": "drop: 与自动书记重复",
   "judgment": "drop: 名字和内容都错（把风纪委员写成警备员）",
@@ -174,116 +153,84 @@
   "kakuriyo": "drop: 神话背景",
   "kalari": "drop: 宗教身份",
   "king-arthur": "drop: 传说人物",
-  "knight": "keep",
+  "knight": "drop: 在设定包里（toaru-setting）",
   "knight-of-england": "drop: 与骑士重复",
   "knight-of-the-round-table-title": "drop: 称号来源",
   "knights-of-the-round-table": "drop: 传说背景",
   "leannan-si": "drop: 神话背景",
   "legba-ati-bon": "drop: 神话背景",
   "leivinia-birdway": "drop: 一个人物；她的能力由人物一轮给出",
-  "level-0": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Level 0"
-    ]
-   }
-  },
+  "level-0": "drop: 在设定包里（toaru-setting）",
   "level-0-esper": "drop: 与无能力者重复",
-  "level-1": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Level 1"
-    ]
-   }
-  },
+  "level-1": "drop: 在设定包里（toaru-setting）",
   "level-1-esper": "drop: 与低能力者重复",
   "level-3-esper": "drop: 与强能力者重复（英文）",
-  "level-4-esper": {
-   "keep": true,
-   "edit": {
-    "name": "大能力者（Level 4）",
-    "gist": "强度评级中能力在军事上也有价值的一档，单人即可左右普通战斗。",
-    "text": "大能力者（Level 4）是学园都市强度评级的一档，能力强到在军事上也有价值，对普通人、警备员和低等级能力者往往有压倒性优势。但与超能力者（Level 5）相比仍差一截，超能力者一旦看穿其能力通常能将其压制。"
-   }
-  },
-  "level-6": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Level 6"
-    ]
-   }
-  },
-  "level-upper-network": "keep",
+  "level-4-esper": "drop: 在设定包里（toaru-setting）",
+  "level-6": "drop: 在设定包里（toaru-setting）",
+  "level-upper-network": "drop: 在设定包里（toaru-setting）",
   "liaison": "drop: 组织里的职务",
   "lime": "drop: 巫毒教材料",
   "loa": "drop: 神话背景",
   "lucifer": "drop: 神话背景",
-  "magic": {
-   "keep": true,
-   "edit": {
-    "name": "魔术",
-    "gist": "魔法师把自身生命力精炼成魔力、按术式施展的力量。",
-    "text": "魔术是魔法师把自身生命力精炼成魔力，按术式（偶像理论、符号、咏唱、仪式、灵装）施展的力量，能做出攻击、防御、治愈、结界、通讯等各种效果。各流派、各文化的术式各有规则，所依据的神话或象征被看穿，就可能被对手按同一套规则破解。能力者的身体与魔术不相容，强行使用会身受重伤。人工天界完成时，所有魔法师一用魔术身体就会爆炸。"
-   }
-  },
+  "magic": "drop: 在设定包里（toaru-setting）",
   "magic-cabal": "drop: 组织形态",
-  "magic-esper-fusion": "keep",
-  "magic-god": "keep",
+  "magic-esper-fusion": "drop: 在设定包里（toaru-setting）",
+  "magic-god": "drop: 在设定包里（toaru-setting）",
   "magic-instructor": "drop: 身份",
-  "magician": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "魔术师"
-    ]
-   }
-  },
+  "magician": "drop: 在设定包里（toaru-setting）",
   "magician-esper-hybrid": "drop: 与魔法师-能力者融合重复",
   "magician-signs": "drop: 一个人物的流派",
   "maid-of-honor": "drop: 冷僻",
   "maid-training": "drop: 一个人物的背景",
   "major-arcana": "drop: 塔罗魔术的细节",
-  "mana": "keep",
+  "mana": "drop: 在设定包里（toaru-setting）",
   "manannan-mac-lir": "drop: 神话背景",
   "march-ants": "drop: 暗部规矩",
   "mercury": "drop: 神话背景",
   "merlin": "drop: 传说人物",
-  "military-unit": "keep",
+  "military-unit": "drop: 在设定包里（toaru-setting）",
   "mina-mathers": "drop: 冷僻",
   "minor-arcana": "drop: 塔罗魔术的细节",
-  "misaka-network": "keep",
+  "misaka-network": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "mobile-fortress": "drop: 冷僻",
   "mystery-cult": "drop: 宗教背景",
-  "necromancer": "keep",
-  "ninja": "keep",
+  "necromancer": "drop: 在设定包里（toaru-setting）",
+  "ninja": "drop: 在设定包里（toaru-setting）",
   "nuit": "drop: 神话背景",
   "nyarlathotep": "drop: 神话背景",
   "ocelot": "drop: 神话背景",
   "olympian-gods": "drop: 神话背景",
   "olympians": "drop: 神话背景",
-  "onmyodo": "keep",
+  "onmyodo": "drop: 在设定包里（toaru-setting）",
   "onmyouji": "drop: 与阴阳道重复",
-  "original-grimoire": "keep",
+  "original-grimoire": "drop: 在设定包里（toaru-setting）",
   "oritius-isard": "drop: 一个人物；瞬间炼金另有节点",
   "perfect-golem": "drop: 家族目标",
   "philosophers-egg": "drop: 炼金术背景",
   "philosophers-stone": "drop: 炼金术背景",
   "pleiades-sisters": "drop: 冷僻",
-  "powered-suit": "keep",
+  "powered-suit": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "previous-generation-number-one": "drop: 一个人物",
   "prithvi": "drop: 神话背景",
   "psychokinesis": "drop: 能力分类；念动力另有节点",
-  "pure-magic-god": "keep",
+  "pure-magic-god": "drop: 在设定包里（toaru-setting）",
   "pure-world": "drop: 位相理论背景",
   "pyrokinesist": "drop: 与发火能力重复",
   "queen-anne": "drop: 传说人物",
   "ra-hoor-khuit": "drop: 神话背景",
   "radio-noise-project": "drop: 计划背景；妹妹们另有节点",
   "return-of-the-winged-one-soldier": "drop: 与原典重复",
-  "right-hand-things": "keep",
+  "right-hand-things": "drop: 在设定包里（toaru-setting）",
   "roman-catholic-church": "drop: 组织在包里是实体，不另作概念",
   "roman-catholic-church-holy-artifact": "drop: 泛称",
   "roman-mythology": "drop: 神话背景",
@@ -293,13 +240,7 @@
   "rune-epitaph": "drop: 符文资料的载体",
   "russian-orthodox-church": "drop: 组织在包里是实体",
   "ryououtei-sita-kaoruko": "drop: 一个人物",
-  "saint": {
-   "keep": true,
-   "edit": {
-    "gist": "身体特征与神之子相似、因而分得其力的人，全世界不到二十人，单人战力远超常人。",
-    "text": "圣人是天生身体带有与神之子相似特征（圣痕）的人，依偶像理论分得「神之子」的力量，全世界不到二十人。拥有远超常人的身体能力（音速级的速度、怪力、耐久），能动用天使之力，但力量过于庞大，须以术式加以控制，用得过多会失控。正因力量来自与神之子相似，针对神之子的术式与灵装对他们格外有效：刺突杭剑能一击打倒圣人，朗基努斯之枪的复制品也能伤到他们。"
-   }
-  },
+  "saint": "drop: 在设定包里（toaru-setting）",
   "scavenger": "drop: 次要组织",
   "scorer": "drop: 魔神设定的细节",
   "security-robot": "drop: 不是战斗单位",
@@ -331,29 +272,15 @@
   "shokuhou-tactics": "drop: 个人特点，由人物一轮写进她的能力",
   "small-response-squad": "drop: 组织编制",
   "small-tactical-squad": "drop: 组织编制",
-  "spiritual-item": "keep",
+  "spiritual-item": "drop: 在设定包里（toaru-setting）",
   "st-georges-cathedral": "drop: 建筑（英文）",
   "stativarius-violin": "drop: 冷僻",
-  "strong-ability-user": {
-   "keep": true,
-   "edit": {
-    "name": "强能力者（Level 3）",
-    "gist": "强度评级中能在日常生活中活用能力的一档。",
-    "text": "强能力者（Level 3）是学园都市强度评级的一档，能力在日常生活中能得到活用。战斗中足以压制普通人和低等级能力者，但面对大能力者（Level 4）以上通常处于劣势，除非能力相性有利。"
-   }
-  },
+  "strong-ability-user": "drop: 在设定包里（toaru-setting）",
   "subordinate-organization": "drop: 组织编制",
   "system": "drop: 研究目标",
   "talent-dream-road": "drop: 冷僻",
-  "teleporter": "keep",
-  "telesma": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Telesma"
-    ]
-   }
-  },
+  "teleporter": "drop: 在设定包里（toaru-setting）",
+  "telesma": "drop: 在设定包里（toaru-setting）",
   "ten-holy-spirit-spells": "drop: 泛称",
   "theodosia-electra": "drop: 一个人物（英文）",
   "third-season": "drop: 计划背景",
@@ -374,36 +301,29 @@
   "ureapaddy-exica": "drop: 一个人物",
   "wanigawa-raifu": "drop: 一个人物",
   "yamashiro-shoubu": "drop: 一个人物",
-  "transcendent": "keep",
-  "vampire": "keep",
-  "voodoo": "keep",
+  "transcendent": "drop: 在设定包里（toaru-setting）",
+  "vampire": "drop: 在设定包里（toaru-setting）",
+  "voodoo": "drop: 在设定包里（toaru-setting）",
   "white-alligator": "drop: 冷僻部队",
   "white-crocodile-unit": "drop: 冷僻部队",
   "will-of-the-whole-misaka-network": "drop: 网络的意识，不决定战斗",
-  "witch": "keep",
+  "witch": "drop: 在设定包里（toaru-setting）",
   "xian": "drop: 冷僻",
   "agitate-halation-project": "drop: 计划情节",
-  "aim-diffusion-field": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "AIM力场"
-    ]
-   }
-  },
+  "aim-diffusion-field": "drop: 在设定包里（toaru-setting）",
   "aim-field": "drop: 与AIM扩散力场重复",
   "aim-field-rumor-control": "drop: 情报政策",
-  "aim-field-vs-magic": "keep",
-  "aim-resonance": "keep",
-  "angel-core": "keep",
-  "angel-element": "keep",
+  "aim-field-vs-magic": "drop: 在设定包里（toaru-setting）",
+  "aim-resonance": "drop: 在设定包里（toaru-setting）",
+  "angel-core": "drop: 在设定包里（toaru-setting）",
+  "angel-element": "drop: 在设定包里（toaru-setting）",
   "angelic-reality-distortion": "drop: 次要细节",
   "angelica-project": "drop: 计划背景",
-  "anti-kill-roots": "keep",
+  "anti-kill-roots": "drop: 在设定包里（toaru-setting）",
   "anti-magic-defense": "drop: 只属于圣乔治大教堂一处地点的设定",
-  "artificial-heaven": "keep",
-  "avatar": "keep",
-  "aztec-magic": "keep",
+  "artificial-heaven": "drop: 在设定包里（toaru-setting）",
+  "avatar": "drop: 在设定包里（toaru-setting）",
+  "aztec-magic": "drop: 在设定包里（toaru-setting）",
   "body-check": "drop: 测定制度",
   "book-of-the-law-decoding": "drop: 神话、宗教或魔道书背景，不决定战斗",
   "celtic-mythology": "drop: 神话、宗教或魔道书背景，不决定战斗",
@@ -423,46 +343,26 @@
   "ether": "drop: 神话、宗教或魔道书背景，不决定战斗",
   "glass-container-world": "drop: 神话、宗教或魔道书背景，不决定战斗",
   "endymion-ley-line-impact": "drop: 神话、宗教或魔道书背景，不决定战斗",
-  "coffin-ability-boost": "keep",
+  "coffin-ability-boost": "drop: 在设定包里（toaru-setting）",
   "cold-blooded-weakness": "drop: 只关于飞龙，飞龙未保留",
   "columbus-egg": "drop: 能力测验",
-  "crossist-cannot-beat-angel": "keep",
+  "crossist-cannot-beat-angel": "drop: 在设定包里（toaru-setting）",
   "crystal-tower-weakness": "drop: 水晶之塔已舍去",
-  "dark-may-project": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "暗黑五月计划",
-     "黑暗五月计划"
-    ]
-   }
-  },
-  "dark-side-rules": "keep",
+  "dark-may-project": "drop: 在设定包里（toaru-setting）",
+  "dark-side-rules": "drop: 在设定包里（toaru-setting）",
   "distortion-by-existence": "drop: 魔神设定的细节",
   "diversion-tactic": "drop: 一个研究所的手法",
-  "element-behavior": "keep",
-  "element-core": "keep",
-  "element-weakness-heat": "keep",
-  "element-weakness-imagine-breaker": "keep",
-  "elemental-alignment": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "元素属性"
-    ]
-   }
-  },
+  "element-behavior": "drop: 在设定包里（toaru-setting）",
+  "element-core": "drop: 在设定包里（toaru-setting）",
+  "element-weakness-heat": "drop: 在设定包里（toaru-setting）",
+  "element-weakness-imagine-breaker": "drop: 在设定包里（toaru-setting）",
+  "elemental-alignment": "drop: 在设定包里（toaru-setting）",
   "energy-body": "drop: 与灵媒重复",
-  "esper-magic-incompatibility": {
-   "keep": true,
-   "edit": {
-    "text": "魔力与能力者产生的AIM场不相容：人体无法同时容纳两套力量体系。能力者一旦把生命力精炼成魔力施展魔术，身体就会受重伤——血管破裂、全身出血，可能失血而死，每次施法都像俄罗斯轮盘。肉体再生这类能力只能暂缓失血，不能消除风险。只要不自己精炼魔力（借用别人或灵装里的魔力），就能避免这种伤害。"
-   }
-  },
+  "esper-magic-incompatibility": "drop: 在设定包里（toaru-setting）",
   "esper-magic-recoil": "drop: 与超能力者使用魔术会受重伤重复",
   "external-boost": "drop: 一个研究所的手法",
-  "forced-constant-activation": "keep",
-  "four-elements": "keep",
+  "forced-constant-activation": "drop: 在设定包里（toaru-setting）",
+  "four-elements": "drop: 在设定包里（toaru-setting）",
   "gemstone-research": "drop: 研究背景",
   "gemstone-theory": "drop: 理论背景",
   "golden-dawn-knowledge-stock": "drop: 背景细节或与保留的节点重复",
@@ -489,34 +389,19 @@
   "idol-theory-inverse": "drop: 背景细节或与保留的节点重复",
   "idol-theory-reversal": "drop: 背景细节或与保留的节点重复",
   "kankotsu-theory": "drop: 背景细节或与保留的节点重复",
-  "golden-style-magic": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "黄金魔术",
-     "黄金系"
-    ]
-   }
-  },
+  "golden-style-magic": "drop: 在设定包里（toaru-setting）",
   "grand-magic": "drop: 泛称",
-  "grimoire-contamination": "keep",
+  "grimoire-contamination": "drop: 在设定包里（toaru-setting）",
   "hard-science": "drop: 背景说明，不决定战斗",
   "honor-glove-duel": "drop: 选举规则",
-  "human-telesma-intolerance": "keep",
-  "idol-theory": "keep",
-  "idol-theory-disadvantage": "keep",
-  "idol-theory-vs-personal-reality": "keep",
+  "human-telesma-intolerance": "drop: 在设定包里（toaru-setting）",
+  "idol-theory": "drop: 在设定包里（toaru-setting）",
+  "idol-theory-disadvantage": "drop: 在设定包里（toaru-setting）",
+  "idol-theory-vs-personal-reality": "drop: 在设定包里（toaru-setting）",
   "imagine-breaker-ineffective": "drop: 只关于飞龙，飞龙未保留",
   "indian-poker-trading": "drop: 卡片交易",
   "induced-explosion-experiment": "drop: 实验情节",
-  "infection-magic": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "感染魔术"
-    ]
-   }
-  },
+  "infection-magic": "drop: 在设定包里（toaru-setting）",
   "kamijou-touma-immunity": "drop: 一次事件，幻想杀手已涵盖",
   "kremlin-report": "drop: 一次事件的准则",
   "level-6-shift-project": "drop: 计划情节",
@@ -543,52 +428,28 @@
   "paths-22": "drop: 背景、规章或已写进其他节点",
   "phase-sparks": "drop: 背景、规章或已写进其他节点",
   "planets-astrology": "drop: 背景、规章或已写进其他节点",
-  "ley-line": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "龙脉"
-    ]
-   }
-  },
+  "ley-line": "drop: 在设定包里（toaru-setting）",
   "ley-line-mana": "drop: 与地脉重复",
   "life-force-to-mana": "drop: 已写在魔力与不兼容规则里",
   "magic-esper-incompatibility": "drop: 与超能力者使用魔术会受重伤重复",
   "magic-user-vascular-rupture": "drop: 并入超能力者使用魔术会受重伤",
   "magic-user-weakened-in-imaginary-district": "drop: 与AIM力场对魔法师的排斥重复",
   "medium": "drop: 与灵媒重复",
-  "magic-god-infinite": "keep",
-  "magic-name": "keep",
-  "meltdowner-overload": "keep",
-  "meltdowner-true-power": "keep",
-  "norse-magic": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "北欧魔术"
-    ]
-   }
-  },
-  "norse-mutual-destruction-counter": "keep",
+  "magic-god-infinite": "drop: 在设定包里（toaru-setting）",
+  "magic-name": "drop: 在设定包里（toaru-setting）",
+  "meltdowner-overload": "drop: 在设定包里（toaru-setting）",
+  "meltdowner-true-power": "drop: 在设定包里（toaru-setting）",
+  "norse-magic": "drop: 在设定包里（toaru-setting）",
+  "norse-mutual-destruction-counter": "drop: 在设定包里（toaru-setting）",
   "norse-mythology": "drop: 与北欧系魔法重复",
-  "personal-reality": {
+  "personal-reality": "drop: 在设定包里（toaru-setting）",
+  "phase": {
    "keep": true,
    "edit": {
-    "aliases": [
-     "个人现实",
-     "Personal Reality"
-    ]
+    "links": []
    }
   },
-  "phase": "keep",
-  "poltergeist": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Poltergeist"
-    ]
-   }
-  },
+  "poltergeist": "drop: 在设定包里（toaru-setting）",
   "power-development": "drop: 背景、细节或与保留的节点重复",
   "power-of-the-world": "drop: 背景、细节或与保留的节点重复",
   "powered-suit-operation": "drop: 背景、细节或与保留的节点重复",
@@ -622,36 +483,13 @@
   "tree-of-life": "drop: 背景、细节或与保留的节点重复",
   "tree-of-qliphoth": "drop: 背景、细节或与保留的节点重复",
   "tria-prima": "drop: 背景、细节或与保留的节点重复",
-  "power-level": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Level"
-    ]
-   }
-  },
-  "rspk-syndrome": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "RSPK"
-    ]
-   }
-  },
-  "rune-magic": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "卢恩",
-     "符文",
-     "如尼"
-    ]
-   }
-  },
-  "rune-quantity-vs-quality": "keep",
-  "rune-readable-counter": "keep",
-  "saint-valkyrie-body": "keep",
-  "teleport-calculation-rule": "keep",
+  "power-level": "drop: 在设定包里（toaru-setting）",
+  "rspk-syndrome": "drop: 在设定包里（toaru-setting）",
+  "rune-magic": "drop: 在设定包里（toaru-setting）",
+  "rune-quantity-vs-quality": "drop: 在设定包里（toaru-setting）",
+  "rune-readable-counter": "drop: 在设定包里（toaru-setting）",
+  "saint-valkyrie-body": "drop: 在设定包里（toaru-setting）",
+  "teleport-calculation-rule": "drop: 在设定包里（toaru-setting）",
   "true-will": "drop: 背景、冷僻或与包里的战斗无关",
   "uncontrollable-invocation": "drop: 背景、冷僻或与包里的战斗无关",
   "uncontrollable-summoning": "drop: 背景、冷僻或与包里的战斗无关",
@@ -676,28 +514,56 @@
   "aim-bomb": "drop: 背景、冷僻或与包里的战斗无关",
   "aim-field-aggregate-rampage": "drop: 背景、冷僻或与包里的战斗无关",
   "aim-field-suppression-device": "drop: 背景、冷僻或与包里的战斗无关",
-  "unexpected-matter-rule": "keep",
-  "unknown-law-rule": "keep",
-  "vampire-weakness-immunity": "keep",
-  "ability-body-crystal": "keep",
-  "accelerator-ability": "keep",
-  "accelerator-vector-transformation": "drop: 与一方通行的能力重复",
-  "adriatic-queen": "keep",
-  "aero-hand": "keep",
-  "aero-shooter": {
+  "unexpected-matter-rule": "drop: 在设定包里（toaru-setting）",
+  "unknown-law-rule": "drop: 在设定包里（toaru-setting）",
+  "vampire-weakness-immunity": "drop: 在设定包里（toaru-setting）",
+  "ability-body-crystal": "drop: 在设定包里（toaru-setting）",
+  "accelerator-ability": {
    "keep": true,
    "edit": {
-    "aliases": [
-     "Aero Shooter"
-    ]
+    "links": []
    }
   },
+  "accelerator-vector-transformation": "drop: 与一方通行的能力重复",
+  "adriatic-queen": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "aero-hand": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "aero-shooter": "drop: 在设定包里（toaru-setting）",
   "agnese-lotus-wand": "drop: 与 lotus-wand（莲之杖）重复",
-  "agni-festival-fire": "keep",
-  "aim-burst-core": "keep",
-  "aim-burst-multi-ability": "keep",
-  "aim-burst-regeneration": "keep",
-  "aim-field-defense": "keep",
+  "agni-festival-fire": "drop: 在设定包里（toaru-setting）",
+  "aim-burst-core": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "aim-burst-multi-ability": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "aim-burst-regeneration": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "aim-field-defense": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "aim-field-detection": "drop: 与能力追踪重复",
   "aim-seimeitai": "drop: 冷僻、情节道具或不是战斗手段",
   "aim-stalker-awakening": "drop: 冷僻、情节道具或不是战斗手段",
@@ -732,23 +598,63 @@
   "arachne-ritual-tool": "drop: 冷僻、情节道具或不是战斗手段",
   "aradia-gospel": "drop: 冷僻、情节道具或不是战斗手段",
   "archetype-processor": "drop: 冷僻、情节道具或不是战斗手段",
-  "aim-stalker": "keep",
-  "all-dimensions-severing-spell": "keep",
-  "anna-ley-line-mine": "keep",
-  "anna-sprengel-staff": "keep",
-  "anti-art-attachment": "keep",
-  "anti-flight-spell": "keep",
-  "archetype-controller": "keep",
+  "aim-stalker": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "all-dimensions-severing-spell": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "anna-ley-line-mine": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "anna-sprengel-staff": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "anti-art-attachment": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "anti-flight-spell": "drop: 在设定包里（toaru-setting）",
+  "archetype-controller": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "argon-gigant": "drop: 冷僻、细节或已被保留的节点涵盖",
   "armor-piercing-spike": "drop: 冷僻、细节或已被保留的节点涵盖",
   "aroma-dive": "drop: 冷僻、细节或已被保留的节点涵盖",
   "artificial-soul": "drop: 冷僻、细节或已被保留的节点涵盖",
   "artificial-tree": "drop: 冷僻、细节或已被保留的节点涵盖",
-  "ascalon": "keep",
+  "ascalon": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "ascalon-hidden-blade": "drop: 冷僻、细节或已被保留的节点涵盖",
   "asport": "drop: 冷僻、细节或已被保留的节点涵盖",
   "asteroid-destruction-strategic-defense-laser-attack": "drop: 冷僻、细节或已被保留的节点涵盖",
-  "astra": "keep",
+  "astra": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "astra-reorganization": "drop: 冷僻、细节或已被保留的节点涵盖",
   "astral-buddy": "drop: 冷僻、细节或已被保留的节点涵盖",
   "astral-in-hand": "drop: 冷僻、细节或已被保留的节点涵盖",
@@ -779,14 +685,29 @@
   "bird-call": "drop: 冷僻、细节或已被保留的节点涵盖",
   "bird-eye-grasp": "drop: 冷僻、细节或已被保留的节点涵盖",
   "black-cat-control": "drop: 冷僻、细节或已被保留的节点涵盖",
-  "black-wings": "keep",
+  "black-wings": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "blank-shot": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "blasting-rod": "keep",
+  "blasting-rod": "drop: 在设定包里（toaru-setting）",
   "blaze-sheep": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "blind-dragon": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "blythe-road-treasure": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "body-transfer-magic": "keep",
-  "bomber-lance": "keep",
+  "body-transfer-magic": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "bomber-lance": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "bone-armory": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "book-of-m": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "book-of-the-dead": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
@@ -796,7 +717,12 @@
   "brahmastra": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "brave-ghede": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "brionac": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "brisingamen": "keep",
+  "brisingamen": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "brisingamen-shift": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "british-ley-line-network": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "broom-light-ray": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
@@ -805,18 +731,16 @@
   "calculate-fortress": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "calendar-stone": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "cannibalization": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "capacity-down": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Capacity Down"
-    ]
-   }
-  },
+  "capacity-down": "drop: 在设定包里（toaru-setting）",
   "cape-of-good-hope": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "capricorn-sign": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "carbon-search": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "category-system": "keep",
+  "category-system": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "cendrillon-cinderella": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "cerberus": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "ceremonial-altar": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
@@ -824,19 +748,44 @@
   "chaff-seed": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "chambord": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "chant": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "charcoal-grimoire": "keep",
+  "charcoal-grimoire": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "charon-s-boat": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "chikoukaisen": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "chisel-out": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "chitin-exo": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "choker-electrode": "keep",
+  "choker-electrode": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "citrinitas": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "clairvoyance": "keep",
+  "clairvoyance": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "clonoth-galaxy-strike": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "code-injection": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "coin-bags-of-st-matthew": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "coin-of-nicholas": "keep",
-  "collar": "keep",
+  "coin-of-nicholas": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "collar": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "comeback-detection": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "compass-spells": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "component-jettison-rocket": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
@@ -845,7 +794,12 @@
   "coronation-crown": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "coronzon-aaa-wings": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "coronzon-avatar": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "coronzon-hair-monsters": "keep",
+  "coronzon-hair-monsters": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "coronzon-hair-symbols": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "coronzon-kill-prevention-roots": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "coronzon-small-scouts": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
@@ -853,7 +807,12 @@
   "corpse-wax-flower": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "corpse-wax-gear": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "corpse-wax-true-form": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
-  "counter-stop": "keep",
+  "counter-stop": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "coven-compass": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "creation": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "crimson-manager": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
@@ -867,20 +826,23 @@
   "curse-tower-gate": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "cursed-item": "drop: 冷僻、情节道具、不是战斗手段或已被保留的节点涵盖",
   "cursed-jewel-magic": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "curtana": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Curtana"
-    ]
-   }
-  },
+  "curtana": "drop: 在设定包里（toaru-setting）",
   "curtana-ii": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "curtana-original": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "curtana-second": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "cutting-lightning": "keep",
+  "cutting-lightning": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "daedalus-sequenzia": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "dainsleif": "keep",
+  "dainsleif": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "dainsleif-abaddon-summon": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "dainsleif-air-sword": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "dainsleif-fear-blade": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -889,12 +851,32 @@
   "dainsleif-preliminary": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "dakshina-kalika": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "dangerous-bull": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "dark-matter": "keep",
-  "dark-matter-body-blocking": "keep",
+  "dark-matter": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "dark-matter-body-blocking": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "dark-matter-information-extraction": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "dark-matter-mass-production": "keep",
+  "dark-matter-mass-production": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "dark-matter-network": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "deep-blood": "keep",
+  "deep-blood": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "delay": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "demeter-curse": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "demon-summoning": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -905,27 +887,35 @@
   "diffusion-ghost": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "distinction": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "dius-fidius-element": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "divine-mixture": "keep",
+  "divine-mixture": "drop: 在设定包里（toaru-setting）",
   "divine-name-72": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "divine-punishment": "keep",
+  "divine-punishment": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "document-of-constantine": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "donatis-horoscope": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "double-edge": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "dragon-breath": "keep",
-  "dragon-king-jaw": "keep",
+  "dragon-breath": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "dragon-king-jaw": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "dragon-king-mode": "drop: 包内没有这场战斗的事件，无法定版本",
   "dragon-tail-spiritual-item": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "draupnir": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "drill-of-rati": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "drive-assist-device": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "dummy-check": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Dummy Check"
-    ]
-   }
-  },
+  "dummy-check": "drop: 在设定包里（toaru-setting）",
   "durandal": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "dust-explosion": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "ear-stabbing": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -934,8 +924,13 @@
   "edge-bee": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "eight-headed-dragons": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "electro-reading": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "electromaster-perception": "keep",
-  "electron-beam": "keep",
+  "electromaster-perception": "drop: 在设定包里（toaru-setting）",
+  "electron-beam": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "electron-control-gene-cutting": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "element-aaa": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "element-earth-core": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -945,26 +940,46 @@
   "element-water-core": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "element-wind-core": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "element-zero-scout": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "elemental-color-boost": "keep",
+  "elemental-color-boost": "drop: 在设定包里（toaru-setting）",
   "eli-eli-lema-sabachthani": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "elixir-of-life": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "emergency-purge-system": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "endymion": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "endymion-mobile-weapons": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "equ-dark-matter": "keep",
+  "equ-dark-matter": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "equal-speed": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "erase-tide": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "essence-extraction": "keep",
+  "essence-extraction": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "evil-spirits-of-the-numbers": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "excalibur": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "exitapp": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "exterior": "keep",
+  "exterior": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "exterior-mental-out": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "external-offering": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "eye-of-horus": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "f2000r-assault-rifle": "keep",
+  "f2000r-assault-rifle": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "f2000r-fire-control": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "fairy-ization": "keep",
+  "fairy-ization": "drop: 在设定包里（toaru-setting）",
   "fairy-ization-variant": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "false-gregorian-chant": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "far-vision": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -976,7 +991,12 @@
   "fiamma-fairy-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "final-rune": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "fire-thrower": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "fish-of-the-supper": "keep",
+  "fish-of-the-supper": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "fish-roe": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "five-over-melt-downer": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "five-over-mental-out": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -984,8 +1004,18 @@
   "five-over-os-mental-out": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "five-over-railgun": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "flaming-sword": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "flash-strike": "keep",
-  "float-dial": "keep",
+  "flash-strike": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "float-dial": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "flux-coat": "drop: 持有者不在包内",
   "fly-racing": "drop: 持有者不在包内",
   "flying-potion": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -996,11 +1026,21 @@
   "fragarach": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "fragment-of-the-rune-epitaph": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "free-pass": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "friction-increase-decrease": "keep",
+  "friction-increase-decrease": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "friction-warhead": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "fuel-explosion": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "full-tuning-equipment": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "fuse-kazakiri": "keep",
+  "fuse-kazakiri": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "gandiva": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "garuda": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "garuda-spiritual-item": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1011,14 +1051,29 @@
   "gjallarhorn": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "glastonbury": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "gleipnir": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "god-right-seat-telesma-control": "keep",
-  "golden-alchemy": "keep",
+  "god-right-seat-telesma-control": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "golden-alchemy": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "golden-dawn-group-ritual": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "golem": "keep",
+  "golem": "drop: 在设定包里（toaru-setting）",
   "graviton-accelerating-synchrotron": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "gravity-sling": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "greemlin-ley-line-disruption": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "gregorian-chant": "keep",
+  "gregorian-chant": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "gregorian-replica": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "griffin-sky": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "grimoire-automatic-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1030,12 +1085,27 @@
   "grimoire-vaccine": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "gryphon": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "guild-roman-magic": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "gungnir": "keep",
+  "gungnir": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "gungnir-imitation": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "gungnir-replica": "keep",
+  "gungnir-replica": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "gungnir-self-made": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "habetrot-2": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "hair-manipulation": "keep",
+  "hair-manipulation": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "hair-monsters": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hair-symbols": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hair-turrets": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1043,7 +1113,12 @@
   "hammerhead-shark": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hand-of-glory": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hanged-man-card": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "hanzai-keizoku": "keep",
+  "hanzai-keizoku": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "hard-taping": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hard-taping-custom": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hard-taping-kai": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1063,14 +1138,34 @@
   "horoscope": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hrimfaxi": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hrungnir": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "hrungnir-stone": "keep",
+  "hrungnir-stone": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "hrungnirs-stone": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "hrunting": "keep",
+  "hrunting": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "hs-aat-07": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hs-mdc-01": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "hs-ssv-01": "keep",
+  "hs-ssv-01": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "hs-wav-15": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "hsafh-11": "keep",
+  "hsafh-11": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "hsawacs-05": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hsb": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hsb-ad-cva01": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1078,22 +1173,42 @@
   "hslh-02": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hsmcv-08": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hsmlr-05": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "hsps-15": "keep",
+  "hsps-15": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "hsps-15-jump": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "human-angelification-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hundun": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "huotou": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "huotou-artificial-soul": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "hydra": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "hydro-hand": "keep",
-  "hydrogen-bond": "keep",
+  "hydro-hand": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "hydrogen-bond": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "hydrogen-station": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "iai": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "ice-crystal-dragon": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "idunn-golden-apples": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "illuminate-fencer": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "illusionist": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "imagine-breaker": "keep",
+  "imagine-breaker": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "imagine-breaker-phase-restore": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "imagine-breaker-spiritual-item": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "imagine-breaker-tracking": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1103,16 +1218,31 @@
   "improvised-chinese-weapons": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "indian-poker": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "information-transfer": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "instant-alchemy": "keep",
-  "insulation": "keep",
+  "instant-alchemy": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "insulation": "drop: 在设定包里（toaru-setting）",
   "ion-trade": "drop: 持有者不在包内",
-  "iron-sand-sword": "keep",
+  "iron-sand-sword": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "isis-concealment": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "isis-demeter": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "jachin-and-boaz": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "japamala": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "jiangshi-hopping-zombie": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "johns-pen": "keep",
+  "johns-pen": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "johns-pen-remote-control": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "josephs-holy-grail": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "joyeuse": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1124,61 +1254,77 @@
   "kihara-heart-control": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "kikou-shintou": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "kill-point": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "killer-press": "keep",
+  "killer-press": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "kinjiki-no-kusabi": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "kouga-school-ninjutsu": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "kunai": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "kyouki-psychokinesis": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "la-regina-del-mare-adriatico": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "ladylee-endymion-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "laevateinn": "keep",
+  "laevateinn": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "lambskin-parchments": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "larvae-element": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "laser-engraved-runes": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "last-order-command": "keep",
+  "last-order-command": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "legba-atibon": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "legendary-weapon-summoning": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "lessar-special-custom": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "lesser-fairy-leith": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "level-6-shift-misaka": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "level-upper": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "Level Upper"
-    ]
-   }
-  },
+  "level-upper": "drop: 在设定包里（toaru-setting）",
   "leverage-struggle": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "ley-line-magic": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "地脉魔术"
-    ]
-   }
-  },
+  "ley-line-magic": "drop: 在设定包里（toaru-setting）",
   "ley-line-tampering": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "life-and-death-time": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "life-force-concentration-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "lifestyle-optimization": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "lime-poison": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "liquid-shadow": "keep",
+  "liquid-shadow": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "little-match-girl-spells": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "logistic-hornet": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "loki-s-net": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "loko-atisou": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "longinus-replica": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "lost-cast": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "lotus-wand": "keep",
+  "lotus-wand": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "low-frequency-vibration-therapy-equipment": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "macro-dying": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "magic-circle": "keep",
+  "magic-circle": "drop: 在设定包里（toaru-setting）",
   "magic-circle-element-positions": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "maid-of-honor-equipment": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "major-arcana-parameter-boost": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "malicious-fake": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "mandala": "keep",
+  "mandala": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "mandrake-mines": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "mantra": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "marionette": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1191,22 +1337,57 @@
   "material-flare-pressure-vinegar": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "material-insect": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "materialize": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "measure-heart": "keep",
+  "measure-heart": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "medusa": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "meg-electric-guitar": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "meltdowner": "keep",
-  "meltdowner-mobility": "keep",
-  "meltdowner-shield": "keep",
+  "meltdowner": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "meltdowner-mobility": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "meltdowner-shield": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "memory-manipulation": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "mental-amp": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "mental-guard": "keep",
+  "mental-guard": "drop: 在设定包里（toaru-setting）",
   "mental-interference-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "mental-out": "keep",
-  "mental-out-sub-abilities": "keep",
-  "mental-stinger": "keep",
+  "mental-out": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "mental-out-sub-abilities": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "mental-stinger": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "mercury-symbol-magic": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "metal-eater-m5": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "metal-eater-mx": "keep",
+  "metal-eater-mx": "drop: 在设定包里（toaru-setting）",
   "metal-eater-prototype": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "metamorphose": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "mibuki-martial-arts": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1214,7 +1395,12 @@
   "micro-shutter": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "micro-structure": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "micro-structure-headset": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "micromanipulator": "keep",
+  "micromanipulator": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "microscopic-object-manipulator": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "military-oil": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "mimosa": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1224,25 +1410,33 @@
   "mind-hound": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "minimal-conflict-theory": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "minotaur": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "misaka-network-link": "keep",
+  "misaka-network-link": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "mix-master": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "mixcoatl": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "mjolnir-symbol": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "mo-athair-ceremony": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "mold-tentacle": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "momotaro-grimoire": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "moon-rabbit": "keep",
-  "move-point": "keep",
-  "move-sensor": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "mps-79": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "multi-skill": {
+  "moon-rabbit": {
    "keep": true,
    "edit": {
-    "aliases": [
-     "Multi Skill"
-    ]
+    "links": []
    }
   },
+  "move-point": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "move-sensor": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
+  "mps-79": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
+  "multi-skill": "drop: 在设定包里（toaru-setting）",
   "multiphase-straight-hammer": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "mummification": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "necessarius-corpse-wax": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1264,12 +1458,22 @@
   "obsidian-dagger-venus": "drop: 与 spear-of-tlahuizcalpantecuhtli 重复，后者更全",
   "ocean-control-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "ocelotl": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "offense-armor": "keep",
+  "offense-armor": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "oil-direction": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "one-eyed-cobra-dragon": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "onmyoudou-elements": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "opila": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "opila-rune": "keep",
+  "opila-rune": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "optical-bombardment-weapon": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "ori-ana-shorthand": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "osiris-hades": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1282,27 +1486,35 @@
   "parashu": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "parasitic-scouts": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "pashupatastra": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "pattern-magic": "keep",
+  "pattern-magic": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "perception-camouflage": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "perfect-body-model": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "perfect-memory": "keep",
+  "perfect-memory": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "perfect-paper": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "perfection-hit": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "persephone-pomegranate": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "phase-manipulation": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "相位"
-    ]
-   }
-  },
+  "phase-manipulation": "drop: 在设定包里（toaru-setting）",
   "phase-shift": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "phase-spark-collection": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "philosophers-stone-rosicrucian": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "photocopied-rune-cards": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "photon-bullet": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "physical-regeneration": "keep",
+  "physical-regeneration": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "pied-piper-flute": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "piercing-wall": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "pinaka": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1311,9 +1523,19 @@
   "pneuma-less-shell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "popping-bomb": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "precision-guided-bomb": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "precognition": "keep",
+  "precognition": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "predator": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "premonition-perception": "keep",
+  "premonition-perception": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "prism": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "prism-eye": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "projectile-claw-arm": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1323,48 +1545,59 @@
   "prototype-control-bypass": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "prototype-railgun": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "prototype-surgical-armor": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "psychometry": "keep",
-  "pyrokinesis": {
+  "psychometry": {
    "keep": true,
    "edit": {
-    "aliases": [
-     "Pyrokinesis"
-    ]
+    "links": []
    }
   },
+  "pyrokinesis": "drop: 在设定包里（toaru-setting）",
   "qiongqi": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "qliphah-artificial-demon": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "quantum-acceleration": "keep",
+  "quantum-acceleration": "drop: 在设定包里（toaru-setting）",
   "queen-anne-shield": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "queen-fleet": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "queens-fleet": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "question-answering-ai": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "ra-zeus": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "radio-noise": "keep",
+  "radio-noise": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "radiosonde-castle": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "railgun": "keep",
-  "railgun-hacking": "keep",
+  "railgun": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "railgun-hacking": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "railgun-special-move": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "rampage-dress": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "randomized-magic": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "red-jewel-darkness": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "red-ruby": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "red-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "reflection": "keep",
+  "reflection": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "reflex-answer": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "remote-murder": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "replace": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "resenari-halberd-combat": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "ribbon-management": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "right-hand-church-control": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "ritual-ceremony": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "仪式魔术"
-    ]
-   }
-  },
+  "ritual-ceremony": "drop: 在设定包里（toaru-setting）",
   "rlyeh-summoning-ritual": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "robin-hood": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "robin-hood-sniping": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1401,7 +1634,8 @@
       "part": "counters",
       "text": "墨水写成的符文被水淋湿、字迹晕开或被抹掉，卡片即失效（原作中上条当麻曾拉响火警，用洒水器淋湿卡片，令猎杀魔女之王不再重生）；后来（何时不详，短篇所述）史提尔改用复印并覆膜的卡片，水便损坏不了印刷部分。符文本身仍可被解读、抹除或干扰。"
      }
-    ]
+    ],
+    "links": []
    }
   },
   "s5-orbital-defense-logistics-transport-system": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1418,7 +1652,7 @@
   "schadenfreude": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "scorpion-tail": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "sea-current-manipulation-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "second-sight": "keep",
+  "second-sight": "drop: 在设定包里（toaru-setting）",
   "secret-calls": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "self-hypnosis-augmentation": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "self-hypnosis-boost": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1431,10 +1665,25 @@
   "seven-tools-homing-camera": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "shadow-link-micro-macro": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "shape-memory-a": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "sheol-fear": "keep",
-  "shichiten-shichitou": "keep",
+  "sheol-fear": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "shichiten-shichitou": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "shikigami": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "shikigami-pistol": "keep",
+  "shikigami-pistol": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "shimenawa": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "shining-trapezohedron": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "shinjin-ryoudan": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1442,7 +1691,12 @@
   "shiva-replica": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "shock-absorber": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "shoggoth-sample": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "shorthand-original": "keep",
+  "shorthand-original": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "shrink-drink": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "sibyl-divination": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "sickle-of-adamant": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1464,7 +1718,12 @@
   "space-zero": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "spark-protection": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "spear-of-longinus": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "spear-of-tlahuizcalpantecuhtli": "keep",
+  "spear-of-tlahuizcalpantecuhtli": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "spearhead-dragon": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "special-driving-armor": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "spell-intercept": {
@@ -1486,19 +1745,30 @@
       "part": "limits",
       "text": "只对魔法有效，对超能力与物理攻击无效。"
      }
-    ]
+    ],
+    "links": []
    }
   },
   "spider-silk": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "spider-silk-wire": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "spirit-item-binding": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "spirit-manipulation": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "spiritual-tripping": "keep",
+  "spiritual-tripping": "drop: 在设定包里（toaru-setting）",
   "st-catherine-wheel": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "st-george-fate": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "st-georges-sanctuary": "keep",
+  "st-georges-sanctuary": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "st-germain-virus": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "st-peter-anti-flight": "keep",
+  "st-peter-anti-flight": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "st-peters-interception-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "stab-sword": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "star-of-bethlehem": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1510,7 +1780,7 @@
   "stativarius-tamlin": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "stealth": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "steam-geyser": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "steel-glove": "keep",
+  "steel-glove": "drop: 在设定包里（toaru-setting）",
   "steel-glove-lightning": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "steel-glove-upgraded": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "stigma": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1521,7 +1791,12 @@
   "stress-dowsing": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "string-juicer": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "suggestion": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "sulfur-rain-will-scorch-the-earth": "keep",
+  "sulfur-rain-will-scorch-the-earth": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "summon-strike": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "summoned-explosion": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "superb-starling-swarm": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1532,15 +1807,8 @@
   "sword-of-state": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "sword-of-the-harvest-god-freyr": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "sword-of-whitting": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "symbolic-weapon": "keep",
-  "sympathetic-magic": {
-   "keep": true,
-   "edit": {
-    "aliases": [
-     "类感魔术"
-    ]
-   }
-  },
+  "symbolic-weapon": "drop: 在设定包里（toaru-setting）",
+  "sympathetic-magic": "drop: 在设定包里（toaru-setting）",
   "synchronous-multilayer-bomb": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "synthesize-grid": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "synthesize-grid-application": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1555,7 +1823,7 @@
   "taowu": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "tarnkappe": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "tathlum": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "tattva": "keep",
+  "tattva": "drop: 在设定包里（toaru-setting）",
   "tattva-apas-prithivi": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "tattva-prithivi-akasha": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "tattva-prithivi-tejas": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1563,21 +1831,18 @@
   "tattva-tejas-vayu": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "tefnut-artemis": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "telepath": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "telepathy": "keep",
+  "telepathy": "drop: 在设定包里（toaru-setting）",
   "telepathy-link": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "teleport": {
+  "teleport": "drop: 在设定包里（toaru-setting）",
+  "telesma-coin-bags": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
+  "telesma-control": {
    "keep": true,
    "edit": {
-    "aliases": [
-     "瞬间移动",
-     "Teleport"
-    ]
+    "links": []
    }
   },
-  "telesma-coin-bags": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "telesma-control": "keep",
   "telesma-drain": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "telesma-summoning": "keep",
+  "telesma-summoning": "drop: 在设定包里（toaru-setting）",
   "temurah": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "terrain-feng-shui": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "territory-pheromone": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1586,25 +1851,32 @@
   "the-aeon-card": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "the-rood": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "the-sweep": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "thermal-hand": "keep",
+  "thermal-hand": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "thermal-limitation": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "thermography": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "thororms-defense-formula": "keep",
+  "thororms-defense-formula": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "thoth-tarot": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "thought-communication-spiritual-item": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "thoughtography": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "thunder-curse": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "thunder-strike": "keep",
-  "tiaoshi-shu": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "time-related-to-life-and-death": {
+  "thunder-strike": {
    "keep": true,
    "edit": {
-    "aliases": [
-     "关于生与死的时间",
-     "生与死的时间"
-    ]
+    "links": []
    }
   },
+  "tiaoshi-shu": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
+  "time-related-to-life-and-death": "drop: 在设定包里（toaru-setting）",
   "tindalos-hound": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "tindalos-hound-summon": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "tokiwadai-legacy": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1623,7 +1895,12 @@
   "ul-exploder": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "union-jack": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "urban-processor": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "ushi-no-koku-mairi": "keep",
+  "ushi-no-koku-mairi": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "uv-faded-magic-circle": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "valkyrie-physical-strength": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "valkyrie-regeneration": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1633,8 +1910,18 @@
   "vampire-infinite-magic": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "variable-pivot": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "vasilisa-fiery-explosion": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "vector-control": "keep",
-  "vector-manipulation-applications": "keep",
+  "vector-control": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "vector-manipulation-applications": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "vedatri-puppet": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "venus-genetrix-element": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "vetala": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1650,21 +1937,41 @@
   "voodoo-doll": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "vortex": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wadjet-leto": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "walking-church": "keep",
+  "walking-church": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "walking-church-cross": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wall-breaching-shotgun": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wanigawa-claws": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "water-of-death": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "water-of-life": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "water-snake": "keep",
-  "water-wing": "keep",
+  "water-snake": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
+  "water-wing": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "water-wing-flight": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wave-conductor": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wax-doll": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wax-suit": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wheel-snake": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "whisper-bell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "white-wings": "keep",
+  "white-wings": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "wild-speed": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "witch-curse": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "witch-divination": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1672,7 +1979,12 @@
   "witch-potion": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "witch-wind-spell": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wooden-sword": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
-  "world-rejecter": "keep",
+  "world-rejecter": {
+   "keep": true,
+   "edit": {
+    "links": []
+   }
+  },
   "wyvern-armor": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wyvern-breath": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
   "wyvern-physical": "drop: 冷僻、情节道具、不是战斗手段或已并入保留的节点",
@@ -1691,39 +2003,11 @@
  },
  "add": [
   {
-   "id": "level-2",
-   "kind": "concept",
-   "name": "异能力者（Level 2）",
-   "gist": "强度评级中能力有一定效果、但在日常中用处有限的一档。",
-   "text": "异能力者（Level 2）是学园都市强度评级的一档，能力比低能力者明显，可以做出看得见的效果，但规模和精度都有限，对日常生活和战斗的帮助不大。在战斗中，异能力者的能力最多是辅助或出其不意的手段，难以单靠能力压制训练有素的对手。",
-   "generated": true,
-   "links": [
-    {
-     "to": "power-level",
-     "label": "属于强度评级"
-    }
-   ]
-  },
-  {
    "id": "level-5",
    "kind": "concept",
    "name": "超能力者（Level 5）",
    "gist": "强度评级中学园都市仅七人的一档，单人足以对抗一支军队。",
    "text": "超能力者（Level 5）是学园都市强度评级中实际存在的最高一档，全城只有七人，按研究价值排出第一位到第七位。超能力者单人的战力足以与一支军队对抗，低等级能力者、警备员和常规武器通常无法正面抗衡。不同超能力者之间的强弱取决于能力相性与排位，排位靠前者通常更强。",
-   "generated": true,
-   "links": [
-    {
-     "to": "power-level",
-     "label": "属于强度评级"
-    }
-   ]
-  },
-  {
-   "id": "ordinary-person",
-   "kind": "concept",
-   "name": "普通人",
-   "gist": "没有超能力、魔术或特殊训练的普通人，战斗力就是常人的体力。",
-   "text": "普通人没有超能力、魔术或经过训练的战斗技术，打斗只能靠常人的体力和手边的东西。面对能力者、魔术师或持枪者时通常无法正面对抗，多半只能逃跑、躲避或求助。学园都市的学生即使是无能力者，也属于这一类，除非另有训练或装备。",
    "generated": true,
    "links": []
   },
@@ -1734,12 +2018,7 @@
    "gist": "由教师志愿者组成、配备枪械与驱动铠的学园都市治安部队。",
    "text": "警备员（Anti-Skill）是学园都市由教师志愿者组成的治安部队，受过训练、配备防弹装备、枪械（多用非致命弹）、盾牌与车辆，必要时出动驱动铠。他们以小队协同行动，能压制普通人和低等级能力者，但面对大能力者以上往往难以取胜。",
    "generated": true,
-   "links": [
-    {
-     "to": "military-unit",
-     "label": "属于"
-    }
-   ]
+   "links": []
   },
   {
    "id": "judgment",
@@ -1748,44 +2027,7 @@
    "gist": "由学生组成、负责校内治安的组织，成员多为能力者，徒手制伏为主。",
    "text": "风纪委员（Judgment）是学园都市由学生组成的治安组织，负责学校内部的治安，戴臂章执勤。成员须通过训练和考试，多为能力者，靠自身能力与体术制伏对手，不配枪械，原则上不下杀手。超出学校范围或过于危险的事件交给警备员处理。",
    "generated": true,
-   "links": [
-    {
-     "to": "esper",
-     "label": "成员多为"
-    }
-   ]
-  },
-  {
-   "id": "firearms",
-   "kind": "ability",
-   "name": "枪械",
-   "gist": "手枪、步枪等常规枪械，对没有防护的人足以致命。",
-   "text": "常规枪械（手枪、冲锋枪、步枪、霰弹枪）在近中距离对没有防护的人足以致命或致残。持枪者需要瞄准时间，射击会发出巨响并暴露位置。能力者和魔术师中有不少人能挡下或偏转子弹，枪械对他们的效果取决于对方的能力。",
-   "generated": true,
-   "parts": [
-    {
-     "part": "effect",
-     "text": "命中没有防护的人足以致命或致残；弹匣内有限发数，需要换弹。"
-    },
-    {
-     "part": "conditions",
-     "text": "需要持有枪械与弹药，并有射击线和瞄准时间。"
-    },
-    {
-     "part": "limits",
-     "text": "被掩体、防弹装备或能挡子弹的能力挡下；超出有效射程后精度急降。"
-    },
-    {
-     "part": "counters",
-     "text": "掩体、近身夺枪、能偏转或挡下子弹的能力与术式。"
-    }
-   ],
-   "links": [],
-   "aliases": [
-    "手枪",
-    "步枪",
-    "枪支"
-   ]
+   "links": []
   },
   {
    "id": "district-10-slum-danger",
@@ -1793,7 +2035,8 @@
    "name": "第十学区贫民街的武装无能力集团",
    "gist": "第十学区治安全城最差，武装无能力集团占据部分地区，在街上走动的人可能被拦下勒索或围殴。",
    "text": "第十学区以贫民街著称，地价全城最便宜、治安也最糟糕，路标多被涂改、折断、破坏，连送快递的人都会绕开这里；武装无能力集团（Skill-Out）占据了学区的部分地区。在这里走动的人，尤其是独自一人、看上去好欺负或有钱的学生，可能被结伙的无能力者拦下勒索、抢劫或围殴；他们带着刀、棍棒乃至枪械，人多时不怕低等级的能力者。（多常见为编辑据「治安极其恶劣」所定。）",
-   "frequency": "common"
+   "frequency": "common",
+   "links": []
   },
   {
    "id": "back-alley-thugs",
@@ -1805,25 +2048,840 @@
     "from": "19:00",
     "to": "04:00"
    },
-   "frequency": "occasional"
+   "frequency": "occasional",
+   "links": []
   }
  ],
- "basis": "《魔法禁书目录》的世界里有两套互不相容的力量：科学侧的超能力（学园都市靠能力开发造出的能力者，按强度分无能力者到超能力者七档）和魔法侧的魔术（魔术师把生命力精炼成魔力，借偶像理论、神话与宗教的象征发动术式，另有圣人、天使、魔神等更高位的存在）。判断一场对抗时：先看双方各自属于哪一侧、什么等级或位阶；再看能力的原理、条件、代价与弱点，相性往往比等级更能决定胜负；能力者使用魔术会受重伤；幻想杀手能消除碰到右手的一切异能，但挡不住异能引起的物理后果；普通人和常规武器在高等级能力者与强大魔术师面前通常无力。原作里的交手先例说明了谁胜过谁、为什么，判断时作为参照，但当下的条件（距离、准备、伤势、地形、人数）同样重要。",
  "links": [
   {
-   "from": "dark-side-organization",
-   "to": "dark-side-rules",
+   "from": "aim-burst",
+   "to": "aim-burst-core",
+   "label": "核心决定其存亡"
+  },
+  {
+   "from": "aim-burst",
+   "to": "aim-burst-multi-ability",
+   "label": "可使用多才能力"
+  },
+  {
+   "from": "aim-burst",
+   "to": "level-upper-network",
+   "label": "由幻想御手网络实体化"
+  },
+  {
+   "from": "aim-burst",
+   "to": "aim-diffusion-field",
+   "label": "干扰对象"
+  },
+  {
+   "from": "aim-burst",
+   "to": "esper",
+   "label": "针对能力者"
+  },
+  {
+   "from": "aim-burst",
+   "to": "multi-skill",
+   "label": "拥有"
+  },
+  {
+   "from": "alchemy",
+   "to": "golden-alchemy",
+   "label": "其实现魔法"
+  },
+  {
+   "from": "alchemy",
+   "to": "instant-alchemy",
+   "label": "其象征性魔法"
+  },
+  {
+   "from": "amakusa-christian",
+   "to": "christianity",
+   "label": "所属教派"
+  },
+  {
+   "from": "amakusa-christian",
+   "to": "magician",
+   "label": "所属体系"
+  },
+  {
+   "from": "angel",
+   "to": "imagine-breaker-cb",
+   "label": "弱点"
+  },
+  {
+   "from": "anglican-church-cb",
+   "to": "christianity",
+   "label": "所属教派"
+  },
+  {
+   "from": "artificial-angel",
+   "to": "imagine-breaker-cb",
+   "label": "易被抹除"
+  },
+  {
+   "from": "electromaster",
+   "to": "railgun",
+   "label": "最强电击使的称号与绝技"
+  },
+  {
+   "from": "electromaster",
+   "to": "radio-noise",
+   "label": "克隆体变种"
+  },
+  {
+   "from": "element",
+   "to": "imagine-breaker-cb",
+   "label": "被其克制"
+  },
+  {
+   "from": "gate-of-the-gods-come-from-the-heavens",
+   "to": "astra",
+   "label": "主战斗术式"
+  },
+  {
+   "from": "gate-of-the-gods-come-from-the-heavens",
+   "to": "agni-festival-fire",
+   "label": "使用术式"
+  },
+  {
+   "from": "god-s-right-seat",
+   "to": "christianity",
+   "label": "所属"
+  },
+  {
+   "from": "level-upper-network",
+   "to": "aim-burst",
+   "label": "实体化为"
+  },
+  {
+   "from": "magic-god",
+   "to": "phase",
+   "label": "躲入的相位"
+  },
+  {
+   "from": "magic-god",
+   "to": "world-rejecter",
+   "label": "愿望来源"
+  },
+  {
+   "from": "magic-god",
+   "to": "gungnir",
+   "label": "用以绕过限制"
+  },
+  {
+   "from": "magician",
+   "to": "divine-punishment",
+   "label": "前方之风所用术式"
+  },
+  {
+   "from": "misaka-network-cb",
+   "to": "radio-noise",
+   "label": "基于该能力"
+  },
+  {
+   "from": "strong-ability-user",
+   "to": "mental-stinger",
+   "label": "等级归属"
+  },
+  {
+   "from": "telesma",
+   "to": "phase",
+   "label": "储存于相位"
+  },
+  {
+   "from": "imagine-breaker-cb",
+   "to": "aim-diffusion-field",
    "label": "规则"
   },
   {
-   "from": "original-grimoire",
-   "to": "grimoire-contamination",
+   "from": "imagine-breaker-cb",
+   "to": "element-weakness-imagine-breaker",
    "label": "规则"
   },
   {
-   "from": "norse-magic",
-   "to": "norse-mutual-destruction-counter",
+   "from": "ushi-no-koku-mairi",
+   "to": "infection-magic",
    "label": "规则"
+  },
+  {
+   "from": "meltdowner",
+   "to": "meltdowner-overload",
+   "label": "规则"
+  },
+  {
+   "from": "meltdowner",
+   "to": "meltdowner-true-power",
+   "label": "规则"
+  },
+  {
+   "from": "magic-god-infinite",
+   "to": "phase",
+   "label": "规则"
+  },
+  {
+   "from": "reflection",
+   "to": "unexpected-matter-rule",
+   "label": "规则"
+  },
+  {
+   "from": "accelerator-ability",
+   "to": "unknown-law-rule",
+   "label": "规则"
+  },
+  {
+   "from": "accelerator-ability",
+   "to": "esper",
+   "label": "第一位超能力者"
+  },
+  {
+   "from": "accelerator-ability",
+   "to": "reflection",
+   "label": "基本防御机制"
+  },
+  {
+   "from": "accelerator-ability",
+   "to": "dark-may-project",
+   "label": "被该计划利用"
+  },
+  {
+   "from": "accelerator-ability",
+   "to": "misaka-network-cb",
+   "label": "利用其攻击"
+  },
+  {
+   "from": "adriatic-queen-cb",
+   "to": "imagine-breaker-cb",
+   "label": "被其部分消除"
+  },
+  {
+   "from": "aero-hand",
+   "to": "esper",
+   "label": "属于超能力"
+  },
+  {
+   "from": "aero-shooter",
+   "to": "aero-hand",
+   "label": "可能相关的同类能力"
+  },
+  {
+   "from": "agni-festival-fire",
+   "to": "gate-of-the-gods-come-from-the-heavens",
+   "label": "使用组织"
+  },
+  {
+   "from": "aim-burst-core",
+   "to": "aim-burst",
+   "label": "属于"
+  },
+  {
+   "from": "aim-burst-multi-ability",
+   "to": "aim-burst",
+   "label": "属于"
+  },
+  {
+   "from": "aim-burst-regeneration",
+   "to": "aim-burst",
+   "label": "属于"
+  },
+  {
+   "from": "aim-burst-regeneration",
+   "to": "level-upper-network",
+   "label": "依赖其连接供能"
+  },
+  {
+   "from": "aim-field-defense",
+   "to": "electromaster",
+   "label": "属于电击使能力"
+  },
+  {
+   "from": "aim-stalker",
+   "to": "ability-body-crystal",
+   "label": "发动所需"
+  },
+  {
+   "from": "aim-stalker",
+   "to": "esper",
+   "label": "潜在可成为第八位"
+  },
+  {
+   "from": "all-dimensions-severing-spell",
+   "to": "curtana",
+   "label": "独有术式"
+  },
+  {
+   "from": "anna-ley-line-mine",
+   "to": "ley-line",
+   "label": "扭曲对象"
+  },
+  {
+   "from": "anti-art-attachment",
+   "to": "element",
+   "label": "由元素形成"
+  },
+  {
+   "from": "anti-art-attachment",
+   "to": "imagine-breaker-cb",
+   "label": "被克制"
+  },
+  {
+   "from": "ascalon-cb",
+   "to": "saint",
+   "label": "由圣人阿奎那使用"
+  },
+  {
+   "from": "astra",
+   "to": "gate-of-the-gods-come-from-the-heavens",
+   "label": "所属结社的术式"
+  },
+  {
+   "from": "black-wings",
+   "to": "accelerator-ability",
+   "label": "能力的衍生"
+  },
+  {
+   "from": "bomber-lance",
+   "to": "dark-may-project",
+   "label": "开发来源"
+  },
+  {
+   "from": "brisingamen",
+   "to": "imagine-breaker-cb",
+   "label": "被其克制"
+  },
+  {
+   "from": "category-system",
+   "to": "mental-out",
+   "label": "所属能力"
+  },
+  {
+   "from": "charcoal-grimoire",
+   "to": "essence-extraction",
+   "label": "基于本质抽取"
+  },
+  {
+   "from": "choker-electrode",
+   "to": "misaka-network-cb",
+   "label": "连接对象"
+  },
+  {
+   "from": "choker-electrode",
+   "to": "dark-side-organization",
+   "label": "技术支援"
+  },
+  {
+   "from": "clairvoyance",
+   "to": "esper",
+   "label": "所属能力体系"
+  },
+  {
+   "from": "coin-of-nicholas",
+   "to": "ley-line",
+   "label": "力量来源"
+  },
+  {
+   "from": "collar-cb",
+   "to": "johns-pen",
+   "label": "被其破坏"
+  },
+  {
+   "from": "curtana",
+   "to": "all-dimensions-severing-spell",
+   "label": "附带术式"
+  },
+  {
+   "from": "dainsleif",
+   "to": "imagine-breaker-cb",
+   "label": "被其破坏"
+  },
+  {
+   "from": "dainsleif",
+   "to": "phase",
+   "label": "切开相位"
+  },
+  {
+   "from": "dark-matter",
+   "to": "esper",
+   "label": "能力等级"
+  },
+  {
+   "from": "dark-matter-body-blocking",
+   "to": "dark-matter",
+   "label": "能力应用"
+  },
+  {
+   "from": "dark-matter-mass-production",
+   "to": "dark-matter",
+   "label": "能力变体"
+  },
+  {
+   "from": "deep-blood",
+   "to": "esper",
+   "label": "属于超能力"
+  },
+  {
+   "from": "deep-blood",
+   "to": "vampire",
+   "label": "克制"
+  },
+  {
+   "from": "deep-blood",
+   "to": "gemstone",
+   "label": "属于原石能力"
+  },
+  {
+   "from": "divine-punishment",
+   "to": "magician",
+   "label": "使用者为魔术师"
+  },
+  {
+   "from": "divine-punishment",
+   "to": "imagine-breaker-cb",
+   "label": "被其无效化"
+  },
+  {
+   "from": "dragon-breath",
+   "to": "johns-pen",
+   "label": "属于"
+  },
+  {
+   "from": "electron-beam",
+   "to": "meltdowner",
+   "label": "属于其攻击手段"
+  },
+  {
+   "from": "equ-dark-matter",
+   "to": "dark-matter",
+   "label": "以未元物质技术制成"
+  },
+  {
+   "from": "exterior",
+   "to": "mental-out",
+   "label": "放大其规模"
+  },
+  {
+   "from": "fish-of-the-supper",
+   "to": "agnese-forces-cb",
+   "label": "使用者部队"
+  },
+  {
+   "from": "fish-of-the-supper",
+   "to": "imagine-breaker-cb",
+   "label": "被其抵挡"
+  },
+  {
+   "from": "float-dial",
+   "to": "esper",
+   "label": "能力者分类"
+  },
+  {
+   "from": "friction-increase-decrease",
+   "to": "esper",
+   "label": "能力者"
+  },
+  {
+   "from": "fuse-kazakiri",
+   "to": "artificial-angel",
+   "label": "属于"
+  },
+  {
+   "from": "fuse-kazakiri",
+   "to": "aim-diffusion-field",
+   "label": "由AIM力场维持"
+  },
+  {
+   "from": "god-right-seat-telesma-control",
+   "to": "telesma",
+   "label": "操纵"
+  },
+  {
+   "from": "golden-alchemy",
+   "to": "alchemy",
+   "label": "所属分支"
+  },
+  {
+   "from": "gungnir",
+   "to": "magic-god",
+   "label": "用于调整魔神之力"
+  },
+  {
+   "from": "gungnir",
+   "to": "imagine-breaker-cb",
+   "label": "被其破坏"
+  },
+  {
+   "from": "gungnir",
+   "to": "phase",
+   "label": "咬穿相位壁垒"
+  },
+  {
+   "from": "gungnir",
+   "to": "pure-magic-god",
+   "label": "使用者所属"
+  },
+  {
+   "from": "gungnir-replica",
+   "to": "gungnir",
+   "label": "原型"
+  },
+  {
+   "from": "hair-manipulation",
+   "to": "avatar",
+   "label": "作用于"
+  },
+  {
+   "from": "hrunting",
+   "to": "pattern-magic",
+   "label": "配合使用"
+  },
+  {
+   "from": "hrunting",
+   "to": "curtana",
+   "label": "以Telesma供给强化"
+  },
+  {
+   "from": "hydro-hand",
+   "to": "esper",
+   "label": "所属能力体系"
+  },
+  {
+   "from": "hydro-hand",
+   "to": "float-dial",
+   "label": "战斗中配合"
+  },
+  {
+   "from": "imagine-breaker-cb",
+   "to": "phase",
+   "label": "修复相位改变"
+  },
+  {
+   "from": "imagine-breaker-cb",
+   "to": "world-rejecter",
+   "label": "成对的力量"
+  },
+  {
+   "from": "imagine-breaker-cb",
+   "to": "reflection",
+   "label": "可无视"
+  },
+  {
+   "from": "imagine-breaker-cb",
+   "to": "angel",
+   "label": "克制对象"
+  },
+  {
+   "from": "instant-alchemy",
+   "to": "alchemy",
+   "label": "所属分支"
+  },
+  {
+   "from": "instant-alchemy",
+   "to": "golden-alchemy",
+   "label": "圣域中瞬间发动"
+  },
+  {
+   "from": "iron-sand-sword",
+   "to": "electromaster",
+   "label": "属于电击使能力"
+  },
+  {
+   "from": "johns-pen",
+   "to": "st-georges-sanctuary",
+   "label": "可施放"
+  },
+  {
+   "from": "johns-pen",
+   "to": "dragon-breath",
+   "label": "可施放"
+  },
+  {
+   "from": "johns-pen",
+   "to": "sulfur-rain-will-scorch-the-earth",
+   "label": "可施放"
+  },
+  {
+   "from": "laevateinn",
+   "to": "gungnir",
+   "label": "同级威力"
+  },
+  {
+   "from": "last-order-command",
+   "to": "misaka-network-cb",
+   "label": "作用于网络"
+  },
+  {
+   "from": "level-upper",
+   "to": "misaka-network-cb",
+   "label": "灵感来源"
+  },
+  {
+   "from": "liquid-shadow",
+   "to": "level-4-esper",
+   "label": "所属能力等级"
+  },
+  {
+   "from": "lotus-wand",
+   "to": "idol-theory",
+   "label": "依凭的偶像理论"
+  },
+  {
+   "from": "lotus-wand",
+   "to": "imagine-breaker-cb",
+   "label": "可能被其破坏"
+  },
+  {
+   "from": "measure-heart",
+   "to": "esper",
+   "label": "能力者"
+  },
+  {
+   "from": "meltdowner",
+   "to": "electromaster",
+   "label": "所属能力类型"
+  },
+  {
+   "from": "meltdowner",
+   "to": "esper",
+   "label": "能力者等级"
+  },
+  {
+   "from": "meltdowner-mobility",
+   "to": "electron-beam",
+   "label": "以其反作用力实现"
+  },
+  {
+   "from": "meltdowner-shield",
+   "to": "meltdowner",
+   "label": "属于其防御用法"
+  },
+  {
+   "from": "mental-guard",
+   "to": "mental-out",
+   "label": "防御对象"
+  },
+  {
+   "from": "mental-out",
+   "to": "esper",
+   "label": "属于超能力"
+  },
+  {
+   "from": "mental-out",
+   "to": "exterior",
+   "label": "可被其放大"
+  },
+  {
+   "from": "mental-out",
+   "to": "category-system",
+   "label": "以类别划分使用"
+  },
+  {
+   "from": "mental-out-sub-abilities",
+   "to": "mental-out",
+   "label": "属于其子能力"
+  },
+  {
+   "from": "mental-stinger",
+   "to": "mental-out",
+   "label": "同类且为其劣化版本"
+  },
+  {
+   "from": "mental-stinger",
+   "to": "esper",
+   "label": "能力者能力"
+  },
+  {
+   "from": "misaka-network-link",
+   "to": "misaka-network-cb",
+   "label": "所属网络"
+  },
+  {
+   "from": "moon-rabbit",
+   "to": "idol-theory",
+   "label": "以偶像理论替代素材"
+  },
+  {
+   "from": "moon-rabbit",
+   "to": "original-grimoire",
+   "label": "属于"
+  },
+  {
+   "from": "move-point",
+   "to": "teleport",
+   "label": "属于空间移动的一种"
+  },
+  {
+   "from": "offense-armor",
+   "to": "level-4-esper",
+   "label": "能力等级"
+  },
+  {
+   "from": "offense-armor",
+   "to": "dark-may-project",
+   "label": "能力来源"
+  },
+  {
+   "from": "opila-rune",
+   "to": "magician",
+   "label": "魔术术式"
+  },
+  {
+   "from": "pattern-magic",
+   "to": "hrunting",
+   "label": "配合使用"
+  },
+  {
+   "from": "phase-manipulation",
+   "to": "phase",
+   "label": "操纵对象"
+  },
+  {
+   "from": "phase-manipulation",
+   "to": "imagine-breaker-cb",
+   "label": "被其复原"
+  },
+  {
+   "from": "physical-regeneration",
+   "to": "magic-esper-fusion",
+   "label": "支撑其施法"
+  },
+  {
+   "from": "premonition-perception",
+   "to": "precognition",
+   "label": "类似预知的能力"
+  },
+  {
+   "from": "psychometry",
+   "to": "mental-out",
+   "label": "所属能力"
+  },
+  {
+   "from": "radio-noise",
+   "to": "electromaster",
+   "label": "属于电击使的一种"
+  },
+  {
+   "from": "railgun",
+   "to": "electromaster",
+   "label": "属于电击使能力"
+  },
+  {
+   "from": "railgun-hacking",
+   "to": "electromaster",
+   "label": "属于电击使能力"
+  },
+  {
+   "from": "reflection",
+   "to": "accelerator-ability",
+   "label": "属于该能力"
+  },
+  {
+   "from": "reflection",
+   "to": "vector-control",
+   "label": "与主动控制相对"
+  },
+  {
+   "from": "rune-card",
+   "to": "rune-magic",
+   "label": "属于"
+  },
+  {
+   "from": "second-sight",
+   "to": "clairvoyance",
+   "label": "高级版本"
+  },
+  {
+   "from": "shichiten-shichitou",
+   "to": "saint",
+   "label": "使用者为圣人"
+  },
+  {
+   "from": "spear-of-tlahuizcalpantecuhtli",
+   "to": "magic",
+   "label": "属于魔法"
+  },
+  {
+   "from": "spear-of-tlahuizcalpantecuhtli",
+   "to": "aztec-magic",
+   "label": "所属体系"
+  },
+  {
+   "from": "st-georges-sanctuary",
+   "to": "johns-pen",
+   "label": "属于"
+  },
+  {
+   "from": "sulfur-rain-will-scorch-the-earth",
+   "to": "johns-pen",
+   "label": "属于"
+  },
+  {
+   "from": "telesma-control",
+   "to": "telesma",
+   "label": "操控对象"
+  },
+  {
+   "from": "thermal-hand",
+   "to": "level-1",
+   "label": "能力等级"
+  },
+  {
+   "from": "thunder-strike",
+   "to": "electromaster",
+   "label": "属于电击使能力"
+  },
+  {
+   "from": "vector-control",
+   "to": "reflection",
+   "label": "与被动反射相对"
+  },
+  {
+   "from": "vector-manipulation-applications",
+   "to": "accelerator-ability",
+   "label": "属于该能力"
+  },
+  {
+   "from": "walking-church-cb",
+   "to": "idol-theory",
+   "label": "原理依据"
+  },
+  {
+   "from": "water-wing",
+   "to": "archangel-gabriel",
+   "label": "使用者"
+  },
+  {
+   "from": "white-wings",
+   "to": "black-wings",
+   "label": "由黑翼变种"
+  },
+  {
+   "from": "world-rejecter",
+   "to": "imagine-breaker-cb",
+   "label": "成对的世界基准点"
+  },
+  {
+   "from": "world-rejecter",
+   "to": "magic-god",
+   "label": "源自魔神愿望"
+  },
+  {
+   "from": "world-rejecter",
+   "to": "phase",
+   "label": "压碎对象"
+  },
+  {
+   "from": "level-5",
+   "to": "power-level",
+   "label": "属于强度评级"
+  },
+  {
+   "from": "anti-skill-cb",
+   "to": "military-unit",
+   "label": "属于"
+  },
+  {
+   "from": "judgment-cb",
+   "to": "esper",
+   "label": "成员多为"
   },
   {
    "from": "aim-burst",
@@ -10716,9 +11774,6 @@
   "radio-noise": {
    "owner": "misaka-sisters"
   },
-  "aero-shooter": "setting",
-  "second-sight": "setting",
-  "capacity-down": "setting",
   "level-5": {
    "entity": "level5"
   },
@@ -10944,5 +11999,376 @@
   "iai": "teni-kizoku",
   "kata": "teni-kizoku",
   "coronzon-hair-monsters": "hair-manipulation"
+ },
+ "knowers": {
+  "blasting-rod": {
+   "counters": [
+    "aleister-crowley",
+    "allan-bennett"
+   ]
+  },
+  "level-upper": {
+   "limits": [
+    "akemi",
+    "kaitabi-hatsuya",
+    "kihara-gensei",
+    "kiyama-harumi",
+    "kushiro-katabira",
+    "saten-ruiko"
+   ]
+  },
+  "tattva": {
+   "cost": [
+    "agnese-sanctis",
+    "coronzon",
+    "moina-mathers",
+    "samuel-mathers"
+   ]
+  },
+  "teleport": {
+   "counters": [
+    "musujime-awaki",
+    "saraku",
+    "shirai-kuroko"
+   ]
+  },
+  "time-related-to-life-and-death": {
+   "counters": [
+    "etzali",
+    "xochitl"
+   ]
+  }
+ },
+ "owners": {
+  "aim-thought-being": [
+   "yuuri-senya"
+  ],
+  "aim-thought-entity": [
+   "aiwass",
+   "kazakiri-hyouka",
+   "yakumi-hisako"
+  ],
+  "angel": [
+   "gabriel"
+  ],
+  "artificial-angel": [
+   "aiwass",
+   "kazakiri-hyouka"
+  ],
+  "battle-nun": [
+   "agnese-sanctis",
+   "angelene",
+   "lucia"
+  ],
+  "chemicaloid": [
+   "febrie",
+   "janie"
+  ],
+  "coffin": [
+   "esther-rosenthal",
+   "hishigata-mikihiko"
+  ],
+  "cyborg": [
+   "kihara-gensei",
+   "kuriba-ryouko",
+   "kuroyoru-umidori",
+   "rensa",
+   "salome",
+   "silver-cross-alpha"
+  ],
+  "demon": [
+   "coronzon"
+  ],
+  "electromaster": [
+   "dolly",
+   "hokaze-junko",
+   "last-order",
+   "misaka-10032",
+   "misaka-mikoto",
+   "misaka-sisters",
+   "misaka-worst"
+  ],
+  "element": [
+   "kihara-yuiitsu"
+  ],
+  "enochian-magic": [
+   "coronzon"
+  ],
+  "esper": [
+   "accelerator",
+   "aihana-etsu",
+   "asato-kisa",
+   "gokusai-kaibi",
+   "haruue-erii",
+   "hokaze-junko",
+   "kakine-teitoku",
+   "kumokawa-maria",
+   "misaka-mikoto",
+   "misaka-worst",
+   "mitsuari-ayu",
+   "mugino-shizuri",
+   "nunotaba-shinobu",
+   "sha-danshan",
+   "shirai-kuroko",
+   "shokuhou-misaki",
+   "shutaura-sequenzia",
+   "sogiita-gunha",
+   "tatsuki-mirei",
+   "tetsumou",
+   "urui-aika",
+   "wu-lili",
+   "yumiya-iruka",
+   "yuuri-senya"
+  ],
+  "feng-shui": [
+   "kamijou-touya",
+   "tsuchimikado-motoharu"
+  ],
+  "gemstone": [
+   "gemstone-girl",
+   "himegami-aisa",
+   "sogiita-gunha",
+   "tazuma-claire",
+   "universal-crystal"
+  ],
+  "holism-esper": [
+   "shundan-kimi"
+  ],
+  "impure-magic-god": [
+   "ollerus"
+  ],
+  "knight": [
+   "knight-leader"
+  ],
+  "level-0": [
+   "saten-ruiko"
+  ],
+  "level-1": [
+   "uiharu-kazari"
+  ],
+  "level-4-esper": [
+   "a-ko",
+   "amano-ayane",
+   "b-ko",
+   "c-ko",
+   "kinuhata-saiai",
+   "kouzaku-mitori",
+   "tachiuo-mary",
+   "takebayashi-yayoi",
+   "urui-aika"
+  ],
+  "level-6": [
+   "accelerator"
+  ],
+  "magic-esper-fusion": [
+   "ellis",
+   "tsuchimikado-motoharu"
+  ],
+  "magic-god": [
+   "chimera",
+   "forgotten-god",
+   "nephthys",
+   "niang-niang",
+   "nuada",
+   "othinus",
+   "proserpina",
+   "sogyo",
+   "tezcatlipoca",
+   "zombie"
+  ],
+  "magician": [
+   "bayloupe",
+   "kanzaki-kaori",
+   "niang-niang",
+   "richard-brave",
+   "stiyl-magnus",
+   "theodosia-electra",
+   "tsuchimikado-motoharu",
+   "vento-of-the-front"
+  ],
+  "necromancer": [
+   "esther-rosenthal",
+   "isabella-theism"
+  ],
+  "ninja": [
+   "oumi-shuri",
+   "tsurigane-saryou"
+  ],
+  "onmyodo": [
+   "tsuchimikado-motoharu"
+  ],
+  "original-grimoire": [
+   "etzali",
+   "xochitl"
+  ],
+  "pure-magic-god": [
+   "othinus"
+  ],
+  "right-hand-things": [
+   "kamijou-touma"
+  ],
+  "saint": [
+   "acqua-of-the-back",
+   "brunhild-eiktobel",
+   "kanzaki-kaori",
+   "silvia"
+  ],
+  "strong-ability-user": [
+   "kessai-kiyoshi",
+   "konori-mii",
+   "mitsuari-ayu"
+  ],
+  "teleporter": [
+   "musujime-awaki",
+   "saraku",
+   "shirai-kuroko"
+  ],
+  "voodoo": [
+   "toyama-luca",
+   "zombie"
+  ],
+  "anti-kill-roots": [
+   "coronzon"
+  ],
+  "avatar": [
+   "coronzon"
+  ],
+  "golden-style-magic": [
+   "john-william-brodie-innes"
+  ],
+  "idol-theory": [
+   "tecpatl"
+  ],
+  "infection-magic": [
+   "tsuchimikado-motoharu"
+  ],
+  "norse-magic": [
+   "bayloupe",
+   "theodosia-electra"
+  ],
+  "personal-reality": [
+   "takitsubo-rikou"
+  ],
+  "saint-valkyrie-body": [
+   "brunhild-eiktobel"
+  ],
+  "unexpected-matter-rule": [
+   "kakine-teitoku"
+  ],
+  "ability-body-crystal": [
+   "kihara-gensei",
+   "takitsubo-rikou",
+   "therestina-kihara-lifeline"
+  ],
+  "aero-shooter": [
+   "kihara-gensei"
+  ],
+  "blasting-rod": [
+   "aleister-crowley",
+   "allan-bennett"
+  ],
+  "capacity-down": [
+   "therestina-kihara-lifeline"
+  ],
+  "divine-mixture": [
+   "coronzon",
+   "leivinia-birdway",
+   "lessar",
+   "orsola-aquinas"
+  ],
+  "electromaster-perception": [
+   "misaka-mikoto",
+   "misaka-sisters"
+  ],
+  "elemental-color-boost": [
+   "aureolus-izzard",
+   "stiyl-magnus"
+  ],
+  "fairy-ization": [
+   "fiamma-of-the-right",
+   "ollerus",
+   "othinus"
+  ],
+  "golem": [
+   "sherry-cromwell"
+  ],
+  "level-upper": [
+   "akemi",
+   "kaitabi-hatsuya",
+   "kihara-gensei",
+   "kiyama-harumi",
+   "kushiro-katabira",
+   "saten-ruiko"
+  ],
+  "magic-circle": [
+   "bayloupe",
+   "gabriel",
+   "index",
+   "sasha-kreutzev",
+   "sherry-cromwell",
+   "stiyl-magnus",
+   "toyama-luca"
+  ],
+  "metal-eater-mx": [
+   "misaka-10032",
+   "misaka-sisters",
+   "sunazara-chimitsu"
+  ],
+  "multi-skill": [
+   "kihara-gensei",
+   "kiyama-harumi"
+  ],
+  "phase-manipulation": [
+   "othinus"
+  ],
+  "pyrokinesis": [
+   "hitokawa-hasami",
+   "keshouin-asuka",
+   "musujime-awaki",
+   "shiraito-honoka"
+  ],
+  "quantum-acceleration": [
+   "kaitabi-hatsuya",
+   "kiyama-harumi",
+   "kushiro-katabira"
+  ],
+  "second-sight": [
+   "kihara-gensei"
+  ],
+  "spiritual-tripping": [
+   "aleister-crowley",
+   "allan-bennett"
+  ],
+  "steel-glove": [
+   "bayloupe",
+   "floris",
+   "lessar"
+  ],
+  "sympathetic-magic": [
+   "index",
+   "saronia-a-irivika",
+   "tsukuyomi-komoe"
+  ],
+  "tattva": [
+   "agnese-sanctis",
+   "coronzon",
+   "moina-mathers",
+   "samuel-mathers"
+  ],
+  "telepathy": [
+   "edasaki-banri",
+   "haruue-erii",
+   "mitsuari-ayu",
+   "shokuhou-misaki"
+  ],
+  "teleport": [
+   "musujime-awaki",
+   "saraku",
+   "shirai-kuroko"
+  ],
+  "time-related-to-life-and-death": [
+   "etzali",
+   "xochitl"
+  ]
  }
 }

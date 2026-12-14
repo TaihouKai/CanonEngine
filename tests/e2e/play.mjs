@@ -101,6 +101,32 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.msg.gm').length === 2, null, { timeout: 90000 });
   check('PL12 play goes on after the reload', /雾/.test((await page.$$eval('.msg.gm .text', (e) => e.at(-1).textContent)) || ''));
   await page.screenshot({ path: join(ROOT, 'tests', 'e2e', 'out', 'play-01.png') });
+
+  // a setting pack: a world with no story of its own. No start points to choose from, a day the player may give
+  await mock('/control', { clearLogs: true, mainQueue: ['伦敦的雾气贴着石墙，时钟塔的钟声刚刚敲过九下。'] });
+  const page2 = await (await browser.newContext({ locale: 'zh-CN', viewport: { width: 1280, height: 860 } })).newPage();
+  page2.on('pageerror', (e) => errors.push(e.message));
+  await page2.goto(`http://127.0.0.1:8766/play/?base=${encodeURIComponent(MOCK_URL + '/v1')}&model=mock-main&key=test`, { waitUntil: 'load' });
+  await page2.selectOption('#pack', '../data/settings/typemoon.canon.json');
+  await page2.waitForFunction(() => !document.querySelector('#go').disabled, null, { timeout: 30000 });
+  const offer = await page2.evaluate(() => ({ start: document.querySelector('#startl').hidden, date: document.querySelector('#sdatel').hidden, info: document.querySelector('#packinfo').textContent }));
+  check('PL14 a setting pack offers no start points of a story, only the day it starts', offer.start === true && offer.date === false && /型月世界设定/.test(offer.info) && /没有剧情时间线/.test(offer.info), JSON.stringify(offer));
+  await page2.fill('#sdate', '2004-01-30');
+  await page2.fill('#pname', '苍崎');
+  await page2.fill('#pdesc', '时钟塔矿石科的学生，擅长宝石魔术。');
+  await page2.click('#go');
+  await page2.waitForSelector('#chat', { timeout: 60000 });
+  const b2 = await page2.evaluate(() => { const E = globalThis.CanonPlay.engine, c = E.campaign(); return { rec: c?.recoveryState?.status, events: E.pack().pack.events.length, nodes: E.pack().pack.setting.nodes.length, origin: c.binding.originDate, clock: E.current.replay.state.clock.lo }; });
+  check('PL15 the game starts on that day, on a pack with a setting and no events', b2.rec === 'ok' && b2.events === 0 && b2.nodes > 200 && b2.origin?.y === 2004 && b2.clock === 480, JSON.stringify(b2));
+  await page2.fill('#input', '我走进时钟塔的矿石科教室，准备今天的宝石魔术课。');
+  await page2.click('#send');
+  await page2.waitForSelector('.msg.gm', { timeout: 90000 });
+  const l2 = await logs();
+  // (the words of the node itself, which neither the player's message nor the Persona has)
+  const gist = JSON.parse(await readFile(join(ROOT, 'examples', 'settings', 'typemoon.canon.json'), 'utf8')).setting.nodes.find((n) => n.name === '宝石魔术').text.slice(0, 16);
+  const main2 = l2.filter((x) => x.type === 'main');
+  const prompt2 = main2[0] ? main2[0].messages.map((m) => `${m.role}: ${m.content}`).join(' ') : '';
+  check('PL16 a turn runs on it, and the GM gets the setting the message names', /钟声/.test(await page2.textContent('.msg.gm .text') || '') && gist.length > 8 && /SETTING IN PLAY/.test(prompt2) && prompt2.includes(gist) && !/PACK COVERAGE ENDED/.test(prompt2), `${prompt2.length} chars; the node's own words: ${gist}`);
   check('PL13 no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
 } catch (e) {
   console.error(e);

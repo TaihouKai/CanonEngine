@@ -14,8 +14,8 @@ import { WriterLock } from '../browser/lock';
 const TEXT = {
   en: {
     brand: 'Play', newGame: 'New game', games: 'Saved games', noGames: 'No saved games yet.', continue: 'Continue', del: 'Delete', delAsk: 'Delete this game? This cannot be undone.',
-    pack: 'History pack', packExample: 'Example: A Certain Magical Index (7 MB)', packDemo: 'Example: a tiny harbor town', packFile: 'Your own .canon.json…', packLoading: 'Loading the pack…',
-    startAt: 'Start at', persona: 'Your character', personaName: 'Name', personaDesc: 'Who they are: background, abilities, what they belong to, their secrets…',
+    pack: 'History pack', packExample: 'Example: A Certain Magical Index (7 MB)', packDemo: 'Example: a tiny harbor town', packSettingTm: 'Setting only: the world of TYPE-MOON (no story; make your own)', packSettingToaru: 'Setting only: the world of A Certain Magical Index (no story)', packFile: 'Your own .canon.json…', packLoading: 'Loading the pack…',
+    startAt: 'Start at', startDate: 'The day the story starts (optional)', noTimeline: 'setting only, no story timeline', persona: 'Your character', personaName: 'Name', personaDesc: 'Who they are: background, abilities, what they belong to, their secrets…',
     worldNotes: 'World notes (optional)', worldNotesPh: 'Anything the GM should know about this game’s world that is not in the pack.',
     start: 'Start the game', starting: 'Setting up the world…', needConn: 'Connect a model first (Settings).',
     settings: 'Settings', timeline: 'Timeline', inspector: 'Inspector', send: 'Send', reroll: 'Another reply', cont: 'Continue', stop: 'Stop', retry: 'Retry',
@@ -28,8 +28,8 @@ const TEXT = {
   },
   zh: {
     brand: '游玩', newGame: '新游戏', games: '存档', noGames: '还没有存档。', continue: '继续', del: '删除', delAsk: '删除这个存档？无法恢复。',
-    pack: '历史包', packExample: '示例：魔法禁书目录（7 MB）', packDemo: '示例：海港小镇', packFile: '自己的 .canon.json…', packLoading: '正在载入历史包…',
-    startAt: '开局时间', persona: '你的角色', personaName: '名字', personaDesc: '是谁：背景、能力、所属、秘密……',
+    pack: '历史包', packExample: '示例：魔法禁书目录（7 MB）', packDemo: '示例：海港小镇', packSettingTm: '只有设定：型月世界（没有剧情，故事由你来写）', packSettingToaru: '只有设定：魔法禁书目录的世界（没有剧情）', packFile: '自己的 .canon.json…', packLoading: '正在载入历史包…',
+    startAt: '开局时间', startDate: '故事开始的日期（可不填）', noTimeline: '只有设定，没有剧情时间线', persona: '你的角色', personaName: '名字', personaDesc: '是谁：背景、能力、所属、秘密……',
     worldNotes: '世界说明（可选）', worldNotesPh: '这一局的世界里 GM 应该知道、而历史包里没有的事。',
     start: '开始游戏', starting: '正在搭建世界……', needConn: '先连接一个模型（设置）。',
     settings: '设置', timeline: '时间线', inspector: '检查面板', send: '发送', reroll: '换一个回复', cont: '继续写', stop: '停止', retry: '重试',
@@ -134,10 +134,11 @@ async function renderTitle() {
     <section class="title">
       <div class="card new">
         <h2>${L('newGame')}</h2>
-        <label>${L('pack')}<select id="pack"><option value="">—</option><option value="../data/toaru-index.canon.json">${L('packExample')}</option><option value="../data/demo.canon.json">${L('packDemo')}</option><option value="file">${L('packFile')}</option></select></label>
+        <label>${L('pack')}<select id="pack"><option value="">—</option><option value="../data/toaru-index.canon.json">${L('packExample')}</option><option value="../data/demo.canon.json">${L('packDemo')}</option><option value="../data/settings/typemoon.canon.json">${L('packSettingTm')}</option><option value="../data/settings/toaru.canon.json">${L('packSettingToaru')}</option><option value="file">${L('packFile')}</option></select></label>
         <input type="file" id="packfile" accept=".json" hidden>
         <div id="packinfo" class="muted"></div>
-        <label>${L('startAt')}<select id="start" disabled></select></label>
+        <label id="startl">${L('startAt')}<select id="start" disabled></select></label>
+        <label id="sdatel" hidden>${L('startDate')}<input type="date" id="sdate"></label>
         <fieldset><legend>${L('persona')}</legend>
           <label>${L('personaName')}<input id="pname" autocomplete="off"></label>
           <label><textarea id="pdesc" rows="5" placeholder="${esc(L('personaDesc'))}"></textarea></label>
@@ -158,7 +159,10 @@ async function renderTitle() {
     const p = engine.previewPack(text);
     if (!p.ok || !p.summary) { info.textContent = p.errors.slice(0, 3).map((e) => `${e.path} ${e.message}`).join('; '); go.disabled = true; return; }
     const S = p.summary, origin = parseOriginLabel(S.originLabel);
-    info.textContent = `${S.title} · ${S.events} · ${S.hardCount} HARD`;
+    // a pack with no events (only a setting) has no points of the story to start at: the player gives the day, or none
+    $('#startl').hidden = !S.timeline; $('#sdatel').hidden = S.timeline;
+    info.textContent = S.timeline ? `${S.title} · ${S.events} · ${S.hardCount} HARD` : `${S.title} · ${L('noTimeline')} · ${S.nodes}`;
+    if (!S.timeline) { startSel.innerHTML = ''; go.disabled = false; return; }
     startSel.innerHTML = S.arcs.map((a) => `<option value="${a.lo - 1}">${esc(formatTick(a.lo, origin).replace(/\s*\(D-?\d+\)$/, ''))} — ${esc(a.title)}</option>`).join('');
     const story = S.arcs.findIndex((a) => a.lo >= 0);
     startSel.selectedIndex = Math.max(0, story);
@@ -189,8 +193,10 @@ async function renderTitle() {
       host.game = game;
       lock.setCampaign(game.id);
       await host.save();
-      const origin = parseOriginLabel(p.summary!.originLabel);
-      await engine.bind(packText, { startTick: Number(startSel.value), originDate: origin, mode: 'new' });
+      const dm = $<HTMLInputElement>('#sdate').value.match(/^(\d{1,6})-(\d{2})-(\d{2})$/);
+      // (no timeline: day 0 is the day given, and the story starts that morning)
+      const origin = p.summary!.timeline ? parseOriginLabel(p.summary!.originLabel) : dm ? { y: Number(dm[1]), m: Number(dm[2]), d: Number(dm[3]) } : null;
+      await engine.bind(packText, { startTick: p.summary!.timeline ? Number(startSel.value) : 480, originDate: origin, mode: 'new' });
       await engine.reconcile('binding');
       await openGame(game.id);
     } catch (e) {

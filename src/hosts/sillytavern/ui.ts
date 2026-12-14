@@ -557,18 +557,19 @@ function openBindWizard(text: string) {
   // Default: the pack's day-0 date (from its calendar label) and day 0 08:00 when covered.
   const origin0 = parseOriginLabel(S.originLabel);
   const covStart = parseCoverageStart(S.coverage);
-  const defTick = covStart <= 480 ? 480 : covStart;
+  const defTick = !S.timeline || covStart <= 480 ? 480 : covStart;
   const startDefault = formatTick(defTick, origin0).replace(/ \(D-?\d+\)$/, '');
   const originDefault = origin0 ? `${origin0.y}-${String(origin0.m).padStart(2, '0')}-${String(origin0.d).padStart(2, '0')}` : '';
   const evOptions = E.previewEvents(text).map((e) => `<option value="${e.lo - 1}">${esc(e.title)} (${esc(formatTick(e.lo, origin0))})</option>`).join('');
   const el = modal(`<h3>${t('wizardTitle')}</h3>
     <div><b>${esc(S.title)}</b> v${esc(S.version)} <small>(${esc(S.packId)}, ${esc(S.hash.slice(0, 12))})</small></div>
-    <div>${t('validation')}: <b>${t('ok')}</b> · ${t('coverage')}: ${esc(S.coverage)} · ${t('hardCount')}: ${S.hardCount}</div>
+    <div>${t('validation')}: <b>${t('ok')}</b> · ${S.timeline ? `${t('coverage')}: ${esc(S.coverage)} · ${t('hardCount')}: ${S.hardCount}` : t('noTimeline')}</div>
+    ${S.settingPack ? `<div class="canon-note">${t('settingPackIn')}: ${esc(S.settingPack.title)} v${esc(S.settingPack.version)} <small>(${esc(S.settingPack.packId)})</small></div>` : ''}
     ${p.warnings.length ? `<details><summary>${t('warnings')} (${p.warnings.length})</summary><ul class="canon-list">${p.warnings.map((w) => `<li>${esc(w.path)} ${esc(w.message)}</li>`).join('')}</ul></details>` : ''}
     ${horae && (horae.date || horae.time) ? `<div class="canon-note">${t('horaeDetected')}: ${esc(horae.date || '')} ${esc(horae.time || '')} ${esc(horae.location || '')}</div>` : ''}
     ${existing ? `<div class="canon-note">${t('existingChat')}</div>` : ''}
     <label>${t('startTime')} <input class="text_pole canon-start" value="${esc(startDefault)}" placeholder="${esc(t('startPlaceholder'))}"></label>
-    <label>${t('startBefore')} <select class="canon-start-ev"><option value="">—</option>${evOptions}</select></label>
+    <label${S.timeline ? '' : ' hidden'}>${t('startBefore')} <select class="canon-start-ev"><option value="">—</option>${evOptions}</select></label>
     <label>${t('originDate')} <input class="text_pole canon-origin" placeholder="YYYY-MM-DD" value="${esc(originDefault)}"></label>
     ${S.originLabel ? `<div class="canon-note">${t('packOrigin')}: ${esc(S.originLabel)}</div>` : ''}
     <div class="canon-row"><button class="menu_button canon-confirm">${t('confirmBind')}</button><button class="menu_button" data-close>${t('close')}</button></div>

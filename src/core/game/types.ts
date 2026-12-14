@@ -53,7 +53,11 @@ export interface CanonPack {
   relations?: PackRelation[];
   /** 战斗: what a confrontation is judged by (see PackSetting). Every pack says it, if only that it has none. */
   setting: PackSetting;
+  /** The setting pack this pack is built on (compose.ts): inside this pack (included: true), or still missing — the
+   *  file is only the story's part, and no game starts from it. */
+  setting_pack?: SettingPackRef;
 }
+export interface SettingPackRef { pack_id: Id; pack_version: string; title: string; included: boolean }
 /** What a player decision or a contact is about. event/arc: pack ids; faction: an organization entity id;
  *  contact: a world_contact record id; storyline: a free label (out-of-character "stop this line"). */
 export type ScopeKind = 'event' | 'arc' | 'faction' | 'contact' | 'storyline';

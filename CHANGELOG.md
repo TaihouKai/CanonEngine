@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.69.0 — 2026-12-15
+
+Kernel interface 0.7.8 (unchanged). Example packs: Fate/Grand Order 1.6.0, A Certain Magical Index 7.4.0; setting packs TYPE-MOON 1.0.0 and A Certain Magical Index 1.0.0.
+
+- **The setting of a world is a pack of its own.** What magecraft is, what a Servant is, how an esper's level is counted belongs to no one story of that world: every chronicle of it needs the same, and someone who wants only the world and a story of their own needs nothing else. Until now it lived inside one story's pack. Now a setting pack is a pack that is only a setting (a setting graph, no entities, no events), and a story's pack is built on one.
+  - **You still import one file.** A story's pack is made of two parts, the setting pack and the story's part (its people, events and relations, its own fights as precedents, each person's links into the setting), and the two are composed into the one `.canon.json` a game starts from. That file carries the setting it was made with and says which setting pack and version it is (`setting_pack`); the import dialog shows it. A game reads nothing but its own pack: a newer setting pack reaches a story's pack when that pack is composed again and given a new version, never a game that is running.
+  - **A setting pack can be played on its own.** It has no timeline: the import dialog says so, takes any start time and day 0, and nothing tells the game master that a story has run out. Play on the web offers the two setting packs beside the example chronicles, with a field for the day the story starts.
+  - **The story's part alone is refused**, with a message that names the setting pack it lacks.
+  - **Who knows a secret is the story's to say.** What a setting pack keeps secret (a node, or one part of an ability) names nobody, since it has no people; the story's part lists who of its people knows (`setting.knowers`), and composing writes them in.
+  - `node dist/canon-compose.mjs <story part> <setting pack> -o <pack>` composes and validates. It refuses what would say a thing twice or differently: a node or a link in both parts, a basis in the story's part, a source or predicate both declare with different words, a setting pack of another id, version or title than the one named.
+  - Pack format: `setting_pack` (optional), and `entities` and `events` may be empty. Packs made before load as they are.
+- **Pack builder**: a project with `"kind": "setting"` makes a setting pack from nodes written by hand; a story project names the one it is built on (`"setting_pack"`). The setting pack's nodes are in the story's pool as they are and cannot be renamed, placed on someone or dropped there. `build` writes the story's part and composes it with the engine's own composer; `release` copies what was built to where the project publishes it, and `build` reports when the three published files no longer fit each other.
+- **The example packs are built this way**, with nothing of their content changed: `examples/fgo-chronicle.canon.json` and `examples/toaru-index.canon.json` are what you import, as before; `examples/settings/` has the two setting packs (TYPE-MOON: 254 nodes; A Certain Magical Index: 138) and `examples/story/` the two story parts. A test composes each story part with its setting pack and checks the result against the pack, to the letter.
+
 ## 1.68.0 — 2026-12-14
 
 Kernel interface 0.7.8. Example pack: Fate/Grand Order 1.5.0.
