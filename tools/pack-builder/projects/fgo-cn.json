@@ -813,7 +813,7 @@
   "source_notes": "每个事件的 author_note 列出它所依据的脚本编号。摘要由模型根据脚本撰写，经代码整理与人工逐章核对；人物的常态、思考方式与能力依据从者资料，人物关系与称呼依据事件与脚本台词逐条核对。",
   "pack": {
     "pack_id": "fgo-chronicle",
-    "pack_version": "1.4.1",
+    "pack_version": "1.5.0",
     "release": "../../examples/fgo-chronicle.canon.json",
     "title": "Fate/Grand Order 编年史（主线）",
     "language": "zh-CN",
@@ -1160,10 +1160,10 @@
   "extra_sources": [
     {
       "id": "source-typemoon",
-      "title": "TYPE-MOON 各作品的通行设定（Fate/stay night、Fate/Zero、空之境界、月姬等及其设定资料）",
+      "title": "TYPE-MOON 各作品的通行设定（Fate 各作、空之境界、月姬、魔法使之夜、埃尔梅罗二世事件簿等及其设定资料）",
       "locator": "编者依据各作品及其设定资料整理",
       "kind": "editorial",
-      "notes": "设定图里不限于《Fate/Grand Order》的条目（圣杯战争、英灵召唤、神秘、魔术、抑止力、魔术协会与圣堂教会等）由编者依据 TYPE-MOON 各作品的通行设定撰写，没有逐条对照原文；其余条目依据剧情脚本与从者资料。"
+      "notes": "设定图里不限于《Fate/Grand Order》的条目（世界的构造、魔法、魔术的原理与各门类、魔术协会与圣堂教会、冬木及各地的圣杯战争、吸血种与魔等）由编者依据 TYPE-MOON 各作品的通行设定撰写，拿不准的地方对照 TYPE-MOON Wiki 的相应条目核对过，没有逐条对照原文；其余条目依据剧情脚本与从者资料。"
     }
   ]
 }
