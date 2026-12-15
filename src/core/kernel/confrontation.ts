@@ -285,7 +285,8 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     // the precedents of what this start has in play: itself, what it is linked to, its own abilities
     for (const k of near) for (const p of L.setting.casesOf.get(k) || []) {
       const node = N.get(p);
-      if (!node || (opts.follow && !opts.follow(e, node, true))) continue;
+      // (one that is itself a start — the text means it — is in play as itself, whatever else it is a case of)
+      if (!node || starts.includes(p) || (opts.follow && !opts.follow(e, node, true))) continue;
       const s0 = seen.get(p);
       if (s0 && !s0.caseOf) continue;   // (reached some other way already: as itself, when the text means it)
       if (!s0) seen.set(p, { depth: 2, from: new Set([e]), viaFrom: k, viaLabel: (L.setting.linksFrom.get(p) || []).find((l) => l.to === k)?.label ?? null, order: seen.size, caseOf: new Set([k]) });

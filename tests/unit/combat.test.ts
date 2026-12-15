@@ -247,6 +247,12 @@ describe('combat as this game has it', () => {
     expect(pre(['cb-ordinary'])).toEqual([['cb-open-ground', ['cb-ordinary'], false]]);
     // through someone's own ability; the rifles are in play with the council's gunmen, so both fit whole
     expect(pre(['mira', 'council'], { fullDepth: 1 })).toEqual([['cb-open-ground', ['cb-ordinary', 'cb-firearms'], true], ['cb-bleed', ['cb-emergency-care', 'cb-firearms'], true]]);
+    // one a text means is a start itself: it is in play as it stands, also when another start has more precedents than come
+    for (const i of [1, 2, 3, 4]) { raw.setting!.nodes!.push({ id: `cb-more${i}`, kind: 'precedent', name: `More ${i}`, gist: 'g', text: 't', source_refs: ['example-source'] } as never); raw.setting!.links!.push({ from: `cb-more${i}`, to: 'cb-soldier', label: 'a case of' } as never, { from: `cb-more${i}`, to: 'cb-firearms', label: 'a case of' } as never); }
+    const L2 = validatePack(raw).loaded!;
+    const got = walkSetting(L2, reduce(L2, []), ['cb-soldier', 'cb-siege'], o).nodes.filter((n) => n.node.kind === 'precedent');
+    expect(got.find((n) => n.node.id === 'cb-siege')).toMatchObject({ depth: 1, full: true });
+    expect(got.find((n) => n.node.id === 'cb-siege')!.caseOf).toBeUndefined();
     expect(pre(['mira'], { fullDepth: 1 })).toEqual([['cb-open-ground', ['cb-ordinary'], false], ['cb-bleed', ['cb-emergency-care'], false]]);
     // a precedent given as a start (the text means it) is itself, and what it is a case of comes after it
     expect(walkSetting(L, st, ['cb-siege'], o).nodes.map((n) => [n.node.id, n.depth, n.caseOf || null])).toEqual([['cb-siege', 1, null], ['cb-soldier', 2, null], ['cb-firearms', 3, null]]);
