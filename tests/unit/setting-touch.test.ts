@@ -3,7 +3,7 @@
 // stand in the text.
 import { describe, expect, it } from 'vitest';
 import { createWorld, query, reduce, touch } from '../../src/core/kernel/api';
-import { joinTouched, touchPassages, touchRoom } from '../../src/core/kernel';
+import { joinTouched, settleHolders, touchPassages, touchRoom } from '../../src/core/kernel';
 import { makeEngine, tick, at } from './fake';
 import { demoRaw } from './helpers';
 
@@ -203,6 +203,51 @@ describe('设定: how much the model may write, and a long text in passages', ()
   });
 });
 
+describe('设定: an ability is the doer\'s, or it is not in play', () => {
+  const hidden = () => createWorld({ predicates: [], setting: { basis: 'Spirits and people.', nodes: [
+    node('veil', 'ability', 'Veil', 'A skill of the Shade spirits: their presence cannot be felt.'),
+    node('shade', 'concept', 'Shade', 'A spirit of the night.'),
+    node('r-night', 'rule', 'Night law', 'Spirits walk only at night.'),
+  ], links: [{ from: 'veil', to: 'shade', label: 'a skill of' }] },
+    entities: [{ id: 'nyx', name: 'Nyx', kind: 'person', aspects: { setting: [{ node: 'shade', label: 'is' }], abilities: [{ id: 'cold', name: 'Cold hand', gist: 'Her touch chills.', text: 'Her touch chills.', source_refs: [] }] } }, { id: 'mara', name: 'Mara', kind: 'person' }] } as never);
+
+  it('ST11 each ability a text is said to show is asked about by itself; one that is not the doer\'s is left out', () => {
+    const s = reduce(hidden(), []);
+    const text = 'Mara, a farm girl, holds her breath and keeps her presence down. Nyx is nowhere to be seen. It is night.';
+    const step = touch.prepare(s, { text, owners: ['nyx'] })!;
+    const read = touch.accept(s, step, JSON.stringify({ touched: [{ id: 'veil', quote: 'keeps her presence down' }, { id: 'r-night', quote: 'It is night' }, { id: 'cold', quote: 'Nyx is nowhere to be seen' }] })) as Extract<ReturnType<typeof touch.accept>, { ok: true }>;
+    expect(read.touched.map((t) => t.node)).toEqual(['veil', 'r-night', 'cold']);
+    // one check: the ability of the world's own; a rule is no ability, and what is someone's own was offered as theirs
+    expect(read.checks!.map((c) => [c.task, (c.context as { node: string }).node, c.maxTokens])).toEqual([['touch_check', 'veil', 800]]);
+    const input = inputOf(read.checks![0]);
+    expect(input).toEqual({ ability: { name: 'Veil', what: 'A skill of the Shade spirits: their presence cannot be felt.' }, people: ['Nyx: Shade, Cold hand'], text, words: 'keeps her presence down' });
+    expect(read.checks![0].messages[0].content).toContain('an ordinary person could do in the ordinary way');
+    const no = touch.settle(s, read, [JSON.stringify({ who: 'Mara', is: 'a farm girl', has: 'Shade spirits', ordinary: true, theirs: false })]);
+    expect(no).toMatchObject({ ok: true, touched: [{ node: 'r-night' }, { node: 'cold' }], unmeant: [] });
+    expect((no as { notes: string[]; checks?: unknown }).notes).toEqual(['Veil: the one who does it in the text is not one who has it (left out)']);
+    expect((no as { checks?: unknown }).checks).toBeUndefined();
+    expect(touch.settle(s, read, [JSON.stringify({ theirs: true })])).toMatchObject({ touched: [{ node: 'veil' }, { node: 'r-night' }, { node: 'cold' }], notes: [] });
+    // a check without a usable answer leaves the ability in, and says so
+    for (const bad of [null, 'not json', '{"theirs":"yes"}']) expect(touch.settle(s, read, [bad])).toMatchObject({ touched: [{ node: 'veil' }, { node: 'r-night' }, { node: 'cold' }], notes: ['Veil: whether it is the doer\'s was not checked (kept)'] });
+    // a reading with nothing to check has no checks, and settles to itself
+    const plain = touch.accept(s, step, JSON.stringify({ touched: [{ id: 'r-night', quote: 'It is night' }] }));
+    expect((plain as { checks?: unknown }).checks).toBeUndefined();
+    expect(touch.settle(s, plain, [])).toEqual(plain);
+  });
+
+  it('ST12 in passages: an ability is left out only when every passage that shows it says it is not the doer\'s', () => {
+    const s = reduce(hidden(), []);
+    const a = 'Mara, a farm girl, holds her breath and keeps her presence down by the barn.', b = 'Nyx the Shade lets her presence fade until nobody in the yard can feel her.';
+    const steps = touch.prepareAll(s, { text: a + '\n\n' + b, chars: 90 });
+    const read = touch.acceptAll(s, steps, [JSON.stringify({ touched: [{ id: 'veil', quote: 'keeps her presence down' }] }), JSON.stringify({ touched: [{ id: 'veil', quote: 'lets her presence fade' }] })]) as Extract<ReturnType<typeof touch.accept>, { ok: true }>;
+    expect(read.touched).toEqual([{ node: 'veil', words: 'keeps her presence down' }]);
+    expect(read.checks!.map((c) => inputOf(c).words)).toEqual(['keeps her presence down', 'lets her presence fade']);
+    expect(touch.settle(s, read, [JSON.stringify({ theirs: false }), JSON.stringify({ theirs: true })])).toMatchObject({ touched: [{ node: 'veil' }], notes: [] });
+    expect(touch.settle(s, read, [JSON.stringify({ theirs: false }), JSON.stringify({ theirs: false })])).toMatchObject({ touched: [] });
+    expect(settleHolders([{ node: 'x' }, { node: 'y' }], [{ node: 'x' }, { node: 'x' }, { node: 'y' }], [false, null, false])).toEqual({ touched: [{ node: 'x' }], dropped: ['y'], unasked: ['x'] });
+  });
+});
+
 describe('设定: a turn reads what the player\'s message means of the setting (setting_touch)', () => {
   it('SE1 an entry the message does not name reaches the game master and the reviewer whole, is kept with the message, and stays in play', async () => {
     const x = await setup();
@@ -244,6 +289,38 @@ describe('设定: a turn reads what the player\'s message means of the setting (
     expect(asked.map((c) => String(c.input.text).trim().slice(0, 12))).toEqual(['I walk the h', 'Then I ask t']);
     expect(asked.every((c) => String(c.input.text).length <= 1200)).toBe(true);
     expect(applied(x, 'user').touched).toEqual([{ node: 'cb-firearms', words: 'what the patrols shoot with' }]);
+  });
+
+  it('SE1c an ability the message is said to show is checked by a request of its own; one that is not the doer\'s does not come', async () => {
+    const mk = async () => {
+      const x = makeEngine();
+      (x.host as any).persona = () => ({ name: 'Ash', description: 'Ash, a dock worker.' });
+      x.model.on('profile', null, PROFILE);
+      const raw = demoRaw();
+      raw.setting!.nodes!.push({ id: 'cb-veil', kind: 'ability', name: 'Veil', gist: 'A skill of the night spirits: their presence cannot be felt.', text: 'A skill of the night spirits: their presence cannot be felt.', parts: [{ part: 'effect', text: 'Their presence cannot be felt.' }], source_refs: ['example-source'] } as never);
+      await x.engine.bind(JSON.stringify(raw), { startTick: tick(1, 6, 0), mode: 'new' });
+      await x.engine.reconcile('test');
+      x.model.on('setting_touch', (i) => String(i.text).includes('presence down'), { touched: [{ id: 'cb-veil', quote: 'keep my presence down' }] });
+      return x;
+    };
+    const x = await mk();
+    x.model.on('setting_holder', null, { who: 'I', is: 'a dock worker', has: 'night spirits', ordinary: true, theirs: false });
+    expect(await turn(x, 'I hold my breath and keep my presence down behind the crates.', 'Nobody looks your way. [T1]')).toBe(true);
+    const asked = x.model.tasks('setting_holder');
+    expect(asked.map((c) => [c.input.ability, c.input.words])).toEqual([[{ name: 'Veil', what: 'A skill of the night spirits: their presence cannot be felt.' }, 'keep my presence down']]);
+    expect(applied(x, 'user').touched).toBeUndefined();
+    expect(ctx(x)).not.toContain('Veil');
+    // the doer's: it comes, as before
+    const y = await mk();
+    y.model.on('setting_holder', null, { theirs: true });
+    expect(await turn(y, 'I hold my breath and keep my presence down behind the crates.', 'Nobody looks your way. [T1]')).toBe(true);
+    expect(applied(y, 'user').touched).toEqual([{ node: 'cb-veil', words: 'keep my presence down' }]);
+    expect(ctx(y)).toContain('Veil');
+    // a check that fails costs nothing: the ability stays
+    const z = await mk();
+    z.model.failTask.setting_holder = 99;
+    expect(await turn(z, 'I hold my breath and keep my presence down behind the crates.', 'Nobody looks your way. [T1]')).toBe(true);
+    expect(applied(z, 'user').touched).toEqual([{ node: 'cb-veil', words: 'keep my presence down' }]);
   });
 
   it('SE2 what the model gives that was not offered, or with words the message does not have, is left out and noted', async () => {

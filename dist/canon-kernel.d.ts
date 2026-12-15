@@ -1132,7 +1132,7 @@ export interface Message {
 /** One request for a model: send `messages`, get text back, hand it to the step's accept. schema: the JSON Schema
  *  the answer is checked against (for a provider that takes one). */
 export interface Step {
-	task: "read" | "foresee" | "deliberate" | "judge" | "fill" | "identify" | "touch";
+	task: "read" | "foresee" | "deliberate" | "judge" | "fill" | "identify" | "touch" | "touch_check";
 	messages: Message[];
 	schema: object;
 	maxTokens: number; /** What accept needs again (opaque). */
@@ -1445,6 +1445,10 @@ export type TouchResult =
 	unmeant: Id[];
 	notes: string[]; /** acceptAll: the passages (by number, from 0) that were not read. */
 	unread?: number[];
+	/** The abilities among `touched` are each to be checked by a request of its own: whether the one who does the
+	 *  thing in the text is one who has that ability. Send these and give the answers to `touch.settle`. Absent
+	 *  when nothing needs it. Unsettled, `touched` is the reading as the model gave it. */
+	checks?: Step[];
 } | Unusable;
 export declare const touch: {
 	/** The request that says it; null when the world has no setting or the text is empty. The list of the world's
@@ -1467,6 +1471,11 @@ export declare const touch: {
 	acceptAll(s: State, steps: Step[], answers: (string | null)[], how?: (Answered | undefined)[]): TouchResult;
 	/** The model's answer, held to what was offered and to the words of the text. */
 	accept(s: State, step: Step, answer: string, how?: Answered): TouchResult;
+	/** The answers to a reading's `checks`, in their order (and how each ended, when known): the reading without the
+	 *  abilities that are not the doer's — an ordinary act that only resembles one (a human keeping quiet is not using
+	 *  a spirit's skill of hiding its presence). An ability is left out only when every check of it says so; one whose
+	 *  check has no usable answer (null for none) stays, with a note. */
+	settle(s: State, reading: TouchResult, answers: (string | null)[], how?: (Answered | undefined)[]): TouchResult;
 };
 
 export {};

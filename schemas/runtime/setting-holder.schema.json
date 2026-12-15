@@ -1,0 +1,12 @@
+{
+ "type": "object",
+ "properties": {
+  "who": { "type": "string", "maxLength": 200 },
+  "is": { "type": "string", "maxLength": 200 },
+  "has": { "type": "string", "maxLength": 200 },
+  "ordinary": { "type": "boolean" },
+  "theirs": { "type": "boolean" }
+ },
+ "required": ["theirs"],
+ "additionalProperties": false
+}

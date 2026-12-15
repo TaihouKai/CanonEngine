@@ -9,7 +9,7 @@
 // the request, so a provider that caches the start of a request reads it once.
 import type { Id } from './types';
 import type { WorldIndex } from './world-query';
-import { settingNodes } from './confrontation';
+import { linksOf, settingNodes } from './confrontation';
 import { quoteInText, uniq } from './util';
 import type { NamedNode } from './setting-read';
 
@@ -142,4 +142,52 @@ export function joinTouched(parts: readonly { named: readonly NamedNode[]; touch
   const touched: NamedNode[] = [];
   for (const p of parts) for (const t of p.touched) if (!meantByName.has(t.node) && !touched.some((x) => x.node === t.node)) touched.push(t);
   return { touched, unmeant };
+}
+
+// ---- whose an ability is ------------------------------------------------------------------------------------------
+// An ability, skill or power belongs to those who have it: a human who holds her breath and keeps quiet is not using
+// a spirit's skill of hiding its presence. Read against the whole list, a model that does not think before it answers
+// takes the entry whose words are nearest (live: 9 times of 10 for that sentence, whatever the task said about it; a
+// thinking one, never). Asked that one thing by itself — who does it there, what they are, who has the ability,
+// whether anyone could do the same in the ordinary way — the same model answers it right. So each ability a text is
+// said to show without its name is checked by a request of its own, and one that is not the doer's is left out.
+
+/** The model's answer to the check. */
+export interface HolderOut { who?: string; is?: string; has?: string; ordinary?: boolean; theirs: boolean }
+
+/** The task (tuned on live calls, with and without thinking). */
+export const HOLDER_TASK = `TASK: Say whether what someone does in a piece of story text is a certain ability of this world's setting, or only something that resembles it.
+The input has: ability (an ability, skill or power of the setting: its name, and what it is); people, when there are any (those of the scene or spoken of in the text, and what the world's records say they are); text (the piece of story text); and words (the words of the text taken to show someone using that ability). Say, in this order:
+- who: the one who does the thing in those words, as the text calls them;
+- is: what the text or people say they are, their kind in a few words; "not said" when nothing says;
+- has: who has this ability, as its entry says, in a few words (a kind of being, a class, a school, a bloodline; or "anyone trained in it");
+- ordinary: true when what those words describe is something an ordinary person could do in the ordinary way, with nothing of the ability's own working in it (keeping quiet and out of sight, riding a vehicle or an animal, being sickly, being liked and listened to, losing one's temper); false when it is more than that;
+- theirs: whether what they do there is this ability. False when ordinary is true and "is" is not one of "has". False when "is" is plainly something else than "has" (a human where the ability is a spirit's). True when "is" is one of "has" and they do what the ability is; true when "has" is anyone trained in it and the art is being worked as the entry describes; true when "is" is not said and ordinary is false.
+SHAPE: {"who":"","is":"","has":"","ordinary":false,"theirs":true}`;
+
+/** How many tokens the model may write for one check: its few words, and the thought of a model that thinks first. */
+export const HOLDER_ROOM = 800;
+
+/** The checks a reading of a text needs: one for each ability of the world's own that the text is said to show
+ *  without its name (what belongs to someone of the scene was offered as theirs, and is not asked about). `people`:
+ *  those of the scene and those the text speaks of, with what they are linked to in the setting. */
+export function holderTurns(a: { index: WorldIndex; text: string; owners?: readonly Id[]; touched: readonly { node: Id; words: string }[] }): { node: Id; words: string; input: Record<string, unknown> }[] {
+  const index = a.index, L = index.world;
+  const N = settingNodes(L, index.state);
+  const asked = a.touched.filter((t) => { const n = N.get(t.node); return !!n && n.kind === 'ability' && !n.owner; });
+  if (!asked.length) return [];
+  const people = uniq([...(a.owners || []), ...index.scanEntities(a.text).map((m) => m.id)]).filter((id) => index.entityExists(id) && index.entityKind(id) === 'person')
+    .map((id) => ({ id, are: uniq(linksOf(L, index.state, id).map((l) => N.get(l.node)).filter((n): n is NonNullable<typeof n> => !!n && (n.kind === 'concept' || n.kind === 'ability')).map((n) => n.name)) }))
+    .filter((p) => p.are.length).map((p) => `${index.entityName(p.id)}: ${p.are.join(', ')}`);
+  return asked.map((t) => { const n = N.get(t.node)!; return { node: t.node, words: t.words, input: { ability: { name: n.name, what: String(n.text || n.gist || '') }, ...(people.length ? { people } : {}), text: a.text, words: t.words } }; });
+}
+
+/** What the checks leave of a reading. `verdicts`: for each check, whether the ability is the doer's (true or false),
+ *  or null when it could not be asked. An ability is left out only when every check of it says it is not theirs. */
+export function settleHolders<T extends { node: Id }>(touched: readonly T[], checks: readonly { node: Id }[], verdicts: readonly (boolean | null)[]): { touched: T[]; dropped: Id[]; unasked: Id[] } {
+  const by = new Map<Id, (boolean | null)[]>();
+  checks.forEach((c, i) => by.set(c.node, [...(by.get(c.node) || []), verdicts[i] ?? null]));
+  const dropped = [...by].filter(([, v]) => v.length > 0 && v.every((x) => x === false)).map(([id]) => id);
+  const unasked = [...by].filter(([id, v]) => !dropped.includes(id) && !v.some((x) => x === true)).map(([id]) => id);
+  return { touched: touched.filter((t) => !dropped.includes(t.node)), dropped, unasked };
 }

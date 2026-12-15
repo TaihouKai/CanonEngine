@@ -22,17 +22,18 @@ import combatSchema from '../../../schemas/runtime/combat.schema.json';
 import combatFillSchema from '../../../schemas/runtime/combat-fill.schema.json';
 import combatWhoSchema from '../../../schemas/runtime/combat-who.schema.json';
 import settingTouchSchema from '../../../schemas/runtime/setting-touch.schema.json';
+import settingHolderSchema from '../../../schemas/runtime/setting-holder.schema.json';
 import personaAbilitiesSchema from '../../../schemas/runtime/persona-abilities.schema.json';
 import worldChangesSchema from '../../../schemas/runtime/world-changes.schema.json';
 import worldConfirmSchema from '../../../schemas/runtime/world-confirm.schema.json';
 import copilotSchema from '../../../schemas/runtime/copilot.schema.json';
 
 const TASK_SCHEMAS: Record<string, Record<string, any>> = {
-  extract_user: extractUserSchema, discover: discoverSchema, evaluate: evaluateSchema, adjudicate: adjudicateSchema, impact: impactSchema, plan: planSchema, digest: digestSchema, profile: profileSchema, integrate: integrateSchema, foreknow: foreknowSchema, leap: leapSchema, world_check: worldCheckSchema, mind: mindSchema, affiliations: affiliationsSchema, ends: endsSchema, relate: relateSchema, combat: combatSchema, combat_fill: combatFillSchema, combat_who: combatWhoSchema, setting_touch: settingTouchSchema, persona_abilities: personaAbilitiesSchema, world_changes: worldChangesSchema, world_confirm: worldConfirmSchema, copilot: copilotSchema,
+  extract_user: extractUserSchema, discover: discoverSchema, evaluate: evaluateSchema, adjudicate: adjudicateSchema, impact: impactSchema, plan: planSchema, digest: digestSchema, profile: profileSchema, integrate: integrateSchema, foreknow: foreknowSchema, leap: leapSchema, world_check: worldCheckSchema, mind: mindSchema, affiliations: affiliationsSchema, ends: endsSchema, relate: relateSchema, combat: combatSchema, combat_fill: combatFillSchema, combat_who: combatWhoSchema, setting_touch: settingTouchSchema, setting_holder: settingHolderSchema, persona_abilities: personaAbilitiesSchema, world_changes: worldChangesSchema, world_confirm: worldConfirmSchema, copilot: copilotSchema,
 };
 import { EngineError, extractJson } from '../kernel';
 
-export type TaskName = 'extract_user' | 'discover' | 'evaluate' | 'adjudicate' | 'impact' | 'plan' | 'digest' | 'profile' | 'integrate' | 'foreknow' | 'leap' | 'world_check' | 'mind' | 'affiliations' | 'ends' | 'relate' | 'combat' | 'combat_fill' | 'combat_who' | 'setting_touch' | 'persona_abilities' | 'world_changes' | 'world_confirm' | 'copilot';
+export type TaskName = 'extract_user' | 'discover' | 'evaluate' | 'adjudicate' | 'impact' | 'plan' | 'digest' | 'profile' | 'integrate' | 'foreknow' | 'leap' | 'world_check' | 'mind' | 'affiliations' | 'ends' | 'relate' | 'combat' | 'combat_fill' | 'combat_who' | 'setting_touch' | 'setting_holder' | 'persona_abilities' | 'world_changes' | 'world_confirm' | 'copilot';
 
 export interface ChatMsg { role: 'system' | 'user' | 'assistant'; content: string }
 
@@ -111,6 +112,7 @@ const validators: Record<TaskName, ((d: unknown) => boolean) & { errors?: { inst
   combat_fill: V.combat_fill,
   combat_who: V.combat_who,
   setting_touch: V.setting_touch,
+  setting_holder: V.setting_holder,
   persona_abilities: V.persona_abilities,
   world_changes: V.world_changes,
   world_confirm: V.world_confirm,

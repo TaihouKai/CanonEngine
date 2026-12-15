@@ -199,6 +199,7 @@ export function defaultTask(task: TaskName, input: any): any {
     }
     case 'digest': return { groups: [] };
     case 'setting_touch': return { touched: [] };
+    case 'setting_holder': return { theirs: true };
     case 'profile': return { player: { name: input.persona?.name || 'player', aliases: [], summary: `profile of ${input.persona?.name || 'player'}`, public_identity: '' }, affiliations: [], places: [], resources: [], goals: [], relationships: [], knowers: [], uncertain: [] };
     case 'integrate': return { assessments: [], opportunities: [] };
     case 'foreknow': return { judgements: [] };

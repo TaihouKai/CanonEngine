@@ -4,7 +4,7 @@
 // (setting_touch) reads the text against the list of the setting's entries, and the code keeps what was offered with
 // words that stand in the text (kernel/setting-touch.ts). The player's message is read beside its own reading and
 // the answer kept with it; the reply is read beside its review.
-import { type Id, joinTouched, namedNow, touchPassages, touchRoom, touchTurn, type TouchOut } from '../kernel';
+import { type Id, HOLDER_ROOM, holderTurns, joinTouched, namedNow, settleHolders, touchPassages, touchRoom, touchTurn, type HolderOut, type TouchOut } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import { callFollowUp, callStructured, taskMessages, type ModelPort } from '../runtime/model';
 import { PROMPTS } from '../runtime/prompts';
@@ -54,7 +54,14 @@ async function touchedByPassage(a: { port: ModelPort; index: GameIndex; text: st
       if (a.signal?.aborted) throw e;
     }
   }
-  return { touched: got.touched.map((t) => ({ node: t.node, words: t.words })), unmeant: got.unmeant, notes: got.refused.map((r) => `setting: "${r.id}" left out (${r.why})`) };
+  // an ability is the doer's or it is not in play: each one the text is said to show is asked about by itself
+  // (kernel/setting-touch.ts says why); a check that fails leaves the ability in
+  const checks = holderTurns({ index: a.index, text: a.text, owners, touched: got.touched });
+  const verdicts = await Promise.all(checks.map((c) => callStructured<HolderOut>(a.port, 'setting_holder', PROMPTS.setting_holder, c.input, { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: HOLDER_ROOM, maxAttempts: 1 })
+    .then((o) => o.theirs === true, (e) => { if (a.signal?.aborted) throw e; return null; })));
+  const settled = settleHolders(got.touched, checks, verdicts);
+  return { touched: settled.touched.map((t) => ({ node: t.node, words: t.words })), unmeant: got.unmeant,
+    notes: [...got.refused.map((r) => `setting: "${r.id}" left out (${r.why})`), ...settled.dropped.map((id) => `setting: "${id}" left out (the one who does it in the text is not one who has it)`)] };
 }
 
 /** The nodes of the setting a text has in play by itself: those it names that are meant, and those it means. */
