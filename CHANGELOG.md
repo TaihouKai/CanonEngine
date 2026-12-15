@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.71.1 — 2026-12-15
+
+Kernel interface 0.8.1.
+
+- **An ability is in play only for those who have it.** The text of a human magus "keeps her own presence down as far as she can" was read as Presence Concealment, a class skill of Assassin Servants, and shown as something she was using. The step that reads what a text means of the setting is now told that an ability, skill or power belongs to those its entry names, and that an ordinary act which only resembles it, done by someone who is not one of them, is not the ability. On a set of such texts (a person on a motorbike and the Rider skill of riding, a sickly child and the skill "weak constitution", a popular priest and "charisma") the wrong readings went from 9 of 12 to none, and the same abilities are still found when one who has them uses them. The step is also told to take the entry that is exactly the thing and not the wider ones (a spell cast does not bring in the entry of magecraft as a whole): the wider ones come by the links.
+- **Reading a long text no longer takes minutes, or ends with nothing.** With a small model that thinks before it answers, one request for a whole character sheet or script took 50 to 135 seconds and 10,000 to 25,000 tokens, most of it thinking, and often ended with an empty answer. The cause, seen in the model's own thinking: given a large limit of tokens it goes through the entries of the setting one by one and weighs the doubtful ones again and again until the limit is spent, then answers with whatever it has, often nothing. It does so for one paragraph as for a whole script: the time went with the limit, not with the length. Three changes:
+  - the step's limit of tokens (`maxTokens`) goes with the length of the text, and the documentation says to enforce it;
+  - a long text is read a passage at a time (kernel: `touch.prepareAll` / `touch.acceptAll`; in a game, a long message or reply is read so by itself): one request for each passage of up to 1,200 characters, cut where the text pauses, sent beside each other, the answers joined into one reading;
+  - the step is told how to work: from the text to the list, not through the list; each case decided once.
+
+  Measured with the same model: a script of 10,000 characters in 12 seconds instead of 77 to 135, for no more tokens; a character sheet of 1,200 characters in 11 seconds and 3,000 tokens instead of 47 seconds and 12,700; nothing found before was lost, and no answer came back empty. What was tried and did not help: passages without a limit (every passage thought as long as the whole), a lower "reasoning effort" (not reliably honoured), no thinking at all (fast, but the abilities of the first item came back and real names were called "only words"), and a first request that only proposes with a second that checks each proposal (the proposing thought just as long).
+
 ## 1.71.0 — 2026-12-15
 
 Kernel interface 0.8.0 (breaking: see the last item). Example packs: Fate/Grand Order 1.7.0, A Certain Magical Index 7.5.0; setting packs TYPE-MOON 1.1.0 and A Certain Magical Index 1.1.0.

@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.8.0";
+export declare const API_VERSION = "0.8.1";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1443,12 +1443,28 @@ export type TouchResult =
 		words: string;
 	}[];
 	unmeant: Id[];
-	notes: string[];
+	notes: string[]; /** acceptAll: the passages (by number, from 0) that were not read. */
+	unread?: number[];
 } | Unusable;
 export declare const touch: {
 	/** The request that says it; null when the world has no setting or the text is empty. The list of the world's
-	 *  entries is the same for every text and stands first in the request. */
+	 *  entries is the same for every text and stands first in the request. Hold the model to the step's `maxTokens`
+	 *  (it goes with the length of the text): a model that thinks before it answers spends whatever limit it is given,
+	 *  a minute and more where seconds do. For a text longer than a few paragraphs use `prepareAll`. */
 	prepare(s: State, input: TouchInput): Step | null;
+	/** A long text (a character sheet, a script, a chapter) read a passage at a time: one request for each passage
+	 *  of at most `chars` characters (1200 when not given), cut where the text pauses (paragraphs, then sentences).
+	 *  Send them beside each other, each held to its own `maxTokens`, and give the answers to `acceptAll`. One request
+	 *  for the whole of a long text either runs for minutes or, held to a limit, misses most of it. A text no longer
+	 *  than `chars` gives the one request `prepare` gives. */
+	prepareAll(s: State, input: TouchInput & {
+		chars?: number;
+	}): Step[];
+	/** The answers to the requests of `prepareAll`, in their order (and how each ended, when known), as one reading of
+	 *  the whole text. A passage whose answer cannot be used, or has none (null), is left out with a note and its
+	 *  number in `unread` (from 0): what it names still counts, and it can be asked again by itself (`accept`). Only
+	 *  when no passage could be read is the result unusable. */
+	acceptAll(s: State, steps: Step[], answers: (string | null)[], how?: (Answered | undefined)[]): TouchResult;
 	/** The model's answer, held to what was offered and to the words of the text. */
 	accept(s: State, step: Step, answer: string, how?: Answered): TouchResult;
 };

@@ -7367,12 +7367,15 @@ The input has: setting (every entry that is the world's own, one a line: id | ki
 An entry is in play when ${w.msg} itself shows it:
 - someone does, uses, attempts or undergoes the very thing the entry is \u2014 said in everyday words, by a part of its name, a nickname, or a description of what it does or how it looks; or
 - ${w.msg} shows a situation the entry rules on: an act its rule forbids, demands, limits or puts a price on, a condition it says matters, whether or not anyone in the story thinks of the rule.
-Match by meaning, not by shared words: read what the entry says it is before taking it. Prefer the entry that is exactly the thing over a wider one that contains it; take both only when ${w.msg} shows both.
+Match by meaning, not by shared words: read what the entry says it is before taking it. Take the entry that is exactly the thing, and not the wider ones it is a part or a kind of: what is wider comes along with it by itself. So the general entries \u2014 a kind of being, a class of people, a whole art or field, the system something belongs to \u2014 are not in play because someone of that kind acts or something of that field is done: a spell cast does not bring in the entry of the art as a whole, one of a kind fighting does not bring in the entry of that kind. Such an entry is in play only when ${w.msg} is about what the entry itself says: how one comes to be such, what all of them can or cannot do, what the system demands.
 Not in play: what is only of the same field or loosely associated; the world's background in general; what someone is (their kind, rank, organization) when nothing of it is at work in ${w.msg}; an entry whose words stand in ${w.msg} with another meaning; what belongs to someone (theirs) unless ${w.msg} shows that person using it.
+An ability, a skill or a power belongs to those who have it, and its entry says who: a kind of being, a class, a school, a bloodline, those who have learned it. It is in play only when the one who does the thing in ${w.msg} is such a one, or may well be: go by what ${w.msg} and the lists say they are. An ordinary act that only resembles what the ability does, done by someone who is not one of those, is not the ability: a person who holds their breath and keeps quiet is not using a spirit's skill of hiding its presence, someone on a motorbike not a rider-spirit's skill of riding, a sickly child has no skill by that name. When nothing says who or what they are, ask whether what happens is the ordinary thing anyone could do, or what only the ability does.
 An entry of kind precedent tells what happened when certain things of the setting met. It is in play only when ${w.msg} shows that meeting or situation itself: the things it is about coming together as it tells. That one of them is mentioned or used is not enough.
 Most texts bring in few entries, many none: an empty list is a good answer.
 For each one in play: id (copied from the lists), quote (the words of ${w.msg} that show it: copied exactly, one short span).
 The entries of named count as in play without your saying so: leave them out of touched. But a name is also an ordinary word. Where the words found are plainly not the entry \u2014 a nickname or a figure of speech ("our little angel" is no angel), an everyday word that only looks the same, part of another word or of someone's name \u2014 put the entry in not_meant, with quote: the words around it in ${w.msg} that show the other sense (copied exactly). When it could be the entry, it is: leave it out of not_meant.
+HOW: Work from ${w.msg} to the lists, never from the lists to ${w.msg}. Read ${w.msg} once and note what is done, used or undergone in it and the situations it shows \u2014 a long text has more of them, not harder ones; then find, for each thing noted, the entry that is exactly it, if there is one. Do not go through the entries one by one asking whether each is in play, and do not check the entries of named one by one: they count already, and only one whose words plainly mean something else needs a line.
+Decide each case once and do not come back to it. Leaving out an entry that was in play costs little: the names in ${w.msg} and what is near the entries taken bring most of it anyway. Putting in one that was not is the worse mistake. So what is still doubtful after one look is not in play: leave it out and go on.
 SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
 var line = (...parts) => parts.map((x) => String(x || "").replace(/\s+/g, " ").trim()).join(" | ");
 function touchTurn(a) {
@@ -7429,6 +7432,50 @@ function touchTurn(a) {
       return { touched, unmeant, refused };
     }
   };
+}
+var TOUCH_PASSAGE_CHARS = 1200;
+var touchRoom = (text) => 1e3 + Math.ceil(String(text || "").length * 1.5);
+function touchPassages(text, chars = TOUCH_PASSAGE_CHARS) {
+  const whole = String(text || "");
+  if (!whole.trim()) return [];
+  const most = Math.max(1, Math.floor(chars));
+  if (whole.length <= most) return [whole];
+  const cut = (s, re) => {
+    const out2 = [];
+    let at = 0;
+    for (const m of s.matchAll(re)) {
+      const end = m.index + m[0].length;
+      if (end > at) {
+        out2.push(s.slice(at, end));
+        at = end;
+      }
+    }
+    if (at < s.length) out2.push(s.slice(at));
+    return out2;
+  };
+  const fit = (s, level) => {
+    if (s.length <= most) return [s];
+    const pieces = level === 0 ? cut(s, /\n+/g) : level === 1 ? cut(s, /[。！？!?…]+["”’」』）)]*|\.(?=\s)/g) : level === 2 ? cut(s, /[，,；;：:、]+/g) : Array.from({ length: Math.ceil(s.length / most) }, (_, k) => s.slice(k * most, (k + 1) * most));
+    return pieces.flatMap((p) => fit(p, level + 1));
+  };
+  const out = [];
+  let now = "";
+  for (const p of fit(whole, 0)) {
+    if (now && now.length + p.length > most) {
+      out.push(now);
+      now = "";
+    }
+    now += p;
+  }
+  if (now) out.push(now);
+  return out.filter((x) => x.trim());
+}
+function joinTouched(parts) {
+  const meantByName = new Set(parts.flatMap((p) => p.named.map((n) => n.node).filter((id) => !p.unmeant.includes(id))));
+  const unmeant = uniq(parts.flatMap((p) => [...p.unmeant])).filter((id) => !meantByName.has(id));
+  const touched = [];
+  for (const p of parts) for (const t2 of p.touched) if (!meantByName.has(t2.node) && !touched.some((x) => x.node === t2.node)) touched.push(t2);
+  return { touched, unmeant };
 }
 
 // src/core/kernel/judging.ts
@@ -44201,7 +44248,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.71.0";
+var ENGINE_RELEASE = "1.71.1";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -48206,12 +48253,19 @@ function settingInPlay(index, a) {
 // src/core/setting/touch.ts
 async function touchedByText(a) {
   const owners = a.owners.filter((id) => a.index.entityExists(id));
+  const passages = touchPassages(a.text);
+  const read3 = await Promise.all(passages.map((text) => touchedByPassage({ ...a, text, owners })));
+  const all = joinTouched(read3.map((r, i) => ({ named: namedNow(a.index, [passages[i]], owners), touched: r.touched, unmeant: r.unmeant })));
+  return { touched: all.touched.map((t2) => ({ node: t2.node, words: t2.words })), unmeant: all.unmeant, notes: read3.flatMap((r) => r.notes) };
+}
+async function touchedByPassage(a) {
+  const owners = a.owners;
   const named = namedNow(a.index, [a.text], owners);
   const turn = touchTurn({ index: a.index, text: a.text, owners, named });
   if (!turn) return { touched: [], unmeant: [], notes: [] };
   let out;
   try {
-    out = await callStructured(a.port, "setting_touch", PROMPTS.setting_touch, turn.input, { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: 1e3 });
+    out = await callStructured(a.port, "setting_touch", PROMPTS.setting_touch, turn.input, { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: touchRoom(a.text) });
   } catch (e) {
     if (a.signal?.aborted) throw e;
     return { touched: [], unmeant: [], notes: [`setting: what the text means of the setting without naming it was not read (${String(e.message || e).slice(0, 160)})`] };

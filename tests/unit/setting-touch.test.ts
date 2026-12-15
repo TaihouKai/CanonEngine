@@ -3,6 +3,7 @@
 // stand in the text.
 import { describe, expect, it } from 'vitest';
 import { createWorld, query, reduce, touch } from '../../src/core/kernel/api';
+import { joinTouched, touchPassages, touchRoom } from '../../src/core/kernel';
 import { makeEngine, tick, at } from './fake';
 import { demoRaw } from './helpers';
 
@@ -135,6 +136,73 @@ async function turn(x: X, user: string, draft: string) {
 const ctx = (x: X) => String(x.model.tasks('draft').at(-1)!.input.engineContext);
 const applied = (x: X, role: string) => x.engine.current!.replay.applied.filter((a) => a.interp.role === role).at(-1)!.interp;
 
+describe('设定: how much the model may write, and a long text in passages', () => {
+  it('ST7 the limit of tokens goes with the length of the text; the task tells the model how to work and whose an ability is', () => {
+    const s = reduce(world(), []);
+    const short = touch.prepare(s, { text: 'She plants a thought in the guard.' })!, long = touch.prepare(s, { text: 'She plants a thought in the guard. '.repeat(30) })!;
+    expect(short.maxTokens).toBe(touchRoom('She plants a thought in the guard.'));
+    expect(short.maxTokens).toBeLessThan(1100);
+    expect(long.maxTokens).toBeGreaterThan(short.maxTokens * 2);
+    const task = short.messages[0].content;
+    expect(task).toContain('An ability, a skill or a power belongs to those who have it');
+    expect(task).toContain('not the wider ones it is a part or a kind of');
+    expect(task).toContain('Decide each case once');
+  });
+
+  it('ST8 a text is cut where it pauses: paragraphs, then sentences, then clauses; every passage is a span of the text, in order, nothing lost', () => {
+    expect(touchPassages('', 100)).toEqual([]);
+    expect(touchPassages('One short text.', 100)).toEqual(['One short text.']);
+    const paras = ['First paragraph, about the market. It is long enough.', 'Second paragraph. Two sentences here.', 'Third.', 'Fourth one closes the text.'];
+    const text = paras.join('\n\n');
+    const got = touchPassages(text, 60);
+    expect(got.join('')).toBe(text);
+    expect(got.every((p) => p.length <= 60)).toBe(true);
+    expect(got.map((p) => p.trim())).toEqual([paras[0], paras[1] + '\n\n' + paras[2], paras[3]]);   // short neighbours go together
+    // a paragraph longer than a passage is cut between its sentences, a sentence longer than one at a clause, then anywhere
+    const one = '她走进市场。她在所有人面前用了天赋！守卫看见了，转身就跑，一路跑到城门口才停下来喘气。';
+    const cut = touchPassages(one, 20);
+    expect(cut.join('')).toBe(one);
+    expect(cut.every((p) => p.length <= 20)).toBe(true);
+    expect(cut).toEqual(['她走进市场。她在所有人面前用了天赋！', '守卫看见了，转身就跑，', '一路跑到城门口才停下来喘气。']);
+    expect(touchPassages('x'.repeat(95), 40).map((p) => p.length)).toEqual([40, 40, 15]);
+  });
+
+  it('ST9 prepareAll gives a request for each passage, acceptAll one reading of the text', () => {
+    const s = reduce(world(), []);
+    const a = 'She plants a thought in the guard, and he lets her pass.', b = 'Later the Gifted woman juggles fire in front of the whole market.', c = 'The gifted little acrobat of the fair takes her bow. Nobody there has a gift.';
+    const text = [a, b, c].join('\n\n');
+    const steps = touch.prepareAll(s, { text, chars: 80 });
+    expect(steps.map((x) => inputOf(x).text.trim())).toEqual([a, b, c]);
+    expect(steps.map((x) => x.maxTokens)).toEqual(steps.map((x) => touchRoom(inputOf(x).text)));
+    // (the list of entries is the same in every request: one cached start)
+    expect(new Set(steps.map((x) => JSON.stringify(inputOf(x).setting))).size).toBe(1);
+    expect(Object.keys(inputOf(steps[0]))[0]).toBe('setting');
+    expect(touch.prepareAll(s, { text: a }).length).toBe(1);
+    expect(touch.prepareAll(s, { text: '  ' })).toEqual([]);
+    expect(() => touch.prepareAll(s, { text, chars: 0 })).toThrow(/chars/);
+    const r = touch.acceptAll(s, steps, [
+      JSON.stringify({ touched: [{ id: 'sway', quote: 'plants a thought in the guard' }] }),
+      JSON.stringify({ touched: [{ id: 'r-hide', quote: 'in front of the whole market' }, { id: 'sway', quote: 'juggles fire' }] }),
+      JSON.stringify({ touched: [], not_meant: [{ id: 'gifted', quote: 'gifted little acrobat' }] })]);
+    // "Gifted" is named and meant in the second passage: the third saying its word means something else there does not unname it
+    expect(r).toMatchObject({ ok: true, touched: [{ node: 'sway', words: 'plants a thought in the guard' }, { node: 'r-hide', words: 'in front of the whole market' }], unmeant: [] });
+    expect((r as { unread?: number[] }).unread).toBeUndefined();
+    // a name no passage means is not meant
+    const only = touch.prepareAll(s, { text: [a, c].join('\n\n'), chars: 80 });
+    expect(touch.acceptAll(s, only, [JSON.stringify({ touched: [] }), JSON.stringify({ touched: [], not_meant: [{ id: 'gifted', quote: 'gifted little acrobat' }] })])).toMatchObject({ ok: true, touched: [], unmeant: ['gifted'] });
+    // a passage without a usable answer is left out and named; with none usable the result is unusable
+    const part = touch.acceptAll(s, steps, [JSON.stringify({ touched: [{ id: 'sway', quote: 'plants a thought in the guard' }] }), null, '{"touched":[{"id":"r-h'], [undefined, undefined, { cut: true }]);
+    expect(part).toMatchObject({ ok: true, touched: [{ node: 'sway' }], unread: [1, 2] });
+    expect((part as { notes: string[] }).notes).toEqual(['passage 2 of 3 was not read (no answer)', 'passage 3 of 3 was not read (its answer was cut)']);
+    expect(touch.acceptAll(s, steps, ['no', 'no', 'no'])).toMatchObject({ ok: false });
+  });
+
+  it('ST10 joinTouched: what one passage names and means is not added as touched by another', () => {
+    expect(joinTouched([{ named: [{ node: 'a', words: 'A' }], touched: [{ node: 'b', words: 'x' }], unmeant: [] }, { named: [], touched: [{ node: 'a', words: 'the thing' }, { node: 'b', words: 'y' }], unmeant: [] }]))
+      .toEqual({ touched: [{ node: 'b', words: 'x' }], unmeant: [] });
+  });
+});
+
 describe('设定: a turn reads what the player\'s message means of the setting (setting_touch)', () => {
   it('SE1 an entry the message does not name reaches the game master and the reviewer whole, is kept with the message, and stays in play', async () => {
     const x = await setup();
@@ -164,6 +232,18 @@ describe('设定: a turn reads what the player\'s message means of the setting (
     x.model.on('evaluate', (i) => String(i.candidate).includes('[T2b]'), { scene_end: at(1, 7, 0) });
     expect(await x.engine.runOperation('regenerate')).toBe(true);
     expect(x.model.tasks('setting_touch').slice(4).map((c) => String(c.input.text).slice(0, 10))).toEqual(['The sailor']);
+  });
+
+  it('SE1b a long message is read a passage at a time, the passages beside each other, each with a limit that fits it; the readings are one', async () => {
+    const x = await setup();
+    const p1 = 'I walk the harbour for an hour. ' + 'The gulls wheel over the masts and the nets dry on the quay. '.repeat(18);
+    const p2 = 'Then I ask the old sailor what the patrols shoot with. ' + 'He takes his time, as old sailors do, and looks at the water. '.repeat(18);
+    x.model.on('setting_touch', (i) => String(i.text).includes('shoot with'), { touched: [{ id: 'cb-firearms', quote: 'what the patrols shoot with' }] });
+    expect(await turn(x, p1 + '\n\n' + p2, 'He shrugs: rifles, mostly. [T1]')).toBe(true);
+    const asked = x.model.tasks('setting_touch').filter((c) => !String(c.input.text).startsWith('He shrugs'));
+    expect(asked.map((c) => String(c.input.text).trim().slice(0, 12))).toEqual(['I walk the h', 'Then I ask t']);
+    expect(asked.every((c) => String(c.input.text).length <= 1200)).toBe(true);
+    expect(applied(x, 'user').touched).toEqual([{ node: 'cb-firearms', words: 'what the patrols shoot with' }]);
   });
 
   it('SE2 what the model gives that was not offered, or with words the message does not have, is left out and noted', async () => {

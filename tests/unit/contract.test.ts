@@ -28,7 +28,7 @@ describe('the public interface holds', () => {
     expect(Object.keys(api.judge).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
-    expect(Object.keys(api.touch).sort()).toEqual(['accept', 'prepare']);
+    expect(Object.keys(api.touch).sort()).toEqual(['accept', 'acceptAll', 'prepare', 'prepareAll']);
     expect(api.API_VERSION).toMatch(/^0[.]8[.]\d+$/);   // the fixture is contract-0.8: a new minor (0.x) or major brings a new fixture
   });
 

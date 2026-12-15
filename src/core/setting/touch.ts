@@ -4,7 +4,7 @@
 // (setting_touch) reads the text against the list of the setting's entries, and the code keeps what was offered with
 // words that stand in the text (kernel/setting-touch.ts). The player's message is read beside its own reading and
 // the answer kept with it; the reply is read beside its review.
-import { type Id, namedNow, touchTurn, type TouchOut } from '../kernel';
+import { type Id, joinTouched, namedNow, touchPassages, touchRoom, touchTurn, type TouchOut } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import { callFollowUp, callStructured, taskMessages, type ModelPort } from '../runtime/model';
 import { PROMPTS } from '../runtime/prompts';
@@ -15,15 +15,25 @@ export interface Touched { node: Id; words: string }
 export interface TouchRead { touched: Touched[]; unmeant: Id[]; notes: string[] }
 
 /** What a text of the story (the player's message, or a reply) brings into play without its name, and which of the
- *  names in it stand there with another meaning. `owners`: those whose own things it may show (the scene). A failed call gives nothing, and a note. */
+ *  names in it stand there with another meaning. `owners`: those whose own things it may show (the scene). A long
+ *  text is read a passage at a time, the passages beside each other (kernel/setting-touch.ts says why). A failed
+ *  call gives nothing of its passage, and a note. */
 export async function touchedByText(a: { port: ModelPort; index: GameIndex; text: string; owners: Id[]; signal?: AbortSignal; operationId: string; log?: (l: unknown) => void }): Promise<TouchRead> {
   const owners = a.owners.filter((id) => a.index.entityExists(id));
+  const passages = touchPassages(a.text);
+  const read = await Promise.all(passages.map((text) => touchedByPassage({ ...a, text, owners })));
+  const all = joinTouched(read.map((r, i) => ({ named: namedNow(a.index, [passages[i]], owners), touched: r.touched, unmeant: r.unmeant })));
+  return { touched: all.touched.map((t) => ({ node: t.node, words: t.words })), unmeant: all.unmeant, notes: read.flatMap((r) => r.notes) };
+}
+
+async function touchedByPassage(a: { port: ModelPort; index: GameIndex; text: string; owners: Id[]; signal?: AbortSignal; operationId: string; log?: (l: unknown) => void }): Promise<TouchRead> {
+  const owners = a.owners;
   const named = namedNow(a.index, [a.text], owners);
   const turn = touchTurn({ index: a.index, text: a.text, owners, named });
   if (!turn) return { touched: [], unmeant: [], notes: [] };
   let out: TouchOut;
   try {
-    out = await callStructured<TouchOut>(a.port, 'setting_touch', PROMPTS.setting_touch, turn.input, { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: 1000 });
+    out = await callStructured<TouchOut>(a.port, 'setting_touch', PROMPTS.setting_touch, turn.input, { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: touchRoom(a.text) });
   } catch (e) {
     if (a.signal?.aborted) throw e;
     return { touched: [], unmeant: [], notes: [`setting: what the text means of the setting without naming it was not read (${String((e as Error).message || e).slice(0, 160)})`] };
