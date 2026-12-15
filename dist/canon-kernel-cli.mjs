@@ -1036,7 +1036,7 @@ function walkSetting(L, state, starts, opts) {
     return {
       node,
       depth: s.depth,
-      full: (s.depth <= opts.fullDepth || !!s.caseOf && cover(id, s.caseOf) >= 1) && !opts.gist?.has(id),
+      full: (s.caseOf ? cover(id, s.caseOf) >= 1 : s.depth <= opts.fullDepth) && !opts.gist?.has(id),
       from,
       viaFrom: s.viaFrom,
       viaLabel: s.viaLabel,

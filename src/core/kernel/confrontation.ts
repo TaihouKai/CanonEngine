@@ -329,7 +329,7 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     const from = [...s.from].sort((a, b) => startAt.get(a)! - startAt.get(b)!);
     const t = when(node);
     const of = s.caseOf ? [...s.caseOf] : null;
-    return { node, depth: s.depth, full: (s.depth <= opts.fullDepth || (!!s.caseOf && cover(id, s.caseOf) >= 1)) && !opts.gist?.has(id), from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), ...(of ? { caseOf: of } : {}), score: s.caseOf ? fit(id, s.caseOf) : 0,
+    return { node, depth: s.depth, full: (s.caseOf ? cover(id, s.caseOf) >= 1 : s.depth <= opts.fullDepth) && !opts.gist?.has(id), from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), ...(of ? { caseOf: of } : {}), score: s.caseOf ? fit(id, s.caseOf) : 0,
       via: of ? `a precedent of: ${of.join(', ')}` : s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? 'was in it'}`, tier: tierOf(node, s.depth, from.length, s.inward, s.caseOf), order: s.order,
       // fights: over in the story before now first, then the nearest in time
       past: t && t.hi <= tick ? 0 : 1, distance: t ? Math.abs(t.lo - tick) : Infinity };

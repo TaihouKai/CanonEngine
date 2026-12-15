@@ -243,8 +243,8 @@ describe('combat as this game has it', () => {
     const pre = (starts: string[], more = {}) => walkSetting(L, st, starts, { ...o, ...more }).nodes.filter((n) => n.node.kind === 'precedent').map((n) => [n.node.id, n.caseOf || null, n.full]);
     // the union's soldiers were in no fight of the story: how such soldiers fared comes all the same
     expect(pre(['union'])).toEqual([['cb-siege', ['cb-soldier'], true]]);
-    // the thing itself as the start (a text names it)
-    expect(pre(['cb-ordinary'])).toEqual([['cb-open-ground', ['cb-ordinary'], true]]);
+    // the thing itself as the start (a text names it); the rifles are not in play, so it is only a gist, however near
+    expect(pre(['cb-ordinary'])).toEqual([['cb-open-ground', ['cb-ordinary'], false]]);
     // through someone's own ability; the rifles are in play with the council's gunmen, so both fit whole
     expect(pre(['mira', 'council'], { fullDepth: 1 })).toEqual([['cb-open-ground', ['cb-ordinary', 'cb-firearms'], true], ['cb-bleed', ['cb-emergency-care', 'cb-firearms'], true]]);
     expect(pre(['mira'], { fullDepth: 1 })).toEqual([['cb-open-ground', ['cb-ordinary'], false], ['cb-bleed', ['cb-emergency-care'], false]]);
