@@ -5,7 +5,7 @@ import type { CanonPack } from '../game/types';
 export const STORAGE_VERSION = 1;
 /** Release version: shown to users, and written into campaigns and backups as the version that made them (kept equal
  *  to package.json/manifest.json by a unit test). */
-export const ENGINE_RELEASE = '1.69.0';
+export const ENGINE_RELEASE = '1.70.0';
 
 export type RecordDraft = Omit<LedgerRecord, 'sequence' | 'branchId' | 'commitId'>;
 
@@ -63,6 +63,9 @@ export interface Interpretation {
    *  them, those left out for the budget), which of them the reply itself names (used), and what else of the
    *  setting the reply names (raised: in play for the next turn). */
   setting?: import('../setting').SettingRead & { used: Id[]; raised?: Id[] };
+  /** 设定, on a player's message: what it brings into play of the setting without naming it, with the words that
+   *  show it (setting/touch.ts; read once, with the message). */
+  touched?: import('../setting').Touched[];
   flashback: boolean;
   /** Ids of scene entities depicted (for the next turn's scene scope). */
   sceneEntities: Id[];

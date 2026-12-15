@@ -1,10 +1,14 @@
 // Reading the setting graph by what texts bring into play. Code, no model.
 // - namedInText: which nodes a text names (a node is named when its name, or one of its other names, stands in it).
+//   What a text means without the name takes a model (setting-touch.ts): its answer is given to readSetting as
+//   `touched` and starts the reading like a name does.
 // - readSetting: the part of the graph a turn has in play. The nodes the texts name are where the walk starts
 //   (confrontation.ts walkSetting, with `inward`): they come whole, what they are tied to — what they link to and
 //   what links to them — as gists, within a budget. With them goes what the people acting are in this setting (those
 //   given as acting, those the texts speak of: the concepts they are linked to, not their abilities) and the rules
-//   those concepts come under: a rule often stands between the thing named and the one who touches it.
+//   those concepts come under: a rule often stands between the thing named and the one who touches it. The fights of
+//   the story (precedents) are not walked to from a name — which of the many that are a case of a thing bear on a
+//   text is not in the graph: one comes when it is given as touched.
 // - inPlayAfter: what stays in play for the next turn. What was named stays for the turns that follow without its
 //   name, until so many replies in a row have gone by in which nobody named it; what a reply itself brings up by name
 //   is in play for the turn after it.
@@ -15,8 +19,9 @@ import type { WorldIndex } from './world-query';
 import { type WalkedNode, linksOf, settingNodes, walkSetting } from './confrontation';
 import { uniq } from './util';
 
-/** A node a text names, and the words of the text that name it. */
-export interface NamedNode { node: Id; words: string }
+/** A node a text names, and the words of the text that name it. meant: the text does not write its name — the words
+ *  are those that show it, as a model read them (setting-touch.ts). */
+export interface NamedNode { node: Id; words: string; meant?: true }
 
 const ASCII = /^[a-z0-9 _.'-]+$/;
 /** The forms a node's name is written in: the whole name, and for "A（B／C）" each of A, B and C. */
@@ -86,9 +91,9 @@ export interface SettingRead {
   left: Id[];
   chars: number;
 }
-/** Why a node is in a reading: the texts name it; it is still in play from before; it is what someone acting is; or
+/** Why a node is in a reading: the texts name it; they mean it without its name (`touched`); it is still in play from before; it is what someone acting is; or
  *  it is tied to one of those (reached from `from` by the link `label`; inward: it links to `from`). */
-export type SettingTie = { how: 'named'; words: string } | { how: 'carried' } | { how: 'is'; who: Id; label: string } | { how: 'link'; from: Id; label: string | null; inward?: true };
+export type SettingTie = { how: 'named'; words: string } | { how: 'meant'; words: string } | { how: 'carried' } | { how: 'is'; who: Id; label: string } | { how: 'link'; from: Id; label: string | null; inward?: true };
 export interface SettingReading { nodes: (WalkedNode & { tie: SettingTie })[]; read: SettingRead }
 /** A read that gave nothing (a turn with nothing in play whose reply brings something up). */
 export const NO_READ: SettingRead = { named: [], are: [], nodes: [], left: [], chars: 0 };
@@ -104,16 +109,32 @@ export function namedNow(index: WorldIndex, texts: readonly string[], owners: re
   return most === null ? named : named.slice(0, most);
 }
 
+/** What the texts name and what they mean without the name, as one list in the order of the texts (a name before
+ *  words that only show the same place; what is both is named). `most`: no more than so many. */
+function withTouched(named: NamedNode[], touched: readonly { node: Id; words: string }[], texts: readonly string[], most: number | null): NamedNode[] {
+  const has = new Set(named.map((n) => n.node));
+  const meant: NamedNode[] = [];
+  for (const t of touched) if (!has.has(t.node)) { has.add(t.node); meant.push({ node: t.node, words: t.words, meant: true }); }
+  if (!meant.length) return most === null ? named : named.slice(0, most);
+  const text = texts.filter(Boolean).join('\n').normalize('NFKC').toLowerCase();
+  // (the words a model cites may be spans joined by an ellipsis: where the first of them stands)
+  const at = (w: string) => { const q = w.normalize('NFKC').toLowerCase(); const i = text.indexOf(q); return i >= 0 ? i : Math.max(0, text.indexOf(q.split(/…+|\.{3,}/)[0].trim())); };
+  const all = [...named.map((n, i) => ({ n, at: at(n.words), i })), ...meant.map((n, i) => ({ n, at: at(n.words), i: named.length + i }))].sort((x, y) => x.at - y.at || x.i - y.i).map((x) => x.n);
+  return most === null ? all : all.slice(0, most);
+}
+
 /** The setting in play for some texts. `owners`: those whose own things the texts may name (the scene). `actors`:
  *  those acting whatever the texts say. `carried`: what was in play before (inPlayAfter of the reading before).
  *  `chars`: the budget. `most`: how many nodes named or carried a reading starts from at most (those the texts name
- *  first, then the carried ones, the least idle first; null: all). Null: nothing of the setting is in play. */
-export function readSetting(index: WorldIndex, a: { texts: readonly string[]; owners?: readonly Id[]; actors?: readonly Id[]; carried?: readonly Carried[]; chars: number; most?: number | null }): SettingReading | null {
+ *  first, then the carried ones, the least idle first; null: all). `touched`: what the texts bring into play without
+ *  its name, with the words that show it (the answer of the touch step): each counts as named, in the order of the
+ *  texts with the names; a node the texts also name is named. Null: nothing of the setting is in play. */
+export function readSetting(index: WorldIndex, a: { texts: readonly string[]; owners?: readonly Id[]; actors?: readonly Id[]; carried?: readonly Carried[]; touched?: readonly { node: Id; words: string }[]; chars: number; most?: number | null }): SettingReading | null {
   if (index.world.setting.none !== null) return null;
   const most = a.most ?? null;
-  const named = namedNow(index, a.texts, a.owners || [], most);
   const L = index.world, st = index.state;
   const N = settingNodes(L, st);
+  const named = withTouched(namedNow(index, a.texts, a.owners || []), (a.touched || []).filter((t) => N.has(t.node)), a.texts, most);
   const now = uniq(named.map((n) => n.node));
   const waiting = [...(a.carried || [])].filter((c) => N.has(c.node) && !now.includes(c.node)).sort((x, y) => x.idle - y.idle);
   const carried = most === null ? waiting : waiting.slice(0, Math.max(0, most - now.length));
@@ -130,15 +151,15 @@ export function readSetting(index: WorldIndex, a: { texts: readonly string[]; ow
     }
   }
   const walk = walkSetting(L, st, [...starts, ...are.keys()], { maxDepth: 2, fullDepth: 1, budgetChars: a.chars, inward: starts,
-    // from what someone is, only the rules it comes under
-    follow: (start, n) => !are.has(start) || n.kind === 'rule',
+    // from what someone is, only the rules it comes under; and no fight of the story for linking to what was named
+    follow: (start, n, inward) => (inward ? n.kind !== 'precedent' : !are.has(start) || n.kind === 'rule'),
     // and of what someone is, the gist: it is there for the rules
     gist: new Set(are.keys()) });
   if (!walk.nodes.length) return null;
-  const words = new Map(named.map((n) => [n.node, n.words]));
+  const words = new Map(named.map((n) => [n.node, n]));
   const tie = (w: WalkedNode): SettingTie => {
     const id = w.node.id;
-    if (words.has(id)) return { how: 'named', words: words.get(id)! };
+    if (words.has(id)) return { how: words.get(id)!.meant ? 'meant' : 'named', words: words.get(id)!.words };
     if (still.has(id)) return { how: 'carried' };
     if (are.has(id) && w.depth === 1) return { how: 'is', who: are.get(id)!.who, label: are.get(id)!.label };
     return { how: 'link', from: w.viaFrom, label: w.viaLabel, ...(w.inward ? { inward: true as const } : {}) };

@@ -39,3 +39,4 @@ export { WorldIndex } from './world-query';
 export type { EntityStateView, HistoryRecordView, RelationBody } from './world-query';
 export { type FillOut, FILL_TASK, fillTurn } from './filling';
 export { type IdentifyOut, identifyTask, identifyTurn, thingCandidates, whoCandidates } from './identifying';
+export { type TouchOut, fightsLike, touchTask, touchTurn } from './setting-touch';

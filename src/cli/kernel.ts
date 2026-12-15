@@ -7,14 +7,14 @@
 //           { "api": "<API_VERSION>", "ok": false, "error": { "code": "...", "message": "..." } }
 // ops: every function of `query` by its name (fact, history, entity, who, event, recall, time, grudges, consequences,
 // due, knowsOf, knowledge, now, ...) with the arguments after the state; and every reasoning step — read, foresee,
-// deliberate, judge, fill, identify — as "<step>.prepare" (args: [the step's input]; gives the step to send to a
+// deliberate, judge, fill, identify, touch — as "<step>.prepare" (args: [the step's input]; gives the step to send to a
 // model, or null when there is nothing to ask) and "<step>.accept" (args: [step, the model's answer, {cut: true} when
 // the provider said it stopped at the token limit]; gives entries to append).
 import { readFileSync } from 'node:fs';
-import { API_VERSION, createWorld, reduce, query, read, foresee, deliberate, judge, fill, identify, type Entry, type WorldDef } from '../core/kernel/api';
+import { API_VERSION, createWorld, reduce, query, read, foresee, deliberate, judge, fill, identify, touch, type Entry, type WorldDef } from '../core/kernel/api';
 
 type AnyStep = { prepare(s: unknown, input: unknown): unknown; accept(s: unknown, step: unknown, answer: string, how: unknown): unknown };
-const STEPS: Record<string, AnyStep> = { read, foresee, deliberate, judge, fill, identify } as unknown as Record<string, AnyStep>;
+const STEPS: Record<string, AnyStep> = { read, foresee, deliberate, judge, fill, identify, touch } as unknown as Record<string, AnyStep>;
 
 interface Ask { op: string; args?: unknown[] }
 function run(text: string): unknown {

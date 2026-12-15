@@ -122,9 +122,10 @@ export function settingHtml(v: CombatView | null, tip: (k: string) => string, re
     + (S.hidden ? `<div class="ci-muted">${esc(t('cbHidden').replace('{n}', String(S.hidden)))}</div>` : '');
   // what the last replies were given of it: the things the message named, what those acting are, the rest taken
   // (✓: the reply itself names it), what did not fit
-  const mark = (x: { id: string; name: string; kind: string; used?: boolean }) => `<button class="ci-nodechip${S.focus?.id === x.id ? ' ci-on' : ''}" data-act="cb-node" data-node="${esc(x.id)}">${dot(x.kind)}${esc(x.name)}${x.used ? ' ✓' : ''}</button>`;
+  const mark = (x: { id: string; name: string; kind: string; used?: boolean; words?: string }) => `<button class="ci-nodechip${S.focus?.id === x.id ? ' ci-on' : ''}" data-act="cb-node" data-node="${esc(x.id)}"${x.words ? ` title="«${esc(x.words)}»"` : ''}>${dot(x.kind)}${esc(x.name)}${x.used ? ' ✓' : ''}</button>`;
   const read = (r: SettingReadView) => `<div class="ci-item"><div class="ci-head"><span class="ci-muted">${esc(r.when)}</span><span class="ci-sp"></span><span class="ci-muted">${esc(t('stReadSize').replace('{n}', String(r.named.length + r.carried.length + r.are.length + r.taken.length)).replace('{c}', String(r.chars)))}</span></div><div class="ci-body">`
-    + (r.named.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadNamed'))}</span>${r.named.map(mark).join('')}</div>` : '')
+    + (r.named.some((x) => !x.meant) ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadNamed'))}</span>${r.named.filter((x) => !x.meant).map(mark).join('')}</div>` : '')
+    + (r.named.some((x) => x.meant) ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadMeant'))}</span>${r.named.filter((x) => x.meant).map(mark).join('')}</div>` : '')
     + (r.carried.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadCarried'))}</span>${r.carried.map(mark).join('')}</div>` : '')
     + (r.are.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadAre'))}</span>${r.are.map((x) => `<span class="ci-muted">${esc(x.who)}:</span>${mark(x)}`).join('')}</div>` : '')
     + (r.taken.length ? `<div class="ci-chips"><span class="ci-muted">${esc(t('stReadTaken'))}</span>${r.taken.map(mark).join('')}</div>` : '')

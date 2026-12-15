@@ -22,7 +22,7 @@ describe('API reference', () => {
   });
 
   it('AR2 the step examples end in a result that was taken', () => {
-    for (const id of ['read', 'foresee', 'deliberate', 'judge', 'fill', 'identify']) expect(run(items.find((i) => i.id === id)!).ok, id).toBe(true);
+    for (const id of ['read', 'foresee', 'deliberate', 'judge', 'fill', 'identify', 'touch']) expect(run(items.find((i) => i.id === id)!).ok, id).toBe(true);
     const read = run(items.find((i) => i.id === 'read')!);
     expect(read.contradictions).toHaveLength(1);
     expect(read.entries.map((e: { type: string }) => e.type)).toEqual(['time', 'event']);

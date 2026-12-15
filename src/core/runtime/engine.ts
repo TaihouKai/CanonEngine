@@ -25,7 +25,7 @@ import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type G
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { settleRelations } from './relate';
 import { NSFW_SECTION } from '../nsfw';
-import { NO_READ, inPlayAfter, namedNow, settingInPlay, settingReadsView, type Carried, type SettingRead, type SettingReadView } from '../setting';
+import { FIGHTS_OFFERED, NO_READ, inPlayAfter, namedNow, settingInPlay, settingReadsView, touchedByMessage, type Carried, type SettingRead, type SettingReadView } from '../setting';
 import { dangerSources, grudgesForReview, grudgesNow, hostileDue, hostileSection, hostilityPanelRecord, hostilityView, type DangerLevel, type HostileDue, type HostilityChange, type HostilityViewData } from '../hostility';
 import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromMessage, fightNow, fightNowInput, identifyInFight, judgeFight, panelRecord, rulingForReview, rulingRecord, statesSection, type CombatChange, type CombatViewData, type FightOut, type Ruling } from '../combat';
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
@@ -130,7 +130,7 @@ export function candidateId(index: GameIndex, x: string): Id | null {
   return index.whoOne(x.replace(/[-_.]+/g, ' ').trim());
 }
 
-const TASK_LABEL: Record<string, string> = { extract_user: 'reading the player message', discover: 'finding references', evaluate: 'checking consistency', plan: 'planning', adjudicate: 'offscreen events', impact: 'impact check', profile: 'reading the Persona', integrate: 'how the world reacts to the player', foreknow: 'what the people with you have planned', leap: 'planning the time leap', world_check: 'checking the lorebook against this game', mind: 'what the people here think and plan', relate: 'how the relations change', combat: 'judging the fight', combat_fill: 'what the fighters are', combat_who: 'who the fighters are', persona_abilities: 'reading what your character can do', world_changes: 'reading this game world changes', world_confirm: 'a second look at a rewrite of this game world' };
+const TASK_LABEL: Record<string, string> = { extract_user: 'reading the player message', discover: 'finding references', evaluate: 'checking consistency', plan: 'planning', adjudicate: 'offscreen events', impact: 'impact check', profile: 'reading the Persona', integrate: 'how the world reacts to the player', foreknow: 'what the people with you have planned', leap: 'planning the time leap', world_check: 'checking the lorebook against this game', mind: 'what the people here think and plan', relate: 'how the relations change', combat: 'judging the fight', combat_fill: 'what the fighters are', combat_who: 'who the fighters are', setting_touch: 'what of the setting the message means', persona_abilities: 'reading what your character can do', world_changes: 'reading this game world changes', world_confirm: 'a second look at a rewrite of this game world' };
 
 /** Length and provider stats of the published reply, shown after the turn timings. */
 export interface ReplyStats { chars: number; finish?: string; outputTokens?: number; reasoningTokens?: number; maxTokens?: number }
@@ -915,12 +915,16 @@ export class CanonEngine {
       ...(groups.length ? { recognition_groups: groups.map((g, i) => ({ id: `g${i + 1}`, who: g.who })) } : {}),
       fight_now: fightNowInput(index),
     };
-    const out = await this.withTimeout(callStructured<ExtractUserOut>(this.host.model, 'extract_user', extractPrompt, extractInput,
-      { signal, operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(entry.text) }), this.settings.taskTimeoutMs * 4, signal);
+    // 设定 (setting/touch.ts): what the message means of the setting without naming it, read beside the message itself
+    const touching = this.settings.settingInPlay !== false && !leap
+      ? touchedByMessage({ port: this.host.model, index, text: this.ooc(entry.text).story, owners: uniq([...index.playerIds, ...present, ...index.scanEntities(entry.text).map((m) => m.id)]), fights: FIGHTS_OFFERED, signal, operationId, log: (l) => this.debugLog('task', l) })
+      : Promise.resolve({ touched: [], notes: [] as string[] });
+    const [out, meant] = await Promise.all([this.withTimeout(callStructured<ExtractUserOut>(this.host.model, 'extract_user', extractPrompt, extractInput,
+      { signal, operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(entry.text) }), this.settings.taskTimeoutMs * 4, signal), touching]);
     // a reference's candidate is an id; one written as a name made into an id is the one entity it names (live, the
     // silver-haired nun was "index-librorum-prohibitorum", an alias of 茵蒂克丝 as an id, and so nobody)
     for (const r of out.references || []) if (r.candidates) r.candidates = uniq(r.candidates.map((x) => candidateId(index, String(x))).filter((x): x is Id => !!x));
-    const warnings: string[] = [];
+    const warnings: string[] = [...meant.notes];
     // the time a time skip in the message moves to: what it says is at that time (words of 称呼 unused since are over)
     const jumpOf = (s: ExtractUserOut['statements'][number]): number | null => {
       const to = s.kind === 'time_proposal' && s.time && Number.isInteger(s.time.day) && Number.isInteger(s.time.minute) && s.time.minute >= 0 && s.time.minute < 1440 ? toTick(s.time) : null;
@@ -1032,6 +1036,7 @@ export class CanonEngine {
       sceneEntities: uniq([...(out.scene_entities || []).filter((x) => index.entityExists(x)), ...out.statements.flatMap((s) => (s.entities || []).filter((x) => index.entityExists(x)))]),
       offscreenBasis: [], warnings, configRequests, declines, basisStateHash: undefined,
       ...(groups.length && out.scene_groups !== undefined ? { sceneGroups: groupNames(groups, out.scene_groups) } : {}),
+      ...(meant.touched.length ? { touched: meant.touched } : {}),
     };
     (interp as Interpretation & { refs?: RefInput[] }).refs = refs;
     return interp;
@@ -1511,7 +1516,7 @@ export class CanonEngine {
       decisions: decisionsSection(decisions) || undefined,
       states: statesSection(index, uniq([...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || undefined,
       // 设定: what the player's message and the reply itself name of the setting
-      setting: (this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : '', a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, carried: a.settingCarried, review: true, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } })?.section) || undefined,
+      setting: (this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : '', a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, carried: a.settingCarried, touched: a.userEntry ? interpretationsFor(this.campaign()?.interpretations || {}, baseKey(a.userEntry)).find((x) => x.role === 'user')?.touched : undefined, review: true, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } })?.section) || undefined,
     });
     const due = pendingHard(pack, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
@@ -1990,7 +1995,7 @@ export class CanonEngine {
         const settingOwners = uniq([...rIndex.playerIds, ...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]);
         // (what the turns before had in play stays so for a few replies, unless the story jumps in time)
         const settingCarried = jumpTo != null || leapTo ? [] : inPlayAfter(prevGmInterp?.setting, this.settings.settingCarryTurns);
-        const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
+        const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, touched: userInterp?.touched, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
         const settingRead: SettingRead | null = inPlay?.read ?? null;
         (packetArgs as { setting?: string }).setting = inPlay?.section;
         if (settingRead) this.debugLog('setting', settingRead);

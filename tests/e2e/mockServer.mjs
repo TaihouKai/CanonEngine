@@ -57,6 +57,7 @@ function defaultTask(task, input) {
     case 'combat': return { reasoning: 'scripted', player_outcomes: [], exchanges: [], statuses: [], witnessed: [], over: false, over_why: '', stop_at: '' };
     case 'combat_fill': return { people: [] };
     case 'combat_who': return { people: [], things: [] };
+    case 'setting_touch': return { touched: [] };
     case 'persona_abilities': return { abilities: [], setting: [] };
     case 'world_changes': return { world_changes: [] };
     case 'copilot': return { diagnosis: 'scripted', statement: '', corrections: [], accept_as_is: false };

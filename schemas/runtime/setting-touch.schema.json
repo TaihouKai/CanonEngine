@@ -1,0 +1,30 @@
+{
+ "type": "object",
+ "properties": {
+  "touched": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 120
+     },
+     "quote": {
+      "type": "string",
+      "maxLength": 300
+     }
+    },
+    "required": [
+     "id",
+     "quote"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "touched"
+ ],
+ "additionalProperties": false
+}

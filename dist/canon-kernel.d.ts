@@ -358,7 +358,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.8";
+export declare const API_VERSION = "0.7.9";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -909,7 +909,8 @@ export declare const query: {
 	 *  play before these texts (the answer of `inPlayAfter` for the reading before): it starts the reading too, without
 	 *  its name. `chars`: the budget (default 2500; null: no bound); what did not fit is in `left`. `most`: how many
 	 *  nodes named or carried the reading starts from at most — those the texts name first, then the carried ones, the
-	 *  least idle first (default: all). Each node says why it is there (`tie`). A node that holds only under a
+	 *  least idle first (default: all). `touched`: what the texts bring into play without naming it, with the words
+	 *  that show it (the answer of the `touch` step, which takes a model): each counts as named. Each node says why it is there (`tie`). A node that holds only under a
 	 *  condition gives it as `premise`, whole or as a gist: whoever reads the node reads what must be so for it to
 	 *  hold. Nothing in play: no nodes. */
 	inPlay(s: State, o: {
@@ -919,6 +920,10 @@ export declare const query: {
 		carried?: {
 			node: Id;
 			idle: number;
+		}[];
+		touched?: {
+			node: Id;
+			words: string;
 		}[];
 		chars?: number | null;
 		most?: number | null;
@@ -937,9 +942,12 @@ export declare const query: {
 				part: string;
 				text: string;
 			}[];
-			/** named: the texts name it (words). carried: in play since before. is: what `who` is (by the link `label`). link: reached from `from` by the link `label` (inward: it links to `from`). */
+			/** named: the texts name it (words). meant: they bring it into play without its name (`touched`; words). carried: in play since before. is: what `who` is (by the link `label`). link: reached from `from` by the link `label` (inward: it links to `from`). */
 			tie: {
 				how: "named";
+				words: string;
+			} | {
+				how: "meant";
 				words: string;
 			} | {
 				how: "carried";
@@ -958,6 +966,7 @@ export declare const query: {
 			node: Id;
 			name: string;
 			words: string;
+			meant?: true;
 		}[];
 		carried: {
 			node: Id;
@@ -1121,7 +1130,7 @@ export interface Message {
 /** One request for a model: send `messages`, get text back, hand it to the step's accept. schema: the JSON Schema
  *  the answer is checked against (for a provider that takes one). */
 export interface Step {
-	task: "read" | "foresee" | "deliberate" | "judge" | "fill" | "identify";
+	task: "read" | "foresee" | "deliberate" | "judge" | "fill" | "identify" | "touch";
 	messages: Message[];
 	schema: object;
 	maxTokens: number; /** What accept needs again (opaque). */
@@ -1406,6 +1415,33 @@ export declare const identify: {
 	prepare(s: State, input: IdentifyInput): Step | null;
 	/** The model's answer, held to the candidates it was offered. */
 	accept(s: State, step: Step, answer: string, how?: Answered): IdentifyResult;
+};
+export interface TouchInput {
+	/** The text read. */
+	text: string;
+	/** Those whose own things the text may show (the scene): what belongs to them is offered too. */
+	owners?: Id[];
+	/** How many of the story's fights are offered beside the entries, at most: those most like the text (default 8;
+	 *  0: none). */
+	fights?: number;
+}
+export type TouchResult = 
+/** touched: the nodes of the setting the text brings into play though it does not name them, each with the words
+ *  of the text that show it — for `query.inPlay` as `touched`. notes: what was left out. */
+{
+	ok: true;
+	touched: {
+		node: Id;
+		words: string;
+	}[];
+	notes: string[];
+} | Unusable;
+export declare const touch: {
+	/** The request that says it; null when the world has no setting or the text is empty. The list of the world's
+	 *  entries is the same for every text and stands first in the request. */
+	prepare(s: State, input: TouchInput): Step | null;
+	/** The model's answer, held to what was offered and to the words of the text. */
+	accept(s: State, step: Step, answer: string, how?: Answered): TouchResult;
 };
 
 export {};

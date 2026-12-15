@@ -20,7 +20,7 @@ describe('the public interface holds', () => {
   });
 
   it('CT2 the exported names are these', () => {
-    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'query', 'read', 'reduce']);
+    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'query', 'read', 'reduce', 'touch']);
     expect(Object.keys(api.query).sort()).toEqual(['confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.foresee).sort()).toEqual(['accept', 'prepare']);
@@ -28,16 +28,17 @@ describe('the public interface holds', () => {
     expect(Object.keys(api.judge).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
+    expect(Object.keys(api.touch).sort()).toEqual(['accept', 'prepare']);
     expect(api.API_VERSION).toMatch(/^0[.]7[.]\d+$/);   // the fixture is contract-0.7: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {
     const world = { entities: [{ id: 'a', name: 'Anna', kind: 'person' }, { id: 'b', name: 'Bo', kind: 'person' }], setting: { basis: 'x', nodes: [{ id: 'c', kind: 'concept', name: 'Ordinary', gist: 'No training.', text: 'No training.', source_refs: [] }], links: [] } };
     const entries = [{ type: 'event', at: 4, id: 'e1', title: 'Bo robs Anna', actors: ['b'], affected: ['a'] }, { type: 'confrontation', at: 5, participants: ['a', 'b'] }];
-    const ask = [{ op: 'read.prepare', args: [{ text: 'Anna waits.' }] }, { op: 'foresee.prepare', args: [{}] }, { op: 'deliberate.prepare', args: [{ people: ['a'], text: 'Bo lies to Anna.' }] }, { op: 'judge.prepare', args: [{ message: 'Anna swings.' }] }, { op: 'fill.prepare', args: [{}] }, { op: 'identify.prepare', args: [{ text: 'Zzz.' }] }];
+    const ask = [{ op: 'read.prepare', args: [{ text: 'Anna waits.' }] }, { op: 'foresee.prepare', args: [{}] }, { op: 'deliberate.prepare', args: [{ people: ['a'], text: 'Bo lies to Anna.' }] }, { op: 'judge.prepare', args: [{ message: 'Anna swings.' }] }, { op: 'fill.prepare', args: [{}] }, { op: 'identify.prepare', args: [{ text: 'Zzz.' }] }, { op: 'touch.prepare', args: [{ text: 'Anna has had no training.' }] }];
     const out = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask }), encoding: 'utf8' }));
     expect(out.ok).toBe(true);
-    expect(out.answers.map((x: any) => x && x.task)).toEqual(['read', 'foresee', 'deliberate', 'judge', 'fill', null]);
+    expect(out.answers.map((x: any) => x && x.task)).toEqual(['read', 'foresee', 'deliberate', 'judge', 'fill', null, 'touch']);
     const back = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask: [{ op: 'fill.accept', args: [out.answers[4], JSON.stringify({ people: [{ who: 'a', links: [{ node: 'c', label: 'is' }], style: null }] })] }] }), encoding: 'utf8' }));
     expect(back.answers[0]).toMatchObject({ ok: true, entries: [{ type: 'link', who: 'a', node: 'c', filled: true }] });
   });

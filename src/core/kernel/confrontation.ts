@@ -249,7 +249,7 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
   /** From a start that is a node (true: every such start; or those listed), also the nodes that link to it — one
    *  step, after everything reached along the links, and never into what belongs to one entity: what depends on it,
    *  what is made of it, what counters it. For reading by what a text names; a fight's walk does not. */ inward?: boolean | readonly Id[];
-  /** Which of the nodes beyond a start's own are taken from that start (none given: all). */ follow?: (start: Id, node: SettingNode) => boolean;
+  /** Which of the nodes beyond a start's own are taken from that start (none given: all). inward: the node links to the start. */ follow?: (start: Id, node: SettingNode, inward?: true) => boolean;
   /** Nodes given as their gist however near they are. */ gist?: ReadonlySet<Id>;
   /** Also the fights of others that are of the same kind (never with `objective`: another's fight is no mechanism of this one). */ alike?: boolean;
   /** When a node's event is, for a world that has events in time (precedents are told in their order). */ when?: (eventId: Id) => { lo: number; hi: number; exact: boolean } | null }): Walk {
@@ -286,7 +286,7 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
       frontier = next;
     }
     // what links to a node the walk started from (not followed further)
-    if ((opts.inward === true || (Array.isArray(opts.inward) && opts.inward.includes(e))) && N.has(e) && opts.maxDepth >= 2) for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from)!.owner && !seen.get(l.from)?.from.has(e)) reach(l.from, 2, e, e, l.label, true);
+    if ((opts.inward === true || (Array.isArray(opts.inward) && opts.inward.includes(e))) && N.has(e) && opts.maxDepth >= 2) for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from)!.owner && !seen.get(l.from)?.from.has(e) && (!opts.follow || opts.follow(e, N.get(l.from)!, true))) reach(l.from, 2, e, e, l.label, true);
   }
   // fights of others of the same kind: the precedents that are a case of what the starts are
   if (opts.alike && !opts.objective) {

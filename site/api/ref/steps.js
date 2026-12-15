@@ -180,4 +180,22 @@ const step = K.identify.prepare(s, { text, here: ['mara'],
   people: [{ name: 'the old net-mender', description: 'an old man mending nets who sees everything', words: 'A net-mender sat hunched over his work' }] });
 const answer = JSON.stringify({ people: [{ name: 'the old net-mender', id: 'wen', why: 'a net-mender who sees everything' }], things: [] });
 return K.identify.accept(s, step, answer);`),
+  st('touch', 'touch.prepare(s, input) → Step | null   ·   touch.accept(s, step, answer, { cut? }) → { ok, touched, notes }',
+    `<p>Says what of the setting a text brings into play without naming it. A text seldom writes a node's name. It says the thing in everyday words ("she plants a thought in his head", for a node named Suggestion), or shows a situation a rule is about (a spell worked in front of passers-by, for a rule of secrecy). <a href="#query-named"><code>query.named</code></a> finds names; which nodes the words <i>mean</i> takes a model.</p>
+<p>The request lists every node of the setting that is the world's own (concepts, rules and abilities: id, kind, name, gist); then what belongs to those in the scene (<code>owners</code>, and whoever the text speaks of); then a few of the story's fights that may bear on the text (precedents: those that are a case of what the text names, and those whose telling shares the most with its words); then the text. The list of the world's own nodes is the same for every text and stands first, so a provider that caches the start of a request reads it once.</p>
+<p>The answer is held to what was offered and to the text: a node that was not offered, or whose words are not in the text, is left out with a note. Give <code>touched</code> to <a href="#query-inPlay"><code>query.inPlay</code></a>: each node counts as named. A precedent reaches a reading by what is written only this way. <code>prepare</code> gives <code>null</code> when the world has no setting or the text is empty.</p>`,
+    `<p>说出一段文字牵涉到、却没有写出名字的设定。文字很少把节点的名字原样写出来：它用日常的说法讲那件事（「她往他脑子里放了个念头」，对应名叫「暗示」的节点），或者写出一条规律所管的情形（当着路人的面施法，对应「神秘必须隐匿」的规律）。<a href="#query-named"><code>query.named</code></a> 只认名字；这些话<i>指的是</i>哪些节点，需要模型来读。</p>
+<p>请求里依次列出：设定中属于世界本身的每个节点（概念、规律、能力：id、种类、名字、概要）；在场的人各自拥有的东西（<code>owners</code>，以及文字里说到的人）；故事里可能与这段文字有关的几场交手（先例：文字提到的东西的实例，以及叙述与这段文字用词最接近的）；最后是文字本身。属于世界本身的那份清单对每段文字都一样，并且排在最前面，所以会缓存请求开头的服务商只需读它一次。</p>
+<p>回答被约束在给出的清单和文字之内：没有列出的节点，或所引的话不在文字里的，一律去掉并留下说明。把 <code>touched</code> 交给 <a href="#query-inPlay"><code>query.inPlay</code></a>：其中每个节点都按「提到了」处理。按文字取设定时，先例只会经这条路进来。世界没有设定或文字为空时，<code>prepare</code> 给出 <code>null</code>。</p>`,
+    [['text', 'string', 'The text read.', '要读的文字。'],
+     ['owners', 'Id[]', 'Those whose own things the text may show (the scene). Those the text speaks of count by themselves. Default none.', '文字可能写到其所有物的人（在场的人）。文字里说到的人自动算上。默认没有。'],
+     ['fights', 'number', 'How many of the story\'s fights are offered beside the nodes, at most. Default 8; 0: none.', '最多把故事里的几场交手列为候选。默认 8；0：不列。']],
+    `const text = 'Harl lunges at her across the quay in the downpour.';
+const step = K.touch.prepare(s, { text });
+// "wet planks" is not written anywhere in the text; "rr-tide" is not a node of this world
+const answer = JSON.stringify({ touched: [{ id: 'r-planks', quote: 'lunges at her across the quay in the downpour' }, { id: 'rr-tide', quote: 'the quay' }] });
+const got = K.touch.accept(s, step, answer);
+const named = K.query.inPlay(s, { texts: [text] }).nodes.map((n) => n.id);
+const read = K.query.inPlay(s, { texts: [text], touched: got.touched }).nodes.map((n) => ({ id: n.id, tie: n.tie }));
+return { ...got, named, read };`),
 ];

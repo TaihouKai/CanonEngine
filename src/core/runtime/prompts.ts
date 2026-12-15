@@ -2,6 +2,7 @@
 
 import { claimsRule, deliberateSystem, lastsRule, relationsRule, timeRule } from '../kernel';
 import { voiceRule } from './voice';
+import { SETTING_TOUCH_TASK } from '../setting/prompts';
 import { COMBAT_FILL_TASK, COMBAT_TASK, COMBAT_WHO_TASK, EVAL_COMBAT, EXTRACT_FIGHT } from '../combat/prompts';
 import { EVAL_HOSTILITY } from '../hostility/prompts';
 
@@ -161,6 +162,9 @@ ${COMBAT_FILL_TASK}`,
   combat_who: `${COMMON}
 ${COMBAT_WHO_TASK}`,
 
+  setting_touch: `${COMMON}
+${SETTING_TOUCH_TASK}`,
+
   // User: the player's Persona is a person of this world like any other: what they can do is read into the same
   // abilities, told in the same parts, that the pack gives its people (and the same links into the setting).
   world_changes: `${COMMON}
@@ -248,6 +252,7 @@ import relateSchema from '../../../schemas/runtime/relate.schema.json';
 import combatSchema from '../../../schemas/runtime/combat.schema.json';
 import combatFillSchema from '../../../schemas/runtime/combat-fill.schema.json';
 import combatWhoSchema from '../../../schemas/runtime/combat-who.schema.json';
+import settingTouchSchema from '../../../schemas/runtime/setting-touch.schema.json';
 import personaAbilitiesSchema from '../../../schemas/runtime/persona-abilities.schema.json';
 import worldChangesSchema from '../../../schemas/runtime/world-changes.schema.json';
 import worldConfirmSchema from '../../../schemas/runtime/world-confirm.schema.json';
@@ -281,7 +286,7 @@ export function annotateShape(prompt: string, schema: unknown): string {
 }
 
 const SCHEMAS: Record<keyof typeof RAW_PROMPTS, unknown> = {
-  extract_user: extractUserSchema, discover: discoverSchema, evaluate: evaluateSchema, adjudicate: adjudicateSchema, impact: impactSchema, plan: planSchema, digest: digestSchema, profile: profileSchema, integrate: integrateSchema, foreknow: foreknowSchema, leap: leapSchema, world_check: worldCheckSchema, mind: mindSchema, affiliations: affiliationsSchema, relate: relateSchema, combat: combatSchema, combat_fill: combatFillSchema, combat_who: combatWhoSchema, persona_abilities: personaAbilitiesSchema, world_changes: worldChangesSchema, world_confirm: worldConfirmSchema,
+  extract_user: extractUserSchema, discover: discoverSchema, evaluate: evaluateSchema, adjudicate: adjudicateSchema, impact: impactSchema, plan: planSchema, digest: digestSchema, profile: profileSchema, integrate: integrateSchema, foreknow: foreknowSchema, leap: leapSchema, world_check: worldCheckSchema, mind: mindSchema, affiliations: affiliationsSchema, relate: relateSchema, combat: combatSchema, combat_fill: combatFillSchema, combat_who: combatWhoSchema, setting_touch: settingTouchSchema, persona_abilities: personaAbilitiesSchema, world_changes: worldChangesSchema, world_confirm: worldConfirmSchema,
 };
 /** Added to the reviewer's instructions only for a pack with time frames (other packs keep the prompt as it was). */
 export const EVAL_FRAMES_NOTE = `7. TIME FRAMES (this pack has them; see time_frames): also return "scene_frame" in the reply object: the id of the frame the scene is in at the END of the reply — where the player character is — when the reply shows them arriving in another frame or coming back (time travel, crossing into another world, entering or waking from a dream); "main" for the main frame; null when they stay in scene_frame_now. A frame is entered only when the reply shows them there, not when it is talked about, watched from afar or planned. scene_end stays on the main clock: a local time stated in the text converts with its frame's conversion; a move between frames takes the main-clock time the text shows (never the gap between local dates).`;

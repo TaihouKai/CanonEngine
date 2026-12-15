@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.70.0 — 2026-12-15
+
+Kernel interface 0.7.9. Packs unchanged.
+
+- **The setting a message is about is found by what the message means, not by the names it happens to write.** Until now a node of the setting graph reached a turn only when its name (or one of its other names) stood in the player's message. A message seldom writes the name. "I put a suggestion on him" did not bring the node named "暗示与记忆操作"; "I strengthen my body with my circuits" did not bring "强化魔术"; and magecraft worked in front of passers-by did not bring the rule of secrecy, whose name has nothing in common with those words — a situation a rule is about is never its name. No list of other names can close that gap.
+  - **One more request beside the reading of the message** (`setting_touch`). The model is given the list of the setting's entries — every concept, rule and ability that is the world's own, one line each, then what belongs to the people in the scene — and the message, and says which entries the message brings into play and by which of its words. The code keeps what holds: an entry that was offered, with words that really stand in the message. What it keeps counts as named: it comes whole, with what it is tied to, and stays in play for the turns that follow.
+  - **A name written outright still counts by itself**, found by code as before, whatever the model says and when the request fails. A failed request costs the turn nothing else.
+  - **Read once, kept with the message.** A reply written again, or a chat opened again, does not ask again.
+  - **The list is the same for every message of a game and stands first in the request**, so a provider that caches the start of a request reads it once. On the TYPE-MOON setting (254 entries) a request is about 12,000 tokens of which all but the message are cached after the first.
+  - The inspector's 设定 page lists what was recognised this way apart from what was named (hover for the words). The option "Give the setting graph when named" turns the request off with the rest.
+- **The story's fights no longer come to a turn in the order of the file.** A precedent that linked to a named node came along with it, the first few of the file: "Lancer goes into spirit form" brought two other Servants cornering a third, for being fights of a Lancer. Which of the many fights that are a case of a thing bear on a message is not in the graph. Now the few fights most like the message (a case of what it names; told in its words) are offered in the same request, and one comes only when the model says the message speaks of it or shows the same thing happening again. A fight's own judge is unchanged: it gets the fights of the same kind as before.
+- Kernel: the `touch` step (`touch.prepare`, `touch.accept`) for any host, and `query.inPlay` takes its answer as `touched`.
+
 ## 1.69.0 — 2026-12-15
 
 Kernel interface 0.7.8 (unchanged). Example packs: Fate/Grand Order 1.6.0, A Certain Magical Index 7.4.0; setting packs TYPE-MOON 1.0.0 and A Certain Magical Index 1.0.0.
