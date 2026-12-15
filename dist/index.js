@@ -57698,6 +57698,7 @@ function tapUsage() {
   });
 }
 var looksRefused = (out) => !/[{[]/.test(out);
+var BESIDE2 = 4;
 var StModel = class {
   constructor() {
     tapUsage();
@@ -57779,15 +57780,50 @@ var StModel = class {
       if (cs && savedTemp !== void 0) cs.temp_openai = savedTemp;
     }
   }
+  // Two kinds of request. One that goes through the tavern's own generation (generateRaw for an analysis task on
+  // the chat's connection, a story draft) uses state the tavern has one of: the temperature set for the call, the
+  // prompt put in its place when the tavern has built its own, the stop signal. Those go out alone, one at a time.
+  // One that goes through a connection profile is a plain request with nothing shared: the engine sends what does
+  // not depend on each other together (the passages of a long text, the checks of a reading, a message's reading
+  // beside what it means of the setting, the parts of a lorebook check), and such requests go out beside each
+  // other, at most BESIDE at a time, never while one of the first kind is out.
+  /** A request that goes alone: after those sent before it, of either kind. */
   serialize(fn) {
-    const p = this.queue.then(fn, fn);
+    const before = [...this.out];
+    const p = this.queue.then(() => Promise.allSettled(before)).then(fn);
     this.queue = p.catch(() => void 0);
     return p;
   }
-  /** Calls go out one at a time (serialize): a call's time limit counts from when it is sent (onStart). */
+  out = /* @__PURE__ */ new Set();
+  free = BESIDE2;
+  waiting = [];
+  /** A request that may go beside others of its kind: after whatever goes alone now, when one of the places is free. */
+  beside(fn) {
+    const alone = this.queue;
+    const p = (async () => {
+      await alone;
+      if (this.free > 0) this.free--;
+      else await new Promise((r) => this.waiting.push(r));
+      try {
+        return await fn();
+      } finally {
+        const next = this.waiting.shift();
+        if (next) next();
+        else this.free++;
+      }
+    })();
+    const done = p.catch(() => void 0).then(() => {
+      this.out.delete(done);
+    });
+    this.out.add(done);
+    return p;
+  }
+  /** A call's time limit counts from when it is really sent (onStart), not from when it was asked for. */
   reportsStart = true;
   runTask(task, messages, opts) {
-    return this.serialize(async () => {
+    const own = task === "mind" ? this.mindProfileId() : task === "copilot" ? this.copilotProfileId() : "";
+    const profile2 = own || this.taskProfileId();
+    return (profile2 ? this.beside.bind(this) : this.serialize.bind(this))(async () => {
       if (opts.signal?.aborted) throw new Error("aborted");
       opts.onStart?.();
       const c = ctx();
@@ -57796,9 +57832,9 @@ var StModel = class {
 [HORAE_INTERNAL:NO_CONTEXT_INJECTION:canon]
 [HORAE_INTERNAL:NO_VECTOR_RECALL:canon]`;
       const token = newId("raw");
-      gen.raw = { token, messages: messages.map((m) => ({ ...m })) };
+      if (!profile2) gen.raw = { token, messages: messages.map((m) => ({ ...m })) };
       const stopRaw = () => {
-        if (!this.taskProfileId()) try {
+        if (!profile2) try {
           c.eventSource?.emit(c.eventTypes?.GENERATION_STOPPED ?? "generation_stopped");
         } catch {
         }
@@ -57807,12 +57843,11 @@ var StModel = class {
       try {
         let budget = opts.maxTokens || 4096;
         const backupId = this.taskBackupProfileId();
-        const hasBackup = !!backupId && backupId !== this.taskProfileId();
+        const hasBackup = !!backupId && backupId !== profile2;
         let why;
         for (let attempt = 1; ; attempt++) {
           try {
-            const own = task === "mind" ? this.mindProfileId() : task === "copilot" ? this.copilotProfileId() : "";
-            const out = own ? await this.complete(msgs, budget, opts.signal, own, "") : await this.complete(msgs, budget, opts.signal);
+            const out = own ? await this.complete(msgs, budget, opts.signal, own, "") : await this.complete(msgs, budget, opts.signal, profile2);
             if (!hasBackup || !looksRefused(out)) return out;
             why = `refused: "${out.replace(/\s+/g, " ").slice(0, 120)}"`;
             break;

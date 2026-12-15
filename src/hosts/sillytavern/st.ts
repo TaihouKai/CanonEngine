@@ -644,6 +644,10 @@ function tapUsage() {
 /** An analysis answer that is a refusal rather than the JSON every task asks for: no JSON object or list at all. */
 export const looksRefused = (out: string) => !/[{[]/.test(out);
 
+/** How many requests through a connection profile are out at once. A browser keeps six connections to one server
+ *  (every request goes through the tavern's own), and the tavern needs some for itself (saving the chat). */
+export const BESIDE = 4;
+
 export class StModel implements ModelPort {
   constructor() { tapUsage(); }
   lastDraftInfo() { return gen.lastDraftInfo; }
@@ -715,16 +719,43 @@ export class StModel implements ModelPort {
     }
   }
 
+  // Two kinds of request. One that goes through the tavern's own generation (generateRaw for an analysis task on
+  // the chat's connection, a story draft) uses state the tavern has one of: the temperature set for the call, the
+  // prompt put in its place when the tavern has built its own, the stop signal. Those go out alone, one at a time.
+  // One that goes through a connection profile is a plain request with nothing shared: the engine sends what does
+  // not depend on each other together (the passages of a long text, the checks of a reading, a message's reading
+  // beside what it means of the setting, the parts of a lorebook check), and such requests go out beside each
+  // other, at most BESIDE at a time, never while one of the first kind is out.
+  /** A request that goes alone: after those sent before it, of either kind. */
   private serialize<T>(fn: () => Promise<T>): Promise<T> {
-    const p = this.queue.then(fn, fn);
+    const before = [...this.out];
+    const p = this.queue.then(() => Promise.allSettled(before)).then(fn);
     this.queue = p.catch(() => undefined);
     return p;
   }
+  private out = new Set<Promise<unknown>>();
+  private free = BESIDE;
+  private waiting: (() => void)[] = [];
+  /** A request that may go beside others of its kind: after whatever goes alone now, when one of the places is free. */
+  private beside<T>(fn: () => Promise<T>): Promise<T> {
+    const alone = this.queue;
+    const p = (async () => {
+      await alone;
+      if (this.free > 0) this.free--; else await new Promise<void>((r) => this.waiting.push(r));
+      try { return await fn(); } finally { const next = this.waiting.shift(); if (next) next(); else this.free++; }
+    })();
+    const done: Promise<unknown> = p.catch(() => undefined).then(() => { this.out.delete(done); });
+    this.out.add(done);
+    return p;
+  }
 
-  /** Calls go out one at a time (serialize): a call's time limit counts from when it is sent (onStart). */
+  /** A call's time limit counts from when it is really sent (onStart), not from when it was asked for. */
   readonly reportsStart = true;
   runTask(task: TaskName, messages: ChatMsg[], opts: { signal?: AbortSignal; maxTokens?: number; onStart?: () => void }): Promise<string> {
-    return this.serialize(async () => {
+    const own = task === 'mind' ? this.mindProfileId() : task === 'copilot' ? this.copilotProfileId() : '';
+    // (the connection is settled when the request is asked for: a setting changed meanwhile is for the next one)
+    const profile = own || this.taskProfileId();
+    return (profile ? this.beside.bind(this) : this.serialize.bind(this))(async () => {
       if (opts.signal?.aborted) throw new Error('aborted');
       opts.onStart?.();
       const c = ctx();
@@ -732,23 +763,22 @@ export class StModel implements ModelPort {
       // Horae fork convention: skip its context injection / vector recall for this internal request.
       if (this.horaePresent) msgs[0].content += `\n[HORAE_INTERNAL:NO_CONTEXT_INJECTION:canon]\n[HORAE_INTERNAL:NO_VECTOR_RECALL:canon]`;
       const token = newId('raw');
-      gen.raw = { token, messages: messages.map((m) => ({ ...m })) };
+      if (!profile) gen.raw = { token, messages: messages.map((m) => ({ ...m })) };
       // generateRaw has no signal parameter; ST aborts raw generations on GENERATION_STOPPED.
-      const stopRaw = () => { if (!this.taskProfileId()) try { (c as any).eventSource?.emit((c as any).eventTypes?.GENERATION_STOPPED ?? 'generation_stopped'); } catch { /* ignore */ } };
+      const stopRaw = () => { if (!profile) try { (c as any).eventSource?.emit((c as any).eventTypes?.GENERATION_STOPPED ?? 'generation_stopped'); } catch { /* ignore */ } };
       opts.signal?.addEventListener('abort', stopRaw, { once: true });
       try {
         // Empty replies are common with reasoning models (thinking uses up the budget) and with
         // provider content filters. Retry with a larger budget before giving up.
         let budget = opts.maxTokens || 4096;
         const backupId = this.taskBackupProfileId();
-        const hasBackup = !!backupId && backupId !== this.taskProfileId();
+        const hasBackup = !!backupId && backupId !== profile;
         // Internal analysis runs near-deterministically (taskTemperature): at a story temperature
         // such as 1.0, models drift and emit broken or truncated JSON.
         let why: string;
         for (let attempt = 1; ; attempt++) {
           try {
-            const own = task === 'mind' ? this.mindProfileId() : task === 'copilot' ? this.copilotProfileId() : '';
-            const out = own ? await this.complete(msgs, budget, opts.signal, own, '') : await this.complete(msgs, budget, opts.signal);
+            const out = own ? await this.complete(msgs, budget, opts.signal, own, '') : await this.complete(msgs, budget, opts.signal, profile);
             if (!hasBackup || !looksRefused(out)) return out;
             why = `refused: "${out.replace(/\s+/g, ' ').slice(0, 120)}"`;
             break;
