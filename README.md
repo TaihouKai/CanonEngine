@@ -122,7 +122,7 @@ Each turn the engine makes several internal analysis calls (read the player's me
 3. In *Extensions → Canon Engine*, choose that profile under **Analysis connection**.
 4. If the analysis model is a reasoning model, put its "thinking off" parameter in **Extra request parameters** (Venice: `venice_parameters: {disable_thinking: true}`). SillyTavern takes Include Body Parameters from the active chat preset, not from the profile, so set them here.
 
-The GM's story replies always use the chat's own connection; only internal analysis uses the profile (at `taskTemperature`, default 0.2). A backup analysis connection takes over when the main one fails. If the chosen profile is deleted, turns stop with an actionable error instead of silently using the story model. **Character plans** can use a connection of their own (**Model for character plans**; default: the analysis connection).
+The GM's story replies always use the chat's own connection; only internal analysis uses the profile (at `taskTemperature`, default 0.2). Analysis requests that do not wait for each other go out beside each other (at most four at a time). A backup analysis connection takes over when the main one fails. If the chosen profile is deleted, turns stop with an actionable error instead of silently using the story model. **Character plans** can use a connection of their own (**Model for character plans**; default: the analysis connection).
 
 ## Playing
 

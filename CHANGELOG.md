@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.72.0 — 2026-12-16
+
+- **With an analysis connection set, the analysis requests of a turn that do not wait for each other are sent beside each other.** The engine already asked for them at the same moment (what the player's message establishes beside what it means of the setting; the passages of a long text; the check of each ability and each name; what the reply means of the setting beside its review), but the tavern adapter sent every request one after another. Requests through a connection profile depend on nothing the tavern shares, so they now go out together, at most four at a time (a browser keeps six connections to a server and the tavern needs some itself). Measured on a live tavern: a message that took eight requests to read (two passages, six checks) was read in about 2 seconds instead of about 10; over a turn of about a minute that is some 8 seconds less with a long message and 3 to 4 with a short one. What was sent, the answers and the tokens counted are the same.
+  - Without an analysis connection nothing changes: requests through the tavern's own generation, and the story draft, use state the tavern shares and still go one at a time, never while requests of the other kind are out.
+  - A request cancelled or failed gives its place back; one cancelled before it was sent is not sent.
+- Tried and not adopted: splitting the review of a reply into two or three requests (what agrees with the records; how people speak and what the player character is made to do; what the reply establishes). Measured on one real review with errors written into the reply, four runs each: the parts answered in about 4 seconds against 7 for the whole (they run beside each other), at 63% more input tokens for every review (67,000 against 41,000: each part needs most of the same records); what was found was the same within the spread of the runs, and what the whole review misses the parts missed too. Not enough time for that cost, so the review stays one request.
+
 ## 1.71.2 — 2026-12-16
 
 Kernel interface 0.8.2.
