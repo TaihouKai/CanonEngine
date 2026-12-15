@@ -1230,7 +1230,8 @@ var CanonKernel = (() => {
     const most = a.most ?? null;
     const L = index.world, st = index.state;
     const N = settingNodes(L, st);
-    const named = withTouched(namedNow(index, a.texts, a.owners || []), (a.touched || []).filter((t) => N.has(t.node)), a.texts, most);
+    const not = new Set(a.unmeant || []);
+    const named = withTouched(namedNow(index, a.texts, a.owners || []).filter((n) => !not.has(n.node)), (a.touched || []).filter((t) => N.has(t.node)), a.texts, most);
     const now = uniq(named.map((n) => n.node));
     const waiting = [...a.carried || []].filter((c) => N.has(c.node) && !now.includes(c.node)).sort((x, y) => x.idle - y.idle);
     const carried = most === null ? waiting : waiting.slice(0, Math.max(0, most - now.length));
@@ -2415,7 +2416,8 @@ var CanonKernel = (() => {
      *  its name. `chars`: the budget (default 2500; null: no bound); what did not fit is in `left`. `most`: how many
      *  nodes named or carried the reading starts from at most — those the texts name first, then the carried ones, the
      *  least idle first (default: all). `touched`: what the texts bring into play without naming it, with the words
-     *  that show it (the answer of the `touch` step, which takes a model): each counts as named. Each node says why it is there (`tie`). A node that holds only under a
+     *  that show it (the answer of the `touch` step, which takes a model): each counts as named. `unmeant`: nodes whose
+     *  name stands in the texts with another meaning (the same answer): not named by them. Each node says why it is there (`tie`). A node that holds only under a
      *  condition gives it as `premise`, whole or as a gist: whoever reads the node reads what must be so for it to
      *  hold. Nothing in play: no nodes. */
     inPlay(s, o) {
@@ -2426,7 +2428,8 @@ var CanonKernel = (() => {
       const N = settingNodes(s.world, s._state);
       for (const c of o.carried || []) if (!c || typeof c.node !== "string" || !N.has(c.node) || !Number.isInteger(c.idle) || c.idle < 0) throw new EngineError("invalid_input", 'query.inPlay: "carried" is a list of { node, idle }: a node of the setting and a whole number, 0 or more');
       for (const t of o.touched || []) if (!t || typeof t.node !== "string" || !N.has(t.node) || typeof t.words !== "string") throw new EngineError("invalid_input", 'query.inPlay: "touched" is a list of { node, words }: a node of the setting and the words that show it');
-      const r = readSetting(s._index, { texts: o.texts, owners: o.owners, actors: o.actors, carried: o.carried, touched: o.touched, chars: o.chars === null ? Infinity : o.chars ?? 2500, most: o.most ?? null });
+      for (const id of o.unmeant || []) if (typeof id !== "string" || !N.has(id)) throw new EngineError("invalid_input", 'query.inPlay: "unmeant" is a list of nodes of the setting');
+      const r = readSetting(s._index, { texts: o.texts, owners: o.owners, actors: o.actors, carried: o.carried, touched: o.touched, unmeant: o.unmeant, chars: o.chars === null ? Infinity : o.chars ?? 2500, most: o.most ?? null });
       if (!r) return { nodes: [], named: [], carried: [], are: [], left: [], chars: 0 };
       return {
         nodes: r.nodes.map((x) => ({
@@ -7252,7 +7255,7 @@ var CanonKernel = (() => {
         errors++;
       }
       for (const key0 in data) {
-        if (!(key0 === "touched")) {
+        if (!(key0 === "touched" || key0 === "not_meant")) {
           const err1 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
           if (vErrors === null) {
             vErrors = [err1];
@@ -7362,12 +7365,112 @@ var CanonKernel = (() => {
           errors++;
         }
       }
+      if (data.not_meant !== void 0) {
+        let data4 = data.not_meant;
+        if (Array.isArray(data4)) {
+          const len1 = data4.length;
+          for (let i1 = 0; i1 < len1; i1++) {
+            let data5 = data4[i1];
+            if (data5 && typeof data5 == "object" && !Array.isArray(data5)) {
+              if (data5.id === void 0) {
+                const err11 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+                if (vErrors === null) {
+                  vErrors = [err11];
+                } else {
+                  vErrors.push(err11);
+                }
+                errors++;
+              }
+              if (data5.quote === void 0) {
+                const err12 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "quote" }, message: "must have required property 'quote'" };
+                if (vErrors === null) {
+                  vErrors = [err12];
+                } else {
+                  vErrors.push(err12);
+                }
+                errors++;
+              }
+              for (const key2 in data5) {
+                if (!(key2 === "id" || key2 === "quote")) {
+                  const err13 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+                  if (vErrors === null) {
+                    vErrors = [err13];
+                  } else {
+                    vErrors.push(err13);
+                  }
+                  errors++;
+                }
+              }
+              if (data5.id !== void 0) {
+                let data6 = data5.id;
+                if (typeof data6 === "string") {
+                  if (func1(data6) > 120) {
+                    const err14 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                    if (vErrors === null) {
+                      vErrors = [err14];
+                    } else {
+                      vErrors.push(err14);
+                    }
+                    errors++;
+                  }
+                } else {
+                  const err15 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err15];
+                  } else {
+                    vErrors.push(err15);
+                  }
+                  errors++;
+                }
+              }
+              if (data5.quote !== void 0) {
+                let data7 = data5.quote;
+                if (typeof data7 === "string") {
+                  if (func1(data7) > 300) {
+                    const err16 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                    if (vErrors === null) {
+                      vErrors = [err16];
+                    } else {
+                      vErrors.push(err16);
+                    }
+                    errors++;
+                  }
+                } else {
+                  const err17 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                  if (vErrors === null) {
+                    vErrors = [err17];
+                  } else {
+                    vErrors.push(err17);
+                  }
+                  errors++;
+                }
+              }
+            } else {
+              const err18 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+              if (vErrors === null) {
+                vErrors = [err18];
+              } else {
+                vErrors.push(err18);
+              }
+              errors++;
+            }
+          }
+        } else {
+          const err19 = { instancePath: instancePath + "/not_meant", schemaPath: "#/properties/not_meant/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+          if (vErrors === null) {
+            vErrors = [err19];
+          } else {
+            vErrors.push(err19);
+          }
+          errors++;
+        }
+      }
     } else {
-      const err11 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+      const err20 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
       if (vErrors === null) {
-        vErrors = [err11];
+        vErrors = [err20];
       } else {
-        vErrors.push(err11);
+        vErrors.push(err20);
       }
       errors++;
     }
@@ -8567,6 +8670,27 @@ var CanonKernel = (() => {
           ],
           additionalProperties: false
         }
+      },
+      not_meant: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: {
+              type: "string",
+              maxLength: 120
+            },
+            quote: {
+              type: "string",
+              maxLength: 300
+            }
+          },
+          required: [
+            "id",
+            "quote"
+          ],
+          additionalProperties: false
+        }
       }
     },
     required: [
@@ -8765,7 +8889,7 @@ SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,
   var TOUCH_KEYS = { message: "text" };
   var TOUCH_WORDS = { Msg: "The text", msg: "the text" };
   var touchTask = (w) => `TASK: Say which entries of this world's setting ${w.msg} brings into play, whether it names them or not.
-The input has: setting (every entry that is the world's own, one a line: id | kind | name | what it is); theirs, when there are any (entries that belong to someone in the scene: id | whose | name | what it is); fights, when there are any (fights this world's story has, that may bear on ${w.msg}: id | name | what happened); and ${w.msg}.
+The input has: setting (every entry that is the world's own, one a line: id | kind | name | what it is); theirs, when there are any (entries that belong to someone in the scene: id | whose | name | what it is); fights, when there are any (fights this world's story has, that may bear on ${w.msg}: id | name | what happened); named, when there are any (entries whose name stands in ${w.msg} as written: id | name | the words found); and ${w.msg}.
 An entry is in play when ${w.msg} itself shows it:
 - someone does, uses, attempts or undergoes the very thing the entry is \u2014 said in everyday words, by a part of its name, a nickname, or a description of what it does or how it looks; or
 - ${w.msg} shows a situation the entry rules on: an act its rule forbids, demands, limits or puts a price on, a condition it says matters, whether or not anyone in the story thinks of the rule.
@@ -8774,7 +8898,8 @@ Not in play: what is only of the same field or loosely associated; the world's b
 A fight of fights is in play only when ${w.msg} speaks of that fight, or shows the same thing happening again (the technique or the situation that decided it). That its people or their kind are mentioned is not enough.
 Most texts bring in few entries, many none: an empty list is a good answer.
 For each one in play: id (copied from the lists), quote (the words of ${w.msg} that show it: copied exactly, one short span).
-SHAPE: {"touched":[{"id":"","quote":""}]}`;
+The entries of named count as in play without your saying so: leave them out of touched. But a name is also an ordinary word. Where the words found are plainly not the entry \u2014 a nickname or a figure of speech ("our little angel" is no angel), an everyday word that only looks the same, part of another word or of someone's name \u2014 put the entry in not_meant, with quote: the words around it in ${w.msg} that show the other sense (copied exactly). When it could be the entry, it is: leave it out of not_meant.
+SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
   var line = (...parts) => parts.map((x) => String(x || "").replace(/\s+/g, " ").trim()).join(" | ");
   function touchTurn(a) {
     const index = a.index, L = index.world;
@@ -8787,11 +8912,14 @@ SHAPE: {"touched":[{"id":"","quote":""}]}`;
     const theirs = [...N.values()].filter((n) => entry(n.kind) && n.owner && own.has(n.owner));
     const fights = uniq([...a.fights || []]).map((id) => N.get(id)).filter((n) => !!n && n.kind === "precedent");
     if (!shared.length && !theirs.length && !fights.length) return null;
+    const named = (a.named || []).filter((n) => N.has(n.node));
+    const isNamed = new Set(named.map((n) => n.node));
     const offered = [...shared, ...theirs, ...fights].map((n) => n.id);
     const input = {
       setting: shared.map((n) => line(n.id, n.kind, n.name, n.gist)),
       ...theirs.length ? { theirs: theirs.map((n) => line(n.id, n.owner === n.id ? "itself" : `of ${index.entityName(n.owner)}`, n.name, n.gist)) } : {},
       ...fights.length ? { fights: fights.map((n) => line(n.id, n.name, n.gist)) } : {},
+      ...named.length ? { named: named.map((n) => line(n.node, N.get(n.node).name, n.words)) } : {},
       [(a.keys || TOUCH_KEYS).message]: text
     };
     const can = new Set(offered);
@@ -8799,7 +8927,7 @@ SHAPE: {"touched":[{"id":"","quote":""}]}`;
       input,
       offered,
       accept(out) {
-        const touched = [], refused = [];
+        const touched = [], unmeant = [], refused = [];
         for (const t of out?.touched || []) {
           const id = String(t?.id || "").trim();
           if (!id) continue;
@@ -8811,9 +8939,22 @@ SHAPE: {"touched":[{"id":"","quote":""}]}`;
             refused.push({ id, why: "words not in the text" });
             continue;
           }
-          if (!touched.some((x) => x.node === id)) touched.push({ node: id, words: String(t.quote).trim(), meant: true });
+          if (!isNamed.has(id) && !touched.some((x) => x.node === id)) touched.push({ node: id, words: String(t.quote).trim(), meant: true });
         }
-        return { touched, refused };
+        for (const t of out?.not_meant || []) {
+          const id = String(t?.id || "").trim();
+          if (!id) continue;
+          if (!isNamed.has(id)) {
+            refused.push({ id, why: "not a name in the text" });
+            continue;
+          }
+          if (!quoteInText(String(t.quote || ""), text)) {
+            refused.push({ id, why: "words not in the text" });
+            continue;
+          }
+          if (!unmeant.includes(id) && !(out?.touched || []).some((x) => String(x?.id || "").trim() === id)) unmeant.push(id);
+        }
+        return { touched, unmeant, refused };
       }
     };
   }
@@ -10350,7 +10491,8 @@ ${touchTask(TOUCH_WORDS)}`;
     for (const id of input.owners || []) if (typeof id !== "string" || !idx.entityExists(id)) throw new EngineError("invalid_input", `touch: unknown entity "${String(id)}"`);
     if (input.fights !== void 0 && !(Number.isInteger(input.fights) && input.fights >= 0)) throw new EngineError("invalid_input", 'touch: "fights" is a whole number, 0 or more');
     const owners = uniq([...input.owners || [], ...idx.scanEntities(input.text).map((m) => m.id).filter((id) => idx.entityExists(id))]);
-    return touchTurn({ index: idx, text: input.text, owners, fights: fightsLike(idx, input.text, namedInText(idx, input.text, owners).map((n) => n.node), input.fights ?? 8) });
+    const named = namedInText(idx, input.text, owners);
+    return touchTurn({ index: idx, text: input.text, owners, named, fights: fightsLike(idx, input.text, named.map((n) => n.node), input.fights ?? 8) });
   }
   var touch = {
     /** The request that says it; null when the world has no setting or the text is empty. The list of the world's
@@ -10374,13 +10516,14 @@ ${touchTask(TOUCH_WORDS)}`;
       const got = parse(step, answer, how, setting_touch);
       if (!("out" in got)) return got;
       const turn = touchOf(s, step.context.input);
-      if (!turn) return { ok: true, touched: [], notes: [] };
+      if (!turn) return { ok: true, touched: [], unmeant: [], notes: [] };
       const r = turn.accept(got.out);
       const N = settingNodes(s.world, s._state);
       return {
         ok: true,
         touched: r.touched.map((t) => ({ node: t.node, words: t.words })),
-        notes: r.refused.map((x) => x.why === "not offered" ? `"${x.id}" is not an entry that was offered (left out)` : `${N.get(x.id)?.name || x.id}: the words given for it are not in the text (left out)`)
+        unmeant: r.unmeant,
+        notes: r.refused.map((x) => x.why === "not offered" ? `"${x.id}" is not an entry that was offered (left out)` : x.why === "not a name in the text" ? `${N.get(x.id)?.name || x.id}: said not to be meant, but the text does not name it (ignored)` : `${N.get(x.id)?.name || x.id}: the words given for it are not in the text (left out)`)
       };
     }
   };

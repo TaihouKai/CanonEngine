@@ -128,13 +128,15 @@ function withTouched(named: NamedNode[], touched: readonly { node: Id; words: st
  *  `chars`: the budget. `most`: how many nodes named or carried a reading starts from at most (those the texts name
  *  first, then the carried ones, the least idle first; null: all). `touched`: what the texts bring into play without
  *  its name, with the words that show it (the answer of the touch step): each counts as named, in the order of the
- *  texts with the names; a node the texts also name is named. Null: nothing of the setting is in play. */
-export function readSetting(index: WorldIndex, a: { texts: readonly string[]; owners?: readonly Id[]; actors?: readonly Id[]; carried?: readonly Carried[]; touched?: readonly { node: Id; words: string }[]; chars: number; most?: number | null }): SettingReading | null {
+ *  texts with the names; a node the texts also name is named. `unmeant`: nodes whose name stands in the texts with
+ *  another meaning (the same step says it): not named by them. Null: nothing of the setting is in play. */
+export function readSetting(index: WorldIndex, a: { texts: readonly string[]; owners?: readonly Id[]; actors?: readonly Id[]; carried?: readonly Carried[]; touched?: readonly { node: Id; words: string }[]; unmeant?: readonly Id[]; chars: number; most?: number | null }): SettingReading | null {
   if (index.world.setting.none !== null) return null;
   const most = a.most ?? null;
   const L = index.world, st = index.state;
   const N = settingNodes(L, st);
-  const named = withTouched(namedNow(index, a.texts, a.owners || []), (a.touched || []).filter((t) => N.has(t.node)), a.texts, most);
+  const not = new Set(a.unmeant || []);
+  const named = withTouched(namedNow(index, a.texts, a.owners || []).filter((n) => !not.has(n.node)), (a.touched || []).filter((t) => N.has(t.node)), a.texts, most);
   const now = uniq(named.map((n) => n.node));
   const waiting = [...(a.carried || [])].filter((c) => N.has(c.node) && !now.includes(c.node)).sort((x, y) => x.idle - y.idle);
   const carried = most === null ? waiting : waiting.slice(0, Math.max(0, most - now.length));

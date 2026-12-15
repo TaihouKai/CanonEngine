@@ -5243,7 +5243,7 @@ function validate26(data, { instancePath = "", parentData, parentDataProperty, r
       errors++;
     }
     for (const key0 in data) {
-      if (!(key0 === "touched")) {
+      if (!(key0 === "touched" || key0 === "not_meant")) {
         const err1 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
         if (vErrors === null) {
           vErrors = [err1];
@@ -5353,12 +5353,112 @@ function validate26(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
+    if (data.not_meant !== void 0) {
+      let data4 = data.not_meant;
+      if (Array.isArray(data4)) {
+        const len1 = data4.length;
+        for (let i1 = 0; i1 < len1; i1++) {
+          let data5 = data4[i1];
+          if (data5 && typeof data5 == "object" && !Array.isArray(data5)) {
+            if (data5.id === void 0) {
+              const err11 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+              if (vErrors === null) {
+                vErrors = [err11];
+              } else {
+                vErrors.push(err11);
+              }
+              errors++;
+            }
+            if (data5.quote === void 0) {
+              const err12 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "quote" }, message: "must have required property 'quote'" };
+              if (vErrors === null) {
+                vErrors = [err12];
+              } else {
+                vErrors.push(err12);
+              }
+              errors++;
+            }
+            for (const key2 in data5) {
+              if (!(key2 === "id" || key2 === "quote")) {
+                const err13 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+                if (vErrors === null) {
+                  vErrors = [err13];
+                } else {
+                  vErrors.push(err13);
+                }
+                errors++;
+              }
+            }
+            if (data5.id !== void 0) {
+              let data6 = data5.id;
+              if (typeof data6 === "string") {
+                if (func1(data6) > 120) {
+                  const err14 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err14];
+                  } else {
+                    vErrors.push(err14);
+                  }
+                  errors++;
+                }
+              } else {
+                const err15 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err15];
+                } else {
+                  vErrors.push(err15);
+                }
+                errors++;
+              }
+            }
+            if (data5.quote !== void 0) {
+              let data7 = data5.quote;
+              if (typeof data7 === "string") {
+                if (func1(data7) > 300) {
+                  const err16 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err16];
+                  } else {
+                    vErrors.push(err16);
+                  }
+                  errors++;
+                }
+              } else {
+                const err17 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err17];
+                } else {
+                  vErrors.push(err17);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err18 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err18];
+            } else {
+              vErrors.push(err18);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err19 = { instancePath: instancePath + "/not_meant", schemaPath: "#/properties/not_meant/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err19];
+        } else {
+          vErrors.push(err19);
+        }
+        errors++;
+      }
+    }
   } else {
-    const err11 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err20 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err11];
+      vErrors = [err20];
     } else {
-      vErrors.push(err11);
+      vErrors.push(err20);
     }
     errors++;
   }
@@ -5373,7 +5473,7 @@ var READ2 = aspectReader(["nature"]);
 // src/core/kernel/setting-touch.ts
 var TOUCH_WORDS = { Msg: "The text", msg: "the text" };
 var touchTask = (w) => `TASK: Say which entries of this world's setting ${w.msg} brings into play, whether it names them or not.
-The input has: setting (every entry that is the world's own, one a line: id | kind | name | what it is); theirs, when there are any (entries that belong to someone in the scene: id | whose | name | what it is); fights, when there are any (fights this world's story has, that may bear on ${w.msg}: id | name | what happened); and ${w.msg}.
+The input has: setting (every entry that is the world's own, one a line: id | kind | name | what it is); theirs, when there are any (entries that belong to someone in the scene: id | whose | name | what it is); fights, when there are any (fights this world's story has, that may bear on ${w.msg}: id | name | what happened); named, when there are any (entries whose name stands in ${w.msg} as written: id | name | the words found); and ${w.msg}.
 An entry is in play when ${w.msg} itself shows it:
 - someone does, uses, attempts or undergoes the very thing the entry is \u2014 said in everyday words, by a part of its name, a nickname, or a description of what it does or how it looks; or
 - ${w.msg} shows a situation the entry rules on: an act its rule forbids, demands, limits or puts a price on, a condition it says matters, whether or not anyone in the story thinks of the rule.
@@ -5382,7 +5482,8 @@ Not in play: what is only of the same field or loosely associated; the world's b
 A fight of fights is in play only when ${w.msg} speaks of that fight, or shows the same thing happening again (the technique or the situation that decided it). That its people or their kind are mentioned is not enough.
 Most texts bring in few entries, many none: an empty list is a good answer.
 For each one in play: id (copied from the lists), quote (the words of ${w.msg} that show it: copied exactly, one short span).
-SHAPE: {"touched":[{"id":"","quote":""}]}`;
+The entries of named count as in play without your saying so: leave them out of touched. But a name is also an ordinary word. Where the words found are plainly not the entry \u2014 a nickname or a figure of speech ("our little angel" is no angel), an everyday word that only looks the same, part of another word or of someone's name \u2014 put the entry in not_meant, with quote: the words around it in ${w.msg} that show the other sense (copied exactly). When it could be the entry, it is: leave it out of not_meant.
+SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
 
 // src/core/kernel/timing.ts
 var untimedAdvanceMax = (cal = STANDARD_CALENDAR) => Math.max(1, Math.round(cal.scene / 9));
@@ -33700,7 +33801,7 @@ function validate102(data, { instancePath = "", parentData, parentDataProperty, 
       errors++;
     }
     for (const key0 in data) {
-      if (!(key0 === "touched")) {
+      if (!(key0 === "touched" || key0 === "not_meant")) {
         const err1 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
         if (vErrors === null) {
           vErrors = [err1];
@@ -33810,12 +33911,112 @@ function validate102(data, { instancePath = "", parentData, parentDataProperty, 
         errors++;
       }
     }
+    if (data.not_meant !== void 0) {
+      let data4 = data.not_meant;
+      if (Array.isArray(data4)) {
+        const len1 = data4.length;
+        for (let i1 = 0; i1 < len1; i1++) {
+          let data5 = data4[i1];
+          if (data5 && typeof data5 == "object" && !Array.isArray(data5)) {
+            if (data5.id === void 0) {
+              const err11 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+              if (vErrors === null) {
+                vErrors = [err11];
+              } else {
+                vErrors.push(err11);
+              }
+              errors++;
+            }
+            if (data5.quote === void 0) {
+              const err12 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "quote" }, message: "must have required property 'quote'" };
+              if (vErrors === null) {
+                vErrors = [err12];
+              } else {
+                vErrors.push(err12);
+              }
+              errors++;
+            }
+            for (const key2 in data5) {
+              if (!(key2 === "id" || key2 === "quote")) {
+                const err13 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+                if (vErrors === null) {
+                  vErrors = [err13];
+                } else {
+                  vErrors.push(err13);
+                }
+                errors++;
+              }
+            }
+            if (data5.id !== void 0) {
+              let data6 = data5.id;
+              if (typeof data6 === "string") {
+                if (func2(data6) > 120) {
+                  const err14 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err14];
+                  } else {
+                    vErrors.push(err14);
+                  }
+                  errors++;
+                }
+              } else {
+                const err15 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err15];
+                } else {
+                  vErrors.push(err15);
+                }
+                errors++;
+              }
+            }
+            if (data5.quote !== void 0) {
+              let data7 = data5.quote;
+              if (typeof data7 === "string") {
+                if (func2(data7) > 300) {
+                  const err16 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err16];
+                  } else {
+                    vErrors.push(err16);
+                  }
+                  errors++;
+                }
+              } else {
+                const err17 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err17];
+                } else {
+                  vErrors.push(err17);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err18 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err18];
+            } else {
+              vErrors.push(err18);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err19 = { instancePath: instancePath + "/not_meant", schemaPath: "#/properties/not_meant/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err19];
+        } else {
+          vErrors.push(err19);
+        }
+        errors++;
+      }
+    }
   } else {
-    const err11 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err20 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err11];
+      vErrors = [err20];
     } else {
-      vErrors.push(err11);
+      vErrors.push(err20);
     }
     errors++;
   }

@@ -27,9 +27,9 @@ const REVIEW = 'For the review: a reply that plainly goes against an entry here 
 /** The setting in play for this turn: the section for the game master (review: with the reviewer's line), and what
  *  was read. `actors`: those acting whatever the texts say (the player characters). `carried`: what was in play
  *  before this turn (inPlayAfter of the last reply's read). `touched`: what the player's message means without
- *  naming it (touch.ts). Null: nothing of the setting is in play. */
-export function settingInPlay(index: GameIndex, a: { texts: string[]; owners: Id[]; actors?: Id[]; carried?: Carried[]; touched?: { node: Id; words: string }[]; review?: boolean; settings?: Partial<SettingReadSettings> }): { section: string; read: SettingRead } | null {
-  const r = readSetting(index, { texts: a.texts, owners: a.owners, actors: a.actors, carried: a.carried, touched: a.touched, chars: a.settings?.budgetChars ?? DEFAULT_SETTING_READ.budgetChars, most: a.settings?.namedMax ?? DEFAULT_SETTING_READ.namedMax });
+ *  naming it, `unmeant`: which of the names in it are only words there (touch.ts). Null: nothing of the setting is in play. */
+export function settingInPlay(index: GameIndex, a: { texts: string[]; owners: Id[]; actors?: Id[]; carried?: Carried[]; touched?: { node: Id; words: string }[]; unmeant?: Id[]; review?: boolean; settings?: Partial<SettingReadSettings> }): { section: string; read: SettingRead } | null {
+  const r = readSetting(index, { texts: a.texts, owners: a.owners, actors: a.actors, carried: a.carried, touched: a.touched, unmeant: a.unmeant, chars: a.settings?.budgetChars ?? DEFAULT_SETTING_READ.budgetChars, most: a.settings?.namedMax ?? DEFAULT_SETTING_READ.namedMax });
   if (!r) return null;
   const N = settingNodes(index.pack, index.state);
   const label = (id: Id) => N.get(id)?.name || (index.entityExists(id) ? index.entityName(id) : id);

@@ -25,7 +25,7 @@ import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type G
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { settleRelations } from './relate';
 import { NSFW_SECTION } from '../nsfw';
-import { FIGHTS_OFFERED, NO_READ, inPlayAfter, namedNow, settingInPlay, settingReadsView, touchedByMessage, type Carried, type SettingRead, type SettingReadView } from '../setting';
+import { FIGHTS_OFFERED, NO_READ, inPlayAfter, inText, settingInPlay, settingReadsView, touchedByText, type TouchRead, type Carried, type SettingRead, type SettingReadView } from '../setting';
 import { dangerSources, grudgesForReview, grudgesNow, hostileDue, hostileSection, hostilityPanelRecord, hostilityView, type DangerLevel, type HostileDue, type HostilityChange, type HostilityViewData } from '../hostility';
 import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromMessage, fightNow, fightNowInput, identifyInFight, judgeFight, panelRecord, rulingForReview, rulingRecord, statesSection, type CombatChange, type CombatViewData, type FightOut, type Ruling } from '../combat';
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
@@ -917,8 +917,8 @@ export class CanonEngine {
     };
     // 设定 (setting/touch.ts): what the message means of the setting without naming it, read beside the message itself
     const touching = this.settings.settingInPlay !== false && !leap
-      ? touchedByMessage({ port: this.host.model, index, text: this.ooc(entry.text).story, owners: uniq([...index.playerIds, ...present, ...index.scanEntities(entry.text).map((m) => m.id)]), fights: FIGHTS_OFFERED, signal, operationId, log: (l) => this.debugLog('task', l) })
-      : Promise.resolve({ touched: [], notes: [] as string[] });
+      ? touchedByText({ port: this.host.model, index, text: this.ooc(entry.text).story, owners: uniq([...index.playerIds, ...present, ...index.scanEntities(entry.text).map((m) => m.id)]), fights: FIGHTS_OFFERED, signal, operationId, log: (l) => this.debugLog('task', l) })
+      : Promise.resolve<TouchRead>({ touched: [], unmeant: [], notes: [] });
     const [out, meant] = await Promise.all([this.withTimeout(callStructured<ExtractUserOut>(this.host.model, 'extract_user', extractPrompt, extractInput,
       { signal, operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(entry.text) }), this.settings.taskTimeoutMs * 4, signal), touching]);
     // a reference's candidate is an id; one written as a name made into an id is the one entity it names (live, the
@@ -1037,9 +1037,16 @@ export class CanonEngine {
       offscreenBasis: [], warnings, configRequests, declines, basisStateHash: undefined,
       ...(groups.length && out.scene_groups !== undefined ? { sceneGroups: groupNames(groups, out.scene_groups) } : {}),
       ...(meant.touched.length ? { touched: meant.touched } : {}),
+      ...(meant.unmeant.length ? { unmeant: meant.unmeant } : {}),
     };
     (interp as Interpretation & { refs?: RefInput[] }).refs = refs;
     return interp;
+  }
+
+  /** A player's message as it was read (its interpretation), or none. */
+  private messageRead(entry: SourceEntry | null | undefined): Interpretation | null {
+    const c = this.campaign();
+    return (entry && c && interpretationsFor(c.interpretations, baseKey(entry)).find((x) => x.role === 'user')) || null;
   }
 
   /** The people with the player character where the reply before a message ended (its review's present). */
@@ -1516,7 +1523,7 @@ export class CanonEngine {
       decisions: decisionsSection(decisions) || undefined,
       states: statesSection(index, uniq([...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || undefined,
       // 设定: what the player's message and the reply itself name of the setting
-      setting: (this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : '', a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, carried: a.settingCarried, touched: a.userEntry ? interpretationsFor(this.campaign()?.interpretations || {}, baseKey(a.userEntry)).find((x) => x.role === 'user')?.touched : undefined, review: true, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } })?.section) || undefined,
+      setting: (this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : '', a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, carried: a.settingCarried, touched: this.messageRead(a.userEntry)?.touched, unmeant: this.messageRead(a.userEntry)?.unmeant, review: true, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } })?.section) || undefined,
     });
     const due = pendingHard(pack, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
@@ -1995,7 +2002,7 @@ export class CanonEngine {
         const settingOwners = uniq([...rIndex.playerIds, ...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]);
         // (what the turns before had in play stays so for a few replies, unless the story jumps in time)
         const settingCarried = jumpTo != null || leapTo ? [] : inPlayAfter(prevGmInterp?.setting, this.settings.settingCarryTurns);
-        const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, touched: userInterp?.touched, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
+        const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, touched: userInterp?.touched, unmeant: userInterp?.unmeant, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
         const settingRead: SettingRead | null = inPlay?.read ?? null;
         (packetArgs as { setting?: string }).setting = inPlay?.section;
         if (settingRead) this.debugLog('setting', settingRead);
@@ -2047,8 +2054,17 @@ export class CanonEngine {
         let accepted: { review: ReviewResult; adj: Awaited<ReturnType<typeof adjudicateInterval>> | null } | null = null;
         let lastViolations: string[] = [];
         let lastResort = false; // one extra, harsher repair when HARD problems survive the normal repairs
+        // 设定 (setting/touch.ts): what each candidate reply itself brings into play of the setting, read beside its review
+        const replyReads = new Map<string, Promise<TouchRead | null>>();
+        const readReply = (text: string) => {
+          if (!replyReads.has(text)) replyReads.set(text, this.settings.settingInPlay !== false && !leapTo
+            ? touchedByText({ port: this.host.model, index: rIndex, text, owners: settingOwners, fights: 0, signal: abort.signal, operationId, log: (l) => this.debugLog('task', l) }).catch(() => null)
+            : Promise.resolve(null));
+          return replyReads.get(text)!;
+        };
         for (let attempt = 0; attempt <= this.settings.maxRepairs + (lastResort ? 1 : 0); attempt++) {
           this.setStatus('validating', attempt > this.settings.maxRepairs ? 'Re-checking final HARD repair…' : attempt ? `Re-checking repaired draft (${attempt}/${this.settings.maxRepairs})…` : 'Validating…');
+          void readReply(candidate);
           let review = await this.reviewCandidate({ text: candidate, index: rIndex, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, settingCarried, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
           this.checkFences(fences, excludeLast);
           // Interval adjudication for the proposed advance. The review that sees the staged results may place the
@@ -2169,10 +2185,15 @@ export class CanonEngine {
           interp.records.push(rulingRecord(ruling, { lo: jumpTo ?? clock, hi: jumpTo ?? clock, precision: 'minute' }, (id) => this.fighterName(rIndex, prof?.profile ?? null, id)));
           interp.combat = ruling;
         }
-        // 设定: what this reply was given of the setting, which of it the reply itself names, and what else it names
+        // 设定: what this reply was given of the setting, which of it the reply itself has in play (by name or by what it
+        // says), and what else it has
         if (this.settings.settingInPlay !== false && !leapTo) {
           const given = new Set((settingRead?.nodes || []).map((n) => n.id));
-          const inReply = uniq(namedNow(rIndex, [candidate], settingOwners, this.settings.settingNamedMax).map((n) => n.node));
+          const replyRead = await readReply(candidate);
+          if (abort.signal.aborted) throw new EngineError('cancelled', 'operation cancelled');
+          this.checkFences(fences, excludeLast);
+          if (replyRead?.notes.length) interp.warnings.push(...replyRead.notes);
+          const inReply = inText(rIndex, candidate, settingOwners, replyRead);
           const raised = inReply.filter((id) => !given.has(id));
           if (settingRead || raised.length) interp.setting = { ...(settingRead || NO_READ), used: inReply.filter((id) => given.has(id)), ...(raised.length ? { raised } : {}) };
         }

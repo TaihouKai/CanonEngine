@@ -1391,7 +1391,8 @@ function readSetting(index, a) {
   const most = a.most ?? null;
   const L = index.world, st = index.state;
   const N = settingNodes(L, st);
-  const named = withTouched(namedNow(index, a.texts, a.owners || []), (a.touched || []).filter((t2) => N.has(t2.node)), a.texts, most);
+  const not = new Set(a.unmeant || []);
+  const named = withTouched(namedNow(index, a.texts, a.owners || []).filter((n) => !not.has(n.node)), (a.touched || []).filter((t2) => N.has(t2.node)), a.texts, most);
   const now = uniq(named.map((n) => n.node));
   const waiting = [...a.carried || []].filter((c) => N.has(c.node) && !now.includes(c.node)).sort((x, y) => x.idle - y.idle);
   const carried = most === null ? waiting : waiting.slice(0, Math.max(0, most - now.length));
@@ -6646,7 +6647,7 @@ function validate26(data, { instancePath = "", parentData, parentDataProperty, r
       errors++;
     }
     for (const key0 in data) {
-      if (!(key0 === "touched")) {
+      if (!(key0 === "touched" || key0 === "not_meant")) {
         const err1 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
         if (vErrors === null) {
           vErrors = [err1];
@@ -6756,12 +6757,112 @@ function validate26(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
+    if (data.not_meant !== void 0) {
+      let data4 = data.not_meant;
+      if (Array.isArray(data4)) {
+        const len1 = data4.length;
+        for (let i1 = 0; i1 < len1; i1++) {
+          let data5 = data4[i1];
+          if (data5 && typeof data5 == "object" && !Array.isArray(data5)) {
+            if (data5.id === void 0) {
+              const err11 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+              if (vErrors === null) {
+                vErrors = [err11];
+              } else {
+                vErrors.push(err11);
+              }
+              errors++;
+            }
+            if (data5.quote === void 0) {
+              const err12 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "quote" }, message: "must have required property 'quote'" };
+              if (vErrors === null) {
+                vErrors = [err12];
+              } else {
+                vErrors.push(err12);
+              }
+              errors++;
+            }
+            for (const key2 in data5) {
+              if (!(key2 === "id" || key2 === "quote")) {
+                const err13 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+                if (vErrors === null) {
+                  vErrors = [err13];
+                } else {
+                  vErrors.push(err13);
+                }
+                errors++;
+              }
+            }
+            if (data5.id !== void 0) {
+              let data6 = data5.id;
+              if (typeof data6 === "string") {
+                if (func1(data6) > 120) {
+                  const err14 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err14];
+                  } else {
+                    vErrors.push(err14);
+                  }
+                  errors++;
+                }
+              } else {
+                const err15 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err15];
+                } else {
+                  vErrors.push(err15);
+                }
+                errors++;
+              }
+            }
+            if (data5.quote !== void 0) {
+              let data7 = data5.quote;
+              if (typeof data7 === "string") {
+                if (func1(data7) > 300) {
+                  const err16 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err16];
+                  } else {
+                    vErrors.push(err16);
+                  }
+                  errors++;
+                }
+              } else {
+                const err17 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err17];
+                } else {
+                  vErrors.push(err17);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err18 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err18];
+            } else {
+              vErrors.push(err18);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err19 = { instancePath: instancePath + "/not_meant", schemaPath: "#/properties/not_meant/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err19];
+        } else {
+          vErrors.push(err19);
+        }
+        errors++;
+      }
+    }
   } else {
-    const err11 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err20 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err11];
+      vErrors = [err20];
     } else {
-      vErrors.push(err11);
+      vErrors.push(err20);
     }
     errors++;
   }
@@ -7037,6 +7138,27 @@ var setting_touch_schema_default = {
         ],
         additionalProperties: false
       }
+    },
+    not_meant: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          id: {
+            type: "string",
+            maxLength: 120
+          },
+          quote: {
+            type: "string",
+            maxLength: 300
+          }
+        },
+        required: [
+          "id",
+          "quote"
+        ],
+        additionalProperties: false
+      }
     }
   },
   required: [
@@ -7234,7 +7356,7 @@ function identifyTurn(a) {
 var TOUCH_KEYS = { message: "text" };
 var TOUCH_WORDS = { Msg: "The text", msg: "the text" };
 var touchTask = (w) => `TASK: Say which entries of this world's setting ${w.msg} brings into play, whether it names them or not.
-The input has: setting (every entry that is the world's own, one a line: id | kind | name | what it is); theirs, when there are any (entries that belong to someone in the scene: id | whose | name | what it is); fights, when there are any (fights this world's story has, that may bear on ${w.msg}: id | name | what happened); and ${w.msg}.
+The input has: setting (every entry that is the world's own, one a line: id | kind | name | what it is); theirs, when there are any (entries that belong to someone in the scene: id | whose | name | what it is); fights, when there are any (fights this world's story has, that may bear on ${w.msg}: id | name | what happened); named, when there are any (entries whose name stands in ${w.msg} as written: id | name | the words found); and ${w.msg}.
 An entry is in play when ${w.msg} itself shows it:
 - someone does, uses, attempts or undergoes the very thing the entry is \u2014 said in everyday words, by a part of its name, a nickname, or a description of what it does or how it looks; or
 - ${w.msg} shows a situation the entry rules on: an act its rule forbids, demands, limits or puts a price on, a condition it says matters, whether or not anyone in the story thinks of the rule.
@@ -7243,7 +7365,8 @@ Not in play: what is only of the same field or loosely associated; the world's b
 A fight of fights is in play only when ${w.msg} speaks of that fight, or shows the same thing happening again (the technique or the situation that decided it). That its people or their kind are mentioned is not enough.
 Most texts bring in few entries, many none: an empty list is a good answer.
 For each one in play: id (copied from the lists), quote (the words of ${w.msg} that show it: copied exactly, one short span).
-SHAPE: {"touched":[{"id":"","quote":""}]}`;
+The entries of named count as in play without your saying so: leave them out of touched. But a name is also an ordinary word. Where the words found are plainly not the entry \u2014 a nickname or a figure of speech ("our little angel" is no angel), an everyday word that only looks the same, part of another word or of someone's name \u2014 put the entry in not_meant, with quote: the words around it in ${w.msg} that show the other sense (copied exactly). When it could be the entry, it is: leave it out of not_meant.
+SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
 var line = (...parts) => parts.map((x) => String(x || "").replace(/\s+/g, " ").trim()).join(" | ");
 function touchTurn(a) {
   const index = a.index, L = index.world;
@@ -7256,11 +7379,14 @@ function touchTurn(a) {
   const theirs = [...N.values()].filter((n) => entry(n.kind) && n.owner && own.has(n.owner));
   const fights = uniq([...a.fights || []]).map((id) => N.get(id)).filter((n) => !!n && n.kind === "precedent");
   if (!shared.length && !theirs.length && !fights.length) return null;
+  const named = (a.named || []).filter((n) => N.has(n.node));
+  const isNamed = new Set(named.map((n) => n.node));
   const offered = [...shared, ...theirs, ...fights].map((n) => n.id);
   const input = {
     setting: shared.map((n) => line(n.id, n.kind, n.name, n.gist)),
     ...theirs.length ? { theirs: theirs.map((n) => line(n.id, n.owner === n.id ? "itself" : `of ${index.entityName(n.owner)}`, n.name, n.gist)) } : {},
     ...fights.length ? { fights: fights.map((n) => line(n.id, n.name, n.gist)) } : {},
+    ...named.length ? { named: named.map((n) => line(n.node, N.get(n.node).name, n.words)) } : {},
     [(a.keys || TOUCH_KEYS).message]: text
   };
   const can = new Set(offered);
@@ -7268,7 +7394,7 @@ function touchTurn(a) {
     input,
     offered,
     accept(out) {
-      const touched = [], refused = [];
+      const touched = [], unmeant = [], refused = [];
       for (const t2 of out?.touched || []) {
         const id = String(t2?.id || "").trim();
         if (!id) continue;
@@ -7280,9 +7406,22 @@ function touchTurn(a) {
           refused.push({ id, why: "words not in the text" });
           continue;
         }
-        if (!touched.some((x) => x.node === id)) touched.push({ node: id, words: String(t2.quote).trim(), meant: true });
+        if (!isNamed.has(id) && !touched.some((x) => x.node === id)) touched.push({ node: id, words: String(t2.quote).trim(), meant: true });
       }
-      return { touched, refused };
+      for (const t2 of out?.not_meant || []) {
+        const id = String(t2?.id || "").trim();
+        if (!id) continue;
+        if (!isNamed.has(id)) {
+          refused.push({ id, why: "not a name in the text" });
+          continue;
+        }
+        if (!quoteInText(String(t2.quote || ""), text)) {
+          refused.push({ id, why: "words not in the text" });
+          continue;
+        }
+        if (!unmeant.includes(id) && !(out?.touched || []).some((x) => String(x?.id || "").trim() === id)) unmeant.push(id);
+      }
+      return { touched, unmeant, refused };
     }
   };
 }
@@ -36228,7 +36367,7 @@ function validate102(data, { instancePath = "", parentData, parentDataProperty, 
       errors++;
     }
     for (const key0 in data) {
-      if (!(key0 === "touched")) {
+      if (!(key0 === "touched" || key0 === "not_meant")) {
         const err1 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
         if (vErrors === null) {
           vErrors = [err1];
@@ -36338,12 +36477,112 @@ function validate102(data, { instancePath = "", parentData, parentDataProperty, 
         errors++;
       }
     }
+    if (data.not_meant !== void 0) {
+      let data4 = data.not_meant;
+      if (Array.isArray(data4)) {
+        const len1 = data4.length;
+        for (let i1 = 0; i1 < len1; i1++) {
+          let data5 = data4[i1];
+          if (data5 && typeof data5 == "object" && !Array.isArray(data5)) {
+            if (data5.id === void 0) {
+              const err11 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "id" }, message: "must have required property 'id'" };
+              if (vErrors === null) {
+                vErrors = [err11];
+              } else {
+                vErrors.push(err11);
+              }
+              errors++;
+            }
+            if (data5.quote === void 0) {
+              const err12 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/required", keyword: "required", params: { missingProperty: "quote" }, message: "must have required property 'quote'" };
+              if (vErrors === null) {
+                vErrors = [err12];
+              } else {
+                vErrors.push(err12);
+              }
+              errors++;
+            }
+            for (const key2 in data5) {
+              if (!(key2 === "id" || key2 === "quote")) {
+                const err13 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+                if (vErrors === null) {
+                  vErrors = [err13];
+                } else {
+                  vErrors.push(err13);
+                }
+                errors++;
+              }
+            }
+            if (data5.id !== void 0) {
+              let data6 = data5.id;
+              if (typeof data6 === "string") {
+                if (func2(data6) > 120) {
+                  const err14 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/maxLength", keyword: "maxLength", params: { limit: 120 }, message: "must NOT have more than 120 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err14];
+                  } else {
+                    vErrors.push(err14);
+                  }
+                  errors++;
+                }
+              } else {
+                const err15 = { instancePath: instancePath + "/not_meant/" + i1 + "/id", schemaPath: "#/properties/not_meant/items/properties/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err15];
+                } else {
+                  vErrors.push(err15);
+                }
+                errors++;
+              }
+            }
+            if (data5.quote !== void 0) {
+              let data7 = data5.quote;
+              if (typeof data7 === "string") {
+                if (func2(data7) > 300) {
+                  const err16 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/maxLength", keyword: "maxLength", params: { limit: 300 }, message: "must NOT have more than 300 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err16];
+                  } else {
+                    vErrors.push(err16);
+                  }
+                  errors++;
+                }
+              } else {
+                const err17 = { instancePath: instancePath + "/not_meant/" + i1 + "/quote", schemaPath: "#/properties/not_meant/items/properties/quote/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err17];
+                } else {
+                  vErrors.push(err17);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err18 = { instancePath: instancePath + "/not_meant/" + i1, schemaPath: "#/properties/not_meant/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            if (vErrors === null) {
+              vErrors = [err18];
+            } else {
+              vErrors.push(err18);
+            }
+            errors++;
+          }
+        }
+      } else {
+        const err19 = { instancePath: instancePath + "/not_meant", schemaPath: "#/properties/not_meant/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err19];
+        } else {
+          vErrors.push(err19);
+        }
+        errors++;
+      }
+    }
   } else {
-    const err11 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err20 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err11];
+      vErrors = [err20];
     } else {
-      vErrors.push(err11);
+      vErrors.push(err20);
     }
     errors++;
   }
@@ -43599,7 +43838,7 @@ function voiceInput(v) {
 }
 
 // src/core/setting/prompts.ts
-var SETTING_TOUCH_TASK = touchTask({ Msg: "The player's message", msg: "the message" });
+var SETTING_TOUCH_TASK = touchTask(TOUCH_WORDS);
 
 // src/core/combat/prompts.ts
 var EXTRACT_FIGHT = `fight (only for a pack with combat; fight_now says whether a fight is under way and who is in it): whether this message starts, goes on with or ends a CONFRONTATION \u2014 a contest whose result depends on one side's abilities against the other's: a fight, an attack on someone, a chase, sneaking past someone on watch, a contest of strength or skill. state: "starts" \u2014 the player character attacks, engages or is attacked in this message (not threats, plans or talk of fighting); "continues" \u2014 one is under way and the message goes on with it; "ends" \u2014 the player's own words end it (they surrender, walk away, stop); "none" otherwise. participants: everyone in it, the player character too \u2014 people and creatures acting of their own will; what a fighter's ability or equipment makes or calls up (a giant of flame, a construct, a conjured blade) is part of that fighter, not a participant: registry ids; for someone the registry does not have, their name as the message gives it (or a short description: "\u9EC4\u6BDB\u6DF7\u6DF7") and an entry in new_people with a one-line description and the words of the message that show them. things: what the message shows at work in the fight that is no participant and no fighter's own power or equipment (the player character's too) \u2014 a device running, a weapon or object someone uses, a field or effect on the place: quote (the message's words) and what (what it is in this world, by the name this world gives it when you know it, and what it does). why: one sentence.`;
@@ -47955,12 +48194,11 @@ var NSFW_SECTION = "PRIVATE SCENE: the player character is in an intimate scene.
 // src/core/setting/read.ts
 var DEFAULT_SETTING_READ = { budgetChars: 2500, carryTurns: 3, namedMax: 8 };
 var FIGHTS_OFFERED = 8;
-var namedNow2 = (index, texts, owners, namedMax = DEFAULT_SETTING_READ.namedMax) => namedNow(index, texts, owners, namedMax);
 var inPlayAfter2 = (read3, carryTurns = DEFAULT_SETTING_READ.carryTurns) => inPlayAfter(read3, carryTurns);
 var HEAD = `SETTING IN PLAY (\u8BBE\u5B9A: what this world's setting says of the things the player's message names or plainly means, or the turns before brought into play, and of what those acting are in it. Rules of the world, not events: nothing in it happened, and none of it is a cue to bring something up). Where the reply touches these things it holds to them \u2014 what a power does and cannot do, what it needs, what it costs, what stops it, what happens to someone of one kind who touches a thing of another. First the things named, whole; then what those acting are and what all these are tied to, in a line each ("A \u2014how\u2192 B"). An entry with a premise ("holds only where: \u2026") does not hold everywhere: it holds where what the premise says is so in the story \u2014 as the world stands, or as the story itself has brought it about, by whoever \u2014 and where it is not so, things go by the entries without one. Never recite it. A character knows of it what they would know; a part marked not public, only those named with it.`;
 var REVIEW = "For the review: a reply that plainly goes against an entry here with no cause in the story (a power doing what its text rules out) is reported in violations with blocking=false \u2014 noted, not a reason to rewrite. What the setting does not say is free.";
 function settingInPlay(index, a) {
-  const r = readSetting(index, { texts: a.texts, owners: a.owners, actors: a.actors, carried: a.carried, touched: a.touched, chars: a.settings?.budgetChars ?? DEFAULT_SETTING_READ.budgetChars, most: a.settings?.namedMax ?? DEFAULT_SETTING_READ.namedMax });
+  const r = readSetting(index, { texts: a.texts, owners: a.owners, actors: a.actors, carried: a.carried, touched: a.touched, unmeant: a.unmeant, chars: a.settings?.budgetChars ?? DEFAULT_SETTING_READ.budgetChars, most: a.settings?.namedMax ?? DEFAULT_SETTING_READ.namedMax });
   if (!r) return null;
   const N = settingNodes(index.pack, index.state);
   const label = (id) => N.get(id)?.name || (index.entityExists(id) ? index.entityName(id) : id);
@@ -47977,24 +48215,41 @@ function settingInPlay(index, a) {
 }
 
 // src/core/setting/touch.ts
-var KEYS3 = { message: "message" };
-async function touchedByMessage(a) {
+async function touchedByText(a) {
   const owners = a.owners.filter((id) => a.index.entityExists(id));
-  const named = namedNow(a.index, [a.text], owners).map((n) => n.node);
-  const turn = touchTurn({ index: a.index, text: a.text, owners, fights: fightsLike(a.index, a.text, named, a.fights), keys: KEYS3 });
-  if (!turn) return { touched: [], notes: [] };
+  const named = namedNow(a.index, [a.text], owners);
+  const turn = touchTurn({ index: a.index, text: a.text, owners, named, fights: fightsLike(a.index, a.text, named.map((n) => n.node), a.fights) });
+  if (!turn) return { touched: [], unmeant: [], notes: [] };
   let out;
   try {
     out = await callStructured(a.port, "setting_touch", PROMPTS.setting_touch, turn.input, { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: 1e3 });
   } catch (e) {
     if (a.signal?.aborted) throw e;
-    return { touched: [], notes: [`setting: what the message means of the setting without naming it was not read (${String(e.message || e).slice(0, 160)})`] };
+    return { touched: [], unmeant: [], notes: [`setting: what the text means of the setting without naming it was not read (${String(e.message || e).slice(0, 160)})`] };
   }
   const got = turn.accept(out);
-  return {
-    touched: got.touched.filter((t2) => !named.includes(t2.node)).map((t2) => ({ node: t2.node, words: t2.words })),
-    notes: got.refused.map((r) => `setting: "${r.id}" left out (${r.why})`)
-  };
+  const wrong = got.refused.filter((r) => r.why === "not offered");
+  if (wrong.length) {
+    try {
+      const again = turn.accept(await callFollowUp(
+        a.port,
+        "setting_touch",
+        [...taskMessages("setting_touch", PROMPTS.setting_touch, turn.input), { role: "assistant", content: JSON.stringify(out) }],
+        `These ids are in none of the lists: ${wrong.map((r) => JSON.stringify(r.id)).join(", ")}. An id is the first field of an entry's line, copied as it stands. Answer again in the same SHAPE with only the entries you meant by them, each under its id from the lists; empty lists if there is none.`,
+        { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: 600, maxAttempts: 1 }
+      ));
+      for (const t2 of again.touched) if (!got.touched.some((x) => x.node === t2.node)) got.touched.push(t2);
+      for (const id of again.unmeant) if (!got.unmeant.includes(id)) got.unmeant.push(id);
+      got.refused = [...got.refused.filter((r) => r.why !== "not offered"), ...again.refused];
+    } catch (e) {
+      if (a.signal?.aborted) throw e;
+    }
+  }
+  return { touched: got.touched.map((t2) => ({ node: t2.node, words: t2.words })), unmeant: got.unmeant, notes: got.refused.map((r) => `setting: "${r.id}" left out (${r.why})`) };
+}
+function inText(index, text, owners, read3) {
+  const not = new Set(read3?.unmeant || []);
+  return [.../* @__PURE__ */ new Set([...namedNow(index, [text], owners.filter((id) => index.entityExists(id))).map((n) => n.node).filter((id) => !not.has(id)), ...(read3?.touched || []).map((t2) => t2.node)])];
 }
 
 // src/core/setting/panel.ts
@@ -49376,7 +49631,7 @@ var CanonEngine = class {
       ...groups.length ? { recognition_groups: groups.map((g, i) => ({ id: `g${i + 1}`, who: g.who })) } : {},
       fight_now: fightNowInput(index)
     };
-    const touching = this.settings.settingInPlay !== false && !leap2 ? touchedByMessage({ port: this.host.model, index, text: this.ooc(entry.text).story, owners: uniq([...index.playerIds, ...present, ...index.scanEntities(entry.text).map((m) => m.id)]), fights: FIGHTS_OFFERED, signal, operationId, log: (l) => this.debugLog("task", l) }) : Promise.resolve({ touched: [], notes: [] });
+    const touching = this.settings.settingInPlay !== false && !leap2 ? touchedByText({ port: this.host.model, index, text: this.ooc(entry.text).story, owners: uniq([...index.playerIds, ...present, ...index.scanEntities(entry.text).map((m) => m.id)]), fights: FIGHTS_OFFERED, signal, operationId, log: (l) => this.debugLog("task", l) }) : Promise.resolve({ touched: [], unmeant: [], notes: [] });
     const [out, meant] = await Promise.all([this.withTimeout(callStructured(
       this.host.model,
       "extract_user",
@@ -49524,10 +49779,16 @@ var CanonEngine = class {
       declines,
       basisStateHash: void 0,
       ...groups.length && out.scene_groups !== void 0 ? { sceneGroups: groupNames(groups, out.scene_groups) } : {},
-      ...meant.touched.length ? { touched: meant.touched } : {}
+      ...meant.touched.length ? { touched: meant.touched } : {},
+      ...meant.unmeant.length ? { unmeant: meant.unmeant } : {}
     };
     interp.refs = refs;
     return interp;
+  }
+  /** A player's message as it was read (its interpretation), or none. */
+  messageRead(entry) {
+    const c = this.campaign();
+    return entry && c && interpretationsFor(c.interpretations, baseKey(entry)).find((x) => x.role === "user") || null;
   }
   /** The people with the player character where the reply before a message ended (its review's present). */
   presentBefore(entry, index) {
@@ -50019,7 +50280,7 @@ var CanonEngine = class {
       decisions: decisionsSection(decisions) || void 0,
       states: statesSection(index, uniq([...prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : [], ...a.sceneSeeds, ...retrieval.entities.keys()]), (id) => this.fighterName(index, prof?.profile ?? null, id), tick) || void 0,
       // 设定: what the player's message and the reply itself name of the setting
-      setting: this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : "", a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, carried: a.settingCarried, touched: a.userEntry ? interpretationsFor(this.campaign()?.interpretations || {}, baseKey(a.userEntry)).find((x) => x.role === "user")?.touched : void 0, review: true, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } })?.section || void 0
+      setting: this.settings.settingInPlay !== false && settingInPlay(index, { texts: [a.userEntry ? this.ooc(a.userEntry.text).story : "", a.text], owners: uniq([...index.playerIds, ...a.sceneSeeds]), actors: index.playerIds, carried: a.settingCarried, touched: this.messageRead(a.userEntry)?.touched, unmeant: this.messageRead(a.userEntry)?.unmeant, review: true, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } })?.section || void 0
     });
     const due = pendingHard(pack2, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
@@ -50556,7 +50817,7 @@ var CanonEngine = class {
         packetArgs.combat = turnCombat.section ?? void 0;
         const settingOwners = uniq([...rIndex.playerIds, ...prevGmInterp?.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]);
         const settingCarried = jumpTo != null || leapTo ? [] : inPlayAfter2(prevGmInterp?.setting, this.settings.settingCarryTurns);
-        const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, touched: userInterp?.touched, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
+        const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, touched: userInterp?.touched, unmeant: userInterp?.unmeant, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
         const settingRead = inPlay?.read ?? null;
         packetArgs.setting = inPlay?.section;
         if (settingRead) this.debugLog("setting", settingRead);
@@ -50603,8 +50864,14 @@ var CanonEngine = class {
         let accepted = null;
         let lastViolations = [];
         let lastResort = false;
+        const replyReads = /* @__PURE__ */ new Map();
+        const readReply = (text) => {
+          if (!replyReads.has(text)) replyReads.set(text, this.settings.settingInPlay !== false && !leapTo ? touchedByText({ port: this.host.model, index: rIndex, text, owners: settingOwners, fights: 0, signal: abort.signal, operationId, log: (l) => this.debugLog("task", l) }).catch(() => null) : Promise.resolve(null));
+          return replyReads.get(text);
+        };
         for (let attempt = 0; attempt <= this.settings.maxRepairs + (lastResort ? 1 : 0); attempt++) {
           this.setStatus("validating", attempt > this.settings.maxRepairs ? "Re-checking final HARD repair\u2026" : attempt ? `Re-checking repaired draft (${attempt}/${this.settings.maxRepairs})\u2026` : "Validating\u2026");
+          void readReply(candidate);
           let review = await this.reviewCandidate({ text: candidate, index: rIndex, userEntry: lastIsUser || op !== "continue" ? userEntry : null, operationId, signal: abort.signal, settingCarried, mode: "draft", plan: plan2, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
           this.checkFences(fences, excludeLast);
           let adj = null;
@@ -50765,7 +51032,11 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
         }
         if (this.settings.settingInPlay !== false && !leapTo) {
           const given = new Set((settingRead?.nodes || []).map((n) => n.id));
-          const inReply = uniq(namedNow2(rIndex, [candidate], settingOwners, this.settings.settingNamedMax).map((n) => n.node));
+          const replyRead = await readReply(candidate);
+          if (abort.signal.aborted) throw new EngineError("cancelled", "operation cancelled");
+          this.checkFences(fences, excludeLast);
+          if (replyRead?.notes.length) interp.warnings.push(...replyRead.notes);
+          const inReply = inText(rIndex, candidate, settingOwners, replyRead);
           const raised = inReply.filter((id) => !given.has(id));
           if (settingRead || raised.length) interp.setting = { ...settingRead || NO_READ, used: inReply.filter((id) => given.has(id)), ...raised.length ? { raised } : {} };
         }

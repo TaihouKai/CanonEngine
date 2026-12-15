@@ -532,10 +532,11 @@ export const query = {
    *  its name. `chars`: the budget (default 2500; null: no bound); what did not fit is in `left`. `most`: how many
    *  nodes named or carried the reading starts from at most — those the texts name first, then the carried ones, the
    *  least idle first (default: all). `touched`: what the texts bring into play without naming it, with the words
-   *  that show it (the answer of the `touch` step, which takes a model): each counts as named. Each node says why it is there (`tie`). A node that holds only under a
+   *  that show it (the answer of the `touch` step, which takes a model): each counts as named. `unmeant`: nodes whose
+   *  name stands in the texts with another meaning (the same answer): not named by them. Each node says why it is there (`tie`). A node that holds only under a
    *  condition gives it as `premise`, whole or as a gist: whoever reads the node reads what must be so for it to
    *  hold. Nothing in play: no nodes. */
-  inPlay(s: State, o: { texts: string[]; owners?: Id[]; actors?: Id[]; carried?: { node: Id; idle: number }[]; touched?: { node: Id; words: string }[]; chars?: number | null; most?: number | null }): {
+  inPlay(s: State, o: { texts: string[]; owners?: Id[]; actors?: Id[]; carried?: { node: Id; idle: number }[]; touched?: { node: Id; words: string }[]; unmeant?: Id[]; chars?: number | null; most?: number | null }): {
     nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; full: boolean; gist: string; premise?: string; text?: string; parts?: { part: string; text: string }[];
       /** named: the texts name it (words). meant: they bring it into play without its name (`touched`; words). carried: in play since before. is: what `who` is (by the link `label`). link: reached from `from` by the link `label` (inward: it links to `from`). */
       tie: { how: 'named'; words: string } | { how: 'meant'; words: string } | { how: 'carried' } | { how: 'is'; who: Id; label: string } | { how: 'link'; from: Id; label: string | null; inward?: true } }[];
@@ -548,7 +549,8 @@ export const query = {
     const N = settingNodes(s.world, s._state);
     for (const c of o.carried || []) if (!c || typeof c.node !== 'string' || !N.has(c.node) || !Number.isInteger(c.idle) || c.idle < 0) throw new EngineError('invalid_input', 'query.inPlay: "carried" is a list of { node, idle }: a node of the setting and a whole number, 0 or more');
     for (const t of o.touched || []) if (!t || typeof t.node !== 'string' || !N.has(t.node) || typeof t.words !== 'string') throw new EngineError('invalid_input', 'query.inPlay: "touched" is a list of { node, words }: a node of the setting and the words that show it');
-    const r = readSetting(s._index, { texts: o.texts, owners: o.owners, actors: o.actors, carried: o.carried, touched: o.touched, chars: o.chars === null ? Infinity : o.chars ?? 2500, most: o.most ?? null });
+    for (const id of o.unmeant || []) if (typeof id !== 'string' || !N.has(id)) throw new EngineError('invalid_input', 'query.inPlay: "unmeant" is a list of nodes of the setting');
+    const r = readSetting(s._index, { texts: o.texts, owners: o.owners, actors: o.actors, carried: o.carried, touched: o.touched, unmeant: o.unmeant, chars: o.chars === null ? Infinity : o.chars ?? 2500, most: o.most ?? null });
     if (!r) return { nodes: [], named: [], carried: [], are: [], left: [], chars: 0 };
     return {
       nodes: r.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, full: x.full, gist: x.node.gist, ...(x.node.premise ? { premise: x.node.premise } : {}),

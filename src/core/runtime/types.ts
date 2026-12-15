@@ -66,6 +66,8 @@ export interface Interpretation {
   /** 设定, on a player's message: what it brings into play of the setting without naming it, with the words that
    *  show it (setting/touch.ts; read once, with the message). */
   touched?: import('../setting').Touched[];
+  /** 设定, on a player's message: the nodes whose name stands in it with another meaning (not named by it). */
+  unmeant?: Id[];
   flashback: boolean;
   /** Ids of scene entities depicted (for the next turn's scene scope). */
   sceneEntities: Id[];

@@ -910,7 +910,8 @@ export declare const query: {
 	 *  its name. `chars`: the budget (default 2500; null: no bound); what did not fit is in `left`. `most`: how many
 	 *  nodes named or carried the reading starts from at most — those the texts name first, then the carried ones, the
 	 *  least idle first (default: all). `touched`: what the texts bring into play without naming it, with the words
-	 *  that show it (the answer of the `touch` step, which takes a model): each counts as named. Each node says why it is there (`tie`). A node that holds only under a
+	 *  that show it (the answer of the `touch` step, which takes a model): each counts as named. `unmeant`: nodes whose
+	 *  name stands in the texts with another meaning (the same answer): not named by them. Each node says why it is there (`tie`). A node that holds only under a
 	 *  condition gives it as `premise`, whole or as a gist: whoever reads the node reads what must be so for it to
 	 *  hold. Nothing in play: no nodes. */
 	inPlay(s: State, o: {
@@ -925,6 +926,7 @@ export declare const query: {
 			node: Id;
 			words: string;
 		}[];
+		unmeant?: Id[];
 		chars?: number | null;
 		most?: number | null;
 	}): {
@@ -1427,13 +1429,15 @@ export interface TouchInput {
 }
 export type TouchResult = 
 /** touched: the nodes of the setting the text brings into play though it does not name them, each with the words
- *  of the text that show it — for `query.inPlay` as `touched`. notes: what was left out. */
+ *  of the text that show it. unmeant: the nodes whose name stands in the text with another meaning. Both for
+ *  `query.inPlay`, under the same names. notes: what was left out. */
 {
 	ok: true;
 	touched: {
 		node: Id;
 		words: string;
 	}[];
+	unmeant: Id[];
 	notes: string[];
 } | Unusable;
 export declare const touch: {

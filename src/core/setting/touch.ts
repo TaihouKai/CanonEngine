@@ -1,34 +1,55 @@
-// 设定: what the player's message brings into play of the setting without writing its name ("puts a suggestion on
-// him" for an entry named otherwise; magecraft worked before passers-by for the rule of secrecy). A matter of what the
-// words mean: one focused call (setting_touch) reads the message against the list of the setting's entries, and the
-// code keeps what was offered with words that stand in the message (kernel/setting-touch.ts). Run beside the reading
-// of the message, kept with the message: a reply written again reads the same.
+// 设定: what a text of the story brings into play of the setting without writing its name ("puts a suggestion on
+// him" for an entry named otherwise; magecraft worked before passers-by for the rule of secrecy), and which of the
+// names in it are only words there ("our little angel"). A matter of what the words mean: one focused call
+// (setting_touch) reads the text against the list of the setting's entries, and the code keeps what was offered with
+// words that stand in the text (kernel/setting-touch.ts). The player's message is read beside its own reading and
+// the answer kept with it; the reply is read beside its review.
 import { type Id, fightsLike, namedNow, touchTurn, type TouchOut } from '../kernel';
 import type { GameIndex } from '../game/game-index';
-import { callStructured, type ModelPort } from '../runtime/model';
+import { callFollowUp, callStructured, taskMessages, type ModelPort } from '../runtime/model';
 import { PROMPTS } from '../runtime/prompts';
 
-/** A node the message means, and the words that show it. */
+/** A node a text means, and the words that show it. */
 export interface Touched { node: Id; words: string }
-const KEYS = { message: 'message' };
+/** What a text brings into play beyond its names, and which of its names are not meant. */
+export interface TouchRead { touched: Touched[]; unmeant: Id[]; notes: string[] }
 
-/** What the message brings into play without its name. `owners`: those whose own things it may show (the scene).
- *  `fights`: how many of the story's fights are offered, at most. A failed call gives nothing, and a note. */
-export async function touchedByMessage(a: { port: ModelPort; index: GameIndex; text: string; owners: Id[]; fights: number; signal?: AbortSignal; operationId: string; log?: (l: unknown) => void }): Promise<{ touched: Touched[]; notes: string[] }> {
+/** What a text of the story (the player's message, or a reply) brings into play without its name, and which of the
+ *  names in it stand there with another meaning. `owners`: those whose own things it may show (the scene). `fights`:
+ *  how many of the story's fights are offered, at most. A failed call gives nothing, and a note. */
+export async function touchedByText(a: { port: ModelPort; index: GameIndex; text: string; owners: Id[]; fights: number; signal?: AbortSignal; operationId: string; log?: (l: unknown) => void }): Promise<TouchRead> {
   const owners = a.owners.filter((id) => a.index.entityExists(id));
-  const named = namedNow(a.index, [a.text], owners).map((n) => n.node);
-  const turn = touchTurn({ index: a.index, text: a.text, owners, fights: fightsLike(a.index, a.text, named, a.fights), keys: KEYS });
-  if (!turn) return { touched: [], notes: [] };
+  const named = namedNow(a.index, [a.text], owners);
+  const turn = touchTurn({ index: a.index, text: a.text, owners, named, fights: fightsLike(a.index, a.text, named.map((n) => n.node), a.fights) });
+  if (!turn) return { touched: [], unmeant: [], notes: [] };
   let out: TouchOut;
   try {
     out = await callStructured<TouchOut>(a.port, 'setting_touch', PROMPTS.setting_touch, turn.input, { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: 1000 });
   } catch (e) {
     if (a.signal?.aborted) throw e;
-    return { touched: [], notes: [`setting: what the message means of the setting without naming it was not read (${String((e as Error).message || e).slice(0, 160)})`] };
+    return { touched: [], unmeant: [], notes: [`setting: what the text means of the setting without naming it was not read (${String((e as Error).message || e).slice(0, 160)})`] };
   }
   const got = turn.accept(out);
-  return {
-    touched: got.touched.filter((t) => !named.includes(t.node)).map((t) => ({ node: t.node, words: t.words })),
-    notes: got.refused.map((r) => `setting: "${r.id}" left out (${r.why})`),
-  };
+  // an id that is in no list is most often an entry's id written from its name instead of copied (live: "projection-
+  // magecraft" for the entry "projection", among many ids that end so): the model is asked once which entry it meant
+  const wrong = got.refused.filter((r) => r.why === 'not offered');
+  if (wrong.length) {
+    try {
+      const again = turn.accept(await callFollowUp<TouchOut>(a.port, 'setting_touch', [...taskMessages('setting_touch', PROMPTS.setting_touch, turn.input), { role: 'assistant', content: JSON.stringify(out) }],
+        `These ids are in none of the lists: ${wrong.map((r) => JSON.stringify(r.id)).join(', ')}. An id is the first field of an entry's line, copied as it stands. Answer again in the same SHAPE with only the entries you meant by them, each under its id from the lists; empty lists if there is none.`,
+        { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: 600, maxAttempts: 1 }));
+      for (const t of again.touched) if (!got.touched.some((x) => x.node === t.node)) got.touched.push(t);
+      for (const id of again.unmeant) if (!got.unmeant.includes(id)) got.unmeant.push(id);
+      got.refused = [...got.refused.filter((r) => r.why !== 'not offered'), ...again.refused];
+    } catch (e) {
+      if (a.signal?.aborted) throw e;
+    }
+  }
+  return { touched: got.touched.map((t) => ({ node: t.node, words: t.words })), unmeant: got.unmeant, notes: got.refused.map((r) => `setting: "${r.id}" left out (${r.why})`) };
+}
+
+/** The nodes of the setting a text has in play by itself: those it names that are meant, and those it means. */
+export function inText(index: GameIndex, text: string, owners: Id[], read: { touched?: Touched[]; unmeant?: Id[] } | null | undefined): Id[] {
+  const not = new Set(read?.unmeant || []);
+  return [...new Set([...namedNow(index, [text], owners.filter((id) => index.entityExists(id))).map((n) => n.node).filter((id) => !not.has(id)), ...(read?.touched || []).map((t) => t.node)])];
 }
