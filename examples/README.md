@@ -15,9 +15,9 @@ The setting of a world (what magecraft is, what a Level 5 is) belongs to no one 
 
 | File | What it is |
 | --- | --- |
-| `settings/typemoon.canon.json` | The setting of TYPE-MOON's works, and nothing else: 254 nodes (concepts, rules, abilities) and the links between them, no people, no events. A pack of its own: import it to play a story of your own in that world, starting on whatever day you choose. |
-| `settings/toaru.canon.json` | The setting of *A Certain Magical Index* in the same way: 138 nodes. |
-| `story/fgo-chronicle.story.json` | The story's part of the *Fate/Grand Order* pack: its people, events and relations, the story's own fights as precedents, and each person's links into the setting. It names the setting pack it is built on and does not contain it, so it is **not a pack to import**: the engine refuses it and says what is missing. |
+| `settings/typemoon.canon.json` | The setting of TYPE-MOON's works, and nothing else: 277 nodes (concepts, rules, abilities, and precedents: rulings on what happened when such things met) and the links between them, no people, no events. A pack of its own: import it to play a story of your own in that world, starting on whatever day you choose. |
+| `settings/toaru.canon.json` | The setting of *A Certain Magical Index* in the same way: 147 nodes. |
+| `story/fgo-chronicle.story.json` | The story's part of the *Fate/Grand Order* pack: its people, events and relations, the story's own fights, and each person's links into the setting. It names the setting pack it is built on and does not contain it, so it is **not a pack to import**: the engine refuses it and says what is missing. |
 | `story/toaru-index.story.json` | The story's part of the *A Certain Magical Index* pack. |
 
 `<pack>.canon.json` is exactly `story/<pack>.story.json` composed with its setting pack (`node dist/canon-compose.mjs <story part> <setting pack> -o <pack>`); the pack builder writes all three, and a test (`tests/unit/compose.test.ts`) composes the two parts and checks the result against the pack. A game reads only the pack it was started from, which says in `setting_pack` which setting pack and version is inside it. The sources and rights below hold for the parts as for the packs.

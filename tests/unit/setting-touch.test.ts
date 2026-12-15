@@ -14,9 +14,10 @@ const world = () => createWorld({
     node('r-hide', 'rule', 'Secrecy', 'A gift shown to the giftless is punished.', 'Whoever shows a gift where the giftless can see is hunted by the Wardens.'),
     node('gifted', 'concept', 'Gifted', 'One who has a gift.'),
     node('r-two', 'rule', 'No second gift', 'A second gift kills.'),
-    node('duel', 'precedent', 'The duel at the ford', 'Two of them fought at the ford; the one who hid her gift won.', 'Two fought at the ford in fog; the one who hid her gift until the end won.'),
-    node('siege', 'precedent', 'The siege of the mill', 'Forty tanners starved out a miller.', 'Forty tanners starved out a miller for a month.'),
-  ], links: [{ from: 'sway', to: 'r-hide', label: 'is bound by' }, { from: 'gifted', to: 'r-two', label: 'is bound by' }, { from: 'duel', to: 'gifted', label: 'was between' }, { from: 'siege', to: 'gifted', label: 'had one of' }] },
+    node('duel', 'precedent', 'A gift kept hidden in a duel', 'Between two gifted, the one whose gift the other has not seen wins.', 'Between two gifted, the one who hides her gift until the end wins: the other cannot prepare for it. In the original: the duel at the ford.'),
+    node('shown', 'precedent', 'A gift shown in the market', 'One who used a gift before a crowd was taken by the Wardens that night.', 'One who used a gift before a crowd of the giftless was taken by the Wardens the same night. In the original: the juggler of the market.'),
+    { ...node('fordfight', 'fight', 'Rook at the ford', 'Rook held the ford alone.'), who: ['rook'] },
+  ], links: [{ from: 'sway', to: 'r-hide', label: 'is bound by' }, { from: 'gifted', to: 'r-two', label: 'is bound by' }, { from: 'duel', to: 'gifted', label: 'a case of' }, { from: 'shown', to: 'r-hide', label: 'a case of' }] },
   entities: [
     { id: 'rook', name: 'Rook', kind: 'person', aspects: { abilities: [{ id: 'iron-skin', name: 'Iron skin', gist: 'His skin turns to iron.', text: 'His skin turns to iron: blades do not cut it.', source_refs: [] }] } },
     { id: 'mara', name: 'Mara', kind: 'person' },
@@ -26,16 +27,19 @@ const inputOf = (step: { messages: { content: string }[] }) => JSON.parse(step.m
 describe('设定: the touch step (what a text means of the setting without naming it)', () => {
   it('ST1 the request: every entry that is the world\'s own, then what those in the scene have, then the text; the list is the same for every text', () => {
     const s = reduce(world(), []);
-    const a = inputOf(touch.prepare(s, { text: 'She plants a thought in the guard.', fights: 0 })!);
+    const a = inputOf(touch.prepare(s, { text: 'She plants a thought in the guard.' })!);
     expect(Object.keys(a)).toEqual(['setting', 'text']);
-    expect(a.setting).toEqual(['sway | ability | Suggestion | Planting a thought in another mind.', 'r-hide | rule | Secrecy | A gift shown to the giftless is punished.', 'gifted | concept | Gifted | One who has a gift.', 'r-two | rule | No second gift | A second gift kills.']);
+    expect(a.setting).toEqual(['sway | ability | Suggestion | Planting a thought in another mind.', 'r-hide | rule | Secrecy | A gift shown to the giftless is punished.', 'gifted | concept | Gifted | One who has a gift.', 'r-two | rule | No second gift | A second gift kills.',
+      'duel | precedent | A gift kept hidden in a duel | Between two gifted, the one whose gift the other has not seen wins.',
+      'shown | precedent | A gift shown in the market | One who used a gift before a crowd was taken by the Wardens that night.',
+    ]);
     // what belongs to someone: only where they are (given, or spoken of)
-    const b = inputOf(touch.prepare(s, { text: 'Blades break on him.', owners: ['rook'], fights: 0 })!);
+    const b = inputOf(touch.prepare(s, { text: 'Blades break on him.', owners: ['rook'] })!);
     expect(Object.keys(b)).toEqual(['setting', 'theirs', 'text']);
     expect(b.theirs).toEqual(['iron-skin | of Rook | Iron skin | His skin turns to iron.']);
     expect(inputOf(touch.prepare(s, { text: 'Blades break on Rook.' })!).theirs).toEqual(b.theirs);
-    // (the fights that may bear on the text stand after them, before the text)
-    expect(Object.keys(inputOf(touch.prepare(s, { text: 'Blades break on Rook at the ford.' })!))).toEqual(['setting', 'theirs', 'fights', 'text']);
+    // (a fight of the story's people is no entry: it is theirs, and comes with them in a fight)
+    expect(JSON.stringify(inputOf(touch.prepare(s, { text: 'Blades break on Rook at the ford.', owners: ['rook'] })!))).not.toContain('fordfight');
     expect(b.setting).toEqual(a.setting);
     // the same start for every text: a provider's cache reads the list once
     const start = (text: string) => { const c = touch.prepare(s, { text })!.messages; return c[0].content + c[1].content.slice(0, c[1].content.indexOf('"text"')); };
@@ -74,37 +78,28 @@ describe('设定: the touch step (what a text means of the setting without namin
     expect(() => query.inPlay(s, { texts: [text], touched: [{ node: 'nope', words: 'x' }] })).toThrow(/touched/);
   });
 
-  it('ST4 a fight of the story comes to a reading by what is written only when it is touched, never for linking to a name', () => {
+  it('ST4 a precedent comes to a reading with what it is a case of, as its gist; whole when the text means it', () => {
     const s = reduce(world(), []);
-    // both fights are a case of "gifted": naming it brings neither (it was the first of the file)
+    // "gifted" is named: the precedent of the gifted comes with it, as a gist; the one of the rule of secrecy does not
     const named = query.inPlay(s, { texts: ['The gifted gather at dusk.'] });
-    expect(named.nodes.map((n) => n.id).sort()).toEqual(['gifted', 'r-two']);
-    const r = query.inPlay(s, { texts: ['The gifted gather at dusk.'], touched: [{ node: 'duel', words: 'gather at dusk' }] });
-    expect(r.nodes.find((n) => n.id === 'duel')).toMatchObject({ kind: 'precedent', full: true, tie: { how: 'meant', words: 'gather at dusk' } });
-    expect(r.nodes.some((n) => n.id === 'siege')).toBe(false);
-    // the walk itself still goes inward to them for a caller that asks (query.reach)
-    expect(query.reach(s, { from: ['gifted'], inward: true }).nodes.map((n) => n.id)).toEqual(expect.arrayContaining(['duel', 'siege']));
-  });
-
-  it('ST5 the fights offered: those most like the text, a case of what it names or told in its words; how many is the caller\'s', () => {
-    const s = reduce(world(), []);
-    const fights = (text: string, n?: number) => inputOf(touch.prepare(s, { text, ...(n === undefined ? {} : { fights: n }) })!).fights;
-    expect(fights('The gifted meet at the ford in the fog.')).toEqual(['duel | The duel at the ford | Two of them fought at the ford; the one who hid her gift won.', 'siege | The siege of the mill | Forty tanners starved out a miller.']);
-    expect(fights('The gifted meet at the ford in the fog.', 1)).toEqual(['duel | The duel at the ford | Two of them fought at the ford; the one who hid her gift won.']);
-    expect(fights('The gifted meet at the ford in the fog.', 0)).toBeUndefined();
-    // told in the text's words, though it names nothing
-    expect(fights('A miller, starved for a month.')![0]).toMatch(/^siege /);
-    expect(fights('Zzz qqq.')).toBeUndefined();
-    expect(() => touch.prepare(s, { text: 'x', fights: -1 })).toThrow(/fights/);
-    // a fight is offered, and taken, like an entry
-    const step = touch.prepare(s, { text: 'The gifted meet at the ford in the fog.' })!;
-    expect(touch.accept(s, step, JSON.stringify({ touched: [{ id: 'duel', quote: 'meet at the ford in the fog' }] }))).toMatchObject({ ok: true, touched: [{ node: 'duel', words: 'meet at the ford in the fog' }], notes: [] });
+    expect(named.nodes.map((n) => [n.id, n.full])).toEqual([['gifted', true], ['duel', false], ['r-two', false]]);
+    expect(named.nodes.find((n) => n.id === 'duel')!.tie).toEqual({ how: 'link', from: 'gifted', label: 'a case of', inward: true });
+    // the text shows the very situation: the model takes the precedent from the list, and it comes whole, with what it is a case of
+    const step = touch.prepare(s, { text: 'She let them see her gift in the middle of the market.' })!;
+    const got = touch.accept(s, step, JSON.stringify({ touched: [{ id: 'shown', quote: 'let them see her gift in the middle of the market' }] }));
+    expect(got).toMatchObject({ ok: true, touched: [{ node: 'shown', words: 'let them see her gift in the middle of the market' }] });
+    const r = query.inPlay(s, { texts: ['She let them see her gift in the middle of the market.'], touched: (got as { touched: { node: string; words: string }[] }).touched });
+    expect(r.nodes.map((n) => [n.id, n.full])).toEqual([['shown', true], ['r-hide', false]]);
+    expect(r.nodes[0]).toMatchObject({ kind: 'precedent', tie: { how: 'meant', words: 'let them see her gift in the middle of the market' } });
+    // a precedent is not named by its title, and a fight of the story's people is no part of a reading
+    expect(query.named(s, { text: 'A gift kept hidden in a duel. Rook at the ford.', owners: ['rook'] })).toEqual([]);
+    expect(() => query.inPlay(s, { texts: ['x'], touched: [{ node: 'fordfight', words: 'x' }] })).not.toThrow();
   });
 
   it('ST6 a name is also an ordinary word: the names found are shown, and one said to stand there with another meaning is not named', () => {
     const s = reduce(world(), []);
     const text = 'The cook is so quick that the dockers call her gifted; nobody means it.';
-    const step = touch.prepare(s, { text, fights: 0 })!;
+    const step = touch.prepare(s, { text })!;
     expect(inputOf(step).named).toEqual(['gifted | Gifted | gifted']);
     expect(Object.keys(inputOf(step))).toEqual(['setting', 'named', 'text']);
     const r = touch.accept(s, step, JSON.stringify({ touched: [], not_meant: [{ id: 'gifted', quote: 'the dockers call her gifted; nobody means it' }, { id: 'sway', quote: 'The cook' }, { id: 'gifted', quote: 'she is one of the gifted' }] }));
@@ -145,16 +140,16 @@ describe('设定: a turn reads what the player\'s message means of the setting (
     const x = await setup();
     x.model.on('setting_touch', (i) => String(i.text).includes('shoot with'), { touched: [{ id: 'cb-firearms', quote: 'what the patrols shoot with' }] });
     expect(await turn(x, 'I ask the old sailor what the patrols shoot with.', 'He shrugs: rifles, mostly. [T1]')).toBe(true);
-    // two requests a turn: the player's message (beside its reading), the reply (beside its review, no fights offered)
+    // two requests a turn: the player's message (beside its reading), the reply (beside its review)
     const asked = x.model.tasks('setting_touch');
     expect(asked.map((c) => String(c.input.text).slice(0, 12))).toEqual(['I ask the ol', 'He shrugs: r']);
-    expect(Object.keys(asked[0].input)).toEqual(['setting', 'fights', 'text']);
-    expect(asked[0].input.fights).toEqual(['cb-ambush | Ambush of Mira | Council gunmen killed Mira on the harbor road.']);
+    expect(Object.keys(asked[0].input)).toEqual(['setting', 'text']);
+    expect(JSON.stringify(asked[0].input)).not.toContain('cb-ambush');   // a fight of the story's people is no entry
     expect(Object.keys(asked[1].input)).toEqual(['setting', 'text']);
     // both start alike: one cached start for the two
-    const start = (c: (typeof asked)[number]) => { const m = c.messages as { content: string }[]; return m[0].content + m[1].content.slice(0, m[1].content.indexOf('"fights"') > 0 ? m[1].content.indexOf('"fights"') : m[1].content.indexOf('"text"')); };
+    const start = (c: (typeof asked)[number]) => { const m = c.messages as { content: string }[]; return m[0].content + m[1].content.slice(0, m[1].content.indexOf('"text"')); };
     expect(start(asked[0])).toBe(start(asked[1]));
-    expect(asked[0].input.setting).toEqual(['cb-ordinary | concept | Ordinary person | An untrained adult with no weapon.', 'cb-soldier | concept | Union soldier | A trained fighter with a rifle.', 'cb-firearms | rule | Firearms | A bullet that hits can kill; cover stops it.']);
+    expect(asked[0].input.setting).toEqual(['cb-ordinary | concept | Ordinary person | An untrained adult with no weapon.', 'cb-soldier | concept | Union soldier | A trained fighter with a rifle.', 'cb-firearms | rule | Firearms | A bullet that hits can kill; cover stops it.', 'cb-open-ground | precedent | Gunmen against one unarmed person in the open | An unarmed person alone, caught in the open by gunmen who chose the place, dies.']);
     const n = x.engine.current!.index.pack.setting.nodes.get('cb-firearms')!;
     expect(ctx(x)).toContain(`- Firearms [cb-firearms] (rule; meant by: «what the patrols shoot with»): ${n.text}`);
     expect(JSON.stringify(x.model.tasks('evaluate').at(-1)!.input)).toContain('meant by: «what the patrols shoot with»');

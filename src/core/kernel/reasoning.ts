@@ -21,7 +21,7 @@ import touchSchema from '../../../schemas/runtime/setting-touch.schema.json';
 import { FILL_TASK, fillTurn, type FillOut } from './filling';
 import { IDENTIFY_WORDS, identifyTask, identifyTurn, type IdentifyOut } from './identifying';
 import { fightNow, settingNodes } from './confrontation';
-import { TOUCH_WORDS, fightsLike, touchTask, touchTurn, type TouchOut } from './setting-touch';
+import { TOUCH_WORDS, touchTask, touchTurn, type TouchOut } from './setting-touch';
 import { namedInText } from './setting-read';
 import { bindingFrom, describes } from './names';
 import { JUDGE_WORDS, judgeTask, judgeTurn, type JudgeOut, type RulingCore } from './judging';
@@ -728,6 +728,10 @@ export interface JudgeInput {
   recent?: string; time?: string;
   /** How far the setting graph is walked from those here, and how much of it is shown. */
   budget?: { maxDepth?: number; fullDepth?: number; chars?: number };
+  /** What the message brings into play of the setting without naming it, and the nodes whose name stands in it with
+   *  another meaning: the answer of the `touch` step for the message (as for query.inPlay). Without them the judge
+   *  is shown, beside what those here reach, only what the message names. */
+  touched?: { node: Id; words: string }[]; unmeant?: Id[];
   language?: string;
 }
 export type JudgeResult =
@@ -748,8 +752,11 @@ function judgeOf(s: State, input: JudgeInput) {
   const idx = s._index;
   if (!input || typeof input.message !== 'string') throw new EngineError('invalid_input', 'judge: "message" is what is given as done this turn (may be empty)');
   for (const id of [...(input.played || []), ...(input.present || []), ...(input.places || [])]) if (typeof id !== 'string' || !idx.entityExists(id)) throw new EngineError('invalid_input', `judge: unknown entity "${String(id)}"`);
+  const N = settingNodes(s.world, s._state);
+  for (const t of input.touched || []) if (!t || typeof t.node !== 'string' || !N.has(t.node)) throw new EngineError('invalid_input', 'judge: "touched" is a list of { node, words }: a node of the setting (the answer of the touch step)');
+  for (const id of input.unmeant || []) if (typeof id !== 'string' || !N.has(id)) throw new EngineError('invalid_input', 'judge: "unmeant" is a list of nodes of the setting');
   const turn = judgeTurn({
-    world: s.world, index: idx,
+    world: s.world, index: idx, touched: (input.touched || []).map((t) => t.node), unmeant: input.unmeant || [],
     played: new Map((input.played || []).map((id) => [id, { name: idx.entityName(id), text: '', public: '', ref: `played:${id}` }])),
     sources: (input.sources || []).map((x) => ({ ref: String(x.ref), text: String(x.text) })),
     message: input.message, statements: input.statements || [], recent: input.recent || '', timeLabel: input.time || formatTick(s._state.clock.hi, s.world.calendar.origin, s.world.calendar),
@@ -920,9 +927,6 @@ export interface TouchInput {
   text: string;
   /** Those whose own things the text may show (the scene): what belongs to them is offered too. */
   owners?: Id[];
-  /** How many of the story's fights are offered beside the entries, at most: those most like the text (default 8;
-   *  0: none). */
-  fights?: number;
 }
 export type TouchResult =
   /** touched: the nodes of the setting the text brings into play though it does not name them, each with the words
@@ -938,10 +942,9 @@ function touchOf(s: State, input: TouchInput) {
   const idx = s._index;
   if (!input || typeof input.text !== 'string') throw new EngineError('invalid_input', 'touch: "text" is the text read');
   for (const id of input.owners || []) if (typeof id !== 'string' || !idx.entityExists(id)) throw new EngineError('invalid_input', `touch: unknown entity "${String(id)}"`);
-  if (input.fights !== undefined && !(Number.isInteger(input.fights) && input.fights >= 0)) throw new EngineError('invalid_input', 'touch: "fights" is a whole number, 0 or more');
   const owners = uniq([...(input.owners || []), ...idx.scanEntities(input.text).map((m) => m.id).filter((id) => idx.entityExists(id))]);
   const named = namedInText(idx, input.text, owners);
-  return touchTurn({ index: idx, text: input.text, owners, named, fights: fightsLike(idx, input.text, named.map((n) => n.node), input.fights ?? 8) });
+  return touchTurn({ index: idx, text: input.text, owners, named });
 }
 
 export const touch = {

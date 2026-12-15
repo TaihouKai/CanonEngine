@@ -1,10 +1,10 @@
 {
- "at": "2026-12-11T18:18:52.877Z",
+ "at": "2026-12-15T11:10:00.924Z",
  "results": [
   {
    "name": "Wizard preview shows title/version, validation, coverage and Hard count",
    "pass": true,
-   "detail": "绑定历史包\nHarbor Convergence — Synthetic Example v1.0.0 (demo-harbor, 123b6afe53f4)\n校验结果: 通过 · 覆盖时间: D0 08:00 – D5 23:59 · HARD 锚点数: 2\n开局时间（D天数 时:分，或填写第0天日期后用 年-月-日 时:分）\n或：从某事件之前开始\n—\nAmbush of Mira (D1 10"
+   "detail": "绑定历史包\nHarbor Convergence — Synthetic Example v1.0.0 (demo-harbor, 206027627da8)\n校验结果: 通过 · 覆盖时间: D0 08:00 – D5 23:59 · HARD 锚点数: 2\n开局时间（D天数 时:分，或填写第0天日期后用 年-月-日 时:分）\n或：从某事件之前开始\n—\nAmbush of Mira (D1 10"
   },
   {
    "name": "Binding summary shows start time, pack, examined messages and issues",
@@ -54,12 +54,37 @@
   {
    "name": "Imported pack was saved to the library (ST user files) and is listed in a new chat",
    "pass": true,
-   "detail": "/user/files/canon-pack-demo-harbor-1_0_0-123b6afe53.json | 历史包库 Harbor Convergence — Synthetic Example v1.0.0 · 21 KB\n      查看\n      \n      用此包启用\n      ✕"
+   "detail": "/user/files/canon-pack-demo-harbor-1_0_0-206027627d.json | 历史包库 Harbor Convergence — Synthetic Example v1.0.0 · 21 KB\n      查看\n      \n      用此包启用\n      ✕"
   },
   {
    "name": "Choosing the saved pack opens the binding wizard",
    "pass": true,
    "detail": ""
+  },
+  {
+   "name": "The story part of a pack is refused, naming the setting pack it lacks",
+   "pass": true,
+   "detail": "绑定历史包\n校验结果: 未通过\n/setting_pack This file is only the story's part of a pack: it is built on the setting pack \"型月世界设定\" (typemoon-setting@1.1.0), which is not inside it. Import the complete pack (the .canon.json file the story part and its setting pack are compos"
+  },
+  {
+   "name": "A setting pack is offered as a world with no timeline",
+   "pass": true,
+   "detail": "绑定历史包\n型月世界设定 v1.1.0 (typemoon-setting, b70b7ba14f72)\n校验结果: 通过 · 只有设定，没有剧情时间线：故事从你定的时间开始\n开局时间（D天数 时:分，或填写第0天日期后用 年-月-日 时:分）\n或：从某事件之前开始\n—\n第 0 天的日历日期（由历史包决定，用于换算上面的日期；一般不要改）\n历史包说明的第0天: 第0天 = 故事开始的那一天（设定包没有自己的时间线，由开局时决定）\n确认绑定\n关闭"
+  },
+  {
+   "name": "A game on it starts at the time the player gave",
+   "pass": true,
+   "detail": "{\"events\":0,\"nodes\":277,\"clock\":5610,\"origin\":{\"y\":2004,\"m\":1,\"d\":30},\"rec\":\"ok\"}"
+  },
+  {
+   "name": "A turn runs on the setting pack, with the setting the message names and no word of a story that ran out",
+   "pass": true,
+   "detail": "25537 chars"
+  },
+  {
+   "name": "A pack built on a setting pack shows which one is inside it",
+   "pass": true,
+   "detail": "绑定历史包\n魔法禁书目录 编年史（旧约·新约·创约及外传） v7.5.0 (toaru-index-chronicle, 50db3e76c303)\n校验结果: 通过 · 覆盖时间: D-737594 00:00 – D182 23:59 · HARD 锚点数: 214\n所用设定包: 魔法禁书目录 世界设定 v1.1.0 (toaru-setting)\n开局时间（D天数 时:分，或填写第0天日期后用 年-月-日 时:分）\n或：从某事件之前开始\n—\n奈芙蒂斯诞生 (1-02-01 00:00 (D-737593))\n"
   }
  ]
 }

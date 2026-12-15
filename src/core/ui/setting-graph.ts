@@ -7,7 +7,7 @@ import type { GraphEdge, GraphPoint } from '../combat';
 
 /** A colour per kind, shared with the page's chips and legend. */
 export const KIND_COLOR: Record<string, string> = {
-  concept: '#5b9bf0', rule: '#d9a53a', ability: '#a879e8', precedent: '#e0697a', danger: '#e8613a',
+  concept: '#5b9bf0', rule: '#d9a53a', ability: '#a879e8', precedent: '#e0697a', fight: '#8a94b8', danger: '#e8613a',
   person: '#43b58a', place: '#3aaebb', organization: '#8aa33c', object: '#a08f78', world: '#8c8c8c', other: '#8c8c8c',
 };
 export const kindColor = (k: string) => KIND_COLOR[k] || '#8c8c8c';
@@ -70,7 +70,7 @@ function layout(ps: P[], es: E[], ring1Radial: boolean): void {
 }
 
 /** Draws the graph on the canvas while the canvas is in the page. pick: a point clicked (not the focus); fought: the
- *  label of a person's link to a precedent they were in; text: how much larger than usual names are written. */
+ *  label of a person's link to a fight they were in; text: how much larger than usual names are written. */
 export function mountSettingGraph(canvas: HTMLCanvasElement, data: { nodes: GraphPoint[]; edges: GraphEdge[] }, opts: { pick: (id: string) => void; fought: string; text?: number }): void {
   const T = opts.text || 1;
   const ctx = canvas.getContext('2d');

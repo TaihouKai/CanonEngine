@@ -3572,9 +3572,388 @@
    "source": "source-typemoon",
    "gist": "保证人类的历史能一直延续下去的秩序；它稳固时历史改不动，它被动摇时才会出现特异点、成批的无主从者这类异常。",
    "text": "人理是让人类史得以延续的那套秩序，可以理解为人类这个物种的航路。它由一个个被固定下来的历史节点（人理定础）支撑：节点稳固时，过去无法改写，英灵只能照规矩经由圣杯被召唤，神灵和幻想种不会回到地上。反过来，人理被动摇或烧毁的时候，平时不可能的事就成了可能：某个时代从历史上脱落成特异点，土地自己召出没有御主的从者，神灵以近于本体的规模现身，冠位的从者和人类恶登场。所以判断一件超出常规的事会不会发生，先看那里的人理是不是完好。"
+  },
+  {
+   "id": "case-soldiers-summoned-by-noble-phantasm",
+   "kind": "precedent",
+   "name": "宝具召出的士兵与本体",
+   "source": "source-scripts",
+   "gist": "宝具召出的成群士兵随本体存在；打倒从者本人，其余的一起消失。",
+   "text": "从者以宝具召出成批的士兵时，这些士兵带着和他一样的气息，数量再多也都系于本体：不必逐个打倒，只要击败从者本人，其余的就一起消失。以宝具造出的场所同样如此，主人消灭，魔力一断，困在里面的人不久就能脱身。原作中：列奥尼达一世带着数百名斯巴达战士，玛修认出本体并将其击败，士兵全部消失；弥诺陶洛斯被打倒后，他的迷宫也随之失去维持。"
+  },
+  {
+   "id": "case-anti-fortress-taken-head-on",
+   "kind": "precedent",
+   "name": "正面承受对城宝具",
+   "source": "source-scripts",
+   "gist": "不靠宝具防御、正面接下对城宝具的从者，即使没有消灭也无法再战。",
+   "text": "对城宝具解放时，在它威力范围里的从者如果不靠防御的宝具、只凭身体正面接下，即使没有当场消灭，也会落到不能继续战斗的地步。一件守护的宝具未必挡得全，原作里是两件防御宝具先后展开才护住了其余的人。原作中：阿蒂拉解放对城宝具，正面接下的斯巴达克斯与吕布从此无法参战，玛修与布狄卡合力才为众人挡下。"
+  },
+  {
+   "id": "case-touch-of-death-against-revival",
+   "kind": "precedent",
+   "name": "按次数复活的不死碰上「触之即死」",
+   "source": "source-scripts",
+   "gist": "让触碰者当场消失的宝具不算作一次死亡，按次数复活的不死对它不起作用。",
+   "text": "死了能按次数复活的从者，碰上「触碰者即死」这一类宝具时不会消耗一条命再站起来：那种效果不是造成一次死亡，而是让对象整个消失，复活无从发动。所以这是把这类不死一次了结的办法，难处在于让对方碰到它。原作中：众人把赫拉克勒斯引到大卫的约柜上，他触碰后就此消失。"
+  },
+  {
+   "id": "case-shapeless-reality-marble-named",
+   "kind": "precedent",
+   "name": "没有实体的固有结界被赋予名字",
+   "source": "source-scripts",
+   "gist": "本身就是固有结界、没有实体的存在打不中；给它名字和故事使其成为从者之后才能打倒。",
+   "text": "本身就是一个固有结界、还没有实体的存在，攻击即使命中也无效。原作里对付它的办法是先让它成形：知道内情的人给它取名、赋予它故事，它便实体化为一骑从者，从这时起才能被打倒；成形后没有御主供给魔力，也撑不久。原作中：伦敦的魔书无法被攻击，安徒生为它取名，使它实体化为童谣，众人才将其击败。"
+  },
+  {
+   "id": "case-grand-servant-against-many",
+   "kind": "precedent",
+   "name": "冠位从者对多骑从者",
+   "source": "source-scripts",
+   "gist": "冠位从者不出全力，也能同时压制多骑通常的从者。",
+   "text": "冠位从者与通常从者的差距不是人数能填平的：多骑从者同时上前，冠位一方只拿出一部分力量就能把他们全部压制、打成重伤。被压制的一方活下来，是因为对方没有认真要他们的命。原作中：伦敦，所罗门没有出全力就压制了莫德雷德、玛修等数骑从者后离去。"
+  },
+  {
+   "id": "case-noble-phantasm-sealed",
+   "kind": "precedent",
+   "name": "宝具被封印",
+   "source": "source-scripts",
+   "gist": "有封印宝具手段的对手可以把正要放出的那一件封住；别的宝具不受影响。",
+   "text": "宝具并非一旦开始解放就拦不住：持有封印宝具手段的对手，可以把正要放出的那一件封住，使它放不出来。被封的只是那一件，另有宝具的人仍能改用别的，没有的人就失去了王牌。原作中：斯卡哈展开『通往死亡满溢的魔境之门』，被库·丘林〔Alter〕封住，随后被他的另一件宝具贯穿。"
+  },
+  {
+   "id": "case-grand-gives-death-to-beast",
+   "kind": "precedent",
+   "name": "冠位从者给 Beast 加上「死」",
+   "source": "source-scripts",
+   "gist": "舍弃冠位的一击可以给本来没有死的 Beast 附上死的概念，此后它才能被杀。",
+   "text": "破除了 Beast 不死的条件之后，它仍然是没有「死」这个概念的存在。原作里补上这一步的是冠位从者：以舍弃冠位为代价的一击斩中它，把死的概念附在它身上，它的灵基由此落到通常从者的规格，之后的攻击才杀得死它。舍弃冠位的人此后只是一骑通常的从者。原作中：山中老人舍弃冠位，以死告天使斩中被拖进冥界的提亚马特。"
+  },
+  {
+   "id": "case-pillars-kept-busy",
+   "kind": "precedent",
+   "name": "压制不断复原的魔神柱",
+   "source": "source-scripts",
+   "gist": "彼此相连的魔神柱打倒多少次都会复原；原作里是有人留下反复击倒它们，让它们腾不出手。",
+   "text": "彼此相连的魔神柱被打倒后会立刻复原，数量不减，在那里把它们消灭干净是办不到的。能做到的是压制：留下足够的战力反复击倒正在复原的柱，使它们无暇他顾，为别人争取去打根源的时间；与中央的连接被切断的柱即使重生也回不到中央。原作中：时间神殿里，赶来的英灵们分头压住各个据点的魔神柱，让迦勒底一行得以前往玉座。"
+  },
+  {
+   "id": "case-master-sight-sees-through-disguise",
+   "kind": "precedent",
+   "name": "透视力看穿变装",
+   "source": "source-scripts",
+   "gist": "变成别的从者模样的人，被读出的参数与他自称的那一骑对不上，伪装因此败露。",
+   "text": "靠变化、变装冒充另一骑从者的人骗得过眼睛，却改不了被读出来的灵基：看到的参数和他自称的那一骑对不上，认识原主的人立刻就知道是假的。所以冒充只对没见过原主参数的人有效。原作中：新宿，自称哈桑的人灵基数值异常，玛修据此指出他不是哈桑，对方只得现出真身。"
+  },
+  {
+   "id": "case-last-act-after-core-destroyed",
+   "kind": "precedent",
+   "name": "灵核被毁之后的片刻",
+   "source": "source-scripts",
+   "gist": "灵核被毁的从者注定消灭，但消散前还有片刻能行动，足以做完一件事甚至杀人。",
+   "text": "灵核被击碎、被斩断的从者注定消灭，但不是立刻：在消散之前还有片刻，凭残存的意志他仍能行动，做完最后一件事，甚至还能杀人。所以击碎灵核不等于可以放下戒备，要等对方确实消散。原作中：达·芬奇被击碎灵核后仍压住对手、托付了遗物才消灭；灵核被斩断的宝藏院胤舜仍能再战，直到被彻底了结。"
+  },
+  {
+   "id": "case-noble-phantasm-vessel-taken",
+   "kind": "precedent",
+   "name": "宝具所凭依的物件被夺走",
+   "source": "source-scripts",
+   "gist": "依附在某件物品上的宝具，物品被夺走就失效，靠它维持的东西一起停下；主人本身无损。",
+   "text": "有的宝具依附在一件具体的物品上。那件物品被夺走或离了身，宝具当即崩溃，靠它使役、维持的东西也一起停下。这只是废掉了那件宝具，主人本身并没有因此受伤。原作中：伊凡雷帝的『王冠：睿智之光』以王冠为凭依，藤丸立香趁他分神扯下王冠，宝具崩溃，受其驱使的巨兽随之停止。"
+  },
+  {
+   "id": "case-noble-phantasm-against-true-god",
+   "kind": "precedent",
+   "name": "以宝具攻击握有权能的神",
+   "source": "source-scripts",
+   "gist": "对以本来规格存在的神，从者解放宝具也伤不了分毫，对方甚至不必防御。",
+   "text": "面对以本来的规格存在、握着权能的神，从者正面解放宝具也可能毫无效果：对方不做任何防御就毫发无损，因为那份对干涉的抵抗本身就在宝具之上。要打下去，先得有削弱其神性、把它拉回同一规格的办法。原作中：罗摩向身为神的阿周那解放『穿透罗刹之不灭』，被确认无效。"
+  },
+  {
+   "id": "case-divinity-stacked",
+   "kind": "precedent",
+   "name": "在神性之上再叠加神性",
+   "source": "source-scripts",
+   "gist": "本来就有神性的从者再被外加一份神性，两者冲突过载，灵基会崩溃。",
+   "text": "神性不是越多越强。本身带有神性的从者，如果再被外加上一份别的神性，两种神性互相冲突而过载，灵基承受不住就会崩溃；战斗里受的伤会让这个负担更重。原作中：本身有神性的阿斯克勒庇俄斯又被赋予外来的神性，交战后过载，灵基崩溃消灭。"
+  },
+  {
+   "id": "case-sure-hit-does-not-mean-harm",
+   "kind": "precedent",
+   "name": "必中的宝具射中了神",
+   "source": "source-scripts",
+   "gist": "干涉因果的必中宝具对规格再高的对手也能命中，但命中不等于奏效。",
+   "text": "以干涉因果保证「必定射中」的宝具，不论对手规格多高都能命中。但它保证的只是命中：规格相差太远时，被射中的一方并不受创，这一击换来的只是对方几秒钟的分神。原作中：威廉·退尔的『未射之次善二箭』射中了身为神的阿周那，阿周那毫发无伤，只是被引开了数秒的注意。"
+  },
+  {
+   "id": "case-gods-relic-against-gods-blessing",
+   "kind": "precedent",
+   "name": "神所赐的宝具碰上那位神的圣物",
+   "source": "source-scripts",
+   "gist": "宝具本是某位神所赐的加护时，那位神的圣物就是破开它的入口。",
+   "text": "从者的宝具如果本质上是某位神赐予的加护，与那位神有关的圣物就能成为突破口：持着圣物打上去的一击对那件宝具有效，接着由对它有特攻的人下重手，就能把宝具击碎，主人也随之重创。原作中：凯妮斯刀枪不入的身体出自波塞冬所赐，伊阿宋一方以波塞冬的圣物破开它，再由俄里翁将其击碎。"
+  },
+  {
+   "id": "case-authority-offset-by-rival-god",
+   "kind": "precedent",
+   "name": "权能带来的不死被别的神的加护抵消",
+   "source": "source-scripts",
+   "gist": "出自一位神的权能的不死，可以被与之相克的另一位神的加护中和。",
+   "text": "由一位神的权能而来的不死，不必非用同等的权能去破：带着与之相克的另一位神的加护的人，可以把那份权能中和掉，对方的不死随之不成立，攻击开始奏效。原作中：凯妮斯凭海神波塞冬的加护中和了得墨忒耳的大地权能，破了她的不死，从背后得手。"
+  },
+  {
+   "id": "case-black-barrel-loaded-with-command-spell",
+   "kind": "precedent",
+   "name": "以令咒发射黑色枪身",
+   "source": "source-scripts",
+   "gist": "黑色枪身能击穿以真体展开的神的神核；原作里发射它用上了令咒，使用者自己也付出代价。",
+   "text": "对以真体展开、积蓄着庞大魔力的神，黑色枪身是打得穿的少数手段之一：它把对象的寿命算作数值、化成子弹，对方的规模越大越致命，命中神核就能使其消灭。原作里这一发是以令咒装填的，反噬落在御主身上，其身体机能因此下降：这不是可以随手连发的武器。原作中：迦勒底以此击穿得墨忒耳的神核。"
+  },
+  {
+   "id": "case-divine-core-shattered",
+   "kind": "precedent",
+   "name": "击碎神的神核",
+   "source": "source-scripts",
+   "gist": "神以神核为要害：受损时还能作战，被击碎就消灭。",
+   "text": "以近于本来的规格现身的神也有要害，就是神核。神核受损时他们仍能作战，但一旦被击碎，魔力急速消退，神也就消灭；击碎它的不必是同等的神，集中到那一点的攻击就够。原作中：奥林波斯，众人合力击碎狄俄斯库里的神核，双子神消灭，最后一击出自当地的人类。"
+  },
+  {
+   "id": "case-living-warrior-against-oni",
+   "kind": "precedent",
+   "name": "在世的武人对上鬼",
+   "source": "source-scripts",
+   "gist": "以退治鬼闻名的在世武人，面对没有御主和支援的鬼种从者，能避开猛攻并斩下其手臂。",
+   "text": "鬼的怪力对常人是压倒性的，但以退治鬼闻名的武人是它们传说里的克星，即使对方是从者也一样：没有御主供给、没有术式支援的鬼种从者，其猛攻会被这样的武人避开，手臂被斩下，只能逃走。被斩下的手臂不会消失，可以被人收走保管。原作中：平安京，渡边纲在堀川桥斩下茨木童子的手臂。"
+  },
+  {
+   "id": "case-field-holder-struck-directly",
+   "kind": "precedent",
+   "name": "直击展开着宝具的术者",
+   "source": "source-scripts",
+   "gist": "以宝具封锁战场的从者本人仍是靶子；绕开前面的人直击其灵核，封锁就一并解除。",
+   "text": "以宝具封锁战场、为同伴造出有利局面的从者，展开期间自己仍然可以被攻击。不与他护着的强敌硬拼，绕开去直击术者的灵核，术者退场，那片封锁随之解除，被留下的一方就失去了支撑。原作中：帕拉塞尔苏斯展开『天览死战舞台』，坂田金时避开酒吞童子，以落雷直击他的灵核。"
+  },
+  {
+   "id": "case-opening-while-naming",
+   "kind": "precedent",
+   "name": "真名解放的那一瞬",
+   "source": "source-scripts",
+   "gist": "解放宝具必须咏出真名，那一瞬是破绽；出手没有起手式的武人可以抢在前面。",
+   "text": "解放宝具要咏出真名，从开口到放出之间有一瞬的空隙。距离够近、出手不需要起手式的武人，可以抢在这一瞬里斩到对方。这是英灵之身才有的破绽：同一个人生前的战法没有这个空隙，成了从者反而有。原作中：源赖光抓住俵藤太与铃鹿御前解放宝具的瞬间抢先出手，并说若对方不是英灵、没有这个破绽，输的会是自己。"
+  },
+  {
+   "id": "case-defence-inherits-legends-gap",
+   "kind": "precedent",
+   "name": "防御宝具带着传说里的漏洞",
+   "source": "source-scripts",
+   "gist": "再现某段传说的防御宝具，连那段传说里失守的地方一并再现；知道的人可以从那里打进去。",
+   "text": "以一段传说为本的防御宝具，会原样带上那段传说里的漏洞：故事里那道防线是从哪里被攻破的，宝具的防壁就在哪里挡不住。知道这段传说的对手可以专攻那一处，穿过去的一击足以贯穿术者本人。原作中：君士坦丁十一世的三重城墙带着传说里那扇忘了上锁的门，箭从那里穿过，毁了他的灵核。"
+  },
+  {
+   "id": "case-command-spell-orders-authority",
+   "kind": "precedent",
+   "name": "以令咒命令拟似从者动用权能",
+   "source": "source-scripts",
+   "gist": "借人身现界的神仍受令咒约束，御主可以用一划令咒命他动用权能。",
+   "text": "神借人类的身体成为拟似从者之后，仍在从者的规矩之内：御主的令咒对他有效，可以命令他动用本来的权能。换句话说，这样的神能不能、何时用出权能，握在御主手里，代价是一划令咒。原作中：戴比特以令咒命令身为拟似从者的特斯卡特利波卡使用权能。"
   }
  ],
  "links": [
+  {
+   "from": "case-soldiers-summoned-by-noble-phantasm",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-soldiers-summoned-by-noble-phantasm",
+   "to": "servant",
+   "label": "一例"
+  },
+  {
+   "from": "case-anti-fortress-taken-head-on",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-touch-of-death-against-revival",
+   "to": "immortality-rule",
+   "label": "一例"
+  },
+  {
+   "from": "case-touch-of-death-against-revival",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-shapeless-reality-marble-named",
+   "to": "reality-marble",
+   "label": "一例"
+  },
+  {
+   "from": "case-shapeless-reality-marble-named",
+   "to": "servant",
+   "label": "一例"
+  },
+  {
+   "from": "case-grand-servant-against-many",
+   "to": "grand-servant",
+   "label": "一例"
+  },
+  {
+   "from": "case-noble-phantasm-sealed",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-grand-gives-death-to-beast",
+   "to": "beast",
+   "label": "一例"
+  },
+  {
+   "from": "case-grand-gives-death-to-beast",
+   "to": "grand-servant",
+   "label": "一例"
+  },
+  {
+   "from": "case-grand-gives-death-to-beast",
+   "to": "immortality-rule",
+   "label": "一例"
+  },
+  {
+   "from": "case-pillars-kept-busy",
+   "to": "demon-god-pillar",
+   "label": "一例"
+  },
+  {
+   "from": "case-master-sight-sees-through-disguise",
+   "to": "master-sight",
+   "label": "一例"
+  },
+  {
+   "from": "case-last-act-after-core-destroyed",
+   "to": "spirit-core",
+   "label": "一例"
+  },
+  {
+   "from": "case-noble-phantasm-vessel-taken",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-noble-phantasm-against-true-god",
+   "to": "divine-spirit",
+   "label": "一例"
+  },
+  {
+   "from": "case-noble-phantasm-against-true-god",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-divinity-stacked",
+   "to": "divinity",
+   "label": "一例"
+  },
+  {
+   "from": "case-sure-hit-does-not-mean-harm",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-sure-hit-does-not-mean-harm",
+   "to": "divine-spirit",
+   "label": "一例"
+  },
+  {
+   "from": "case-gods-relic-against-gods-blessing",
+   "to": "legend-affinity",
+   "label": "一例"
+  },
+  {
+   "from": "case-gods-relic-against-gods-blessing",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-authority-offset-by-rival-god",
+   "to": "authority",
+   "label": "一例"
+  },
+  {
+   "from": "case-authority-offset-by-rival-god",
+   "to": "immortality-rule",
+   "label": "一例"
+  },
+  {
+   "from": "case-black-barrel-loaded-with-command-spell",
+   "to": "atlas-seven-weapons",
+   "label": "一例"
+  },
+  {
+   "from": "case-black-barrel-loaded-with-command-spell",
+   "to": "command-spell",
+   "label": "一例"
+  },
+  {
+   "from": "case-divine-core-shattered",
+   "to": "divine-spirit",
+   "label": "一例"
+  },
+  {
+   "from": "case-divine-core-shattered",
+   "to": "spirit-core",
+   "label": "一例"
+  },
+  {
+   "from": "case-living-warrior-against-oni",
+   "to": "living-hero",
+   "label": "一例"
+  },
+  {
+   "from": "case-living-warrior-against-oni",
+   "to": "oni-kind",
+   "label": "一例"
+  },
+  {
+   "from": "case-field-holder-struck-directly",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-field-holder-struck-directly",
+   "to": "spirit-core",
+   "label": "一例"
+  },
+  {
+   "from": "case-opening-while-naming",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-defence-inherits-legends-gap",
+   "to": "legend-affinity",
+   "label": "一例"
+  },
+  {
+   "from": "case-defence-inherits-legends-gap",
+   "to": "noble-phantasm",
+   "label": "一例"
+  },
+  {
+   "from": "case-command-spell-orders-authority",
+   "to": "command-spell",
+   "label": "一例"
+  },
+  {
+   "from": "case-command-spell-orders-authority",
+   "to": "pseudo-servant",
+   "label": "一例"
+  },
+  {
+   "from": "case-command-spell-orders-authority",
+   "to": "authority",
+   "label": "一例"
+  },
   {
    "from": "servant",
    "to": "spirit-core",

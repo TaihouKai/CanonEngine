@@ -25,7 +25,7 @@ import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type G
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { settleRelations } from './relate';
 import { NSFW_SECTION } from '../nsfw';
-import { FIGHTS_OFFERED, NO_READ, inPlayAfter, inText, settingInPlay, settingReadsView, touchedByText, type TouchRead, type Carried, type SettingRead, type SettingReadView } from '../setting';
+import { NO_READ, inPlayAfter, inText, settingInPlay, settingReadsView, touchedByText, type TouchRead, type Carried, type SettingRead, type SettingReadView } from '../setting';
 import { dangerSources, grudgesForReview, grudgesNow, hostileDue, hostileSection, hostilityPanelRecord, hostilityView, type DangerLevel, type HostileDue, type HostilityChange, type HostilityViewData } from '../hostility';
 import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromMessage, fightNow, fightNowInput, identifyInFight, judgeFight, panelRecord, rulingForReview, rulingRecord, statesSection, type CombatChange, type CombatViewData, type FightOut, type Ruling } from '../combat';
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
@@ -917,7 +917,7 @@ export class CanonEngine {
     };
     // 设定 (setting/touch.ts): what the message means of the setting without naming it, read beside the message itself
     const touching = this.settings.settingInPlay !== false && !leap
-      ? touchedByText({ port: this.host.model, index, text: this.ooc(entry.text).story, owners: uniq([...index.playerIds, ...present, ...index.scanEntities(entry.text).map((m) => m.id)]), fights: FIGHTS_OFFERED, signal, operationId, log: (l) => this.debugLog('task', l) })
+      ? touchedByText({ port: this.host.model, index, text: this.ooc(entry.text).story, owners: uniq([...index.playerIds, ...present, ...index.scanEntities(entry.text).map((m) => m.id)]), signal, operationId, log: (l) => this.debugLog('task', l) })
       : Promise.resolve<TouchRead>({ touched: [], unmeant: [], notes: [] });
     const [out, meant] = await Promise.all([this.withTimeout(callStructured<ExtractUserOut>(this.host.model, 'extract_user', extractPrompt, extractInput,
       { signal, operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(entry.text) }), this.settings.taskTimeoutMs * 4, signal), touching]);
@@ -1253,6 +1253,7 @@ export class CanonEngine {
       otherPlayers: this.pcProfiles(index).slice(1).map((p) => ({ id: p.playerId, name: p.personaName, text: p.personaText, public: p.publicIdentity || '' })),
       lore: await this.gameLore(),
       playerMessage: userEntry ? this.ooc(userEntry.text).story : '',
+      touched: (userInterp?.touched || []).map((t) => t.node), unmeant: userInterp?.unmeant,
       statements: [...told, ...(userInterp?.intents || []).map((i) => i.summary)],
       recent: prevGm ? prevGm.text.slice(-2000) : '', timeLabel: formatTick(tick, this.campaign()?.binding.originDate || null),
       // who is here: as the last reply left it, and whoever the player's message has with them (live: a friend the
@@ -2058,7 +2059,7 @@ export class CanonEngine {
         const replyReads = new Map<string, Promise<TouchRead | null>>();
         const readReply = (text: string) => {
           if (!replyReads.has(text)) replyReads.set(text, this.settings.settingInPlay !== false && !leapTo
-            ? touchedByText({ port: this.host.model, index: rIndex, text, owners: settingOwners, fights: 0, signal: abort.signal, operationId, log: (l) => this.debugLog('task', l) }).catch(() => null)
+            ? touchedByText({ port: this.host.model, index: rIndex, text, owners: settingOwners, signal: abort.signal, operationId, log: (l) => this.debugLog('task', l) }).catch(() => null)
             : Promise.resolve(null));
           return replyReads.get(text)!;
         };

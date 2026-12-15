@@ -3,7 +3,7 @@
   "kind": "setting",
   "pack": {
     "pack_id": "toaru-setting",
-    "pack_version": "1.0.0",
+    "pack_version": "1.1.0",
     "release": "../../examples/settings/toaru.canon.json",
     "file": "toaru.canon.json",
     "title": "魔法禁书目录 世界设定",

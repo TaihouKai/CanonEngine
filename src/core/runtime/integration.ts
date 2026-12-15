@@ -207,7 +207,7 @@ export function applyPersonaAbilities(out: PersonaAbilitiesOut, built: { profile
   const pid = built.profile.playerId;
   const ent = built.runtimeEntities.find((e) => e.id === pid);
   if (!ent) return notes;
-  const setting = new Set([...pack.setting.nodes.values()].filter((n) => !n.owner && n.kind !== 'precedent').map((n) => n.id));
+  const setting = new Set([...pack.setting.nodes.values()].filter((n) => !n.owner && n.kind !== 'precedent' && n.kind !== 'fight').map((n) => n.id));
   const secretKnowers = uniq(built.profile.knowers.filter((k) => k.level === 'secrets' && k.entityId).map((k) => k.entityId!));
   const secret = { mode: 'secret' as const, knower_ids: secretKnowers };
   const PARTS = ['principle', 'effect', 'conditions', 'cost', 'limits', 'counters'];

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.7.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.8.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -29,7 +29,7 @@ describe('the public interface holds', () => {
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.touch).sort()).toEqual(['accept', 'prepare']);
-    expect(api.API_VERSION).toMatch(/^0[.]7[.]\d+$/);   // the fixture is contract-0.7: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]8[.]\d+$/);   // the fixture is contract-0.8: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {

@@ -85,7 +85,7 @@ def main(argv=None):
     ap.add_argument('--adopt', help='golden: pairs (a|b, comma separated) read in the builder output, copied into the verified relations')
     ap.add_argument('--note', help='golden --adopt: what the person checked')
     ap.add_argument('--apply', action='store_true', help='address: put the proposals (read first: work/<project>/out/address-review.txt) into the verified relations')
-    ap.add_argument('--part', choices=['nodes', 'golden', 'place', 'people', 'precedents', 'timing'], help='setting: which pass (nodes: proposals of the nodes of the setting; golden: the review into the verified pool, then place; place: the pool into projects/<p>.setting.json in the pack shape; people needs the pool)')
+    ap.add_argument('--part', choices=['nodes', 'golden', 'place', 'people', 'fights', 'cases', 'timing'], help='setting: which pass (nodes: proposals of the nodes of the setting; golden: the review into the verified pool, then place; place: the pool into projects/<p>.setting.json in the pack shape; people needs the pool)')
     ap.add_argument('--only', help='setting --part people: only these person ids, comma separated')
     ap.add_argument('--offpeak', action='store_true', help='make model calls only at the off-peak price; stop when peak hours begin')
     args = ap.parse_args(argv)
@@ -280,19 +280,21 @@ def main(argv=None):
                 rvw = read_json(setting.review_path(project), {}) or {}
                 if rvw.get('people'):
                     setting.golden_people(project, pk)
-                if rvw.get('precedents'):
-                    setting.golden_precedents(project, pk)
+                if rvw.get('fights'):
+                    setting.golden_fights(project, pk)
                 setting.place(project, pk)
             elif args.part == 'place':
                 setting.place(project, pk)
             elif args.part == 'people':
                 setting.gen_people(project, cl, pk, read_json(setting.pool_path(project), {}) or {}, nature.wiki_pages(project, pk), lang, set(args.only.split(',')) if args.only else None)
-            elif args.part == 'precedents':
-                setting.gen_precedents(project, cl, pk, lang)
+            elif args.part == 'fights':
+                setting.gen_fights(project, cl, pk, lang)
+            elif args.part == 'cases':
+                setting.gen_cases(project, cl, pk, lang, args.limit, set(args.only.split(',')) if args.only else None)
             elif args.part == 'timing':
                 setting.gen_timing(project, cl, pk, read_json(setting.pool_path(project), {}) or {}, nature.wiki_pages(project, pk), lang, set(args.only.split(',')) if args.only else None)
             else:
-                log('setting: give --part nodes|golden|place|people|precedents|timing')
+                log('setting: give --part nodes|golden|place|people|fights|cases|timing')
                 return 2
         except llm.BudgetExceeded as e:
             log(str(e))

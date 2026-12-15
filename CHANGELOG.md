@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.71.0 — 2026-12-15
+
+Kernel interface 0.8.0 (breaking: see the last item). Example packs: Fate/Grand Order 1.7.0, A Certain Magical Index 7.5.0; setting packs TYPE-MOON 1.1.0 and A Certain Magical Index 1.1.0.
+
+- **A precedent is a ruling, and belongs to the setting.** A human game master does not know a storyline. When a player tries something, what they cite is a ruling: "when such things met, this is what happened". Until now a "precedent" was a fight of the original story, part of the story's pack: who fought whom, who won and why. That mixed two things. The fight itself is an event of the story, of use to the people who were in it. What it shows that holds for anyone is a ruling, and a ruling belongs with the rules. They are now two kinds of node.
+  - **`precedent`**: what happened when certain things of the setting met, told of the things and not of the people ("a Servant whose spirit core is destroyed still has a moment to act before fading"; "a defence that re-enacts a legend has the gap that legend had"). It names nobody as a participant and is linked to the concepts, rules and abilities it is a case of. It lives in the setting pack.
+  - **`fight`**: the record of one fight of the story's people (`who`, `event_id`). It is the story's, and comes only with the people who were in it, as their history.
+  - **A precedent comes to whoever has that thing in play**: someone who is that kind, is linked to that rule, or has that ability. So a fight between characters nobody wrote, and a game started from a setting pack alone, are judged with the rulings of what those characters are. One all of whose things are in play applies as it stands and comes whole; one of which only some are comes as one line, as far as the meeting is like it. Of each thing the few that fit best come.
+  - **The fights of others "of the same kind" are gone.** Since 1.68 a fight nobody present was in could reach a fight by likeness of the people in it. That brought fights where rulings were wanted; the rulings replace it.
+  - **In a turn that is not a fight**, the precedents of what a message names come as one line each beside it, and one whose situation the message itself shows is recognised like any other entry of the setting (precedents are in the list the reading by meaning is given) and comes whole. The few fights that used to be offered to that request are not offered any more.
+  - **The judge of a fight is given what the message means, not only the names it writes**: what the reading by meaning found for the message (1.70) is a start of the judge's walk too.
+  - The inspector's fight page and the setting graph show the two kinds apart (先例, 交手记录); a precedent says which things in play it is a case of.
+- **The rulings are written by hand.** Both example settings now carry precedents: TYPE-MOON 23, A Certain Magical Index 11 (two of them cases of a story person's own ability, in the story's part). The pack builder proposed 219 from the 803 fights of the two stories (`setting --part cases`); each was read, and 34 were kept and rewritten. The rest repeated a rule the setting already has, told a property of one person's own ability, or held for that one fight only. The 803 fights are unchanged apart from their kind.
+- **Pack format** (schema 3.0.0): node kind `fight`. A pack that still writes fights as precedents is refused with a message that says so; change their kind to `fight`. A setting pack has no fights.
+- **Pack builder**: `--part precedents` is `--part fights` (review key `fights`, `work/<project>/setting/fights.json`); `--part cases` proposes precedents from the fights of a built pack; the story's review records each decision (`cases`), and `build` lists what is undecided.
+- **Kernel 0.8.0**: `query.reach` no longer takes or returns `alike`, and a precedent carries `caseOf`; `touch` no longer takes `fights`; `judge.prepare` takes `touched` and `unmeant`.
+
 ## 1.70.0 — 2026-12-15
 
 Kernel interface 0.7.9. Packs unchanged.

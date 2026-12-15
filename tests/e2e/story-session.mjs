@@ -153,7 +153,7 @@ try {
   await choose(join(ROOT, 'examples', 'story', 'fgo-chronicle.story.json'));
   await page.waitForSelector('.canon-modal .canon-note.err', { timeout: 30000 });
   const refused = await page.$eval('.canon-modal', (e) => e.innerText);
-  check(results, 'The story part of a pack is refused, naming the setting pack it lacks', /typemoon-setting@1\.0\.0/.test(refused) && /Import the complete pack/.test(refused) && !(await page.$('.canon-modal .canon-confirm')), refused.slice(0, 260));
+  check(results, 'The story part of a pack is refused, naming the setting pack it lacks', /typemoon-setting@[0-9]+[.][0-9]+[.][0-9]+/.test(refused) && /Import the complete pack/.test(refused) && !(await page.$('.canon-modal .canon-confirm')), refused.slice(0, 260));
   await page.click('.canon-modal [data-close]');
   // a setting pack has no timeline: any start time, no events to start before
   await choose(join(ROOT, 'examples', 'settings', 'typemoon.canon.json'));

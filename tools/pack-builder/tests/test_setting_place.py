@@ -30,7 +30,7 @@ def pool():
             'nodes': [n('fencer', 'concept', '剑士'), n('blade-art', 'ability', '剑术', 'people', ['ann']),
                       n('sword-cb', 'ability', '圣剑'), n('guild-cb', 'concept', '剑士团'), n('rifle', 'ability', '步枪'),
                       n('war-cry', 'ability', '战吼', 'people', ['bo']), n('war-cry-2', 'ability', '战吼', 'people', ['cy']),
-                      n('armour', 'concept', '铠甲'), n('fight-1', 'precedent', '一战')],
+                      n('armour', 'concept', '铠甲'), n('fight-1', 'fight', '一战')],
             'links': [{'from': 'ann', 'to': 'fencer', 'label': '是', 'origin': 'people'}, {'from': 'ann', 'to': 'blade-art', 'label': '能力', 'from_event': 'e2', 'origin': 'people'},
                       {'from': 'ann', 'to': 'sword-cb', 'label': '持有', 'origin': 'people'}, {'from': 'bo', 'to': 'guild-cb', 'label': '所属', 'origin': 'people'},
                       {'from': 'cy', 'to': 'guild-cb', 'label': '所属', 'origin': 'people'}, {'from': 'bo', 'to': 'rifle', 'label': '使用', 'origin': 'people'},
@@ -69,7 +69,7 @@ class PlaceTest(unittest.TestCase):
         rv['ties']['cy|guild-cb'] = 'drop'
         g = self.run_place(rv)
         E = g['entities']
-        # the setting keeps what belongs to no one entity (a kind, a shared rifle, the precedent)
+        # the setting keeps what belongs to no one entity (a kind, a shared rifle, the fight)
         self.assertEqual(sorted(n['id'] for n in g['nodes']), ['fencer', 'fight-1', 'rifle'])
         self.assertNotIn('owner_ids', g['nodes'][0])
         # a person's own ability, from when they have it, with its links into the setting (an entity's 战斗中 too)

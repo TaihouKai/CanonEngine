@@ -9,7 +9,7 @@ const label: string = query.time(s).label;
 const step: Step = read.prepare(s, { text: 'x', before: 'y' });
 const r = read.accept(s, step, '{}');
 if (r.ok) ledger.push(...r.entries);
-const f = fill.prepare(s); const i = identify.prepare(s, { text: 't' }); const tc = touch.prepare(s, { text: 't', owners: [], fights: 0 }); const j = judge;
+const f = fill.prepare(s); const i = identify.prepare(s, { text: 't' }); const tc = touch.prepare(s, { text: 't', owners: [] }); const j = judge;
 try { query.fact(s, 'nobody', 'p'); } catch (e) { if (e instanceof EngineError) { const k: 'invalid_input' = e.kind; void k; } }
 // @ts-expect-error the engine's own form is not in the published types
 s._state;

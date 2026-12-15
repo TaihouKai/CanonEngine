@@ -13,8 +13,6 @@ export { NO_READ, type Carried, type SettingRead } from '../kernel';
  *  from at most. */
 export interface SettingReadSettings { budgetChars: number; carryTurns: number; namedMax: number }
 export const DEFAULT_SETTING_READ: SettingReadSettings = { budgetChars: 2500, carryTurns: 3, namedMax: 8 };
-/** How many of the story's fights the reading of a message is offered beside the setting's entries (touch.ts). */
-export const FIGHTS_OFFERED = 8;
 
 /** The nodes the texts name (owners in play: those given and whoever the texts speak of). */
 export const namedNow = (index: GameIndex, texts: string[], owners: Id[], namedMax = DEFAULT_SETTING_READ.namedMax) => named(index, texts, owners, namedMax);

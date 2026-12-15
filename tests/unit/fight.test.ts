@@ -203,12 +203,12 @@ describe('new people in a fight the player starts', () => {
 });
 
 describe('the 战斗 page shows the setting and why a ruling went as it did', () => {
-  it('CF6b a ruling keeps the analysis\' reasoning and the nodes it was given (cited ones marked); the setting is drawn around a focus (two steps, people only around it), finds nodes by text and people by name, hides a precedent still to come unless spoilers', async () => {
+  it('CF6b a ruling keeps the analysis\' reasoning and the nodes it was given (cited ones marked); the setting is drawn around a focus (two steps, people only around it), finds nodes by text and people by name, hides a fight still to come unless spoilers', async () => {
     const x = await setup();
     // a game that has not begun (the player linked to nothing): the setting's core, the node most linked with others
     const start = x.engine.combatView(false)!.setting;
-    expect(start.focus!.id).toBe('cb-soldier');
-    expect(start.starts.map((p) => p.id).slice(0, 2)).toEqual(['cb-soldier', 'cb-firearms']);
+    expect(start.focus!.id).toBe('cb-firearms');
+    expect(start.starts.map((p) => p.id).slice(0, 2)).toEqual(['cb-firearms', 'cb-ordinary']);
     await turn(x, 'I hit the thug.', 'He reels. [F13]', {
       extract: { fight: { state: 'starts', participants: ['mira'] } },
       combat: () => ({ reasoning: 'Mira only knows first aid, so she cannot block.', exchanges: [{ actor: me(x), text: 'Ash hits Mira.', basis: [{ ref: 'cb-emergency-care' }] }], statuses: [], over: false }),
@@ -224,7 +224,7 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
     let s = x.engine.combatView(false)!.setting;
     expect(s.focus).toMatchObject({ id: 'mira', entity: true, out: expect.arrayContaining([{ node: 'cb-emergency-care', name: 'Emergency care', label: 'has', how: 'has' }]) });
     const depth = (v: typeof s) => Object.fromEntries(v.graph.nodes.map((p) => [p.id, p.depth]));
-    expect(depth(s)).toEqual({ mira: 0, 'cb-ordinary': 1, 'cb-emergency-care': 1 });   // not the precedent still to come
+    expect(depth(s)).toEqual({ mira: 0, 'cb-ordinary': 1, 'cb-emergency-care': 1, 'cb-open-ground': 2 });   // not the fight still to come
     expect(s.graph.edges).toEqual(expect.arrayContaining([{ from: 'mira', to: 'cb-emergency-care', label: 'has', how: 'has' }]));
     expect(s.hidden).toBe(1);
     expect(s.byKind.map((k) => k.kind)).toEqual(['concept', 'rule']);
@@ -232,12 +232,12 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
     // a node: its links both ways; two steps out, people only around the focus (the council's gunmen are not drawn)
     s = x.engine.combatView(false, '', 'cb-soldier')!.setting;
     expect(s.focus).toMatchObject({ id: 'cb-soldier', entity: false, out: [{ node: 'cb-firearms', name: 'Firearms', label: 'fights with' }], in: [{ id: 'union', label: 'its fighters are', source: 'pack' }] });
-    expect(depth(s)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1 });    expect(x.engine.combatView(false, '', 'cb-emergency-care')!.setting.focus!.parts.map((p) => p.part)).toEqual(['effect', 'conditions', 'limits']);
+    expect(depth(s)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1, 'cb-open-ground': 2 });    expect(x.engine.combatView(false, '', 'cb-emergency-care')!.setting.focus!.parts.map((p) => p.part)).toEqual(['effect', 'conditions', 'limits']);
     // a query finds nodes by their text and people by name
     const care2 = L(x).setting.nodes.get('cb-emergency-care')!;
     expect(x.engine.combatView(false, care2.parts![0].text.slice(0, 12))!.setting.found).toEqual([{ id: 'cb-emergency-care', name: 'Emergency care', kind: 'ability' }]);
     expect(x.engine.combatView(false, 'mir')!.setting.found).toEqual(expect.arrayContaining([{ id: 'mira', name: 'Mira', kind: 'person' }]));
-    // spoilers: the precedent still to come is no focus without them, and drawn with them
+    // spoilers: the fight still to come is no focus without them, and drawn with them
     expect(x.engine.combatView(false, '', 'cb-ambush')!.setting.focus!.id).toBe('mira');
     s = x.engine.combatView(true, '', 'mira')!.setting;
     expect(s.hidden).toBe(0);
@@ -245,9 +245,9 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
     expect(x.engine.combatView(true, 'ambush')!.setting.found!.map((n) => n.id)).toEqual(['cb-ambush']);
   });
 
-  it('CF6d a fight of others of the same kind reaches the judge, marked as nobody\'s here; the panel lists it so', async () => {
+  it('CF6d a precedent of what a fighter is reaches the judge with what it is a case of ; the panel lists it so', async () => {
     const raw = demoRaw();
-    // a fight of people the pack does not have, a case of an ordinary person in a fight (what Mira is)
+    // a precedent of an ordinary person in a fight (what Mira is)
     raw.setting!.nodes!.push({ id: 'cb-dockfight', kind: 'precedent', name: 'The fight on the dock', gist: 'A clerk with no training was beaten down by a docker in seconds.', text: 'A clerk with no training was beaten down by a docker in seconds.', source_refs: ['example-source'] } as never);
     raw.setting!.links!.push({ from: 'cb-dockfight', to: 'cb-ordinary', label: 'a case of' } as never);
     const x = await setup(raw);
@@ -256,9 +256,11 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
       combat: () => ({ reasoning: 'As on the dock.', exchanges: [{ actor: me(x), text: 'Ash hits Mira.', basis: [{ ref: 'cb-dockfight' }] }], statuses: [], over: false }),
     });
     const given = x.model.tasks('combat').at(-1)!.input.nodes.find((n: any) => n.id === 'cb-dockfight');
-    expect(given).toMatchObject({ kind: 'precedent', reached: 'nobody here was in it: a fight of others, of the same kind in Ordinary person' });
+    expect(given).toMatchObject({ kind: 'precedent', reached: 'a precedent of Ordinary person', text: 'A clerk with no training was beaten down by a docker in seconds.' });
+    // one that is also a case of something not in play here says so (the council's guns are not in this fight)
+    expect(x.model.tasks('combat').at(-1)!.input.nodes.find((n: any) => n.id === 'cb-open-ground')).toMatchObject({ kind: 'precedent', reached: 'a precedent of Ordinary person (it is also a case of Firearms: not in play here)' });
     const w = x.engine.combatView(false)!.rulings[0].walked.find((w) => w.node === 'cb-dockfight')!;
-    expect(w).toMatchObject({ alike: true, via: 'Ordinary person', used: true });
+    expect(w).toMatchObject({ precedent: true, via: 'Ordinary person', used: true });
   });
 
   it('CF6c the large window\'s graph goes one step further out (three), the panel\'s stays at two', async () => {
@@ -269,8 +271,8 @@ describe('the 战斗 page shows the setting and why a ruling went as it did', ()
     const x = await setup(raw);
     const s = x.engine.combatView(false, '', 'cb-soldier')!.setting;
     const depth = (g: typeof s.graph) => Object.fromEntries(g.nodes.map((p) => [p.id, p.depth]));
-    expect(depth(s.graph)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1, 'cb-cover': 2 });
-    expect(depth(s.wide)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1, 'cb-cover': 2, 'cb-wall': 3 });
+    expect(depth(s.graph)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1, 'cb-cover': 2, 'cb-open-ground': 2 });
+    expect(depth(s.wide)).toEqual({ 'cb-soldier': 0, 'cb-firearms': 1, union: 1, 'cb-cover': 2, 'cb-open-ground': 2, 'cb-wall': 3, 'cb-ordinary': 3 });
     expect(s.wide.edges).toEqual(expect.arrayContaining([{ from: 'cb-cover', to: 'cb-wall', label: 'such as' }]));
     expect(s.wide.edges.some((e) => e.to === 'cb-far')).toBe(false);
   });

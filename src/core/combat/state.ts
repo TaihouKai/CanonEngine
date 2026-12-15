@@ -1,6 +1,6 @@
 // 战斗: the confrontation state is the kernel's (kernel/confrontation.ts). This game's side of it: a history pack's
 // events hand objects over (an event under way now gives someone a thing before any fact says so), and its events
-// have times (precedents are told in their order).
+// have times (fights are told in their order).
 import { type ComingHolder, type Id, heldBy as heldNow, holderOf as holderNow, walkSetting as walk, type Walk } from '../kernel';
 import type { LoadedPack } from '../game/pack';
 import type { WorldState } from '../game/ledger';

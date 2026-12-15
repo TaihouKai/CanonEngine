@@ -324,6 +324,9 @@ def section(project, pack, lint_res=None):
     res.append(('problem', '疑似同一件事记了两次', '时间相近、人物相同、标题或经过相似；在核对文件 duplicates 里决定：同一件（合并）或不是', undecided_duplicates(pack, rv.get('duplicates') or {})))
     from . import corrections
     res += text_problems(pack, corrections.read_misses(project), (project.get('checks') or {}).get('latin_ok') or ())
+    if hasattr(project, 'path'):
+        from . import setting as _setting
+        res.append(('problem', '先例的提议没有决定', '`setting --part cases` 从原作的交手里提议的先例要逐条读过：成立的亲手写进设定（kind precedent，连到它是哪些东西的一例），并在 setting-review 的 cases 里记下', _setting.case_problems(project, pack)))
     from . import relations as rels
     golden = rels.load_golden(project) if hasattr(project, 'path') else None
     if golden is not None:

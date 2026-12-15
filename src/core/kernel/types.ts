@@ -77,7 +77,7 @@ export interface PackFrame {
 }
 /** What confrontations in this world are judged by. Either `none` (the story has no fighting worth judging: the
  *  reason) or the rest: `basis`, what the world runs on by default ("real-world physics"), and the setting: nodes
- *  that belong to no one entity — concepts, rules, shared abilities (firearms), precedents, dangers — joined by
+ *  that belong to no one entity — concepts, rules, shared abilities (firearms), precedents, fights, dangers — joined by
  *  links. What an entity has or is (its own abilities, its kinds, what it is in a fight) is written on the entity
  *  (aspects); the combat analysis takes what is linked from those in a fight, outward. */
 export interface PackSetting {
@@ -86,17 +86,21 @@ export interface PackSetting {
   nodes?: SettingNode[];
   links?: SettingNodeLink[];
 }
-export const SETTING_NODE_KINDS = ['concept', 'rule', 'ability', 'precedent', 'danger'] as const;
+export const SETTING_NODE_KINDS = ['concept', 'rule', 'ability', 'precedent', 'fight', 'danger'] as const;
 export type SettingNodeKind = (typeof SETTING_NODE_KINDS)[number];
 export const DANGER_FREQUENCIES = ['common', 'occasional', 'rare'] as const;
 export type DangerFrequency = (typeof DANGER_FREQUENCIES)[number];
 export const ABILITY_PARTS = ['principle', 'effect', 'conditions', 'cost', 'limits', 'counters'] as const;
 export type AbilityPart = (typeof ABILITY_PARTS)[number];
 /** One node. gist: one sentence (what the analysis gets for a node further away); text: the whole of it — a
- *  concept's description, a rule with when it applies, a precedent's result and the reason the story gives.
+ *  concept's description, a rule with when it applies, what a precedent shows and under which conditions, how a
+ *  fight went.
  *  An ability is told in parts (how it works, what it does, conditions, cost, limits, known ways to beat it), each
- *  with who knows it; a precedent names who of this world fought whom and the event, and may be linked to what it is a
- *  case of (a fight of people the world does not have is brought by those links alone). Nodes are public unless their visibility says
+ *  with who knows it. A precedent is a case of the setting at work: what happened when such things met, told of
+ *  the things and not of the people, so that it holds for anyone under the same conditions; it is linked to what it
+ *  is a case of (concepts, rules, abilities), and those links bring it wherever they are in play. A fight is a fight
+ *  of this world's people: who of them fought whom, and the event; it is part of their history and comes with them.
+ *  Nodes are public unless their visibility says
  *  otherwise; a person always knows their own abilities. The setting index also holds every entity's abilities and
  *  what an entity is in a fight as nodes (owner: that entity; never written so in a pack). */
 export interface SettingNode {

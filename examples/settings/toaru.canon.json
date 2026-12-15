@@ -1,7 +1,7 @@
 {
  "schema_version": "3.0.0",
  "pack_id": "toaru-setting",
- "pack_version": "1.0.0",
+ "pack_version": "1.1.0",
  "title": "魔法禁书目录 世界设定",
  "language": "zh-CN",
  "description": "《魔法禁书目录》系列的世界设定：科学侧的超能力与能力开发、等级，魔法侧的魔术、术式与位阶，以及两侧相遇时的规矩。只有设定，没有人物和剧情：可以单独用来开一局自己的故事，也是这个世界观各部编年史共用的设定。",
@@ -2339,9 +2339,169 @@
     ],
     "source_refs": [],
     "generated": true
+   },
+   {
+    "id": "case-electromaster-strong-current",
+    "kind": "precedent",
+    "name": "电击使被强电流击中",
+    "gist": "电击使对电有抗性，但不是免疫：足够强的电流仍能让其心脏停跳。",
+    "text": "操纵电的能力者自己被强电流击中时，抗性只是减轻伤害，并不免疫：电流强到一定程度，仍会让他心脏停跳、倒地，要过一阵才缓得过来。原作中：麦野沈利让强电流流过积水的地面，同为电磁系的对手没有当场死亡，但心脏停跳约两分钟。",
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
+    "id": "case-saint-holds-angel",
+    "kind": "precedent",
+    "name": "圣人阻挡天使",
+    "gist": "圣人靠掺入十字教以外教义的术式能与天使周旋一阵，但只是拖住，赢不了。",
+    "text": "十字教徒赢不了十字教的天使，圣人也不例外。但术式里融合了十字教以外的教义时，这条规矩压得没有那么死：能斩断天使的水翼、与之周旋，把它拖在原地一段时间。即便如此也只是拖延，自己会被逼到极限，谈不上取胜。原作中：天草式的神裂火织阻挡附在人身上的大天使「神之力」，撑到术式被解除。",
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
+    "id": "case-golem-caster-struck",
+    "kind": "precedent",
+    "name": "操控人偶的术者被击中",
+    "gist": "人偶靠术者持续操控；术者本人被打中、控制一断，人偶就失控。",
+    "text": "由魔法师操控的人偶再强，弱点也在术者身上：它的行动靠术者持续的控制，术者本人被直接击中、控制中断时，人偶不会停下而是失控。所以对付它不必与人偶硬拼，绕过它打到术者即可，但要防备失控后的人偶。原作中：上条当麻一拳打中雪莉·克伦威尔，她对石像艾莉丝的控制随之中断，石像失控。",
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
+    "id": "case-angel-ritual-site",
+    "kind": "precedent",
+    "name": "破坏维持天使的仪式场",
+    "gist": "被召到现世的天使靠仪式场维持；毁掉仪式场掌管力量进出的部分，天使就从根本上动摇，可以被打散。",
+    "text": "以仪式场召出并维持的天使，正面无人能敌，但它在现世的存在靠那个仪式场维持力量的进出。仪式场里掌管这一流通的部分被毁掉之后，天使从根本上动摇，这时持续的强力攻击才打得散它：身体崩成力量的团块并爆炸。原作中：上条当麻破坏伯利恒之星上仪式场的「门」，大天使加百列随后在后方之水、一方通行与风斩冰华的攻击下崩解。",
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
+    "id": "case-sympathetic-base-removed",
+    "kind": "precedent",
+    "name": "类感魔法的实物基础被除去",
+    "gist": "借实物为基础的类感魔法，那件实物被拔除、毁掉，施术者就失去由它得来的全部力量。",
+    "text": "类感魔法靠一件与源头相似的实物取得力量，那件实物就是整个术式的基础。它被拔除或毁掉时，施术者由它得来的力量一下子全部消失，不必正面击败施术者。所以这类魔法师会把基础藏起来，找出它就是胜负所在。原作中：莎洛妮亚·A·以黎维卡借森林精灵莱希的术式以一株幼苗为基础，上条当麻把它拔掉，她当即失去力量。",
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
+    "id": "case-copied-skills-one-at-a-time",
+    "kind": "precedent",
+    "name": "复制来的多种能力不能同时使用",
+    "gist": "靠改造复制了多人能力的人，一次只能用一种，切换时有空隙。",
+    "text": "靠改造复制了多名能力者能力的人，并不是真正的多重能力者：这些能力不能同时使用，只能一种一种地切换，每次切换有短暂的间隔。看出这一点的对手可以抓住切换的时差，哪怕复制的是超能力者的能力。原作中：恋查#028接连使用第一位到第四位的能力，上条当麻看出她无法同时使用并抓住了切换的间隔。",
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
+    "id": "case-fairy-ization-on-pure-magic-god",
+    "kind": "precedent",
+    "name": "妖精化打中纯粹的魔神",
+    "gist": "对成败五五开的纯粹魔神，妖精化把成功的可能抹掉后剩下「必定失败」，那同样是一种完整，降格不了她。",
+    "text": "妖精化本来是把魔神降格为人能打倒的存在的术式。但对一切都五五开的纯粹魔神，它起了相反的作用：成功的可能性被抹掉之后，剩下的是百分之百的失败，而能随意运用负面可能性的魔神同样是完整的魔神，五五开的限制反而没有了。原作中：欧雷尔斯与右方之火先后把妖精化打入欧提努斯体内，她因此摆脱了五成的限制。",
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
+    "id": "case-magic-god-parameters",
+    "kind": "precedent",
+    "name": "被事先改写的魔神",
+    "gist": "魔神本来伤不到；事先在其体内打入参数、替换掉术式，就能把他削弱到杀得死的地步。",
+    "text": "正面对上魔神，任何攻击都没有意义。原作里杀死魔神靠的是事前的布置：趁其不备潜入其所在之处，在其体内打入参数、替换掉他的术式，把无限削成有限；这之后魔神才是会受伤、会死的对手，一根木桩刺穿胸口也能致命。没有这一步，后面的攻击都不成立。原作中：亚雷斯塔·克劳利这样杀死了僵尸等魔神。",
+    "source_refs": [
+     "source-scripts"
+    ]
+   },
+   {
+    "id": "case-transcendent-mental-control",
+    "kind": "precedent",
+    "name": "对超绝者使用精神控制",
+    "gist": "操纵人心的能力对超绝者无效，这出于其位格，与使用者强弱无关。",
+    "text": "对超绝者使用操纵精神的能力是无效的，哪怕使用者是这一系最强的能力者。原因在对象的位格而不在使用者的强弱：按超绝者自己的说法，要控制他们至少得有操纵一整个天使的水平。原作中：食蜂操祈对安娜·施普伦格尔使用心理掌握，没有效果。",
+    "source_refs": [
+     "source-scripts"
+    ]
    }
   ],
   "links": [
+   {
+    "from": "case-electromaster-strong-current",
+    "to": "electromaster",
+    "label": "一例"
+   },
+   {
+    "from": "case-saint-holds-angel",
+    "to": "crossist-cannot-beat-angel",
+    "label": "一例"
+   },
+   {
+    "from": "case-saint-holds-angel",
+    "to": "saint",
+    "label": "一例"
+   },
+   {
+    "from": "case-saint-holds-angel",
+    "to": "angel",
+    "label": "一例"
+   },
+   {
+    "from": "case-golem-caster-struck",
+    "to": "golem",
+    "label": "一例"
+   },
+   {
+    "from": "case-angel-ritual-site",
+    "to": "angel",
+    "label": "一例"
+   },
+   {
+    "from": "case-angel-ritual-site",
+    "to": "ritual-ceremony",
+    "label": "一例"
+   },
+   {
+    "from": "case-sympathetic-base-removed",
+    "to": "sympathetic-magic",
+    "label": "一例"
+   },
+   {
+    "from": "case-copied-skills-one-at-a-time",
+    "to": "dual-skill",
+    "label": "一例"
+   },
+   {
+    "from": "case-fairy-ization-on-pure-magic-god",
+    "to": "fairy-ization",
+    "label": "一例"
+   },
+   {
+    "from": "case-fairy-ization-on-pure-magic-god",
+    "to": "pure-magic-god",
+    "label": "一例"
+   },
+   {
+    "from": "case-magic-god-parameters",
+    "to": "magic-god",
+    "label": "一例"
+   },
+   {
+    "from": "case-magic-god-parameters",
+    "to": "magic-god-infinite",
+    "label": "一例"
+   },
+   {
+    "from": "case-transcendent-mental-control",
+    "to": "transcendent",
+    "label": "一例"
+   },
    {
     "from": "aim-thought-entity",
     "to": "aim-diffusion-field",

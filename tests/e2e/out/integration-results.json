@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T18:18:06.636Z",
+ "at": "2026-12-15T11:05:33.484Z",
  "results": [
   {
    "name": "I01 draft uses ST full prompt: card + persona + Author's Note + keyword lore + Horae + engine context",
@@ -14,17 +14,17 @@
   {
    "name": "I08 internal tasks are isolated (2 messages; no card/AN/lore/Horae injection; Persona only as an explicit input of the extractor and the Persona reader; no recursive story turn)",
    "pass": true,
-   "detail": "profile:2,world_changes:2,persona_abilities:2,extract_user:2,integrate:2,plan:2,discover:2,evaluate:2"
+   "detail": "profile:2,world_changes:2,persona_abilities:2,setting_touch:2,extract_user:2,integrate:2,plan:2,setting_touch:2,discover:2,evaluate:2"
   },
   {
    "name": "NI01 narrative integration: the Persona reader gets the active ST Persona (name + standard description) once, before the first turn",
    "pass": true,
-   "detail": "profile,world_changes,persona_abilities,extract_user,integrate,plan,discover,evaluate"
+   "detail": "profile,world_changes,persona_abilities,setting_touch,extract_user,integrate,plan,setting_touch,discover,evaluate"
   },
   {
    "name": "I14 analysis requests are streamed to the provider too (no gateway timeout on slow models)",
    "pass": true,
-   "detail": "profile:true,world_changes:true,persona_abilities:true,extract_user:true,integrate:true,plan:true,discover:true,evaluate:true"
+   "detail": "profile:true,world_changes:true,persona_abilities:true,setting_touch:true,extract_user:true,integrate:true,plan:true,setting_touch:true,discover:true,evaluate:true"
   },
   {
    "name": "I03 accepted reply published once through native lifecycle",
@@ -174,7 +174,7 @@
   {
    "name": "W07 fresh lookup: evaluator received the destroyed condition and the destruction record",
    "pass": true,
-   "detail": "ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n- [occ_39bdb5ea920ba5a7ba1ad10e] D1 15:00 — Old Market explosion: An accidental stored-fuel explosion destroys Old Market. In this fixture the trading structures are ruined and ordinary trading there"
+   "detail": "ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n- [occ_44c498be115e0a197de047e8] D1 15:00 — Old Market explosion: An accidental stored-fuel explosion destroys Old Market. In this fixture the trading structures are ruined and ordinary trading there"
   },
   {
    "name": "W07 corrected history reached the repair generation prompt (before publication)",
@@ -184,7 +184,7 @@
   {
    "name": "W08/W09 repair introduced a new anecdote; it was discovered, looked up (loan + return records) and checked again",
    "pass": true,
-   "detail": "evals=3 ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n- [occ_dccba596d7367107e32335c4] D1 08:00 — Archive key loan: The archivist lends the Archive Key to the courier for an archive delivery. This local errand is unrelated to the Union–Council conflict."
+   "detail": "evals=3 ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n- [occ_71b2133f67bf17f65960583a] D1 08:00 — Archive key loan: The archivist lends the Archive Key to the courier for an archive delivery. This local errand is unrelated to the Union–Council conflict."
   },
   {
    "name": "W20 accepted reply carries a content-bound coverage manifest",
@@ -194,7 +194,7 @@
   {
    "name": "W04 mention alone retrieves both the loan and the later return into the real GM prompt",
    "pass": true,
-   "detail": "ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n- [occ_dccba596d7367107e32335c4] D1 08:00 — Archive key loan: The archivist lends the Archive Key to the courier for an archive delivery. This local errand is unrelated to the Union–Council conflict. (Occurred in this branch along its original route.)\n  actors: Archivist, Courier, Archive Key\n  actual outcome: Archive Key.holder=Courier\n  later changes: Archive Key.holder -> \"archivist\" at D1 08:"
+   "detail": "ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n- [occ_71b2133f67bf17f65960583a] D1 08:00 — Archive key loan: The archivist lends the Archive Key to the courier for an archive delivery. This local errand is unrelated to the Union–Council conflict. (Occurred in this branch along its original route.)\n  actors: Archivist, Courier, Archive Key\n  actual outcome: Archive Key.holder=Courier\n  later changes: Archive Key.holder -> \"archivist\" at D1 08:"
   },
   {
    "name": "Runtime player event committed with code-assigned runtime entity id",
@@ -204,7 +204,7 @@
   {
    "name": "W01 causal retrieval without mention: the player theft enters the next GM prompt",
    "pass": true,
-   "detail": "ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n- [occ_dccba596d7367107e32335c4] D1 08:00 — Archive key loan: The archivist lends the Archive Key to the courier for an archive delivery. This local errand is unrelated to the Union–Council conflict. (Occurred in this branch along its original route.)\n  actors: Archivist, Courier, Archive Key\n  actual outcome: Archive Key.holder=Courier\n  later changes: Archive Key.holder -> \"rt.entity.0a4c2c\" at"
+   "detail": "ACTUAL HISTORY (retrieved because causally relevant OR mentioned; actually happened in this branch):\n- [occ_71b2133f67bf17f65960583a] D1 08:00 — Archive key loan: The archivist lends the Archive Key to the courier for an archive delivery. This local errand is unrelated to the Union–Council conflict. (Occurred in this branch along its original route.)\n  actors: Archivist, Courier, Archive Key\n  actual outcome: Archive Key.holder=Courier\n  later changes: Archive Key.holder -> \"rt.entity.1b808e\" at"
   },
   {
    "name": "W12 knowledge boundary labeled for the secret theft",
@@ -214,7 +214,7 @@
   {
    "name": "I13 malformed model JSON: bounded retry then actionable error; user input kept; no GM message",
    "pass": true,
-   "detail": "{\"status\":\"error\",\"errorKind\":\"invalid_model_json\",\"reason\":\"invalid structured output for extract_user: no parseable JSON object in model output (43 chars; ends with: \\\"Sure! Here is the analysis: not json at all\\\")\",\"at\":1797012849497,\"op\":\"normal\",\"details\":\"Canon Engine 1.60.0 — failed turn (normal) at 12/12/2026, 3:14:09 AM, took 0s\\n\\nError: invalid structured output for extract_user: no parseable JSON object in model output (43 chars; ends with: \\\"Sure! Here is the analysis: not json at all\\\")\\n\\nNo draft was reviewed.\\n\\nModel output problems (resent, or an unusable item dropped):\\n  -"
+   "detail": "{\"status\":\"error\",\"errorKind\":\"invalid_model_json\",\"reason\":\"invalid structured output for extract_user: no parseable JSON object in model output (43 chars; ends with: \\\"Sure! Here is the analysis: not json at all\\\")\",\"at\":1797332482970,\"op\":\"normal\",\"details\":\"Canon Engine 1.71.0 — failed turn (normal) at 12/15/2026, 8:01:22 PM, took 0s\\n\\nError: invalid structured output for extract_user: no parseable JSON object in model output (43 chars; ends with: \\\"Sure! Here is the analysis: not json at all\\\")\\n\\nNo draft was reviewed.\\n\\nModel output problems (resent, or an unusable item dropped):\\n  -"
   },
   {
    "name": "Retry after failure completes the turn",
@@ -244,7 +244,7 @@
   {
    "name": "E02/E12 edited user message: retained GM rescue exposed as the first conflict; text preserved; no invented rescue",
    "pass": true,
-   "detail": "{\"status\":\"conflict\",\"messageId\":\"msg_a2be07ba8116e943c889a8f1\",\"messageIndex\":2,\"reason\":\"The message cannot follow the edited prefix and describes no separate credible cause.\",\"at\":1797012861335}"
+   "detail": "{\"status\":\"conflict\",\"messageId\":\"msg_4510afb6fcc6ea838e6f16fc\",\"messageIndex\":2,\"reason\":\"The message cannot follow the edited prefix and describes no separate credible cause.\",\"at\":1797332494926}"
   },
   {
    "name": "Conflict: Details shows the message number and the whole reason",
@@ -289,12 +289,12 @@
   {
    "name": "I11 group chat: explicit activation guard, no enforcement claim",
    "pass": true,
-   "detail": "group=1797012908184 Group chats are not supported yet (no validated designated-GM adapter). Canon Engine was not activated."
+   "detail": "group=1797332541242 Group chats are not supported yet (no validated designated-GM adapter). Canon Engine was not activated."
   },
   {
    "name": "Existing chat bootstrap: all persisted messages examined once (not just the last-N context)",
    "pass": true,
-   "detail": "examined=5 tasks=extract_user,discover,evaluate,extract_user,discover,evaluate"
+   "detail": "examined=5 tasks=discover,evaluate,setting_touch,extract_user,discover,evaluate,setting_touch,extract_user,discover,evaluate"
   },
   {
    "name": "I06 binding does not reset Persona/inventory/Horae state",
@@ -314,12 +314,12 @@
   {
    "name": "I05 next turn waits for Horae to finish the accepted reply (fresh location, no stale time)",
    "pass": true,
-   "detail": "main=2 chat=[\"你登上了钟楼，风很大。\",\"我俯瞰城市。\",\"你俯瞰整座城市。\"] snap=Current State Snapshot — recorded automatically from the story so far, for narrative continuity reference]\n[State is recorded and updated automatically in the background; reply with story prose only, without any state lines or tags]\n[Scene|钟楼顶层]\n\n[Item List] (empty)\n[system] The player character in this reply: they answe notices=[{\"level\":\"warn\",\"text\":\"Horae memory is stale for edited messages and could not be refreshed; it was excluded from this reply's prompt. Use Horae's re-analyze to repair it.\",\"at\":1797012925926}]"
+   "detail": "main=2 chat=[\"你登上了钟楼，风很大。\",\"我俯瞰城市。\",\"你俯瞰整座城市。\"] snap=Current State Snapshot — recorded automatically from the story so far, for narrative continuity reference]\n[State is recorded and updated automatically in the background; reply with story prose only, without any state lines or tags]\n[Scene|钟楼顶层]\n\n[Item List] (empty)\n[system] The player character in this reply: they answe notices=[{\"level\":\"warn\",\"text\":\"Horae memory is stale for edited messages and could not be refreshed; it was excluded from this reply's prompt. Use Horae's re-analyze to repair it.\",\"at\":1797332558248}]"
   },
   {
    "name": "I07 lore saying a character later died cannot override the actual alive state; lore never enters extraction/evaluation as evidence",
    "pass": true,
-   "detail": "last=Mira 正在诊所里为伤员包扎。 tasks=extract_user,discover,evaluate,discover,evaluate st={\"status\":\"ok\"} n=[{\"level\":\"warn\",\"text\":\"Horae memory is stale for edited messages and could not be refreshed; it was excluded from this reply's prompt. Use Horae's re-analyze to repair it.\",\"at\":1797012925926}]"
+   "detail": "last=Mira 正在诊所里为伤员包扎。 tasks=setting_touch,extract_user,setting_touch,discover,evaluate,setting_touch,discover,evaluate st={\"status\":\"ok\"} n=[{\"level\":\"warn\",\"text\":\"Horae memory is stale for edited messages and could not be refreshed; it was excluded from this reply's prompt. Use Horae's re-analyze to repair it.\",\"at\":1797332558248}]"
   },
   {
    "name": "E08 first-message edit rebuilds from the binding seed; Persona/RPG not re-initialized",
@@ -329,7 +329,7 @@
   {
    "name": "P01 internal analysis tasks go to the analysis profile (model mock-task, temperature 0.2)",
    "pass": true,
-   "detail": "extract_user:mock-task:0.2 integrate:mock-task:0.2 plan:mock-task:0.2 discover:mock-task:0.2 evaluate:mock-task:0.2"
+   "detail": "setting_touch:mock-task:0.2 extract_user:mock-task:0.2 integrate:mock-task:0.2 plan:mock-task:0.2 setting_touch:mock-task:0.2 discover:mock-task:0.2 evaluate:mock-task:0.2"
   },
   {
    "name": "P02 the story draft stays on the chat connection (model mock-main, story temperature)",
@@ -344,12 +344,12 @@
   {
    "name": "P05 extra request parameters are sent with analysis requests, not with the story request",
    "pass": true,
-   "detail": "{\"disable_thinking\":true} {\"disable_thinking\":true} {\"disable_thinking\":true} | main undefined"
+   "detail": "{\"disable_thinking\":true} {\"disable_thinking\":true} {\"disable_thinking\":true} {\"disable_thinking\":true} {\"disable_thinking\":true} | main undefined"
   },
   {
    "name": "P04 a missing analysis profile stops the turn with an actionable error",
    "pass": true,
-   "detail": "{\"status\":\"error\",\"errorKind\":\"provider_failure\",\"reason\":\"model request failed for extract_user: the connection profile chosen for Canon Engine analysis no longer exists; pick another one in the Canon Engine settings\",\"at\":1797012949172,\"op\":\"normal\",\"details\":\"Canon Engine 1.60.0 — failed turn (normal) at 12/12/2026, 3:15:49 AM, took 0s\\n\\nError: model request failed for extract_user: the connection profile chosen for Canon Engine analysis no longer exists; pick another one in the Canon Engine settings\\n\\nNo draft was reviewed.\\n\\nSteps: extract_user 0s\"}"
+   "detail": "{\"status\":\"error\",\"errorKind\":\"provider_failure\",\"reason\":\"model request failed for extract_user: the connection profile chosen for Canon Engine analysis no longer exists; pick another one in the Canon Engine settings\",\"at\":1797332581365,\"op\":\"normal\",\"details\":\"Canon Engine 1.71.0 — failed turn (normal) at 12/15/2026, 8:03:01 PM, took 0s\\n\\nError: model request failed for extract_user: the connection profile chosen for Canon Engine analysis no longer exists; pick another one in the Canon Engine settings\\n\\nNo draft was reviewed.\\n\\nSteps: setting_touch 0s · extract_user 0s\"}"
   },
   {
    "name": "P06 while the next turn runs, the status shows its progress, not the error of the previous turn",
@@ -369,7 +369,7 @@
   {
    "name": "T03 a hung analysis call times out per call with an actionable message",
    "pass": true,
-   "detail": "2499ms {\"status\":\"error\",\"errorKind\":\"provider_failure\",\"reason\":\"model request for extract_user timed out after 2s (one call, via the chat's own connection (mock-main)). The model is too slow or not responding: if it is a reas"
+   "detail": "4482ms {\"status\":\"error\",\"errorKind\":\"provider_failure\",\"reason\":\"model request for extract_user timed out after 2s (one call, via the chat's own connection (mock-main)). The model is too slow or not responding: if it is a reas"
   },
   {
    "name": "T04 after the timeout, Retry completes normally (nothing left blocking the queue)",
@@ -389,7 +389,7 @@
   {
    "name": "K03 the status bar shows the last turn's step timings",
    "pass": true,
-   "detail": "上一回合 1s：生成回复 1s · 核对一致性 1s×2 · 读取玩家输入 1s · 世界反应 1s · 找出引用 1s · 影响评估 1s · 规划 1s · 等待 Horae 1s · 回复 16字 · 消耗 16 Token · $0.0040 · 沿用 3 条"
+   "detail": "上一回合 1s：生成回复 1s · 核对一致性 1s×2 · step_setting_touch 1s×2 · 世界反应 1s · 读取玩家输入 1s · 规划 1s · 影响评估 1s · 找出引用 1s · 等待 Horae 1s · 回复 16字 · 消耗 20 Token · $0.0050 · 沿用 3 条"
   },
   {
    "name": "K04 an idle status bar offers no Cancel button",
@@ -449,7 +449,7 @@
   {
    "name": "L01 the status line shows the published reply length in characters",
    "pass": true,
-   "detail": "上一回合 1s：生成回复 1s · 核对一致性 1s · 读取玩家输入 1s · 找出引用 1s · 世界反应 1s · 规划 1s · 等待 Horae 1s · 回复 19字 · 消耗 1,010 Token · $0.0030 · 沿用 3 条"
+   "detail": "上一回合 1s：生成回复 1s · step_setting_touch 1s×2 · 世界反应 1s · 核对一致性 1s · 规划 1s · 读取玩家输入 1s · 找出引用 1s · 等待 Horae 1s · 回复 19字 · 消耗 1,014 Token · $0.0040 · 沿用 3 条"
   },
   {
    "name": "L02 the hover text shows output tokens, thinking tokens and the output limit",
@@ -459,7 +459,7 @@
   {
    "name": "L03 a reply cut off at the output limit is flagged in the status line",
    "pass": true,
-   "detail": "上一回合 1s：生成回复 1s · 读取玩家输入 1s · 核对一致性 1s · 找出引用 1s · 等待 Horae 1s · 回复 13字 （被截断） · 消耗 2,154 Token · $0.0020"
+   "detail": "上一回合 1s：生成回复 1s · step_setting_touch 1s×2 · 核对一致性 1s · 读取玩家输入 1s · 找出引用 1s · 等待 Horae 1s · 回复 13字 （被截断） · 消耗 2,158 Token · $0.0030"
   },
   {
    "name": "L04 and a warning explains how to fix it",
@@ -469,17 +469,17 @@
   {
    "name": "L05 the status line shows the provider-reported tokens of the whole turn (draft + analysis calls)",
    "pass": true,
-   "detail": "上一回合 1s：生成回复 1s · 核对一致性 1s · 读取玩家输入 1s · 找出引用 1s · 世界反应 1s · 规划 1s · 等待 Horae 1s · 回复 19字 · 消耗 1,010 Token · $0.0030 · 沿用 3 条"
+   "detail": "上一回合 1s：生成回复 1s · step_setting_touch 1s×2 · 世界反应 1s · 核对一致性 1s · 规划 1s · 读取玩家输入 1s · 找出引用 1s · 等待 Horae 1s · 回复 19字 · 消耗 1,014 Token · $0.0040 · 沿用 3 条"
   },
   {
    "name": "L07 the status line shows what the turn cost as the provider reported it, with the story/analysis split on hover",
    "pass": true,
-   "detail": "$0.0030 | 输入 103 · 输出 2,051 · 4 次调用\n故事模型（生成与修改） 2,148 · 分析模型 6\n费用（服务商返回，DeepSeek 官方按其公布价格计算）： $0.0020 — 故事模型（生成与修改） $0.0005 · 分析模型 $0.0015\n服务商返回的实际用量，包括本回合 Canon Engine 的所有请求（生成、修改和分析）；不含 Horae、Summaryception 等其他扩展的请求。"
+   "detail": "$0.0040 | 输入 105 · 输出 2,053 · 6 次调用\n故事模型（生成与修改） 2,148 · 分析模型 10\n费用（服务商返回，DeepSeek 官方按其公布价格计算）： $0.0030 — 故事模型（生成与修改） $0.0005 · 分析模型 $0.0025\n服务商返回的实际用量，包括本回合 Canon Engine 的所有请求（生成、修改和分析）；不含 Horae、Summaryception 等其他扩展的请求。"
   },
   {
    "name": "L06 the hover splits the tokens into story model and analysis model",
    "pass": true,
-   "detail": "输入 103 · 输出 2,051 · 4 次调用\n故事模型（生成与修改） 2,148 · 分析模型 6\n费用（服务商返回，DeepSeek 官方按其公布价格计算）： $0.0020 — 故事模型（生成与修改） $0.0005 · 分析模型 $0.0015\n服务商返回的实际用量，包括本回合 Canon Engine 的所有请求（生成、修改和分析）；不含 Horae、Summaryception 等其他扩展的请求。"
+   "detail": "输入 105 · 输出 2,053 · 6 次调用\n故事模型（生成与修改） 2,148 · 分析模型 10\n费用（服务商返回，DeepSeek 官方按其公布价格计算）： $0.0030 — 故事模型（生成与修改） $0.0005 · 分析模型 $0.0025\n服务商返回的实际用量，包括本回合 Canon Engine 的所有请求（生成、修改和分析）；不含 Horae、Summaryception 等其他扩展的请求。"
   },
   {
    "name": "N01 a turn that ends in the background shows a system notification (renotify, so it pops up again) with the reply length and marks the tab title",
@@ -519,7 +519,7 @@
   {
    "name": "H04 a failed turn offers 详情 with the full report (every attempt, its problems, the step timings)",
    "pass": true,
-   "detail": "Canon Engine 1.60.0 — failed turn (normal) at 12/12/2026, 3:16:51 AM, took 1s\n\nError: The reply could not be validated within 2 repairs. Last problems: Reviewer: the tone is wrong (\"PB_3\")\n\nAttempt 1 (first draft): 1 problem(s) — sent back\n  - Reviewer: the tone is wrong (\"PB_1\")\n\nAttempt 2 (repair "
+   "detail": "Canon Engine 1.71.0 — failed turn (normal) at 12/15/2026, 8:04:04 PM, took 1s\n\nError: The reply could not be validated within 2 repairs. Last problems: Reviewer: the tone is wrong (\"PB_3\")\n\nAttempt 1 (first draft): 1 problem(s) — sent back\n  - Reviewer: the tone is wrong (\"PB_1\")\n\nAttempt 2 (repair "
   },
   {
    "name": "H06 复制 copies the report (works without the https-only clipboard API)",
@@ -539,7 +539,7 @@
   {
    "name": "G02 with it on, the reviewer is offered the current scene box to continue",
    "pass": true,
-   "detail": "[{\"occurrence_id\":\"occ_267852a1591992616e5e50da\",\"title\":\"港口散步\",\"beats\":[\"港口散步\"],\"places\":[\"Harbor\"],\"time\":\"D0 08:00\"}]"
+   "detail": "[{\"occurrence_id\":\"occ_3357a9183b7068d428c6a035\",\"title\":\"港口散步\",\"beats\":[\"港口散步\"],\"places\":[\"Harbor\"],\"time\":\"D0 08:00\"}]"
   },
   {
    "name": "HM03 hiding messages does not re-examine them or erase what they established",
@@ -634,7 +634,7 @@
   {
    "name": "ST01 a reply stream that goes silent without closing fails after the stall time with a clear reason (not at the reply timeout)",
    "pass": true,
-   "detail": "5s {\"status\":\"error\",\"errorKind\":\"provider_failure\",\"reason\":\"the provider sent nothing for 4s (in the middle of the reply); the connection stalled, so Canon Engine stopped waiting. Check the provider's status or request log; try again.\",\"at\":1797013080959,\"op\":\"normal\",\"details\":\"Canon Engine 1.60.0 — failed turn (normal) at 12/12/2026, 3:18:00 AM, took 4s\\n\\nError: the provider sent nothing for 4s (in the middle of the reply); the connection stalled, so Canon Engine stopped waiting. Check the provider's status or request log; try again.\\n\\nNo draft was reviewed.\\n\\nTokens (provider-reported)"
+   "detail": "5s {\"status\":\"error\",\"errorKind\":\"provider_failure\",\"reason\":\"the provider sent nothing for 4s (in the middle of the reply); the connection stalled, so Canon Engine stopped waiting. Check the provider's status or request log; try again.\",\"at\":1797332712086,\"op\":\"normal\",\"details\":\"Canon Engine 1.71.0 — failed turn (normal) at 12/15/2026, 8:05:12 PM, took 4s\\n\\nError: the provider sent nothing for 4s (in the middle of the reply); the connection stalled, so Canon Engine stopped waiting. Check the provider's status or request log; try again.\\n\\nNo draft was reviewed.\\n\\nTokens (provider-reported)"
   },
   {
    "name": "ST02 retrying afterwards works",
@@ -649,7 +649,37 @@
   {
    "name": "GS02 switched off, the greeting is story again and is read",
    "pass": true,
-   "detail": "role=gm reads=2"
+   "detail": "role=gm reads=1"
+  },
+  {
+   "name": "SP01 the game master gets the node named, outside any fight, and the reviewer gets it with its own line",
+   "pass": true,
+   "detail": "draft=true review=true"
+  },
+  {
+   "name": "SP02 the reply keeps what it was given (ids), and that the reply names it too",
+   "pass": true,
+   "detail": "[{\"when\":\"D0 08:00\",\"named\":[{\"id\":\"cb-firearms\",\"name\":\"Firearms\",\"kind\":\"rule\",\"words\":\"firearms\",\"used\":true}],\"carried\":[],\"are\":[],\"taken\":[{\"id\":\"cb-open-ground\",\"name\":\"Gunmen against one unarmed person in the open\",\"kind\":\"precedent\",\"used\":false},{\"id\":\"cb-soldier\",\"name\":\"Union soldier\",\"k"
+  },
+  {
+   "name": "SP03 the inspector lists it on the 设定图 page; clicking the node puts it at the centre of the graph",
+   "pass": true,
+   "detail": "最近的回复带了哪些设定 · 1\n你的消息里提到设定图里的东西时，引擎把图里相关的一段交给写正文和审稿的模型。不必写出设定的名字：用平常的说法讲到那件事，或者写出某条规矩所管的情形，也会认出来（鼠标停在上面能看到是哪句话）。提到过的东西之后几回合继续算数，不用每句都再说一遍名字。带 ✓ 的是回复正文里也出现了的。点一个放到图的中心。\nD0 08:00\n3 个节点 · 365 字符\n消息里提到的：\nF"
+  },
+  {
+   "name": "SP04 the node clicked is the focus",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "SP04b the next turn still has it, though the message does not name it",
+   "pass": true,
+   "detail": "true"
+  },
+  {
+   "name": "SP05 a turn that names nothing of the setting gets nothing added; with the option off, none does; the option is in the settings",
+   "pass": true,
+   "detail": "plain=false off=false option=true"
   }
  ]
 }

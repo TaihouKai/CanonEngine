@@ -14,11 +14,12 @@ const world = () => createWorld({
     { id: 'r-two', kind: 'rule', name: 'No second gift', gist: 'A second gift kills.', text: 'Whoever is given a second gift dies of it.', source_refs: [] },
     { id: 'r-metal', kind: 'rule', name: 'Metal carries lightning', gist: 'Lightning passes through metal.', text: 'Lightning passes through any metal.', source_refs: [] },
     { id: 'ox', kind: 'ability', name: 'Ox', gist: 'The strength of an ox.', text: 'The strength of an ox, for an hour.', source_refs: [] },
-    { id: 'p1', kind: 'precedent', name: 'Gift duel', gist: 'Two gifted fought.', text: 'Two gifted fought.', who: ['rook'], source_refs: [] },
+    { id: 'p1', kind: 'fight', name: 'Gift duel', gist: 'Two gifted fought.', text: 'Two gifted fought.', who: ['rook'], source_refs: [] },
+    { id: 'p2', kind: 'precedent', name: 'A second gift given to a healer', gist: 'A healer given a second gift died within the day.', text: 'A healer was given a second gift by force and died within the day; the first gift did not protect her. In the original: the healer of the ford.', source_refs: [] },
     { id: 'storm', kind: 'ability', name: '雷击', gist: '召来雷电。', text: '召来雷电。', source_refs: [] },
     { id: 'storm-big', kind: 'ability', name: '大雷击', gist: '更大的雷电。', text: '更大的雷电。', source_refs: [] },
     { id: 'r-relic', kind: 'rule', name: '宝具与真名解放', aliases: ['宝具', '真名解放', 'relic'], gist: '说出真名才能放出宝具。', text: '宝具要说出真名才能放出全部的力量。', source_refs: [] },
-  ], links: [{ from: 'gift', to: 'r-two', label: 'is bound by' }, { from: 'gifted', to: 'gift', label: 'has' }, { from: 'iron-skin', to: 'r-metal', label: 'is subject to' }, { from: 'r-two', to: 'ox', label: 'spares' }] },
+  ], links: [{ from: 'gift', to: 'r-two', label: 'is bound by' }, { from: 'gifted', to: 'gift', label: 'has' }, { from: 'iron-skin', to: 'r-metal', label: 'is subject to' }, { from: 'r-two', to: 'ox', label: 'spares' }, { from: 'p2', to: 'r-two', label: 'a case of' }] },
   entities: [
     { id: 'rook', name: 'Rook', kind: 'person', aspects: { abilities: [{ id: 'iron-skin', name: 'Iron skin', gist: 'His skin turns to iron.', text: 'His skin turns to iron: blades do not cut it.', parts: [{ part: 'effect', text: 'Blades do not cut him.' }], source_refs: [] }] } },
     { id: 'guild', name: 'the Tanners', aliases: ['Tanners\' Guild'], kind: 'organization', aspects: { fighting: { gist: 'Forty men with knives.', text: 'Forty men with flensing knives; they fight in a pack.' } } },
@@ -78,7 +79,9 @@ describe('设定: what a text names of the setting graph', () => {
     expect(query.reach(s, { from: ['gift'], maxDepth: 2 }).nodes.map((x) => x.id)).toEqual(['gift', 'r-two']);
     expect(query.reach(s, { from: ['rook'], maxDepth: 2, inward: true }).nodes.map((x) => x.id)).toEqual(['iron-skin', 'r-metal', 'p1']);
     // only from the starts listed; and never into what belongs to one entity (Rook's iron skin links to the rule)
-    expect(query.reach(s, { from: ['gift', 'r-two'], maxDepth: 2, inward: ['r-two'] }).nodes.map((x) => [x.id, x.inward ?? false])).toEqual([['gift', false], ['r-two', false], ['ox', false]]);
+    expect(query.reach(s, { from: ['gift', 'r-two'], maxDepth: 2, inward: ['r-two'] }).nodes.map((x) => [x.id, x.inward ?? false])).toEqual([['gift', false], ['r-two', false], ['p2', false], ['ox', false]]);
+    // (the precedent of the rule comes with it: whole, since all it is a case of is in play)
+    expect(query.reach(s, { from: ['r-two'], maxDepth: 2, fullDepth: 1 }).nodes.map((x) => [x.id, x.full, x.caseOf ?? null, x.through])).toEqual([['r-two', true, null, { from: 'r-two', label: null }], ['p2', true, ['r-two'], { from: 'r-two', label: 'a case of' }], ['ox', false, null, { from: 'r-two', label: 'spares' }]]);
     expect(query.reach(s, { from: ['r-metal'], maxDepth: 2, inward: true }).nodes.map((x) => x.id)).toEqual(['r-metal']);
     // what is reached along the links comes before what is reached against them
     expect(query.reach(s, { from: ['gift', 'r-two'], maxDepth: 2, inward: true, chars: 200 }).left.at(-1)).toBe('gifted');

@@ -5,7 +5,7 @@ import { validatePackText, buildBootstrap, reduce, GameIndex, settingInPlay, wal
 
 export interface SgNode {
   id: string; name: string;
-  /** a node's kind (concept, rule, ability, precedent, danger) or an entity's (person, organization, place…). */
+  /** a node's kind (concept, rule, ability, precedent, fight, danger) or an entity's (person, organization, place…). */
   kind: string;
   /** whose it is, for an entity's own ability. */
   owner?: string;
@@ -103,7 +103,7 @@ export function settingDemo(L: LoadedPack, state: WorldState): SettingDemo {
       const s = q.normalize('NFKC').toLowerCase().trim();
       if (!s) return [];
       const hit: { id: string; name: string; kind: string; at: number }[] = [];
-      for (const n of N.values()) if (!n.owner && n.kind !== 'precedent') { const at = n.name.normalize('NFKC').toLowerCase().indexOf(s); if (at >= 0) hit.push({ id: n.id, name: n.name, kind: n.kind, at }); }
+      for (const n of N.values()) if (!n.owner && n.kind !== 'fight') { const at = n.name.normalize('NFKC').toLowerCase().indexOf(s); if (at >= 0) hit.push({ id: n.id, name: n.name, kind: n.kind, at }); }
       for (const e of L.entities.values()) {
         const at = Math.min(...[e.name, ...(e.aliases || [])].map((x) => { const i = x.normalize('NFKC').toLowerCase().indexOf(s); return i < 0 ? 999 : i; }));
         if (at < 999) hit.push({ id: e.id, name: e.name, kind: e.kind, at });

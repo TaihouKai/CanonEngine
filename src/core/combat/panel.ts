@@ -15,7 +15,7 @@ type Origin = { y: number; m: number; d: number } | null;
 export interface CombatViewData {
   none: string | null; basis: string;
   fight: { ongoing: boolean; people: { id: Id; name: string; /** how the player's message called them, when it gave no name, and why they were taken for this person. */ as?: string; asWhy?: string }[]; /** the setting's things at work in it. */ things: { node: Id; name: string; why: string }[]; source: string | null; since: string | null };
-  rulings: { when: string; reasoning: string; walked: { node: Id; name: string; kind: string; depth: number; full: boolean; via: string; label: string | null; /** a thing at work in the fight: reached as itself. */ inFight?: boolean; /** a fight of others of the same kind (via: what it shares that says the most). */ alike?: boolean; used: boolean }[]; cut: { node: Id; name: string }[]; exchanges: { who: string; text: string; basis: string[]; unsupported?: boolean }[]; stopped: { quote: string; why: string; basis: string[] }[]; states: string[]; stands: string[]; joined: string[]; /** things at work in the fight that stopped this turn (names). */ ended?: string[]; over: boolean; overWhy: string; stopAt: string; filled: string[]; notes: string[] }[];
+  rulings: { when: string; reasoning: string; walked: { node: Id; name: string; kind: string; depth: number; full: boolean; via: string; label: string | null; /** a thing at work in the fight: reached as itself. */ inFight?: boolean; /** a precedent, reached through what it is a case of (via: the first of those things in play). */ precedent?: boolean; used: boolean }[]; cut: { node: Id; name: string }[]; exchanges: { who: string; text: string; basis: string[]; unsupported?: boolean }[]; stopped: { quote: string; why: string; basis: string[] }[]; states: string[]; stands: string[]; joined: string[]; /** things at work in the fight that stopped this turn (names). */ ended?: string[]; over: boolean; overWhy: string; stopAt: string; filled: string[]; notes: string[] }[];
   people: { id: Id; name: string; player?: boolean; fighting?: boolean; /** fighting, the player, with states, or changed in this game (the rest only when searched for). */ relevant: boolean; states: { text: string; count: number | null; until: string; /** the thing at work in the fight it lasts while (its name). */ while?: string; source: string }[]; style: { start: string; force: string; response: string; limit: string; stop: string; source: string } | null; links: { node: string; name: string; kind: string; label: string; source: string; /** the engine's own link (see LinkNow.how): the panel names it. */ how?: string; /** what it comes with (an object, an organization). */ via?: string }[] }[];
   hidden: number;
   /** The setting (设定图) around one focus — a node, or someone linked to nodes —: the graph two steps out (at most
@@ -36,12 +36,12 @@ export interface CombatViewData {
 /** A point of the setting's graph: a node (kind: its kind) or an entity (kind: person, place, …). depth: steps from
  *  the focus. */
 export interface GraphPoint { id: Id; name: string; kind: string; entity: boolean; depth: number }
-/** A link of the graph. label null: the person was in the precedent. later: the pack's link from an event still to
+/** A link of the graph. label null: the person was in the fight. later: the pack's link from an event still to
  *  come (only with spoilers). */
 export interface GraphEdge { from: Id; to: Id; label: string | null; later?: boolean; /** the engine's own link (has, holds, member): the panel names it. */ how?: string }
 /** A node of the setting (or the entity in focus) as the page shows it: what it is, its parts (an ability), who
  *  knows it when not everyone does, and its links both ways (an entity's as they hold now; with spoilers, also those
- *  still to come). out label null: a precedent the entity was in. */
+ *  still to come). out label null: a fight the entity was in. */
 export interface SettingNodeView {
   id: Id; kind: string; entity: boolean; name: string; /** an ability's: whose it is. */ owner?: string; /** a use's: the ability it is a use of. */ of?: { id: Id; name: string }; gist: string; text: string; /** what must be so for it to hold. */ premise?: string; generated: boolean; knowers: string[] | null;
   parts: { part: string; text: string; knowers: string[] | null }[];
@@ -54,7 +54,7 @@ export const GRAPH_MAX = 60;
 /** The graph of the large window: one step further, more points. */
 export const WIDE_MAX = 160;
 export const PEOPLE_EACH = 12;
-const KIND_ORDER = ['concept', 'rule', 'danger', 'ability', 'precedent'];
+const KIND_ORDER = ['concept', 'rule', 'danger', 'ability', 'precedent', 'fight'];
 
 // what the page shows of an entity beyond what holds now: every version of its abilities and links into the setting
 // (those still to come are spoilers), and whether it has 对抗倾向
@@ -97,7 +97,7 @@ export function combatView(idx: GameIndex, spoilers: boolean, player: Id | null 
       reasoning: r.reasoning || '',
       walked: (r.walked || []).filter((w) => N.has(w.node)).map((w) => ({
         node: w.node, name: N.get(w.node)!.name, kind: N.get(w.node)!.kind, depth: w.depth, full: w.full,
-        via: N.get(w.from)?.name || name(w.from), label: w.label, ...(w.from === w.node ? { inFight: true } : {}), ...(w.alike ? { alike: true } : {}),
+        via: N.get(w.from)?.name || name(w.from), label: w.label, ...(w.from === w.node ? { inFight: true } : {}), ...(w.precedent ? { precedent: true } : {}),
         used: [...r.exchanges.flatMap((x) => x.basis), ...(r.outcomes || []).flatMap((o) => o.basis)].some((b) => b.ref === w.node),
       })),
       cut: r.cut.filter((id) => N.has(id)).map((id) => ({ node: id, name: N.get(id)!.name })),
@@ -114,7 +114,7 @@ export function combatView(idx: GameIndex, spoilers: boolean, player: Id | null 
   };
 }
 
-/** The setting around one focus (see CombatViewData.setting). A precedent of an event still to come, and a node only
+/** The setting around one focus (see CombatViewData.setting). A fight of an event still to come, and a node only
  *  people still to come are linked to, are spoilers. */
 function settingView(idx: GameIndex, spoilers: boolean, listed: CombatViewData['people'], query: string, focusId: Id | null): CombatViewData['setting'] {
   const L = idx.pack, s = idx.state, nodes = settingNodes(L, s);
@@ -127,7 +127,7 @@ function settingView(idx: GameIndex, spoilers: boolean, listed: CombatViewData['
   const isNode = (id: Id) => !isEntity(id) && nodes.has(id);
   const kindOf = (id: Id) => (isEntity(id) ? L.entities.get(id)?.kind || s.runtimeEntities.get(id)?.kind || 'person' : nodes.get(id)?.kind || 'concept');
   // every link as it holds now: an entity's (what it has, what it holds and belongs to, play, the panel, a state's
-  // node), what it has from an event still to come (shown with spoilers), between nodes, and the people of a precedent
+  // node), what it has from an event still to come (shown with spoilers), between nodes, and the people of a fight
   type Link = GraphEdge & { source?: string; event?: string };
   const links: Link[] = [];
   const entities = new Set<Id>([...combatEntities(idx), ...s.combat.links.map((x) => x.entity), ...s.combat.statuses.filter((x) => x.node).map((x) => x.entity)].filter(isEntity));
@@ -149,13 +149,13 @@ function settingView(idx: GameIndex, spoilers: boolean, listed: CombatViewData['
     }
   }
   for (const [from, ls] of L.setting.linksFrom) for (const l of ls) if (nodes.has(l.from) && nodes.has(l.to)) links.push({ from, to: l.to, label: l.label, source: 'pack' });
-  for (const n of nodes.values()) if (n.kind === 'precedent') for (const w of n.who || []) if (isEntity(w)) links.push({ from: w, to: n.id, label: null });
+  for (const n of nodes.values()) if (n.kind === 'fight') for (const w of n.who || []) if (isEntity(w)) links.push({ from: w, to: n.id, label: null });
   const linked = new Set(links.flatMap((l) => [l.from, l.to]));
   const laterTo = new Set(later.map((l) => l.to));
   const spoiler = (id: Id) => {
     const n = nodes.get(id);
     if (!n || spoilers) return false;
-    if (n.kind === 'precedent' && n.event_id && !occurred(n.event_id)) return true;
+    if (n.kind === 'fight' && n.event_id && !occurred(n.event_id)) return true;
     return laterTo.has(id) && !linked.has(id);
   };
   const all = [...nodes.values()].filter((n) => isNode(n.id));
@@ -164,12 +164,14 @@ function settingView(idx: GameIndex, spoilers: boolean, listed: CombatViewData['
   const adj = new Map<Id, Link[]>();
   for (const l of graphLinks) for (const end of [l.from, l.to]) adj.set(end, [...(adj.get(end) || []), l]);
 
-  // the setting's core: the nodes most linked with other nodes (a concept before others, then by name)
+  // the setting's core: the things of the setting (not what happened: precedents, fights) most linked with other
+  // nodes (a concept before others, then by name)
   const usable = (id: Id | null | undefined): id is Id => !!id && (isNode(id) ? !spoiler(id) : isEntity(id) && adj.has(id));
   const byName = (a: Id, b: Id) => name(a).localeCompare(name(b), 'zh');
   const nodeDegree = new Map<Id, number>();
   for (const l of graphLinks) if (isNode(l.from) && isNode(l.to)) for (const end of [l.from, l.to]) nodeDegree.set(end, (nodeDegree.get(end) || 0) + 1);
-  const core = shown.map((n) => n.id).sort((a, b) => (nodeDegree.get(b) || 0) - (nodeDegree.get(a) || 0) || Number(kindOf(b) === 'concept') - Number(kindOf(a) === 'concept') || byName(a, b));
+  const told = (id: Id) => Number(kindOf(id) === 'precedent' || kindOf(id) === 'fight');
+  const core = shown.map((n) => n.id).sort((a, b) => told(a) - told(b) || (nodeDegree.get(b) || 0) - (nodeDegree.get(a) || 0) || Number(kindOf(b) === 'concept') - Number(kindOf(a) === 'concept') || byName(a, b));
   // the focus: the one asked for, else the first listed person linked to something (the player, those fighting),
   // else the core (a game that has not begun: the player is linked to nothing yet)
   const focus = usable(focusId) ? focusId : listed.map((p) => p.id).find(usable) ?? core[0] ?? null;

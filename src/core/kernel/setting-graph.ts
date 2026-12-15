@@ -1,4 +1,4 @@
-// 设定图: the pack's setting graph — the setting's nodes (concepts, rules, shared abilities, precedents, dangers) joined
+// 设定图: the pack's setting graph — the setting's nodes (concepts, rules, shared abilities, precedents, fights, dangers) joined
 // by links, and what the entities are written to have (their aspects: own abilities, links into the setting, what an
 // organization or object is in a fight) — and each person's 对抗倾向. Lint and indexes; the walk that takes what a
 // fight needs is in state.ts.
@@ -17,17 +17,18 @@ export interface SettingIndex {
   linksFrom: Map<Id, SettingNodeLink[]>;
   /** The same links by where they end. */
   linksTo: Map<Id, SettingNodeLink[]>;
-  /** Precedents by the people in them. */
-  precedentsOf: Map<Id, Id[]>;
-  /** Precedents by what they are a case of: the nodes of the setting (those that belong to no one entity) a
-   *  precedent is linked to, and those the people in it are linked to — themselves or through an ability of their
-   *  own. A fight of others who are such things finds them (confrontation.ts walkSetting `alike`). */
+  /** Fights by the people in them. */
+  fightsOf: Map<Id, Id[]>;
+  /** Precedents by what they are a case of (the concepts, rules and abilities a precedent is linked to — an entity's
+   *  own ability among them): whatever has such a thing in play finds them (confrontation.ts walkSetting). */
   casesOf: Map<Id, Id[]>;
   /** The same the other way: what each precedent is a case of. */
   caseOf: Map<Id, Id[]>;
 }
-/** A node a thing can be a case of: a concept, a rule or an ability that belongs to no one entity. */
+/** A node of the setting that belongs to no one entity and is a thing of the world: a concept, a rule or an ability. */
 export const isShared = (n: SettingNode | undefined): boolean => !!n && !n.owner && (n.kind === 'concept' || n.kind === 'rule' || n.kind === 'ability');
+/** What a precedent can be a case of: a concept, a rule or an ability — the setting's, or an entity's own ability. */
+export const isCaseable = (n: SettingNode | undefined): boolean => !!n && (n.kind === 'concept' || n.kind === 'rule' || n.kind === 'ability') && n.owner !== n.id;
 
 export function indexSetting(pack: WorldSource): SettingIndex {
   const c = pack.setting || { none: '' };
@@ -47,26 +48,18 @@ export function indexSetting(pack: WorldSource): SettingIndex {
       nodes.set(owner, { id: owner, kind: 'concept', name: e.name, gist: fighting.gist, text: fighting.text, ...(fighting.visibility ? { visibility: fighting.visibility } : {}), source_refs: e.source_refs, owner });
     }
   }
-  const precedentsOf = new Map<Id, Id[]>();
-  for (const n of c.nodes || []) if (n.kind === 'precedent') for (const w of n.who || []) precedentsOf.set(w, [...(precedentsOf.get(w) || []), n.id]);
+  const fightsOf = new Map<Id, Id[]>();
+  for (const n of c.nodes || []) if (n.kind === 'fight') for (const w of n.who || []) fightsOf.set(w, [...(fightsOf.get(w) || []), n.id]);
   const linksTo = new Map<Id, SettingNodeLink[]>();
   for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...(linksTo.get(l.to) || []), l]);
-  // what each entity is, as written: what it is linked to, and what its own abilities are linked to
-  const are = new Map<Id, Set<Id>>();
-  const is = (who: Id, node: Id) => { if (isShared(nodes.get(node))) are.set(who, (are.get(who) || new Set()).add(node)); };
-  if (c.none === undefined) {
-    for (const { owner, setting } of packSetting(pack)) for (const l of setting) is(owner, l.node);
-    for (const { owner, ability: a } of packAbilities(pack)) for (const l of a.links || []) is(owner, l.to);
-  }
   const casesOf = new Map<Id, Id[]>(), caseOf = new Map<Id, Id[]>();
   for (const n of c.nodes || []) {
     if (n.kind !== 'precedent') continue;
-    const of = new Set<Id>((linksFrom.get(n.id) || []).map((l) => l.to).filter((to) => isShared(nodes.get(to))));
-    for (const w of n.who || []) for (const k of are.get(w) || []) of.add(k);
+    const of = [...new Set((linksFrom.get(n.id) || []).map((l) => l.to).filter((to) => isCaseable(nodes.get(to))))];
     for (const k of of) casesOf.set(k, [...(casesOf.get(k) || []), n.id]);
-    caseOf.set(n.id, [...of]);
+    caseOf.set(n.id, of);
   }
-  return { none: c.none !== undefined ? c.none : null, basis: c.basis || '', nodes, linksFrom, linksTo, precedentsOf, casesOf, caseOf };
+  return { none: c.none !== undefined ? c.none : null, basis: c.basis || '', nodes, linksFrom, linksTo, fightsOf, casesOf, caseOf };
 }
 
 type Report = (p: string, m: string) => void;
@@ -104,11 +97,11 @@ export function lintSetting(pack: WorldSource, err: Report, warn: Report): void 
       for (const p of parts) if (!ABILITY_PARTS.includes(p)) err(`${at}/parts`, `unknown part "${p}"`);
     }
     if (n.premise !== undefined && !n.premise.trim()) err(`${at}/premise`, 'a premise says what must be so for the node to hold (leave it out for what holds everywhere)');
-    if (n.premise !== undefined && (n.kind === 'precedent' || n.kind === 'danger')) err(`${at}/premise`, `a premise is for a concept, a rule or an ability of the setting, not a ${n.kind} (a precedent is of its event, a danger of its place)`);
-    if ((n.who || n.event_id) && n.kind !== 'precedent') err(`${at}`, `who and event_id are for precedents, not a ${n.kind}`);
-    // (those in it who are not of this world are told in its text: a fight of the wider work, of people the pack does not have)
-    if (n.kind === 'precedent' && !n.who?.length && !(c.links || []).some((l) => l.from === n.id && nodes.some((m) => m.id === l.to && m.kind !== 'precedent' && m.kind !== 'danger')))
-      err(`${at}/who`, 'a precedent names who of this world was in it (who), or is linked to what it is a case of (a link from it to a concept, a rule or an ability of the setting): nothing else brings it into a fight');
+    if (n.premise !== undefined && (n.kind === 'fight' || n.kind === 'danger')) err(`${at}/premise`, `a premise is for a concept, a rule, an ability or a precedent of the setting, not a ${n.kind} (a fight is of its event, a danger of its place)`);
+    if ((n.who || n.event_id) && n.kind !== 'fight') err(`${at}`, n.kind === 'precedent'
+      ? 'who and event_id are for fights. A precedent is told of the things of the setting, not of the people, and is linked to what it is a case of; a fight of this world\'s people is a node of kind "fight"'
+      : `who and event_id are for fights, not a ${n.kind}`);
+    if (n.kind === 'fight' && (n.who?.length || 0) < 1) err(`${at}/who`, 'a fight names who of this world was in it (who): it comes with them, and nothing else brings it');
     if ((n.hours || n.frequency) && n.kind !== 'danger') err(`${at}`, `hours and frequency are for dangers, not a ${n.kind}`);
     if (n.kind === 'danger' && !n.frequency) err(`${at}/frequency`, 'a danger says how often someone there meets it (common, occasional, rare)');
     if (n.hours && n.hours.from === n.hours.to) err(`${at}/hours`, 'hours from and to are the same: leave hours out for any time of day');
@@ -136,6 +129,14 @@ export function lintSetting(pack: WorldSource, err: Report, warn: Report): void 
     if (seen.has(key)) warn(`${at}`, `a second link ${l.from} → ${l.to}`);
     seen.add(key);
   });
+  // a precedent is a case of something: the links from it say of what (they bring it wherever that is in play)
+  const kindOf = new Map<Id, string>(nodes.map((n) => [n.id, n.kind]));
+  nodes.forEach((n, i) => {
+    if (n.kind !== 'precedent') return;
+    if (!(c.links || []).some((l) => l.from === n.id && (abilityIds.has(l.to) || ['concept', 'rule', 'ability'].includes(kindOf.get(l.to) || ''))))
+      err(`/setting/nodes/${i}`, `the precedent "${n.id}" is linked to nothing it is a case of (a link from it to a concept, a rule or an ability): nothing brings it into play`);
+  });
+  (c.links || []).forEach((l, i) => { if (kindOf.get(l.from) === 'fight' || kindOf.get(l.to) === 'fight') err(`/setting/links/${i}`, 'a fight has no links: it comes with the people in it (who)'); });
   const fromEntities = new Set<Id>();
   pack.entities.forEach((e, i) => {
     (e.aspects?.setting || []).forEach((l, j) => {

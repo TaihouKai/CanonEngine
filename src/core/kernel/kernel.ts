@@ -20,7 +20,7 @@ import { EngineError } from './util';
 import { agoLabel, formatTick, fromTick } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.7.9';
+export const API_VERSION = '0.8.0';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -471,7 +471,7 @@ export const query = {
     return linksOf(s.world, s._state, of).map((l) => ({ node: l.node, name: N.get(l.node)?.name || l.node, label: l.label, ...(l.via && l.via !== l.node ? { via: l.via, how: l.how === 'holds' ? 'holds' as const : 'belongs' as const } : {}) }));
   },
   /** The setting graph confrontations are judged by: what the world runs on (basis), its nodes (concepts, rules,
-   *  abilities, precedents; owner: whose ability it is) and the links between them. Empty for a world without one. */
+   *  abilities, precedents, fights; owner: whose ability it is) and the links between them. Empty for a world without one. */
   setting(s: State): { basis: string; nodes: { id: Id; kind: string; name: string; gist: string; text: string; /** what must be so for it to hold (left out: it holds everywhere in this world). */ premise?: string; owner?: Id }[]; links: { from: Id; to: Id; label: string }[] } {
     const N = settingNodes(s.world, s._state);
     return { basis: s.world.setting.basis, nodes: [...N.values()].map((n) => ({ id: n.id, kind: n.kind, name: n.name, gist: n.gist, text: n.text, ...(n.premise ? { premise: n.premise } : {}), ...(n.owner ? { owner: n.owner } : {}) })),
@@ -489,24 +489,24 @@ export const query = {
     return namedInText(s._index, o.text, o.owners || []).map((n) => ({ node: n.node, name: N.get(n.node)!.name, words: n.words }));
   },
   /** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
-   *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
+   *  place, an object; or nodes of the graph themselves) what they are linked to and the fights they were in,
    *  then outward along the links between nodes up to maxDepth (default 3). The walk never goes into another entity.
-   *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist. In the order of what
-   *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
-   *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
-   *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
+   *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist.
+   *  Precedents come by what they are a case of: one is reached when a start is, is linked to, or has as its own
+   *  ability a thing the precedent is linked to. It comes with `caseOf`, those things; whole when all it is a case
+   *  of is in play here. So people the world never wrote still get how such meetings went.
+   *  In the order of what matters first (what the starts are linked to; the precedents that fit whole or bear on
+   *  more than one start, and fights the starts share; then further out and a few precedents that fit in part; the
+   *  starts take turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`.
+   *  filled: false leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
    *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
    *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
    *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`).
-   *  A node that holds only under a condition gives it as `premise`, whole or as a gist.
-   *  alike: true adds, last, the few precedents none of `from` was in that are most of the same kind as a meeting
-   *  of these (as `judge` does): a precedent is a case of the nodes it is linked to and of what the people in it are;
-   *  each comes with `alike`, the nodes it shares with `from`, the most telling first. So people the world never
-   *  wrote still get how such meetings went. Not with filled: false. */
-  reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean; inward?: boolean | Id[]; alike?: boolean }): {
-    nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; /** which of `from` reach it. */ from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a precedent it was in). */ through: { from: Id; label: string | null };
+   *  A node that holds only under a condition gives it as `premise`, whole or as a gist. */
+  reach(s: State, o: { from: Id[]; maxDepth?: number; fullDepth?: number; chars?: number | null; filled?: boolean; inward?: boolean | Id[] }): {
+    nodes: { id: Id; kind: string; name: string; owner?: Id; depth: number; /** which of `from` reach it. */ from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a fight it was in). */ through: { from: Id; label: string | null };
       /** it links to `through.from` (the walk went against the link). */ inward?: true;
-      /** a fight of others of the same kind: the nodes it shares with `from` (through.from: the first of them). */ alike?: Id[];
+      /** a precedent: the things `from` have in play that it is a case of (through.from: the first of them). */ caseOf?: Id[];
       full: boolean; gist: string; premise?: string; text?: string; parts?: { part: string; text: string }[]; who?: Id[] }[];
     left: Id[]; chars: number;
   } {
@@ -516,9 +516,9 @@ export const query = {
     const depth = (v: unknown, what: string, d: number) => { if (v === undefined) return d; if (!Number.isInteger(v) || (v as number) < 1) throw new EngineError('invalid_input', `query.reach: "${what}" is a whole number, 1 or more`); return v as number; };
     if (o.chars !== undefined && o.chars !== null && !(typeof o.chars === 'number' && o.chars > 0)) throw new EngineError('invalid_input', 'query.reach: "chars" is a number above 0, or null for no bound');
     const maxDepth = depth(o.maxDepth, 'maxDepth', 3);
-    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}), ...(o.inward ? { inward: o.inward } : {}), ...(o.alike ? { alike: true } : {}) });
+    const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, 'fullDepth', 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9000, ...(o.filled === false ? { objective: true } : {}), ...(o.inward ? { inward: o.inward } : {}) });
     return {
-      nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, ...(x.inward ? { inward: true as const } : {}), ...(x.alike ? { alike: x.alike } : {}), full: x.full, gist: x.node.gist, ...(x.node.premise ? { premise: x.node.premise } : {}),
+      nodes: w.nodes.map((x) => ({ id: x.node.id, kind: x.node.kind, name: x.node.name, ...(x.node.owner ? { owner: x.node.owner } : {}), depth: x.depth, from: x.from, through: { from: x.viaFrom, label: x.viaLabel }, ...(x.inward ? { inward: true as const } : {}), ...(x.caseOf ? { caseOf: x.caseOf } : {}), full: x.full, gist: x.node.gist, ...(x.node.premise ? { premise: x.node.premise } : {}),
         ...(x.full ? { text: x.node.text, ...(x.node.parts ? { parts: x.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}) } : {}), ...(x.node.who ? { who: x.node.who } : {}) })),
       left: w.cut, chars: w.chars,
     };

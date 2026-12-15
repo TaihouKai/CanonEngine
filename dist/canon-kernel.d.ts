@@ -169,6 +169,7 @@ declare const SETTING_NODE_KINDS: readonly [
 	"rule",
 	"ability",
 	"precedent",
+	"fight",
 	"danger"
 ];
 type SettingNodeKind = (typeof SETTING_NODE_KINDS)[number];
@@ -358,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.7.9";
+export declare const API_VERSION = "0.8.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -820,7 +821,7 @@ export declare const query: {
 		how?: "holds" | "belongs";
 	}[];
 	/** The setting graph confrontations are judged by: what the world runs on (basis), its nodes (concepts, rules,
-	 *  abilities, precedents; owner: whose ability it is) and the links between them. Empty for a world without one. */
+	 *  abilities, precedents, fights; owner: whose ability it is) and the links between them. Empty for a world without one. */
 	setting(s: State): {
 		basis: string;
 		nodes: {
@@ -852,20 +853,20 @@ export declare const query: {
 		words: string;
 	}[];
 	/** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
-	 *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
+	 *  place, an object; or nodes of the graph themselves) what they are linked to and the fights they were in,
 	 *  then outward along the links between nodes up to maxDepth (default 3). The walk never goes into another entity.
-	 *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist. In the order of what
-	 *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
-	 *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
-	 *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
+	 *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist.
+	 *  Precedents come by what they are a case of: one is reached when a start is, is linked to, or has as its own
+	 *  ability a thing the precedent is linked to. It comes with `caseOf`, those things; whole when all it is a case
+	 *  of is in play here. So people the world never wrote still get how such meetings went.
+	 *  In the order of what matters first (what the starts are linked to; the precedents that fit whole or bear on
+	 *  more than one start, and fights the starts share; then further out and a few precedents that fit in part; the
+	 *  starts take turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`.
+	 *  filled: false leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
 	 *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
 	 *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
 	 *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`).
-	 *  A node that holds only under a condition gives it as `premise`, whole or as a gist.
-	 *  alike: true adds, last, the few precedents none of `from` was in that are most of the same kind as a meeting
-	 *  of these (as `judge` does): a precedent is a case of the nodes it is linked to and of what the people in it are;
-	 *  each comes with `alike`, the nodes it shares with `from`, the most telling first. So people the world never
-	 *  wrote still get how such meetings went. Not with filled: false. */
+	 *  A node that holds only under a condition gives it as `premise`, whole or as a gist. */
 	reach(s: State, o: {
 		from: Id[];
 		maxDepth?: number;
@@ -873,7 +874,6 @@ export declare const query: {
 		chars?: number | null;
 		filled?: boolean;
 		inward?: boolean | Id[];
-		alike?: boolean;
 	}): {
 		nodes: {
 			id: Id;
@@ -881,13 +881,13 @@ export declare const query: {
 			name: string;
 			owner?: Id;
 			depth: number; /** which of `from` reach it. */
-			from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a precedent it was in). */
+			from: Id[]; /** what it was reached from (one of `from`, or a node) and by which link (null: the start itself, or a fight it was in). */
 			through: {
 				from: Id;
 				label: string | null;
 			};
 			/** it links to `through.from` (the walk went against the link). */ inward?: true;
-			/** a fight of others of the same kind: the nodes it shares with `from` (through.from: the first of them). */ alike?: Id[];
+			/** a precedent: the things `from` have in play that it is a case of (through.from: the first of them). */ caseOf?: Id[];
 			full: boolean;
 			gist: string;
 			premise?: string;
@@ -1121,8 +1121,8 @@ export interface RulingCore {
 		depth: number;
 		full: boolean;
 		from: Id;
-		label: string | null; /** a fight of others of the same kind (`from`: the node it shares that says the most). */
-		alike?: true;
+		label: string | null; /** a precedent: reached through what it is a case of (`from`: the first of those in play). */
+		precedent?: true;
 	}[];
 }
 export interface Message {
@@ -1315,6 +1315,14 @@ export interface JudgeInput {
 		fullDepth?: number;
 		chars?: number;
 	};
+	/** What the message brings into play of the setting without naming it, and the nodes whose name stands in it with
+	 *  another meaning: the answer of the `touch` step for the message (as for query.inPlay). Without them the judge
+	 *  is shown, beside what those here reach, only what the message names. */
+	touched?: {
+		node: Id;
+		words: string;
+	}[];
+	unmeant?: Id[];
 	language?: string;
 }
 export type JudgeResult = 
@@ -1423,9 +1431,6 @@ export interface TouchInput {
 	text: string;
 	/** Those whose own things the text may show (the scene): what belongs to them is offered too. */
 	owners?: Id[];
-	/** How many of the story's fights are offered beside the entries, at most: those most like the text (default 8;
-	 *  0: none). */
-	fights?: number;
 }
 export type TouchResult = 
 /** touched: the nodes of the setting the text brings into play though it does not name them, each with the words

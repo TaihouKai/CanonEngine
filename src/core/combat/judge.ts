@@ -50,6 +50,8 @@ export async function judgeFight(a: {
   /** Several player characters: the others (read like the lead: their Persona is their source). */
   otherPlayers?: { id: Id; name: string; text: string; public: string }[];
   playerMessage: string; statements: string[]; recent: string; timeLabel: string; places: Id[];
+  /** 设定: what the message means of the setting without naming it, and which of its names are only words there (setting/touch.ts). */
+  touched?: Id[]; unmeant?: Id[];
   /** The people here not (yet) in the fight: they may join it on their own. */
   present?: Id[];
   settings: CombatSettings; signal?: AbortSignal; operationId: string; log?: (l: unknown) => void;
@@ -88,7 +90,7 @@ export async function judgeFight(a: {
   const turn = judgeTurn({
     world: L, index, played: pcOf,
     sources: [...[...pcOf.values()].filter((p) => p.text).map((p) => ({ ref: p.ref, text: p.text })), ...[...loreOf.values()].flatMap((es) => es.map((e) => ({ ref: loreRef(e), text: e.content })))],
-    message: a.playerMessage, statements: a.statements, recent: a.recent, timeLabel: a.timeLabel, places: a.places, present: a.present,
+    message: a.playerMessage, statements: a.statements, recent: a.recent, timeLabel: a.timeLabel, places: a.places, present: a.present, touched: a.touched, unmeant: a.unmeant,
     // what the story fixes for later: an outcome of a near HARD event happens only by that event (live: Alice cut the
     // 能力下降 two days before the raid that destroys it; the ruling had it cut, the reply check refused every reply
     // that showed it, and the turn failed). (an event whose window is open may be this very fight: its outcomes come as it does)

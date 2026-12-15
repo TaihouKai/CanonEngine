@@ -2,7 +2,7 @@
 // of it: it is a pack of its own, with a setting graph and no entities or events, and every story of that world is
 // built on it. A story's pack is made in two parts — the setting pack, and the story's part, which names it
 // (setting_pack, included: false) and holds only what is the story's: its people, events and relations, the nodes
-// that are of the story (its fights as precedents), the links that touch them, and who of its people knows what the
+// that are of the story (its fights, a precedent of something only its people have), the links that touch them, and who of its people knows what the
 // setting keeps secret. composePack puts the two together into the one file a game is started from, which carries the
 // setting it was made with: a game reads nothing but its own pack.
 import { deepClone, stableStringify } from '../kernel';
@@ -57,7 +57,7 @@ export function composePack(storyRaw: unknown, settingRaw: unknown): ComposeResu
   const bs = base.setting as Obj, ss = (isObj(story.setting) ? story.setting : {}) as Obj;
   for (const k of Object.keys(ss)) if (!['nodes', 'links', 'knowers'].includes(k)) errors.push(`the story part's setting gives nodes, links and knowers; "${k}" comes with the setting pack`);
   const nodes = deepClone(arr(bs.nodes)), byId = new Map(nodes.map((n) => [n.id as string, n]));
-  for (const n of nodes) if (n.kind === 'precedent' && (arr(n.who).length || n.event_id)) errors.push(`setting pack node "${String(n.id)}": a fight of a story's people is that story's`);
+  for (const n of nodes) if (n.kind === 'fight') errors.push(`setting pack node "${String(n.id)}": a fight of a story's people is that story's`);
   // who of the story's people knows what the setting keeps secret: a node as a whole, or one part of an ability
   for (const k of arr(ss.knowers)) {
     const n = byId.get(k.node as string), who = Array.isArray(k.knower_ids) ? (k.knower_ids as string[]) : [];

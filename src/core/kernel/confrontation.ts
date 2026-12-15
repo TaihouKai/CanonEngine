@@ -223,27 +223,28 @@ export function knowsNode(L: World, state: KernelState, who: Id, nodeId: Id, par
 }
 
 export interface WalkedNode { node: SettingNode; /** reached against a link's direction: it links to the start it was reached from (walkSetting `inward`). */ inward?: true;
-  /** a fight of others, of the same kind as this one (walkSetting `alike`): the nodes of the setting it shares with those here, the most telling first. */ alike?: Id[]; depth: number; /** whole text (near) or only the gist (further away). */ full: boolean; /** who in the fight reaches it. */ from: Id[]; via: string;
-  /** what it was reached from (an entity or a node) and by which link (null: a precedent the entity was in). */ viaFrom: Id; viaLabel: string | null }
+  /** a precedent: the things in play here that it is a case of (it was reached through them). */ caseOf?: Id[]; depth: number; /** whole text (near) or only the gist (further away). */ full: boolean; /** who in the fight reaches it. */ from: Id[]; via: string;
+  /** what it was reached from (an entity or a node) and by which link (null: a fight the entity was in). */ viaFrom: Id; viaLabel: string | null }
 export interface Walk { nodes: WalkedNode[]; /** reached but left out for the budget. */ cut: Id[]; chars: number }
 
 /** What a fight needs from the setting graph: from the people in it, the place and the objects used, their links
- *  (depth 1) and their precedents, then outward along node links up to maxDepth. The walk never goes into another
- *  entity (from "magic" it does not reach every magus). Nodes up to fullDepth come whole, further ones as their gist.
- *  Order (what the budget keeps first): what the starts are linked to; up to PRECEDENTS_EACH original fights of the
- *  same two or more of them;
- *  depth 2; further out; then up to PRECEDENTS_EACH other fights of each (those already over in the story first, the
- *  nearest in time first); then, with `alike`, up to PRECEDENTS_EACH fights of others that are of the same kind.
+ *  (depth 1) and the fights they were in, then outward along node links up to maxDepth; and the precedents of what
+ *  they have in play. The walk never goes into another entity (from "magic" it does not reach every magus). Nodes
+ *  up to fullDepth come whole, further ones as their gist.
+ *  A precedent is a case of the things it is linked to (the index's casesOf). It comes when a start has such a thing
+ *  at depth 1: is it, is linked to it, or has it as an ability of its own. Its other things count as in play when
+ *  the walk reached them within two steps of a start. One all of whose things are in play here applies as it stands
+ *  and comes whole; one of which only some are, as far as this meeting is like it.
+ *  Of each thing in play come the PRECEDENTS_EACH precedents that fit best: the most of what they are a case of in
+ *  play here first, then those about the things with the fewest precedents (a case of one rare ability says more
+ *  than one more case of "magic").
+ *  Order (what the budget keeps first): what the starts are linked to; the precedents whose things are all in play
+ *  here or are in play on more than one start, and up to PRECEDENTS_EACH original fights of the same two or more of
+ *  the starts; depth 2, and the other precedents; further out; then up to PRECEDENTS_EACH other fights of each (those already over in the story first,
+ *  the nearest in time first).
  *  Within each, the starts take turns, so no one's long history crowds out another's
  *  abilities. Past the budget the rest is left out (listed in cut). A node's premise counts in its size: it goes
- *  wherever the node goes.
- *  A fight of the same kind: a precedent none of the starts was in, that is a case of what the starts are (the index's
- *  casesOf: what it is linked to, what the people in it are) — what a start is being the shared nodes it is linked to,
- *  those its own abilities are linked to, and itself when it is such a node. The fewer precedents are a case of a
- *  node, the more it says (its weight: one over how many); how alike a precedent is: the weight of what it shares
- *  with the starts, over the weight of all that either is — a duel of just such two is more alike than a melee that
- *  had such two in it. The most alike come. So a meeting of people the world never wrote (a war of new masters and
- *  servants) still has how such meetings went. */
+ *  wherever the node goes. */
 export const PRECEDENTS_EACH = 3;
 export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { maxDepth: number; fullDepth: number; budgetChars: number; tick?: number; /** only what holds without filled-in links (what can stand against the player's words). */ objective?: boolean;
   /** From a start that is a node (true: every such start; or those listed), also the nodes that link to it — one
@@ -251,12 +252,10 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
    *  what is made of it, what counters it. For reading by what a text names; a fight's walk does not. */ inward?: boolean | readonly Id[];
   /** Which of the nodes beyond a start's own are taken from that start (none given: all). inward: the node links to the start. */ follow?: (start: Id, node: SettingNode, inward?: true) => boolean;
   /** Nodes given as their gist however near they are. */ gist?: ReadonlySet<Id>;
-  /** Also the fights of others that are of the same kind (never with `objective`: another's fight is no mechanism of this one). */ alike?: boolean;
-  /** When a node's event is, for a world that has events in time (precedents are told in their order). */ when?: (eventId: Id) => { lo: number; hi: number; exact: boolean } | null }): Walk {
+  /** When a node's event is, for a world that has events in time (fights are told in their order). */ when?: (eventId: Id) => { lo: number; hi: number; exact: boolean } | null }): Walk {
   const tick = opts.tick ?? state.clock.lo;
   const N = settingNodes(L, state);
-  const seen = new Map<Id, { depth: number; from: Set<Id>; viaFrom: Id; viaLabel: string | null; order: number; inward?: true; alike?: Id[]; score?: number }>();
-  const kinds = new Map<Id, Set<Id>>();
+  const seen = new Map<Id, { depth: number; from: Set<Id>; viaFrom: Id; viaLabel: string | null; order: number; inward?: true; caseOf?: Set<Id>; score?: number }>();
   const reach = (node: Id, depth: number, from: Id, viaFrom: Id, viaLabel: string | null, inward?: true) => {
     const s = seen.get(node);
     if (!s) { seen.set(node, { depth, from: new Set([from]), viaFrom, viaLabel, order: seen.size, ...(inward ? { inward } : {}) }); return true; }
@@ -268,13 +267,11 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     let frontier: Id[] = [];
     // a thing at work in the fight (a node): itself first
     if (N.has(e)) { reach(e, 1, e, e, null); frontier.push(e); }
-    const is = new Set<Id>(isShared(N.get(e)) ? [e] : []);
-    kinds.set(e, is);
+    const near: Id[] = N.has(e) ? [e] : [];
     for (const l of linksOf(L, state, e, tick)) { if (opts.objective && l.source === 'fill') continue;
-      const n = N.get(l.node);
-      if (isShared(n)) is.add(n!.id); else if (n?.owner) for (const x of L.setting.linksFrom.get(n.id) || []) if (isShared(N.get(x.to))) is.add(x.to);
+      near.push(l.node);
       reach(l.node, 1, e, e, l.via && l.via !== l.node ? `${l.label} (through ${l.via}, which they ${l.how === 'holds' ? 'hold' : 'belong to'})` : l.label); frontier.push(l.node); }
-    for (const p of L.setting.precedentsOf.get(e) || []) { reach(p, 1, e, e, null); frontier.push(p); }
+    for (const p of L.setting.fightsOf.get(e) || []) if (N.has(p)) reach(p, 1, e, e, null);
     for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
       const next: Id[] = [];
       for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
@@ -285,34 +282,56 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
       }
       frontier = next;
     }
-    // what links to a node the walk started from (not followed further)
-    if ((opts.inward === true || (Array.isArray(opts.inward) && opts.inward.includes(e))) && N.has(e) && opts.maxDepth >= 2) for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from)!.owner && !seen.get(l.from)?.from.has(e) && (!opts.follow || opts.follow(e, N.get(l.from)!, true))) reach(l.from, 2, e, e, l.label, true);
-  }
-  // fights of others of the same kind: the precedents that are a case of what the starts are
-  if (opts.alike && !opts.objective) {
-    const weight = (k: Id) => 1 / (L.setting.casesOf.get(k)?.length || 1);
-    const here = new Set([...kinds.values()].flatMap((is) => [...is]));
-    const found = new Map<Id, Set<Id>>();
-    for (const [e, is] of kinds) for (const k of is) for (const p of L.setting.casesOf.get(k) || []) if (!seen.has(p) && N.has(p)) found.set(p, (found.get(p) || new Set<Id>()).add(e));
-    for (const [p, from] of found) {
-      const of = L.setting.caseOf.get(p) || [];
-      const shared = of.filter((k) => here.has(k)).sort((a, b) => weight(b) - weight(a));
-      const sum = (ks: Iterable<Id>) => [...ks].reduce((n, k) => n + weight(k), 0);
-      seen.set(p, { depth: 2, from, viaFrom: shared[0], viaLabel: null, order: seen.size, alike: shared, score: sum(shared) / sum(new Set([...of, ...here])) });
+    // the precedents of what this start has in play: itself, what it is linked to, its own abilities
+    for (const k of near) for (const p of L.setting.casesOf.get(k) || []) {
+      const node = N.get(p);
+      if (!node || (opts.follow && !opts.follow(e, node, true))) continue;
+      const s0 = seen.get(p);
+      if (s0 && !s0.caseOf) continue;   // (reached some other way already: as itself, when the text means it)
+      if (!s0) seen.set(p, { depth: 2, from: new Set([e]), viaFrom: k, viaLabel: (L.setting.linksFrom.get(p) || []).find((l) => l.to === k)?.label ?? null, order: seen.size, caseOf: new Set([k]) });
+      else { s0.from.add(e); s0.caseOf!.add(k); }
     }
+    // what links to a node the walk started from (not followed further)
+    if ((opts.inward === true || (Array.isArray(opts.inward) && opts.inward.includes(e))) && N.has(e) && opts.maxDepth >= 2) for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from)!.owner && N.get(l.from)!.kind !== 'precedent' && !seen.get(l.from)?.from.has(e) && (!opts.follow || opts.follow(e, N.get(l.from)!, true))) reach(l.from, 2, e, e, l.label, true);
   }
   const startSet = new Set(starts);
   const startAt = new Map(starts.map((x, i) => [x, i]));
   const when = (n: SettingNode) => (n.event_id && opts.when ? opts.when(n.event_id) : null);
-  const tierOf = (n: SettingNode, depth: number, inward?: true, alike?: Id[]) =>
-    n.kind === 'precedent' ? (alike ? 5 : (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4) : inward ? 3 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
+  // a precedent: how much of what it is a case of is in play here (all of it: it applies as it stands), and how
+  // much those things say (a thing with few precedents says more)
+  const cover = (id: Id, of: Set<Id>) => of.size / Math.max(1, (L.setting.caseOf.get(id) || []).length);
+  const telling = (of: Set<Id>) => [...of].reduce((n, k) => n + 1 / (L.setting.casesOf.get(k)?.length || 1), 0);
+  const fit = (id: Id, of: Set<Id>) => cover(id, of) * 1000 + telling(of);
+  // what else of a precedent is in play here: its other things that the walk reached near a start (a soldier's
+  // rifle is in play though the precedent was found through the unarmed one he shoots at)
+  for (const [p, s0] of seen) {
+    if (!s0.caseOf) continue;
+    for (const k of L.setting.caseOf.get(p) || []) {
+      const at = seen.get(k);
+      if (!at || at.caseOf || at.depth > 2 || s0.caseOf.has(k)) continue;
+      s0.caseOf.add(k);
+      for (const e of at.from) s0.from.add(e);
+    }
+  }
+  // of each thing in play, the few precedents that fit best
+  const taken = new Set<Id>();
+  {
+    const byThing = new Map<Id, Id[]>();
+    for (const [p, s0] of seen) for (const k of s0.caseOf || []) byThing.set(k, [...(byThing.get(k) || []), p]);
+    for (const ps of byThing.values()) ps.sort((x, y) => fit(y, seen.get(y)!.caseOf!) - fit(x, seen.get(x)!.caseOf!) || seen.get(x)!.order - seen.get(y)!.order).slice(0, PRECEDENTS_EACH).forEach((p) => taken.add(p));
+    for (const [p, s0] of [...seen]) if (s0.caseOf && !taken.has(p)) seen.delete(p);
+  }
+  const tierOf = (n: SettingNode, depth: number, from: number, inward?: true, of?: Set<Id>) =>
+    of ? (cover(n.id, of) >= 1 || from >= 2 ? 1 : 2)
+      : n.kind === 'fight' ? ((n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4) : inward ? 3 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
   const all = [...seen.entries()].map(([id, s]) => {
     const node = N.get(id)!;
     const from = [...s.from].sort((a, b) => startAt.get(a)! - startAt.get(b)!);
     const t = when(node);
-    return { node, depth: s.depth, full: s.depth <= opts.fullDepth && !opts.gist?.has(id), from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), ...(s.alike ? { alike: s.alike } : {}), score: s.score || 0,
-      via: s.alike ? `a fight of others, of the same kind in: ${s.alike.join(', ')}` : s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? 'was in it'}`, tier: tierOf(node, s.depth, s.inward, s.alike), order: s.order,
-      // precedents: over in the story before now first, then the nearest in time
+    const of = s.caseOf ? [...s.caseOf] : null;
+    return { node, depth: s.depth, full: (s.depth <= opts.fullDepth || (!!s.caseOf && cover(id, s.caseOf) >= 1)) && !opts.gist?.has(id), from, viaFrom: s.viaFrom, viaLabel: s.viaLabel, ...(s.inward ? { inward: true as const } : {}), ...(of ? { caseOf: of } : {}), score: s.caseOf ? fit(id, s.caseOf) : 0,
+      via: of ? `a precedent of: ${of.join(', ')}` : s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? 'was in it'}`, tier: tierOf(node, s.depth, from.length, s.inward, s.caseOf), order: s.order,
+      // fights: over in the story before now first, then the nearest in time
       past: t && t.hi <= tick ? 0 : 1, distance: t ? Math.abs(t.lo - tick) : Infinity };
   });
   const byWeight = (a: typeof all[number], b: typeof all[number]) => a.tier - b.tier || b.score - a.score || b.from.length - a.from.length || a.past - b.past || a.distance - b.distance || a.order - b.order;
@@ -331,15 +350,13 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
   // the starts take turns within each tier (a node's turn: how many of its first start's came before it there)
   const turns = new Map<string, number>(), each = new Map<Id, number>();
   const ranked: (typeof all[number] & { turn: number })[] = [];
-  let others = 0;
   for (const w of all) {
-    if (w.tier === 5 && others++ >= PRECEDENTS_EACH) continue;   // only the few most alike
     if (w.tier === 4) {   // only a few other fights of each
       if (!w.from.some((x) => (each.get(x) || 0) < PRECEDENTS_EACH)) continue;
       w.from.forEach((x) => each.set(x, (each.get(x) || 0) + 1));
     }
     const k = `${w.tier}|${w.from[0]}`;
-    const turn = w.tier === 5 ? others : turns.get(k) || 0;   // (those alike: in the order of how alike)
+    const turn = turns.get(k) || 0;
     turns.set(k, turn + 1);
     ranked.push({ ...w, turn });
   }
@@ -350,7 +367,7 @@ export function walkSetting(L: World, state: KernelState, starts: Id[], opts: { 
     const size = (w.full ? w.node.text.length + (w.node.parts || []).reduce((n, p) => n + p.text.length, 0) : w.node.gist.length) + (w.node.premise || '').length + w.node.name.length + 20;
     if (cut.length || (chars + size > opts.budgetChars && nodes.length)) { cut.push(w.node.id); continue; }   // in order: once over, the rest is out
     chars += size;
-    nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...(w.inward ? { inward: true as const } : {}), ...(w.alike ? { alike: w.alike } : {}) });
+    nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...(w.inward ? { inward: true as const } : {}), ...(w.caseOf ? { caseOf: w.caseOf } : {}) });
   }
   return { nodes, cut, chars };
 }

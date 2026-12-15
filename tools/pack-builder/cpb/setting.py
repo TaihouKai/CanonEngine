@@ -1,8 +1,8 @@
 """战斗: what a fight in the story is judged by — the setting's concepts, rules and abilities as a graph, the original
-story's fights as precedents, and each person's links into the graph and 对抗倾向 (how they act in a confrontation).
+story's fights, the precedents they set, and each person's links into the graph and 对抗倾向 (how they act in a confrontation).
 
 The builder only proposes; a person reads every item and keeps what holds (the review file), which makes the verified
-pool (work/<project>/setting/pool.json: the setting's nodes, the people's links, abilities and 对抗倾向, the precedents)
+pool (work/<project>/setting/pool.json: the setting's nodes, the people's links, abilities and 对抗倾向, the fights)
 and from it the golden file, projects/<project>.setting.json, in the pack's shape: what belongs to one entity — a
 person's own abilities, an object's, what an organization is in a fight — written on that entity (the review's
 "placement"), the setting keeping only what belongs to no one entity, and who holds an object or belongs to an
@@ -11,7 +11,7 @@ proposal passes, each cached per item:
 - setting: one call per wiki page about the setting (powers, magic, terms, items): the nodes it gives;
 - people: one call per person (pack description, 常态, wiki page, the setting's concepts and abilities): their links,
   their own abilities, their 对抗倾向 in versions;
-- precedents: one call per pack event that tells a fight: who fought whom, the result and the reason the story gives.
+- fights: one call per pack event that tells a fight: who fought whom, the result and the reason the story gives.
 Where a source says nothing, the model may write it and marks it generated (the pack says so too)."""
 import json
 import os
@@ -378,7 +378,7 @@ def gen_timing(project, client, pack, golden, wiki, lang, only=None):
 
 
 def fight_events(pack):
-    """Events whose summary tells a fight between at least two people (candidates for precedents)."""
+    """Events whose summary tells a fight between at least two people (candidates for the fight records)."""
     ents = {e['id']: e for e in pack['entities']}
     out = []
     for ev in pack['events']:
@@ -407,7 +407,7 @@ def check_precedent(people):
     return check
 
 
-def gen_precedents(project, client, pack, lang):
+def gen_fights(project, client, pack, lang):
     ents = {e['id']: e for e in pack['entities']}
     work = pack.get('title', project.name)
     jobs = []
@@ -422,8 +422,8 @@ def gen_precedents(project, client, pack, lang):
         if isinstance(r, Exception) or not r or not r.get('fight'):
             continue
         out[eid] = r
-    write_json(project.p('setting', 'precedents.json'), out)
-    log(f'setting precedents: {len(out)} fights of {len(jobs)} candidate events — {client.ledger.summary()}')
+    write_json(project.p('setting', 'fights.json'), out)
+    log(f'setting fights: {len(out)} fights of {len(jobs)} candidate events — {client.ledger.summary()}')
     return out
 
 
@@ -436,7 +436,7 @@ def golden_path(project):
 
 def pool_path(project):
     """The verified pool the review makes (setting nodes with their owners, the people's links, own abilities and
-    对抗倾向, the precedents): what the people and timing passes are offered, and what `place` turns into the golden
+    对抗倾向, the fights): what the people and timing passes are offered, and what `place` turns into the golden
     file."""
     return project.p('setting', 'pool.json')
 
@@ -659,7 +659,7 @@ def review_path(project):
 
 def golden_setting(project, pack):
     """Writes the setting nodes a person kept (projects/<project>.setting-review.json: "setting" {id: keep | drop: why |
-    {keep, edit}} over merged.json, and "add": nodes written by hand — also a fight as a precedent: "who" for those of the pack who were in it, links to what it is a case of (a fight of people the pack does not have is brought by those links alone); a node may give "aliases", a "premise" — what
+    {keep, edit}} over merged.json, and "add": nodes written by hand — also a precedent (kind precedent: what happened when certain things of the setting met, told of the things and not of the people, with "links" to what it is a case of); a node may give "aliases", a "premise" — what
     must be so for it to hold at all, for a special case of the setting — and a "source", one of the project's
     "extra_sources") into projects/<project>.setting.json, with the
     links between kept nodes. The people's links, abilities and 对抗倾向 already in that file are kept. A node's owners
@@ -848,18 +848,20 @@ def golden_people(project, pack):
     return g
 
 
-def golden_precedents(project, pack):
-    """Writes the original story's fights a person kept (review "precedents": {event id: keep | drop: why | {keep,
-    edit}} over work/<project>/setting/precedents.json) into the verified file as precedent nodes (who, event_id)."""
+def golden_fights(project, pack):
+    """Writes the original story's fights a person kept (review "fights": {event id: keep | drop: why | {keep,
+    edit}} over work/<project>/setting/fights.json) into the verified file as fight nodes (who, event_id): the record
+    of a fight of the story's people, which comes with them. What a fight shows that holds for anyone is a precedent,
+    written by hand (see gen_cases)."""
     rv = read_json(review_path(project), {}) or {}
-    dec = rv.get('precedents') or {}
-    prop = read_json(project.p('setting', 'precedents.json'), {}) or {}
+    dec = rv.get('fights') or {}
+    prop = read_json(project.p('setting', 'fights.json'), {}) or {}
     open_ = [i for i in prop if i not in dec]
     if open_:
-        raise SystemExit(f'setting golden precedents: {len(open_)} not reviewed yet (first: {open_[:5]})')
+        raise SystemExit(f'setting golden fights: {len(open_)} not reviewed yet (first: {open_[:5]})')
     path = pool_path(project)
     g = read_json(path, {}) or {}
-    nodes = [n for n in g.get('nodes') or [] if n.get('origin') != 'precedent']
+    nodes = [n for n in g.get('nodes') or [] if n.get('origin') != 'fight']
     evs = {e['id'] for e in pack['events']}
     n = 0
     for eid, p in prop.items():
@@ -868,13 +870,13 @@ def golden_precedents(project, pack):
             continue
         p = {**p, **((d.get('edit') or {}) if isinstance(d, dict) else {})}
         if eid not in evs:
-            raise SystemExit(f'setting golden precedents: {eid} is not an event of the pack')
-        nodes.append({'id': 'fight-' + re.sub(r'[^a-z0-9]+', '-', eid.lower()).strip('-'), 'kind': 'precedent', 'name': p['name'], 'gist': p['gist'], 'text': p['text'],
-                      'who': p['who'], 'event_id': eid, 'origin': 'precedent'})
+            raise SystemExit(f'setting golden fights: {eid} is not an event of the pack')
+        nodes.append({'id': 'fight-' + re.sub(r'[^a-z0-9]+', '-', eid.lower()).strip('-'), 'kind': 'fight', 'name': p['name'], 'gist': p['gist'], 'text': p['text'],
+                      'who': p['who'], 'event_id': eid, 'origin': 'fight'})
         n += 1
     g['nodes'] = nodes
     write_json(path, g)
-    log(f'setting golden precedents: {n} fights — {path}')
+    log(f'setting golden fights: {n} fights — {path}')
     return g
 
 
@@ -918,7 +920,7 @@ def place(project, pack):
     """Writes the golden file (projects/<project>.setting.json) from the verified pool in the pack's shape. Every node
     goes where the review's "placement" says — "setting" (it belongs to no one entity), {"owner": id} (that entity's
     own ability), {"entity": id} (the node is that entity of the pack: an ability of it, or for a concept what it is
-    in a fight), {"merge": node id} (the same as another node), {"drop": why} — or by default: a precedent, concept,
+    in a fight), {"merge": node id} (the same as another node), {"drop": why} — or by default: a precedent, fight, concept,
     rule or danger stays in the setting; an ability the people pass wrote is its person's; a setting ability one
     entity is linked to is theirs, one more are linked to stays shared. A node named like an entity of the pack must be
     decided. An entity's link to a node now on another entity is a tie (review "ties", "<entity>|<node>"): "fact" (who
@@ -972,7 +974,7 @@ def place(project, pack):
             own = d.get('owner') if isinstance(d, dict) else None
             clash = (names.get(_key(n['name'])) or set()) | ({renamed[n['id']]} if n['id'] in renamed else set()) | ({n['id'][:-3]} if n['id'].endswith('-cb') and n['id'][:-3] in ents else set())
             clash.discard(own)   # its own owner's name (未元物质 is also what 垣根帝督 is called)
-            if clash and n['kind'] != 'precedent':
+            if clash and n['kind'] not in ('precedent', 'fight'):
                 open_.append(f'{n["id"]} 「{n["name"]}」 is named like {", ".join(sorted(clash))}')
                 continue
         if isinstance(d, dict):
@@ -1128,4 +1130,129 @@ def place(project, pack):
     log((f'setting place: the part of the story, built on {based["pack_id"]}@{based["pack_version"]} ({len(base_ids)} nodes of it, {len(knowers)} secrets with knowers). ' if based else '') + f'setting place: {len(out_nodes)} setting nodes, {len(out_links)} links, {n_ab} abilities and {sum(1 for g in ge.values() if g.get("fighting"))} 战斗中 on {len(ge)} entities, {len(holders)} holders — {golden_path(project)}')
     for x in notes:
         log('  ' + x)
+    return out
+
+
+# ---- precedents of the setting: what a fight of the original shows that holds for anyone under the same conditions
+
+CASE_VERSION = 'case-2'
+CASE_SYSTEM = """A game master runs a game in the world of {work}. The people of the original story may not be in that game at all. What the game master can use of an original fight is a PRECEDENT: what the fight shows about the setting itself, that would hold for anyone under the same conditions — how an ability, a rule or a kind of being of the setting works when it meets another; a limit, a weakness or a cost that the fight showed; what counters what, and why.
+
+You read one fight of the original and say whether it sets such a precedent.
+
+Most fights set none. Answer {{"precedent": false}} when:
+- one side is simply stronger, more numerous, better prepared, more skilled or luckier;
+- it turns on the plot, on someone's resolve or feelings, on a surprise, on help arriving, on a trick of that one moment;
+- the telling does not say why it went as it did, or the fight is broken off undecided;
+- it only repeats what an entry of the setting already says, with nothing added by the fight.
+
+A precedent is about the things of the setting, not about the people. Write it so that it can be applied to others:
+- of: the ids of what it is a case of (copied; one to three; only what the precedent is really about — an entry the fighters merely are does not count): entries of the setting, and, when the precedent is about how a person's own ability fares against a thing of the setting, that ability's id (given under the person);
+- name: a short title in {lang} that names the things, not the people;
+- gist: one sentence in {lang}: under which conditions what happens;
+- text: 2-4 sentences in {lang}: the conditions, what happened and the reason the telling gives, stated of the things (the kind of ability, the kind of being), not of the persons; then one last sentence that says where it is from, beginning "原作中：" and naming who met whom.
+Only what the telling says: add no reason of your own, and nothing you know of the work from elsewhere.
+
+Reply with JSON only: {{"precedent": false}} or {{"precedent": true, "of": [], "name": "", "gist": "", "text": ""}}
+
+THE SETTING (id | kind | name | gist):
+{setting}"""
+
+CASE_USER = """Fight: {name}
+{text}
+
+The event as told:
+{summary}
+
+People in it:
+{people}"""
+
+
+def shared_nodes(pack):
+    """The nodes of the pack's setting a precedent can be a case of (concepts, rules, shared abilities)."""
+    return [n for n in (pack.get('setting') or {}).get('nodes') or [] if n.get('kind') in ('concept', 'rule', 'ability')]
+
+
+def check_case(ids):
+    def check(obj):
+        if not obj.get('precedent'):
+            return []
+        p = []
+        of = obj.get('of') or []
+        if not 1 <= len(of) <= 3:
+            p.append('of: one to three ids')
+        for i in of:
+            if i not in ids:
+                p.append(f'of {i!r} is not an id given (copy the id, the first field of a line)')
+        for k in ('name', 'gist', 'text'):
+            if not _s(obj.get(k), 2000):
+                p.append(f'{k} is missing')
+        if '原作中：' not in (obj.get('text') or ''):
+            p.append('text ends with a sentence beginning "原作中：" that says who met whom')
+        return p
+    return check
+
+
+def gen_cases(project, client, pack, lang, limit=None, only=None):
+    """Proposals: for each fight of the story a person kept (the fight nodes of the built pack), whether it sets a precedent of the
+    setting. Written to work/<project>/setting/cases.json; a person reads every one and writes those that hold by hand,
+    in their own words, into the setting project's review ("add", kind precedent, links to what it is a case of) — or
+    into this story's review when it is a case of a story person's own ability — and records each decision in this
+    story's review: "cases": {event id: "kept: <id of the precedent written>" | "drop: why"} (case_problems)."""
+    ents = {e['id']: e for e in pack['entities']}
+    evs = {e['id']: e for e in pack['events']}
+    work = pack.get('title', project.name)
+    shared = shared_nodes(pack)
+    ids = {n['id'] for n in shared}
+    names = {n['id']: n['name'] for n in shared}
+    system = CASE_SYSTEM.format(work=work, lang=lang, setting='\n'.join(f"{n['id']} | {n['kind']} | {n['name']} | {n['gist']}" for n in shared))
+    fights = [n for n in (pack.get('setting') or {}).get('nodes') or [] if n.get('event_id') and n.get('who')]
+    if only:
+        fights = [n for n in fights if n['event_id'] in only]
+    if limit:
+        fights = fights[::max(1, len(fights) // limit)][:limit]
+    jobs = []
+    for f in fights:
+        ev = evs[f['event_id']]
+        s = ev['summary'] if isinstance(ev['summary'], str) else json.dumps(ev['summary'], ensure_ascii=False)
+        ppl = []
+        mine = set()
+        for w in f['who']:
+            a = aspects(ents[w])
+            is_ = [f"{l['node']} ({names[l['node']]})" for l in a.get('setting') or [] if l.get('node') in ids]
+            own = [f"{b['id']} | {b['name']}: {b['gist']}" for b in a.get('abilities') or []]
+            mine.update(b['id'] for b in a.get('abilities') or [])
+            ppl.append(f"- {ents[w]['name']}" + (f" — entries of the setting: {', '.join(is_)}" if is_ else '') + (f" — their own abilities (id | name: gist): {' / '.join(own)}" if own else ''))
+        user = CASE_USER.format(name=f['name'], text=f['text'], summary=s, people='\n'.join(ppl))
+        jobs.append((f['event_id'], (lambda u=user, ok=ids | mine: client.call('setting_case', CASE_VERSION, system, u, check_case(ok), max_tokens=1200))))
+    res = client.run_many(jobs, 'setting_case')
+    out = {}
+    failed = 0
+    for eid, r in res.items():
+        if isinstance(r, Exception) or r is None:
+            failed += 1
+            continue
+        if r.get('precedent'):
+            out[eid] = {k: r[k] for k in ('of', 'name', 'gist', 'text')}
+    path = project.p('setting', 'cases.json' if not (limit or only) else 'cases-trial.json')
+    write_json(path, out)
+    log(f'setting cases: {len(out)} proposed precedents of {len(jobs)} fights ({failed} failed) — {path} — {client.ledger.summary()}')
+    return out
+
+
+def case_problems(project, pack):
+    """The proposals of gen_cases a person has not decided, and decisions that name no precedent of the pack."""
+    prop = read_json(project.p('setting', 'cases.json'), None)
+    if not prop:
+        return []
+    dec = (read_json(review_path(project), {}) or {}).get('cases') or {}
+    prec = {n['id'] for n in (pack.get('setting') or {}).get('nodes') or [] if n.get('kind') == 'precedent'}
+    out = []
+    for eid in prop:
+        d = dec.get(eid)
+        if not isinstance(d, str) or not re.match(r'(kept|drop): *\S', d):
+            out.append(f'{eid}: 没有决定（"kept: <先例 id>" 或 "drop: 理由"）')
+        elif d.startswith('kept:') and d[5:].strip() not in prec:
+            out.append(f'{eid}: 记为留下的先例 {d[5:].strip()} 不在包里')
+    out += [f'{eid}: 决定了一条没有的提议' for eid in dec if eid not in prop]
     return out

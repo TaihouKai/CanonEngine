@@ -821,49 +821,6 @@ var CanonKernel = (() => {
     return [...state.facts.get(factKey(entity, predicate)) || []];
   }
 
-  // src/core/kernel/setting-graph.ts
-  var isShared = (n) => !!n && !n.owner && (n.kind === "concept" || n.kind === "rule" || n.kind === "ability");
-  function indexSetting(pack) {
-    const c = pack.setting || { none: "" };
-    const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
-    const linksFrom = /* @__PURE__ */ new Map();
-    const link = (l) => linksFrom.set(l.from, [...linksFrom.get(l.from) || [], l]);
-    for (const l of c.links || []) link(l);
-    if (c.none === void 0) {
-      for (const { owner, ability: a } of packAbilities(pack)) {
-        nodes.set(a.id, { id: a.id, kind: "ability", name: a.name, ...a.aliases?.length ? { aliases: a.aliases } : {}, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, ...a.generated ? { generated: true } : {}, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
-        for (const l of a.links || []) link({ from: a.id, to: l.to, label: l.label });
-      }
-      const ents = new Map(pack.entities.map((e) => [e.id, e]));
-      for (const { owner, fighting } of packSetting(pack)) {
-        if (!fighting) continue;
-        const e = ents.get(owner);
-        nodes.set(owner, { id: owner, kind: "concept", name: e.name, gist: fighting.gist, text: fighting.text, ...fighting.visibility ? { visibility: fighting.visibility } : {}, source_refs: e.source_refs, owner });
-      }
-    }
-    const precedentsOf = /* @__PURE__ */ new Map();
-    for (const n of c.nodes || []) if (n.kind === "precedent") for (const w of n.who || []) precedentsOf.set(w, [...precedentsOf.get(w) || [], n.id]);
-    const linksTo = /* @__PURE__ */ new Map();
-    for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...linksTo.get(l.to) || [], l]);
-    const are = /* @__PURE__ */ new Map();
-    const is = (who, node) => {
-      if (isShared(nodes.get(node))) are.set(who, (are.get(who) || /* @__PURE__ */ new Set()).add(node));
-    };
-    if (c.none === void 0) {
-      for (const { owner, setting } of packSetting(pack)) for (const l of setting) is(owner, l.node);
-      for (const { owner, ability: a } of packAbilities(pack)) for (const l of a.links || []) is(owner, l.to);
-    }
-    const casesOf = /* @__PURE__ */ new Map(), caseOf = /* @__PURE__ */ new Map();
-    for (const n of c.nodes || []) {
-      if (n.kind !== "precedent") continue;
-      const of = new Set((linksFrom.get(n.id) || []).map((l) => l.to).filter((to) => isShared(nodes.get(to))));
-      for (const w of n.who || []) for (const k of are.get(w) || []) of.add(k);
-      for (const k of of) casesOf.set(k, [...casesOf.get(k) || [], n.id]);
-      caseOf.set(n.id, [...of]);
-    }
-    return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, linksTo, precedentsOf, casesOf, caseOf };
-  }
-
   // src/core/kernel/confrontation.ts
   var READ = aspectReader(["abilities", "setting", "combat_style"]);
   var emptyCombatState = () => ({ links: [], statuses: [], styles: [], fights: [], witnessed: [] });
@@ -1026,7 +983,6 @@ var CanonKernel = (() => {
     const tick = opts.tick ?? state.clock.lo;
     const N = settingNodes(L, state);
     const seen = /* @__PURE__ */ new Map();
-    const kinds = /* @__PURE__ */ new Map();
     const reach = (node, depth, from, viaFrom, viaLabel, inward) => {
       const s = seen.get(node);
       if (!s) {
@@ -1050,22 +1006,14 @@ var CanonKernel = (() => {
         reach(e, 1, e, e, null);
         frontier.push(e);
       }
-      const is = new Set(isShared(N.get(e)) ? [e] : []);
-      kinds.set(e, is);
+      const near = N.has(e) ? [e] : [];
       for (const l of linksOf(L, state, e, tick)) {
         if (opts.objective && l.source === "fill") continue;
-        const n = N.get(l.node);
-        if (isShared(n)) is.add(n.id);
-        else if (n?.owner) {
-          for (const x of L.setting.linksFrom.get(n.id) || []) if (isShared(N.get(x.to))) is.add(x.to);
-        }
+        near.push(l.node);
         reach(l.node, 1, e, e, l.via && l.via !== l.node ? `${l.label} (through ${l.via}, which they ${l.how === "holds" ? "hold" : "belong to"})` : l.label);
         frontier.push(l.node);
       }
-      for (const p of L.setting.precedentsOf.get(e) || []) {
-        reach(p, 1, e, e, null);
-        frontier.push(p);
-      }
+      for (const p of L.setting.fightsOf.get(e) || []) if (N.has(p)) reach(p, 1, e, e, null);
       for (let d = 2; d <= opts.maxDepth && frontier.length; d++) {
         const next = [];
         for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
@@ -1076,44 +1024,63 @@ var CanonKernel = (() => {
         }
         frontier = next;
       }
-      if ((opts.inward === true || Array.isArray(opts.inward) && opts.inward.includes(e)) && N.has(e) && opts.maxDepth >= 2) {
-        for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from).owner && !seen.get(l.from)?.from.has(e) && (!opts.follow || opts.follow(e, N.get(l.from), true))) reach(l.from, 2, e, e, l.label, true);
+      for (const k of near) for (const p of L.setting.casesOf.get(k) || []) {
+        const node = N.get(p);
+        if (!node || opts.follow && !opts.follow(e, node, true)) continue;
+        const s0 = seen.get(p);
+        if (s0 && !s0.caseOf) continue;
+        if (!s0) seen.set(p, { depth: 2, from: /* @__PURE__ */ new Set([e]), viaFrom: k, viaLabel: (L.setting.linksFrom.get(p) || []).find((l) => l.to === k)?.label ?? null, order: seen.size, caseOf: /* @__PURE__ */ new Set([k]) });
+        else {
+          s0.from.add(e);
+          s0.caseOf.add(k);
+        }
       }
-    }
-    if (opts.alike && !opts.objective) {
-      const weight = (k) => 1 / (L.setting.casesOf.get(k)?.length || 1);
-      const here = new Set([...kinds.values()].flatMap((is) => [...is]));
-      const found = /* @__PURE__ */ new Map();
-      for (const [e, is] of kinds) for (const k of is) for (const p of L.setting.casesOf.get(k) || []) if (!seen.has(p) && N.has(p)) found.set(p, (found.get(p) || /* @__PURE__ */ new Set()).add(e));
-      for (const [p, from] of found) {
-        const of = L.setting.caseOf.get(p) || [];
-        const shared2 = of.filter((k) => here.has(k)).sort((a, b) => weight(b) - weight(a));
-        const sum = (ks) => [...ks].reduce((n, k) => n + weight(k), 0);
-        seen.set(p, { depth: 2, from, viaFrom: shared2[0], viaLabel: null, order: seen.size, alike: shared2, score: sum(shared2) / sum(/* @__PURE__ */ new Set([...of, ...here])) });
+      if ((opts.inward === true || Array.isArray(opts.inward) && opts.inward.includes(e)) && N.has(e) && opts.maxDepth >= 2) {
+        for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from).owner && N.get(l.from).kind !== "precedent" && !seen.get(l.from)?.from.has(e) && (!opts.follow || opts.follow(e, N.get(l.from), true))) reach(l.from, 2, e, e, l.label, true);
       }
     }
     const startSet = new Set(starts);
     const startAt = new Map(starts.map((x, i) => [x, i]));
     const when2 = (n) => n.event_id && opts.when ? opts.when(n.event_id) : null;
-    const tierOf = (n, depth, inward, alike) => n.kind === "precedent" ? alike ? 5 : (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : inward ? 3 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
+    const cover = (id, of) => of.size / Math.max(1, (L.setting.caseOf.get(id) || []).length);
+    const telling = (of) => [...of].reduce((n, k) => n + 1 / (L.setting.casesOf.get(k)?.length || 1), 0);
+    const fit = (id, of) => cover(id, of) * 1e3 + telling(of);
+    for (const [p, s0] of seen) {
+      if (!s0.caseOf) continue;
+      for (const k of L.setting.caseOf.get(p) || []) {
+        const at = seen.get(k);
+        if (!at || at.caseOf || at.depth > 2 || s0.caseOf.has(k)) continue;
+        s0.caseOf.add(k);
+        for (const e of at.from) s0.from.add(e);
+      }
+    }
+    const taken = /* @__PURE__ */ new Set();
+    {
+      const byThing = /* @__PURE__ */ new Map();
+      for (const [p, s0] of seen) for (const k of s0.caseOf || []) byThing.set(k, [...byThing.get(k) || [], p]);
+      for (const ps of byThing.values()) ps.sort((x, y) => fit(y, seen.get(y).caseOf) - fit(x, seen.get(x).caseOf) || seen.get(x).order - seen.get(y).order).slice(0, PRECEDENTS_EACH).forEach((p) => taken.add(p));
+      for (const [p, s0] of [...seen]) if (s0.caseOf && !taken.has(p)) seen.delete(p);
+    }
+    const tierOf = (n, depth, from, inward, of) => of ? cover(n.id, of) >= 1 || from >= 2 ? 1 : 2 : n.kind === "fight" ? (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : inward ? 3 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
     const all = [...seen.entries()].map(([id, s]) => {
       const node = N.get(id);
       const from = [...s.from].sort((a, b) => startAt.get(a) - startAt.get(b));
       const t = when2(node);
+      const of = s.caseOf ? [...s.caseOf] : null;
       return {
         node,
         depth: s.depth,
-        full: s.depth <= opts.fullDepth && !opts.gist?.has(id),
+        full: (s.depth <= opts.fullDepth || !!s.caseOf && cover(id, s.caseOf) >= 1) && !opts.gist?.has(id),
         from,
         viaFrom: s.viaFrom,
         viaLabel: s.viaLabel,
         ...s.inward ? { inward: true } : {},
-        ...s.alike ? { alike: s.alike } : {},
-        score: s.score || 0,
-        via: s.alike ? `a fight of others, of the same kind in: ${s.alike.join(", ")}` : s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
-        tier: tierOf(node, s.depth, s.inward, s.alike),
+        ...of ? { caseOf: of } : {},
+        score: s.caseOf ? fit(id, s.caseOf) : 0,
+        via: of ? `a precedent of: ${of.join(", ")}` : s.inward ? `${id} ${s.viaLabel} ${s.viaFrom} (it links to ${s.viaFrom})` : `${s.viaFrom} ${s.viaLabel ?? "was in it"}`,
+        tier: tierOf(node, s.depth, from.length, s.inward, s.caseOf),
         order: s.order,
-        // precedents: over in the story before now first, then the nearest in time
+        // fights: over in the story before now first, then the nearest in time
         past: t && t.hi <= tick ? 0 : 1,
         distance: t ? Math.abs(t.lo - tick) : Infinity
       };
@@ -1131,15 +1098,13 @@ var CanonKernel = (() => {
     all.sort(byWeight);
     const turns = /* @__PURE__ */ new Map(), each = /* @__PURE__ */ new Map();
     const ranked2 = [];
-    let others = 0;
     for (const w of all) {
-      if (w.tier === 5 && others++ >= PRECEDENTS_EACH) continue;
       if (w.tier === 4) {
         if (!w.from.some((x) => (each.get(x) || 0) < PRECEDENTS_EACH)) continue;
         w.from.forEach((x) => each.set(x, (each.get(x) || 0) + 1));
       }
       const k = `${w.tier}|${w.from[0]}`;
-      const turn = w.tier === 5 ? others : turns.get(k) || 0;
+      const turn = turns.get(k) || 0;
       turns.set(k, turn + 1);
       ranked2.push({ ...w, turn });
     }
@@ -1153,7 +1118,7 @@ var CanonKernel = (() => {
         continue;
       }
       chars += size;
-      nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...w.inward ? { inward: true } : {}, ...w.alike ? { alike: w.alike } : {} });
+      nodes.push({ node: w.node, depth: w.depth, full: w.full, from: w.from, via: w.via, viaFrom: w.viaFrom, viaLabel: w.viaLabel, ...w.inward ? { inward: true } : {}, ...w.caseOf ? { caseOf: w.caseOf } : {} });
     }
     return { nodes, cut, chars };
   }
@@ -1251,10 +1216,10 @@ var CanonKernel = (() => {
       fullDepth: 1,
       budgetChars: a.chars,
       inward: starts,
-      // from what someone is, only the rules it comes under; and no fight of the story for linking to what was named
-      follow: (start, n, inward) => inward ? n.kind !== "precedent" : !are.has(start) || n.kind === "rule",
-      // and of what someone is, the gist: it is there for the rules
-      gist: new Set(are.keys())
+      // from what someone is, only the rules it comes under (and none of its precedents)
+      follow: (start, n, inward) => inward ? !are.has(start) : !are.has(start) || n.kind === "rule",
+      // of what someone is, the gist: it is there for the rules; and of the precedents of what is in play, the gist
+      gist: /* @__PURE__ */ new Set([...are.keys(), ...starts.flatMap((id) => L.setting.casesOf.get(id) || []).filter((p) => !starts.includes(p))])
     });
     if (!walk.nodes.length) return null;
     const words = new Map(named.map((n) => [n.node, n]));
@@ -1263,7 +1228,7 @@ var CanonKernel = (() => {
       if (words.has(id)) return { how: words.get(id).meant ? "meant" : "named", words: words.get(id).words };
       if (still.has(id)) return { how: "carried" };
       if (are.has(id) && w.depth === 1) return { how: "is", who: are.get(id).who, label: are.get(id).label };
-      return { how: "link", from: w.viaFrom, label: w.viaLabel, ...w.inward ? { inward: true } : {} };
+      return { how: "link", from: w.viaFrom, label: w.viaLabel, ...w.inward || w.caseOf ? { inward: true } : {} };
     };
     return {
       nodes: walk.nodes.map((w) => ({ ...w, tie: tie(w) })),
@@ -1271,7 +1236,7 @@ var CanonKernel = (() => {
         named,
         ...carried.length ? { carried } : {},
         are: [...are].filter(([id]) => walk.nodes.some((w) => w.node.id === id)).map(([node, x]) => ({ node, who: x.who })),
-        nodes: walk.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...w.inward ? { inward: true } : {}, from: w.viaFrom })),
+        nodes: walk.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...w.inward || w.caseOf ? { inward: true } : {}, from: w.viaFrom })),
         left: walk.cut,
         chars: walk.chars
       }
@@ -1286,6 +1251,40 @@ var CanonKernel = (() => {
       ...(read3.carried || []).filter((c) => !named.includes(c.node)).map((c) => ({ node: c.node, idle: used.has(c.node) ? 0 : c.idle + 1 })).filter((c) => c.idle < turns)
     ];
     return [...kept, ...uniq([...read3.raised || []]).filter((id) => !kept.some((c) => c.node === id)).map((node) => ({ node, idle: turns - 1 }))];
+  }
+
+  // src/core/kernel/setting-graph.ts
+  var isCaseable = (n) => !!n && (n.kind === "concept" || n.kind === "rule" || n.kind === "ability") && n.owner !== n.id;
+  function indexSetting(pack) {
+    const c = pack.setting || { none: "" };
+    const nodes = new Map((c.nodes || []).map((n) => [n.id, n]));
+    const linksFrom = /* @__PURE__ */ new Map();
+    const link = (l) => linksFrom.set(l.from, [...linksFrom.get(l.from) || [], l]);
+    for (const l of c.links || []) link(l);
+    if (c.none === void 0) {
+      for (const { owner, ability: a } of packAbilities(pack)) {
+        nodes.set(a.id, { id: a.id, kind: "ability", name: a.name, ...a.aliases?.length ? { aliases: a.aliases } : {}, gist: a.gist, text: a.text, parts: a.parts, ...a.visibility ? { visibility: a.visibility } : {}, source_refs: a.source_refs, ...a.generated ? { generated: true } : {}, owner, from_event: a.from_event ?? null, until_event: a.until_event ?? null, ...a.of ? { of: a.of } : {} });
+        for (const l of a.links || []) link({ from: a.id, to: l.to, label: l.label });
+      }
+      const ents = new Map(pack.entities.map((e) => [e.id, e]));
+      for (const { owner, fighting } of packSetting(pack)) {
+        if (!fighting) continue;
+        const e = ents.get(owner);
+        nodes.set(owner, { id: owner, kind: "concept", name: e.name, gist: fighting.gist, text: fighting.text, ...fighting.visibility ? { visibility: fighting.visibility } : {}, source_refs: e.source_refs, owner });
+      }
+    }
+    const fightsOf = /* @__PURE__ */ new Map();
+    for (const n of c.nodes || []) if (n.kind === "fight") for (const w of n.who || []) fightsOf.set(w, [...fightsOf.get(w) || [], n.id]);
+    const linksTo = /* @__PURE__ */ new Map();
+    for (const ls of linksFrom.values()) for (const l of ls) linksTo.set(l.to, [...linksTo.get(l.to) || [], l]);
+    const casesOf = /* @__PURE__ */ new Map(), caseOf = /* @__PURE__ */ new Map();
+    for (const n of c.nodes || []) {
+      if (n.kind !== "precedent") continue;
+      const of = [...new Set((linksFrom.get(n.id) || []).map((l) => l.to).filter((to) => isCaseable(nodes.get(to))))];
+      for (const k of of) casesOf.set(k, [...casesOf.get(k) || [], n.id]);
+      caseOf.set(n.id, of);
+    }
+    return { none: c.none !== void 0 ? c.none : null, basis: c.basis || "", nodes, linksFrom, linksTo, fightsOf, casesOf, caseOf };
   }
 
   // src/core/kernel/world.ts
@@ -1933,7 +1932,7 @@ var CanonKernel = (() => {
   }
 
   // src/core/kernel/kernel.ts
-  var API_VERSION = "0.7.9";
+  var API_VERSION = "0.8.0";
   var bad = (m) => {
     throw new EngineError("invalid_input", m);
   };
@@ -2339,7 +2338,7 @@ var CanonKernel = (() => {
       return linksOf(s.world, s._state, of).map((l) => ({ node: l.node, name: N.get(l.node)?.name || l.node, label: l.label, ...l.via && l.via !== l.node ? { via: l.via, how: l.how === "holds" ? "holds" : "belongs" } : {} }));
     },
     /** The setting graph confrontations are judged by: what the world runs on (basis), its nodes (concepts, rules,
-     *  abilities, precedents; owner: whose ability it is) and the links between them. Empty for a world without one. */
+     *  abilities, precedents, fights; owner: whose ability it is) and the links between them. Empty for a world without one. */
     setting(s) {
       const N = settingNodes(s.world, s._state);
       return {
@@ -2360,20 +2359,20 @@ var CanonKernel = (() => {
       return namedInText(s._index, o.text, o.owners || []).map((n) => ({ node: n.node, name: N.get(n.node).name, words: n.words }));
     },
     /** The part of the setting graph that some people and things reach: from each of `from` (entities: people, a
-     *  place, an object; or nodes of the graph themselves) what they are linked to and the precedents they were in,
+     *  place, an object; or nodes of the graph themselves) what they are linked to and the fights they were in,
      *  then outward along the links between nodes up to maxDepth (default 3). The walk never goes into another entity.
-     *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist. In the order of what
-     *  matters first (what the starts are linked to; precedents the starts share; then further out; the starts take
-     *  turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`. filled: false
-     *  leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
+     *  Nodes up to fullDepth (default 2) come whole (text, parts), further ones as their gist.
+     *  Precedents come by what they are a case of: one is reached when a start is, is linked to, or has as its own
+     *  ability a thing the precedent is linked to. It comes with `caseOf`, those things; whole when all it is a case
+     *  of is in play here. So people the world never wrote still get how such meetings went.
+     *  In the order of what matters first (what the starts are linked to; the precedents that fit whole or bear on
+     *  more than one start, and fights the starts share; then further out and a few precedents that fit in part; the
+     *  starts take turns), until `chars` is used up (default 9000; null: no bound): what did not fit is in `left`.
+     *  filled: false leaves out links that are a guess (source "fill"). The walk `judge` shows its model, for a host's own.
      *  inward: from a start that is a node (true: every such start; or those listed), also the nodes that link to it —
      *  one step, marked `inward`, after everything reached along the links, and never what belongs to one entity: what
      *  depends on it, what is made of it, what counters it. For reading around what a text names (`named`).
-     *  A node that holds only under a condition gives it as `premise`, whole or as a gist.
-     *  alike: true adds, last, the few precedents none of `from` was in that are most of the same kind as a meeting
-     *  of these (as `judge` does): a precedent is a case of the nodes it is linked to and of what the people in it are;
-     *  each comes with `alike`, the nodes it shares with `from`, the most telling first. So people the world never
-     *  wrote still get how such meetings went. Not with filled: false. */
+     *  A node that holds only under a condition gives it as `premise`, whole or as a gist. */
     reach(s, o) {
       if (!o || !Array.isArray(o.from) || !o.from.length) throw new EngineError("invalid_input", 'query.reach: "from" is a list of entities or nodes, at least one');
       const N = settingNodes(s.world, s._state);
@@ -2385,7 +2384,7 @@ var CanonKernel = (() => {
       };
       if (o.chars !== void 0 && o.chars !== null && !(typeof o.chars === "number" && o.chars > 0)) throw new EngineError("invalid_input", 'query.reach: "chars" is a number above 0, or null for no bound');
       const maxDepth = depth(o.maxDepth, "maxDepth", 3);
-      const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, "fullDepth", 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9e3, ...o.filled === false ? { objective: true } : {}, ...o.inward ? { inward: o.inward } : {}, ...o.alike ? { alike: true } : {} });
+      const w = walkSetting(s.world, s._state, [...new Set(o.from)], { maxDepth, fullDepth: depth(o.fullDepth, "fullDepth", 2), budgetChars: o.chars === null ? Infinity : o.chars ?? 9e3, ...o.filled === false ? { objective: true } : {}, ...o.inward ? { inward: o.inward } : {} });
       return {
         nodes: w.nodes.map((x) => ({
           id: x.node.id,
@@ -2396,7 +2395,7 @@ var CanonKernel = (() => {
           from: x.from,
           through: { from: x.viaFrom, label: x.viaLabel },
           ...x.inward ? { inward: true } : {},
-          ...x.alike ? { alike: x.alike } : {},
+          ...x.caseOf ? { caseOf: x.caseOf } : {},
           full: x.full,
           gist: x.node.gist,
           ...x.node.premise ? { premise: x.node.premise } : {},
@@ -8889,13 +8888,13 @@ SHAPE: {"people":[{"name":"","id":null,"why":""}],"things":[{"seen":1,"id":null,
   var TOUCH_KEYS = { message: "text" };
   var TOUCH_WORDS = { Msg: "The text", msg: "the text" };
   var touchTask = (w) => `TASK: Say which entries of this world's setting ${w.msg} brings into play, whether it names them or not.
-The input has: setting (every entry that is the world's own, one a line: id | kind | name | what it is); theirs, when there are any (entries that belong to someone in the scene: id | whose | name | what it is); fights, when there are any (fights this world's story has, that may bear on ${w.msg}: id | name | what happened); named, when there are any (entries whose name stands in ${w.msg} as written: id | name | the words found); and ${w.msg}.
+The input has: setting (every entry that is the world's own, one a line: id | kind | name | what it is); theirs, when there are any (entries that belong to someone in the scene: id | whose | name | what it is); named, when there are any (entries whose name stands in ${w.msg} as written: id | name | the words found); and ${w.msg}.
 An entry is in play when ${w.msg} itself shows it:
 - someone does, uses, attempts or undergoes the very thing the entry is \u2014 said in everyday words, by a part of its name, a nickname, or a description of what it does or how it looks; or
 - ${w.msg} shows a situation the entry rules on: an act its rule forbids, demands, limits or puts a price on, a condition it says matters, whether or not anyone in the story thinks of the rule.
 Match by meaning, not by shared words: read what the entry says it is before taking it. Prefer the entry that is exactly the thing over a wider one that contains it; take both only when ${w.msg} shows both.
 Not in play: what is only of the same field or loosely associated; the world's background in general; what someone is (their kind, rank, organization) when nothing of it is at work in ${w.msg}; an entry whose words stand in ${w.msg} with another meaning; what belongs to someone (theirs) unless ${w.msg} shows that person using it.
-A fight of fights is in play only when ${w.msg} speaks of that fight, or shows the same thing happening again (the technique or the situation that decided it). That its people or their kind are mentioned is not enough.
+An entry of kind precedent tells what happened when certain things of the setting met. It is in play only when ${w.msg} shows that meeting or situation itself: the things it is about coming together as it tells. That one of them is mentioned or used is not enough.
 Most texts bring in few entries, many none: an empty list is a good answer.
 For each one in play: id (copied from the lists), quote (the words of ${w.msg} that show it: copied exactly, one short span).
 The entries of named count as in play without your saying so: leave them out of touched. But a name is also an ordinary word. Where the words found are plainly not the entry \u2014 a nickname or a figure of speech ("our little angel" is no angel), an everyday word that only looks the same, part of another word or of someone's name \u2014 put the entry in not_meant, with quote: the words around it in ${w.msg} that show the other sense (copied exactly). When it could be the entry, it is: leave it out of not_meant.
@@ -8907,18 +8906,16 @@ SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
     if (L.setting.none !== null || !text.trim()) return null;
     const N = settingNodes(L, index.state);
     const entry = (k) => k === "concept" || k === "rule" || k === "ability";
-    const shared = [...N.values()].filter((n) => entry(n.kind) && !n.owner);
+    const shared = [...N.values()].filter((n) => (entry(n.kind) || n.kind === "precedent") && !n.owner);
     const own = new Set((a.owners || []).filter((id) => index.entityExists(id)));
     const theirs = [...N.values()].filter((n) => entry(n.kind) && n.owner && own.has(n.owner));
-    const fights = uniq([...a.fights || []]).map((id) => N.get(id)).filter((n) => !!n && n.kind === "precedent");
-    if (!shared.length && !theirs.length && !fights.length) return null;
+    if (!shared.length && !theirs.length) return null;
     const named = (a.named || []).filter((n) => N.has(n.node));
     const isNamed = new Set(named.map((n) => n.node));
-    const offered = [...shared, ...theirs, ...fights].map((n) => n.id);
+    const offered = [...shared, ...theirs].map((n) => n.id);
     const input = {
       setting: shared.map((n) => line(n.id, n.kind, n.name, n.gist)),
       ...theirs.length ? { theirs: theirs.map((n) => line(n.id, n.owner === n.id ? "itself" : `of ${index.entityName(n.owner)}`, n.name, n.gist)) } : {},
-      ...fights.length ? { fights: fights.map((n) => line(n.id, n.name, n.gist)) } : {},
       ...named.length ? { named: named.map((n) => line(n.node, N.get(n.node).name, n.words)) } : {},
       [(a.keys || TOUCH_KEYS).message]: text
     };
@@ -8958,28 +8955,6 @@ SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
       }
     };
   }
-  function pairs(s) {
-    const out = /* @__PURE__ */ new Set();
-    for (const w of s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").split(" ")) for (let i = 0; i + 1 < w.length; i++) out.add(w.slice(i, i + 2));
-    return out;
-  }
-  function fightsLike(index, text, named, most) {
-    const L = index.world;
-    if (L.setting.none !== null || most <= 0) return [];
-    const P = [...settingNodes(L, index.state).values()].filter((n) => n.kind === "precedent");
-    if (!P.length) return [];
-    const told = new Map(P.map((n) => [n.id, pairs(`${n.name} ${n.gist} ${n.text}`)]));
-    const df = /* @__PURE__ */ new Map();
-    for (const g of told.values()) for (const x of g) df.set(x, (df.get(x) || 0) + 1);
-    const q = pairs(text);
-    const is = new Set(named);
-    const caseOf = (id) => (L.setting.caseOf.get(id) || []).filter((k) => is.has(k)).reduce((s, k) => s + Math.log(1 + P.length / (L.setting.casesOf.get(k)?.length || 1)), 0);
-    return P.map((n) => {
-      let s = caseOf(n.id);
-      for (const x of q) if (told.get(n.id).has(x)) s += Math.log(1 + P.length / (df.get(x) || 1));
-      return { id: n.id, s };
-    }).filter((x) => x.s > 0).sort((x, y) => y.s - x.s).slice(0, most).map((x) => x.id);
-  }
 
   // src/core/kernel/judging.ts
   var JUDGE_KEYS = { message: "message", played: "played", fixed: "fixed", outcomes: "stated_outcomes" };
@@ -9017,10 +8992,14 @@ SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
     };
     const describe = (id) => (L.entities.get(id)?.static_description || index.state.runtimeEntities.get(id)?.description || "").slice(0, 600);
     const inFight = now.things.map((t) => t.node).filter((x) => N.has(x));
-    const named = namedInText(index, a.message, [...fighters, ...bystanders]).map((n) => n.node);
+    const named = uniq([...namedInText(index, a.message, [...fighters, ...bystanders]).map((n) => n.node).filter((id) => !(a.unmeant || []).includes(id)), ...(a.touched || []).filter((id) => N.has(id))]);
     const starts = uniq([...fighters, ...bystanders, ...a.places, ...inFight, ...named]);
-    const walk = walkSetting(L, index.state, starts, { ...a.settings, when: a.when, alike: true });
+    const walk = walkSetting(L, index.state, starts, { ...a.settings, when: a.when });
     const objective = new Set(walkSetting(L, index.state, starts, { ...a.settings, budgetChars: Infinity, objective: true, when: a.when }).nodes.map((w) => w.node.id));
+    const rest = (id, here2) => {
+      const more = (L.setting.caseOf.get(id) || []).filter((k) => !here2.includes(k));
+      return more.length ? ` (it is also a case of ${more.map((k) => N.get(k)?.name || k).join(", ")}: not in play here)` : "";
+    };
     const sourceText = new Map((a.sources || []).map((x) => [x.ref, x.text]));
     const at = index.state.clock.hi;
     const here = /* @__PURE__ */ new Set([...fighters, ...bystanders, ...[...fighters, ...bystanders].flatMap((id) => heldBy(L, index.state, id, a.coming))]);
@@ -9069,7 +9048,7 @@ SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
         name: w.node.name,
         ...w.node.owner && w.node.owner !== w.node.id ? { of: name(w.node.owner) } : {},
         ...w.node.of ? { use_of: w.node.of } : {},
-        reached: w.alike ? `nobody here was in it: a fight of others, of the same kind in ${w.alike.map((k) => N.get(k)?.name || k).join(", ")}` : w.viaFrom === w.node.id ? `at work in this fight: ${now.things.find((t) => t.node === w.node.id)?.why || ""}` : w.via,
+        reached: w.caseOf ? `a precedent of ${w.caseOf.map((k) => N.get(k)?.name || k).join(", ")}${rest(w.node.id, w.caseOf)}` : w.viaFrom === w.node.id ? `at work in this fight: ${now.things.find((t) => t.node === w.node.id)?.why || ""}` : w.via,
         ...w.node.premise ? { premise: w.node.premise } : {},
         ...w.full ? { text: w.node.text, ...w.node.parts ? { parts: w.node.parts.map((p) => ({ part: p.part, text: p.text })) } : {}, ...w.node.who ? { who: w.node.who } : {} } : { gist: w.node.gist }
       })),
@@ -9250,14 +9229,14 @@ SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
         cut: walk.cut,
         notes,
         reasoning: String(out.reasoning || "").trim().slice(0, 1500),
-        walked: walk.nodes.map((w) => ({ node: w.node.id, depth: w.depth, full: w.full, from: w.viaFrom, label: w.viaLabel, ...w.alike ? { alike: true } : {} }))
+        walked: walk.nodes.map((w) => ({ node: w.node.id, depth: w.depth, full: w.full, from: w.viaFrom, label: w.viaLabel, ...w.caseOf ? { precedent: true } : {} }))
       };
     };
     return { input, again, ruling };
   }
   function judgeTask(o) {
     return `TASK: Judge this turn of a fight \u2014 a confrontation whose result depends on one side's abilities against the other's. ${o.writer}: what happens is yours to decide.
-Input: basis (what this world runs on by default); fighters (id, name, called \u2014 words the story uses for them, as ${o.msg} may: those words mean them \u2014, description, states now, world_now \u2014 what the world's record says of them at this moment: an injury, a condition, a form; hold the fight to it, as to their states \u2014, \u5BF9\u6297\u503E\u5411 \u2014 how they act in a fight \u2014, what they are linked to); nodes (the setting and what the fighters have: concepts, rules, abilities told in parts \u2014 each person's own and ${o.played}'s too \u2014, what an organization or object they belong to or hold is in a fight, precedents \u2014 how such fights went ${o.before}; one reached as "a fight of others" is no part of the history of anyone here and nobody here need know of it: it shows how a meeting of that kind has gone, and counts as far as this one is like it \u2014 what the people in it had that those here have not decides nothing here; a node with use_of is a use of that ability: the ability's conditions, cost, limits and counters hold for the use too; a node with premise holds in this fight only where what its premise says is so \u2014 as the world stands or as the story has brought it about); ${o.sources}; relations between the fighters; knows (what each fighter knows of the others' abilities: a part not listed for them is unknown to them; of ${o.played}'s powers, each knows what their known_to_all says \u2014 someone famous is known by what they are famous for \u2014 and more only through what the story showed them); ${o.kMessage} ${o.messageIs} and statements (what they establish as happening and what they only attempt); recent (the end of the story so far); time; ${o.kFixed}, when given: what the story brings about later, each only by its event (only_by) \u2014 someone here caught or killed, a thing here destroyed: it does NOT happen in this fight, whatever anyone does. An attempt at it falls short in a way that fits (it misses, is held off or interrupted, the thing survives damaged, they get away), the fight goes on around it, and ${o.anOutcome} that would bring it about is stopped with basis [{"ref": that line's ref}]. Nobody in the story knows of these lines.
+Input: basis (what this world runs on by default); fighters (id, name, called \u2014 words the story uses for them, as ${o.msg} may: those words mean them \u2014, description, states now, world_now \u2014 what the world's record says of them at this moment: an injury, a condition, a form; hold the fight to it, as to their states \u2014, \u5BF9\u6297\u503E\u5411 \u2014 how they act in a fight \u2014, what they are linked to); nodes (the setting and what the fighters have: concepts, rules, abilities told in parts \u2014 each person's own and ${o.played}'s too \u2014, what an organization or object they belong to or hold is in a fight, precedents \u2014 cases of the setting at work: what happened when such things met, told of the things and not of the people; nobody here need have been there or know of it. Its reached says which of the things in play here it is a case of: one whose things are all in play here shows how this goes, unless something here differs from the conditions it states; one that is also a case of something not in play here counts only as far as this meeting is like it \u2014, fights \u2014 fights ${o.before} that those here were in (who): their history, and how they have fought; a node with use_of is a use of that ability: the ability's conditions, cost, limits and counters hold for the use too; a node with premise holds in this fight only where what its premise says is so \u2014 as the world stands or as the story has brought it about); ${o.sources}; relations between the fighters; knows (what each fighter knows of the others' abilities: a part not listed for them is unknown to them; of ${o.played}'s powers, each knows what their known_to_all says \u2014 someone famous is known by what they are famous for \u2014 and more only through what the story showed them); ${o.kMessage} ${o.messageIs} and statements (what they establish as happening and what they only attempt); recent (the end of the story so far); time; ${o.kFixed}, when given: what the story brings about later, each only by its event (only_by) \u2014 someone here caught or killed, a thing here destroyed: it does NOT happen in this fight, whatever anyone does. An attempt at it falls short in a way that fits (it misses, is held off or interrupted, the thing survives damaged, they get away), the fight goes on around it, and ${o.anOutcome} that would bring it about is stopped with basis [{"ref": that line's ref}]. Nobody in the story knows of these lines.
 1. Authority: an objective mechanism (a node, a source) > what ${o.msg} establishes > your judgement. What ${o.author} writes their own character does, and what that act physically does \u2014 they pull the trigger and the bullet hits \u2014 happens. What it then does to someone else beyond what ${o.author} wrote is yours to judge by the mechanisms.
    ${o.kOutcomes}: EVERY outcome ${o.msg} states for ${o.played}'s act \u2014 a hit, a cut, a wound, a kill, someone falling, an escape, an object taken \u2014 once each, quote = ${o.author}'s words, verbatim. stands: true when it happens as written; false ONLY when an objective mechanism stops it (a reflection, a precognitive dodge, a body that such a blow cannot harm, what is so of someone now \u2014 an object they do not hold, an arm they no longer have \u2014, a line of ${o.kFixed}): then basis (node ids; a source ref with its words, verbatim) and why. Without such a mechanism it stands, whatever you would judge. [] when the message states no outcome. outcomes_that_stand, when given: these happen as written \u2014 rule the rest around them. not_destroyed, when given: these things are not destroyed this turn (${o.kFixed} keeps them) \u2014 rule again with that: damaged, switched off, out of reach, the fight going on around them.
 2. basis for every exchange: the refs you decided by \u2014 node ids; source refs with quote ${o.ownSource}; a fighter's \u5BF9\u6297\u503E\u5411 as "style:<fighter id>" with its words; what is so of a fighter or someone present now \u2014 a line of their states, holds or world_now \u2014 as "world:<their id>" with its words \u2014 or [{"ref":"judgement"}] with unsupported true when nothing in the input decides it; then judge by the common sense of this world's basis. A node's text is the setting: use it as written, do not invent powers, weaknesses or rules it does not have.
@@ -10321,9 +10300,14 @@ ${judgeTask(JUDGE_WORDS)}`;
     const idx = s._index;
     if (!input || typeof input.message !== "string") throw new EngineError("invalid_input", 'judge: "message" is what is given as done this turn (may be empty)');
     for (const id of [...input.played || [], ...input.present || [], ...input.places || []]) if (typeof id !== "string" || !idx.entityExists(id)) throw new EngineError("invalid_input", `judge: unknown entity "${String(id)}"`);
+    const N = settingNodes(s.world, s._state);
+    for (const t of input.touched || []) if (!t || typeof t.node !== "string" || !N.has(t.node)) throw new EngineError("invalid_input", 'judge: "touched" is a list of { node, words }: a node of the setting (the answer of the touch step)');
+    for (const id of input.unmeant || []) if (typeof id !== "string" || !N.has(id)) throw new EngineError("invalid_input", 'judge: "unmeant" is a list of nodes of the setting');
     const turn = judgeTurn({
       world: s.world,
       index: idx,
+      touched: (input.touched || []).map((t) => t.node),
+      unmeant: input.unmeant || [],
       played: new Map((input.played || []).map((id) => [id, { name: idx.entityName(id), text: "", public: "", ref: `played:${id}` }])),
       sources: (input.sources || []).map((x) => ({ ref: String(x.ref), text: String(x.text) })),
       message: input.message,
@@ -10489,10 +10473,9 @@ ${touchTask(TOUCH_WORDS)}`;
     const idx = s._index;
     if (!input || typeof input.text !== "string") throw new EngineError("invalid_input", 'touch: "text" is the text read');
     for (const id of input.owners || []) if (typeof id !== "string" || !idx.entityExists(id)) throw new EngineError("invalid_input", `touch: unknown entity "${String(id)}"`);
-    if (input.fights !== void 0 && !(Number.isInteger(input.fights) && input.fights >= 0)) throw new EngineError("invalid_input", 'touch: "fights" is a whole number, 0 or more');
     const owners = uniq([...input.owners || [], ...idx.scanEntities(input.text).map((m) => m.id).filter((id) => idx.entityExists(id))]);
     const named = namedInText(idx, input.text, owners);
-    return touchTurn({ index: idx, text: input.text, owners, named, fights: fightsLike(idx, input.text, named.map((n) => n.node), input.fights ?? 8) });
+    return touchTurn({ index: idx, text: input.text, owners, named });
   }
   var touch = {
     /** The request that says it; null when the world has no setting or the text is empty. The list of the world's

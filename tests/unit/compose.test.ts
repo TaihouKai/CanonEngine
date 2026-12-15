@@ -13,10 +13,11 @@ import { ROOT, demoRaw } from './helpers';
 const REF = { pack_id: 'demo-setting', pack_version: '1.0.0', title: 'Demo setting' };
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
-/** The demo pack taken apart: its concepts, rules and their links as a setting pack, the rest as the story's part. */
+/** The demo pack taken apart: its concepts, rules, precedents and their links as a setting pack, the rest (the
+ *  fight of its people among it) as the story's part. */
 function parts() {
   const demo = demoRaw();
-  const mine = (demo.setting.nodes || []).filter((n) => n.kind !== 'precedent'), ids = new Set(mine.map((n) => n.id));
+  const mine = (demo.setting.nodes || []).filter((n) => n.kind !== 'fight'), ids = new Set(mine.map((n) => n.id));
   const setting: CanonPack = {
     schema_version: '3.0.0', ...REF, language: demo.language, description: 'The world of the demo, without its story.',
     calendar: { system: 'relative_day', origin_label: 'Day 0 = the day the story starts', day_length_minutes: 1440, time_zone_label: 'local time', notes: '' },
@@ -44,7 +45,7 @@ describe('composing a story with its setting pack', () => {
     expect(v.ok).toBe(true);
     // neither part was changed
     expect(story.setting_pack.included).toBe(false);
-    expect(setting.setting.nodes!.length).toBe(3);
+    expect(setting.setting.nodes!.length).toBe(4);
   });
 
   it('SP-02 the story\'s part alone is not a pack: importing it says what is missing', () => {
@@ -64,7 +65,7 @@ describe('composing a story with its setting pack', () => {
     expect(settingOnlyProblems({ ...setting, setting: { none: 'nothing to judge' } })).toEqual(['a setting pack has a setting graph (setting.basis, nodes, links)']);
     expect(composePack(demo, setting).errors[0]).toMatch(/names the setting pack it is built on/);
     // a fight of a story's people is that story's, never the setting pack's
-    const fight = { id: 'f', kind: 'precedent', name: 'f', gist: 'g', text: 't', who: ['mira'], event_id: 'medic-ambush', source_refs: ['example-source'] };
+    const fight = { id: 'f', kind: 'fight', name: 'f', gist: 'g', text: 't', who: ['mira'], event_id: 'medic-ambush', source_refs: ['example-source'] };
     expect(composePack(story, { ...setting, setting: { ...setting.setting, nodes: [...setting.setting.nodes!, fight] } }).errors[0]).toMatch(/a fight of a story's people is that story's/);
   });
 
@@ -117,7 +118,7 @@ describe('a setting pack alone: a world with no timeline', () => {
     expect(v.warnings).toEqual([]);
     const x = makeEngine();
     const p = x.engine.previewPack(JSON.stringify(setting));
-    expect(p.summary).toMatchObject({ timeline: false, events: 0, entities: 0, nodes: 3, settingPack: null, arcs: [] });
+    expect(p.summary).toMatchObject({ timeline: false, events: 0, entities: 0, nodes: 4, settingPack: null, arcs: [] });
     await x.engine.bind(JSON.stringify(setting), { startTick: tick(4000, 21, 15), originDate: { y: 1994, m: 1, d: 1 }, mode: 'new' });
     await x.engine.reconcile('test');
     expect(x.engine.current!.replay.state.clock.lo).toBe(tick(4000, 21, 15));

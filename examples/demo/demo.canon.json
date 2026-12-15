@@ -779,11 +779,21 @@
         ]
       },
       {
-        "id": "cb-ambush",
+        "id": "cb-open-ground",
         "kind": "precedent",
+        "name": "Gunmen against one unarmed person in the open",
+        "gist": "An unarmed person alone, caught in the open by gunmen who chose the place, dies.",
+        "text": "Where gunmen choose the place and wait, and the one they wait for is alone, unarmed and without cover, the first shots hit and the person dies: there is nothing to answer a rifle with and nowhere to get behind. In the original: council gunmen on the road out of the harbor.",
+        "source_refs": [
+          "example-source"
+        ]
+      },
+      {
+        "id": "cb-ambush",
+        "kind": "fight",
         "name": "Ambush of Mira",
         "gist": "Council gunmen killed Mira on the harbor road.",
-        "text": "Council gunmen waited on the road out of the harbor and shot Mira, who was alone and unarmed. An unarmed person alone against armed attackers who chose the place dies.",
+        "text": "Council gunmen waited on the road out of the harbor and shot Mira, who was alone and unarmed.",
         "who": [
           "mira",
           "council"
@@ -799,6 +809,16 @@
         "from": "cb-soldier",
         "to": "cb-firearms",
         "label": "fights with"
+      },
+      {
+        "from": "cb-open-ground",
+        "to": "cb-firearms",
+        "label": "a case of"
+      },
+      {
+        "from": "cb-open-ground",
+        "to": "cb-ordinary",
+        "label": "a case of"
       }
     ]
   }

@@ -6,9 +6,9 @@
 //   (confrontation.ts walkSetting, with `inward`): they come whole, what they are tied to — what they link to and
 //   what links to them — as gists, within a budget. With them goes what the people acting are in this setting (those
 //   given as acting, those the texts speak of: the concepts they are linked to, not their abilities) and the rules
-//   those concepts come under: a rule often stands between the thing named and the one who touches it. The fights of
-//   the story (precedents) are not walked to from a name — which of the many that are a case of a thing bear on a
-//   text is not in the graph: one comes when it is given as touched.
+//   those concepts come under: a rule often stands between the thing named and the one who touches it. The
+//   precedents of what is named come as gists (a few of each thing); one comes whole when it is given as touched.
+//   The fights of the story's people are not part of this reading: they come with those people, in a fight.
 // - inPlayAfter: what stays in play for the next turn. What was named stays for the turns that follow without its
 //   name, until so many replies in a row have gone by in which nobody named it; what a reply itself brings up by name
 //   is in play for the turn after it.
@@ -44,8 +44,9 @@ function find(text: string, form: string, from = 0): number {
 }
 
 /** The nodes of the setting a text names: concepts, rules and abilities whose name (or one of their other names,
- *  `aliases`) stands in it (precedents and
- *  dangers are not named this way: they come with the people and places they belong to). What belongs to one entity
+ *  `aliases`) stands in it (precedents, fights
+ *  and dangers are not named this way: a precedent comes with what it is a case of, or when the text means it; fights
+ *  and dangers come with the people and places they belong to). What belongs to one entity
  *  — its own abilities, what an organization or an object is — counts only when that entity is in play (`owners`:
  *  those in the scene, those the text speaks of): "reflection" names someone's power only where they are.
  *  A name inside a longer name that the text also has is not a naming of its own. In the order of the text. */
@@ -153,10 +154,10 @@ export function readSetting(index: WorldIndex, a: { texts: readonly string[]; ow
     }
   }
   const walk = walkSetting(L, st, [...starts, ...are.keys()], { maxDepth: 2, fullDepth: 1, budgetChars: a.chars, inward: starts,
-    // from what someone is, only the rules it comes under; and no fight of the story for linking to what was named
-    follow: (start, n, inward) => (inward ? n.kind !== 'precedent' : !are.has(start) || n.kind === 'rule'),
-    // and of what someone is, the gist: it is there for the rules
-    gist: new Set(are.keys()) });
+    // from what someone is, only the rules it comes under (and none of its precedents)
+    follow: (start, n, inward) => (inward ? !are.has(start) : !are.has(start) || n.kind === 'rule'),
+    // of what someone is, the gist: it is there for the rules; and of the precedents of what is in play, the gist
+    gist: new Set([...are.keys(), ...starts.flatMap((id) => L.setting.casesOf.get(id) || []).filter((p) => !starts.includes(p))]) });
   if (!walk.nodes.length) return null;
   const words = new Map(named.map((n) => [n.node, n]));
   const tie = (w: WalkedNode): SettingTie => {
@@ -164,12 +165,12 @@ export function readSetting(index: WorldIndex, a: { texts: readonly string[]; ow
     if (words.has(id)) return { how: words.get(id)!.meant ? 'meant' : 'named', words: words.get(id)!.words };
     if (still.has(id)) return { how: 'carried' };
     if (are.has(id) && w.depth === 1) return { how: 'is', who: are.get(id)!.who, label: are.get(id)!.label };
-    return { how: 'link', from: w.viaFrom, label: w.viaLabel, ...(w.inward ? { inward: true as const } : {}) };
+    return { how: 'link', from: w.viaFrom, label: w.viaLabel, ...(w.inward || w.caseOf ? { inward: true as const } : {}) };
   };
   return {
     nodes: walk.nodes.map((w) => ({ ...w, tie: tie(w) })),
     read: { named, ...(carried.length ? { carried } : {}), are: [...are].filter(([id]) => walk.nodes.some((w) => w.node.id === id)).map(([node, x]) => ({ node, who: x.who })),
-      nodes: walk.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...(w.inward ? { inward: true as const } : {}), from: w.viaFrom })), left: walk.cut, chars: walk.chars },
+      nodes: walk.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...(w.inward || w.caseOf ? { inward: true as const } : {}), from: w.viaFrom })), left: walk.cut, chars: walk.chars },
   };
 }
 

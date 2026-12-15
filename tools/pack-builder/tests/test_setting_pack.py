@@ -106,13 +106,16 @@ class StoryOnASettingPackTest(unittest.TestCase):
         return setting.place(self.proj, pack())
 
     def test_the_story_part_holds_only_what_is_the_storys(self):
-        fight = {'id': 'fight-e1', 'kind': 'precedent', 'name': '一战', 'gist': 'g', 'text': 't', 'who': ['ann', 'bo'], 'event_id': 'e1', 'origin': 'precedent'}
+        fight = {'id': 'fight-e1', 'kind': 'fight', 'name': '一战', 'gist': 'g', 'text': 't', 'who': ['ann', 'bo'], 'event_id': 'e1', 'origin': 'fight'}
         own = {'id': 'ann-rune', 'kind': 'ability', 'name': '安的卢恩', 'gist': 'g', 'text': 't', 'parts': [P()], 'origin': 'people', 'owner_ids': ['ann']}
-        g = self.place({'knowers': {'rune': {'limits': ['bo', 'ann']}}}, [fight, own],
+        case = {'id': 'case-1', 'kind': 'precedent', 'name': '卢恩被读出', 'gist': 'g', 'text': 't', 'origin': 'setting', 'owner_ids': []}
+        g = self.place({'knowers': {'rune': {'limits': ['bo', 'ann']}}}, [fight, own, case],
                        [{'from': 'ann', 'to': 'mage', 'label': '是', 'origin': 'people'}, {'from': 'ann', 'to': 'ann-rune', 'label': '能力', 'origin': 'people'},
-                        {'from': 'ann-rune', 'to': 'rune', 'label': '属于', 'origin': 'setting'}, {'from': 'fight-e1', 'to': 'rune', 'label': '一例', 'origin': 'setting'}])
-        self.assertEqual([n['id'] for n in g['nodes']], ['fight-e1'])               # none of the pack's nodes
-        self.assertEqual(g['links'], [{'from': 'fight-e1', 'to': 'rune', 'label': '一例'}])   # nor its links
+                        {'from': 'ann-rune', 'to': 'rune', 'label': '属于', 'origin': 'setting'}, {'from': 'case-1', 'to': 'rune', 'label': '一例', 'origin': 'setting'},
+                        {'from': 'case-1', 'to': 'ann-rune', 'label': '一例', 'origin': 'setting'}])
+        self.assertEqual([n['id'] for n in g['nodes']], ['fight-e1', 'case-1'])     # none of the pack's nodes
+        # nor its links: the story's precedent is a case of a node of the pack and of a person's own ability
+        self.assertEqual(g['links'], [{'from': 'case-1', 'to': 'rune', 'label': '一例'}, {'from': 'case-1', 'to': 'ann-rune', 'label': '一例'}])
         self.assertEqual(g['basis'], '')
         self.assertEqual(g['setting_pack'], REF)
         self.assertEqual(g['knowers'], [{'node': 'rune', 'part': 'limits', 'knower_ids': ['ann', 'bo']}])

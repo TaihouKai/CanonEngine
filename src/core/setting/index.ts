@@ -4,6 +4,6 @@
 //   touch — what a text of the story means of the setting without naming it, and which of its names are only words
 //           there (one model call for the player's message, kept with it; one for the reply)
 //   panel — the inspector's view of what the last replies were given
-export { DEFAULT_SETTING_READ, FIGHTS_OFFERED, NO_READ, inPlayAfter, namedNow, settingInPlay, type Carried, type SettingRead, type SettingReadSettings } from './read';
+export { DEFAULT_SETTING_READ, NO_READ, inPlayAfter, namedNow, settingInPlay, type Carried, type SettingRead, type SettingReadSettings } from './read';
 export { inText, touchedByText, type TouchRead, type Touched } from './touch';
 export { settingReadsView, type SettingReadView } from './panel';
