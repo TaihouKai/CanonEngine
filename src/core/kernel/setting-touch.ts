@@ -73,20 +73,22 @@ export function touchTurn(a: { index: WorldIndex; text: string; owners?: readonl
     input, offered,
     accept(out) {
       const touched: NamedNode[] = [], unmeant: Id[] = [], refused: { id: string; why: 'not offered' | 'words not in the text' | 'not a name in the text' }[] = [];
+      // (an id is the first field of an entry's line: a model that copies the whole line means that entry)
+      const idOf = (raw: unknown): string => { const id = String(raw || '').trim(); const first = id.split('|')[0].trim(); return !can.has(id) && can.has(first) ? first : id; };
       for (const t of out?.touched || []) {
-        const id = String(t?.id || '').trim();
+        const id = idOf(t?.id);
         if (!id) continue;
         if (!can.has(id)) { refused.push({ id, why: 'not offered' }); continue; }
         if (!quoteInText(String(t.quote || ''), text)) { refused.push({ id, why: 'words not in the text' }); continue; }
         if (!isNamed.has(id) && !touched.some((x) => x.node === id)) touched.push({ node: id, words: String(t.quote).trim(), meant: true });
       }
       for (const t of out?.not_meant || []) {
-        const id = String(t?.id || '').trim();
+        const id = idOf(t?.id);
         if (!id) continue;
         if (!isNamed.has(id)) { refused.push({ id, why: 'not a name in the text' }); continue; }
         if (!quoteInText(String(t.quote || ''), text)) { refused.push({ id, why: 'words not in the text' }); continue; }
         // (said both to be shown and not to be meant: it is meant)
-        if (!unmeant.includes(id) && !(out?.touched || []).some((x) => String(x?.id || '').trim() === id)) unmeant.push(id);
+        if (!unmeant.includes(id) && !(out?.touched || []).some((x) => idOf(x?.id) === id)) unmeant.push(id);
       }
       return { touched, unmeant, refused };
     },
@@ -190,4 +192,42 @@ export function settleHolders<T extends { node: Id }>(touched: readonly T[], che
   const dropped = [...by].filter(([, v]) => v.length > 0 && v.every((x) => x === false)).map(([id]) => id);
   const unasked = [...by].filter(([id, v]) => !dropped.includes(id) && !v.some((x) => x === true)).map(([id]) => id);
   return { touched: touched.filter((t) => !dropped.includes(t.node)), dropped, unasked };
+}
+
+// ---- whether a name is meant --------------------------------------------------------------------------------------
+// A name that stands in a text counts by itself, unless the reading says the words mean something else there. Read
+// against the whole list, a model that does not think before it answers says so too easily (live: of a script that
+// spoke of magecraft, circuits and the Association throughout, one passage in six came back with half a dozen of
+// them "not meant"), and what is lost is what the text plainly speaks of. Asked about one name by itself it answers
+// right, with or without thinking. So a name said not to be meant is checked by a request of its own, and it is
+// left out only when the check says so too.
+
+/** The model's answer to the check. */
+export interface MeantOut { says?: string; meant: boolean }
+
+/** The task (tuned on live calls, with and without thinking). */
+export const MEANT_TASK = `TASK: Say whether certain words in a piece of story text mean a certain entry of this world's setting, or only read like its name.
+The input has: entry (an entry of the setting: its name, and what it is); text (the piece of story text); and words (the words of the text that are written like a name of that entry). Say, in this order:
+- says: what those words say where they stand in the text, in a few words: read the whole sentence around them first;
+- meant: true when there the text speaks of the thing the entry is — even in passing, in a question, denied, or as what someone is or has; false when the words are something else there: a figure of speech, an exaggeration, an idiom or a nickname, where nothing of the kind is really there ("our little angel" is no angel, "as if by magic" is no magecraft, a heart that "nearly stopped" at a fright is no wound), an everyday word that only looks the same, letters that belong to the words beside them, part of someone's or something's name. When the words stand in the text more than once, meant is true if any of them is the entry. When it could be the entry, it is: true.
+SHAPE: {"says":"","meant":true}`;
+
+/** How many tokens the model may write for one such check. */
+export const MEANT_ROOM = 400;
+
+/** The checks a reading's `unmeant` needs: one for each name the reading says is not meant. */
+export function meantTurns(a: { index: WorldIndex; text: string; named: readonly NamedNode[]; unmeant: readonly Id[] }): { node: Id; words: string; input: Record<string, unknown> }[] {
+  const N = settingNodes(a.index.world, a.index.state);
+  return a.unmeant.map((id) => ({ n: N.get(id), words: a.named.find((x) => x.node === id)?.words || '' })).filter((x) => !!x.n && !!x.words)
+    .map((x) => ({ node: x.n!.id, words: x.words, input: { entry: { name: x.n!.name, what: String(x.n!.gist || x.n!.text || '') }, text: a.text, words: x.words } }));
+}
+
+/** What the checks leave of a reading's `unmeant`. `verdicts`: for each check, whether the name is meant (true or
+ *  false), or null when it could not be asked. A name stays out only when every check of it says it is not meant;
+ *  one that was not checked, or could not be, counts again (`restored`). */
+export function settleMeant(unmeant: readonly Id[], checks: readonly { node: Id }[], verdicts: readonly (boolean | null)[]): { unmeant: Id[]; restored: Id[] } {
+  const by = new Map<Id, (boolean | null)[]>();
+  checks.forEach((c, i) => by.set(c.node, [...(by.get(c.node) || []), verdicts[i] ?? null]));
+  const out = unmeant.filter((id) => { const v = by.get(id); return !!v && v.length > 0 && v.every((x) => x === false); });
+  return { unmeant: out, restored: unmeant.filter((id) => !out.includes(id)) };
 }

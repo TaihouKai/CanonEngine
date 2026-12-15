@@ -3,7 +3,7 @@
 // stand in the text.
 import { describe, expect, it } from 'vitest';
 import { createWorld, query, reduce, touch } from '../../src/core/kernel/api';
-import { joinTouched, settleHolders, touchPassages, touchRoom } from '../../src/core/kernel';
+import { joinTouched, settleHolders, settleMeant, touchPassages, touchRoom } from '../../src/core/kernel';
 import { makeEngine, tick, at } from './fake';
 import { demoRaw } from './helpers';
 
@@ -248,6 +248,41 @@ describe('设定: an ability is the doer\'s, or it is not in play', () => {
   });
 });
 
+describe('设定: a name said not to be meant is asked about by itself', () => {
+  it('ST13 one check for each name the reading says is not meant; it stays out only when the check says so too', () => {
+    const s = reduce(world(), []);
+    const text = 'The cook is so quick that the dockers call her gifted; nobody means it.';
+    const step = touch.prepare(s, { text })!;
+    // the steps of the reading are made to be answered without thinking first
+    expect(step.thinking).toBe('off');
+    const read = touch.accept(s, step, JSON.stringify({ touched: [], not_meant: [{ id: 'gifted', quote: 'call her gifted' }] })) as Extract<ReturnType<typeof touch.accept>, { ok: true }>;
+    expect(read.unmeant).toEqual(['gifted']);
+    expect(read.checks!.map((c) => [c.task, c.context, c.maxTokens, c.thinking])).toEqual([['touch_check', { node: 'gifted', about: 'meant' }, 400, 'off']]);
+    expect(inputOf(read.checks![0])).toEqual({ entry: { name: 'Gifted', what: 'One who has a gift.' }, text, words: 'gifted' });
+    expect(touch.settle(s, read, [JSON.stringify({ says: 'a compliment', meant: false })])).toMatchObject({ unmeant: ['gifted'], notes: [] });
+    // the check says the text does mean it, or has no usable answer: the name counts
+    for (const a of [JSON.stringify({ says: 'she has a gift', meant: true }), null, 'not json']) {
+      const r = touch.settle(s, read, [a]) as Extract<ReturnType<typeof touch.accept>, { ok: true }>;
+      expect(r.unmeant).toEqual([]);
+      expect(r.notes).toEqual(['Gifted: said not to be meant, but asked by itself the text does mean it, or the check gave no answer (it counts)']);
+    }
+    expect(settleMeant(['a', 'b', 'c'], [{ node: 'a' }, { node: 'a' }, { node: 'b' }], [false, true, false])).toEqual({ unmeant: ['b'], restored: ['a', 'c'] });
+  });
+
+  it('ST14 both kinds of check on one reading, each answer read as its own kind; an id written as its whole line is that entry', () => {
+    const s = reduce(world(), []);
+    const text = 'She plants a thought in the guard, and the dockers call her gifted for it.';
+    const step = touch.prepare(s, { text })!;
+    const read = touch.accept(s, step, JSON.stringify({ touched: [{ id: 'sway | ability | Suggestion', quote: 'plants a thought in the guard' }], not_meant: [{ id: 'gifted | Gifted | gifted', quote: 'call her gifted' }] })) as Extract<ReturnType<typeof touch.accept>, { ok: true }>;
+    expect(read).toMatchObject({ touched: [{ node: 'sway' }], unmeant: ['gifted'], notes: [] });
+    expect(read.checks!.map((c) => c.context)).toEqual([{ node: 'sway', about: 'holder' }, { node: 'gifted', about: 'meant' }]);
+    expect(touch.settle(s, read, [JSON.stringify({ theirs: false }), JSON.stringify({ meant: true })])).toMatchObject({ touched: [], unmeant: [] });
+    expect(touch.settle(s, read, [JSON.stringify({ theirs: true }), JSON.stringify({ meant: false })])).toMatchObject({ touched: [{ node: 'sway' }], unmeant: ['gifted'], notes: [] });
+    // an answer of the other kind is no answer
+    expect(touch.settle(s, read, [JSON.stringify({ meant: false }), JSON.stringify({ theirs: false })])).toMatchObject({ touched: [{ node: 'sway' }], unmeant: [] });
+  });
+});
+
 describe('设定: a turn reads what the player\'s message means of the setting (setting_touch)', () => {
   it('SE1 an entry the message does not name reaches the game master and the reviewer whole, is kept with the message, and stays in play', async () => {
     const x = await setup();
@@ -381,5 +416,17 @@ describe('设定: a turn reads what the player\'s message means of the setting (
     expect(await turn(z, 'I ask why "Firearms" is the nickname of the cook.', 'He laughs. [T10]')).toBe(true);
     expect(ctx(z)).not.toContain('SETTING IN PLAY');
     expect(applied(z, 'user').unmeant).toEqual(['cb-firearms']);
+    expect(z.model.tasks('setting_meant').map((c) => c.input)).toEqual([{ entry: { name: 'Firearms', what: expect.any(String) }, text: 'I ask why "Firearms" is the nickname of the cook.', words: 'firearms' }]);
+  });
+
+  it('SE1d a name the reading calls not meant counts when, asked by itself, the text does mean it, and when the check fails', async () => {
+    for (const how of ['meant', 'fails']) {
+      const x = await setup();
+      x.model.on('setting_touch', (i) => String(i.text).includes('Firearms'), { touched: [], not_meant: [{ id: 'cb-firearms', quote: 'ask about Firearms' }] });
+      if (how === 'meant') x.model.on('setting_meant', null, { says: 'the guns of the patrols', meant: true }); else x.model.failTask.setting_meant = 99;
+      expect(await turn(x, 'I ask about Firearms on this coast.', 'He shrugs. [T1]')).toBe(true);
+      expect(applied(x, 'user').unmeant || []).toEqual([]);
+      expect(ctx(x)).toContain('Firearms [cb-firearms]');
+    }
   });
 });

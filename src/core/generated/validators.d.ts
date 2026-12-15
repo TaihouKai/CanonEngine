@@ -20,6 +20,7 @@ export declare const plan: { (data: unknown): boolean; errors?: { instancePath: 
 export declare const profile: { (data: unknown): boolean; errors?: { instancePath: string; message?: string; keyword: string; params: unknown }[] | null };
 export declare const relate: { (data: unknown): boolean; errors?: { instancePath: string; message?: string; keyword: string; params: unknown }[] | null };
 export declare const setting_holder: { (data: unknown): boolean; errors?: { instancePath: string; message?: string; keyword: string; params: unknown }[] | null };
+export declare const setting_meant: { (data: unknown): boolean; errors?: { instancePath: string; message?: string; keyword: string; params: unknown }[] | null };
 export declare const setting_touch: { (data: unknown): boolean; errors?: { instancePath: string; message?: string; keyword: string; params: unknown }[] | null };
 export declare const world_changes: { (data: unknown): boolean; errors?: { instancePath: string; message?: string; keyword: string; params: unknown }[] | null };
 export declare const world_check: { (data: unknown): boolean; errors?: { instancePath: string; message?: string; keyword: string; params: unknown }[] | null };

@@ -4,7 +4,7 @@
 // (setting_touch) reads the text against the list of the setting's entries, and the code keeps what was offered with
 // words that stand in the text (kernel/setting-touch.ts). The player's message is read beside its own reading and
 // the answer kept with it; the reply is read beside its review.
-import { type Id, HOLDER_ROOM, holderTurns, joinTouched, namedNow, settleHolders, touchPassages, touchRoom, touchTurn, type HolderOut, type TouchOut } from '../kernel';
+import { type Id, HOLDER_ROOM, MEANT_ROOM, holderTurns, joinTouched, meantTurns, namedNow, settleHolders, settleMeant, touchPassages, touchRoom, touchTurn, type HolderOut, type MeantOut, type TouchOut } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import { callFollowUp, callStructured, taskMessages, type ModelPort } from '../runtime/model';
 import { PROMPTS } from '../runtime/prompts';
@@ -60,8 +60,15 @@ async function touchedByPassage(a: { port: ModelPort; index: GameIndex; text: st
   const verdicts = await Promise.all(checks.map((c) => callStructured<HolderOut>(a.port, 'setting_holder', PROMPTS.setting_holder, c.input, { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: HOLDER_ROOM, maxAttempts: 1 })
     .then((o) => o.theirs === true, (e) => { if (a.signal?.aborted) throw e; return null; })));
   const settled = settleHolders(got.touched, checks, verdicts);
-  return { touched: settled.touched.map((t) => ({ node: t.node, words: t.words })), unmeant: got.unmeant,
-    notes: [...got.refused.map((r) => `setting: "${r.id}" left out (${r.why})`), ...settled.dropped.map((id) => `setting: "${id}" left out (the one who does it in the text is not one who has it)`)] };
+  // a name counts unless the text plainly means something else by it: each one said not to be meant is asked about
+  // by itself too, and counts again when that check does not say the same (or fails)
+  const asked = meantTurns({ index: a.index, text: a.text, named, unmeant: got.unmeant });
+  const meant = await Promise.all(asked.map((c) => callStructured<MeantOut>(a.port, 'setting_meant', PROMPTS.setting_meant, c.input, { signal: a.signal, operationId: a.operationId, log: a.log, maxTokens: MEANT_ROOM, maxAttempts: 1 })
+    .then((o) => o.meant === true, (e) => { if (a.signal?.aborted) throw e; return null; })));
+  const names = settleMeant(got.unmeant, asked, meant);
+  return { touched: settled.touched.map((t) => ({ node: t.node, words: t.words })), unmeant: names.unmeant,
+    notes: [...got.refused.map((r) => `setting: "${r.id}" left out (${r.why})`), ...settled.dropped.map((id) => `setting: "${id}" left out (the one who does it in the text is not one who has it)`),
+      ...names.restored.map((id) => `setting: "${id}" counts (said not to be meant; asked by itself, the text means it or the check gave no answer)`)] };
 }
 
 /** The nodes of the setting a text has in play by itself: those it names that are meant, and those it means. */

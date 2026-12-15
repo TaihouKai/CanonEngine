@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.71.2 — 2026-12-16
+
+Kernel interface 0.8.2.
+
+- **The step that reads what a text means of the setting is to be sent with the model's thinking off.** Reported with DeepSeek's `deepseek-flash`, which thinks before it answers: with each request held to the step's `maxTokens` (about 1,000 to 2,800), 17 of 41 came back with no text at all, the whole limit spent on thinking (`finish_reason: "length"`, empty content); with four times the limit most answered, at 30 to 48 seconds and 7,000 to 10,000 tokens each, and one sentence never did. 1.71.1 had said to hold the model to that limit. That was measured through a provider that turns the limit into a budget for the thinking, so the model stopped thinking in time; DeepSeek counts the thinking inside the limit and tells the model nothing, so the limit only cuts it off. A limit of tokens is no way to keep a thinking model short.
+  - The step and its checks now say `thinking: 'off'` (a new field of a Step). Send them with thinking off where the provider has a switch (DeepSeek: `thinking: { type: "disabled" }`), at a low temperature where one can be set; `maxTokens` is then all a request needs. Measured with one small model on the same texts: about a second and 50 to 150 tokens a request, a script of 10,000 characters read in 4 seconds for 2,000 tokens (thinking: 13 seconds, 20,000 tokens), and no less found (26 of 28 on a test set, against 22 when thinking). The sentence from the report is answered in a second. The documentation of the step is rewritten accordingly; the advice to hold a thinking model to the limit is gone.
+  - Not thinking, a model says of a name in the text that it is "not meant" too easily: of a script that spoke of magecraft, circuits and the Association throughout, one reading in six came back with half a dozen of those names set aside. So each name said not to be meant is now checked by a small request of its own, as abilities are (task `setting_meant`; in the kernel among the reading's `checks`, settled by `touch.settle`): it stays out only when the check says so too; when the check says the text does mean it, or fails, the name counts. Real cases stay out as before ("as if by magic", a nickname, letters that belong to the words beside them).
+  - An id the model writes as the entry's whole line (`mana-supply | rule | …`) is read as that entry instead of being left out.
+  - In a game nothing has to be set: the analysis requests of a tavern do not think unless its connection is set to. At temperature 1.0 less is found (18 to 21 of 28) and the check of whose an ability is is wrong more often (about 1 in 20, against 1 in 170).
+- The button that opens the copilot in the settings was squeezed into a narrow column, its label broken into five lines. It is as wide as its label now.
+
 ## 1.71.1 — 2026-12-15
 
 Kernel interface 0.8.1.

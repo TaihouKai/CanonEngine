@@ -146,7 +146,7 @@ details.canon-card[open] > summary.canon-card-title { margin-bottom:4px; }
 .canon-field textarea.canon-extra { font-family:monospace; font-size:12px; resize:vertical; }
 .canon-required select { outline:1px solid #e0a040; }
 .canon-lbl { display:flex; align-items:center; gap:5px; }
-.canon-frow { display:flex; align-items:center; gap:6px; min-height:28px; }
+.canon-frow { display:flex; align-items:center; gap:6px; min-height:28px; } .canon-frow > .canon-btn { width:auto; white-space:nowrap; }
 .canon-frow .canon-lbl { flex:1 1 auto; min-width:0; }
 .canon-frow .text_pole.canon-small { flex:0 0 110px; width:110px; margin:0; }
 .canon-frow .canon-check { display:flex; align-items:center; gap:6px; margin:0; flex:0 1 auto; cursor:pointer; }

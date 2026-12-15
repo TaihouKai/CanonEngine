@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.8.1";
+export declare const API_VERSION = "0.8.2";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1137,6 +1137,11 @@ export interface Step {
 	schema: object;
 	maxTokens: number; /** What accept needs again (opaque). */
 	context: unknown;
+	/** 'off': the step is made to be answered straight away, without the model thinking first (a reading against a
+	 *  list: a model that thinks goes through the list entry by entry, for thousands of tokens, to the same answer or
+	 *  to none). Turn the model's thinking off for this request where its provider has a switch for it; `maxTokens`
+	 *  is then all it needs. Where thinking cannot be turned off, the thinking needs room on top of `maxTokens`, and
+	 *  how much is the model's habit, which the engine cannot know. */ thinking?: "off";
 	/** On a step that asks for the rest of an answer that was cut: what arrived whole so far (opaque). */ sofar?: unknown;
 }
 interface Unusable {

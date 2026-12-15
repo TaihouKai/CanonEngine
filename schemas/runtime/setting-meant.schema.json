@@ -1,0 +1,9 @@
+{
+ "type": "object",
+ "properties": {
+  "says": { "type": "string", "maxLength": 300 },
+  "meant": { "type": "boolean" }
+ },
+ "required": ["meant"],
+ "additionalProperties": false
+}
