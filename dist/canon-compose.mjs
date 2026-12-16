@@ -5487,7 +5487,7 @@ function validate27(data, { instancePath = "", parentData, parentDataProperty, r
       errors++;
     }
     for (const key0 in data) {
-      if (!(key0 === "who" || key0 === "is" || key0 === "has" || key0 === "ordinary" || key0 === "theirs")) {
+      if (!(key0 === "who" || key0 === "is" || key0 === "has" || key0 === "bound" || key0 === "such" || key0 === "ordinary" || key0 === "theirs")) {
         const err1 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
         if (vErrors === null) {
           vErrors = [err1];
@@ -5563,9 +5563,9 @@ function validate27(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
-    if (data.ordinary !== void 0) {
-      if (typeof data.ordinary !== "boolean") {
-        const err8 = { instancePath: instancePath + "/ordinary", schemaPath: "#/properties/ordinary/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+    if (data.bound !== void 0) {
+      if (typeof data.bound !== "boolean") {
+        const err8 = { instancePath: instancePath + "/bound", schemaPath: "#/properties/bound/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
         if (vErrors === null) {
           vErrors = [err8];
         } else {
@@ -5574,23 +5574,56 @@ function validate27(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
+    if (data.such !== void 0) {
+      let data4 = data.such;
+      if (typeof data4 === "string") {
+        if (func1(data4) > 40) {
+          const err9 = { instancePath: instancePath + "/such", schemaPath: "#/properties/such/maxLength", keyword: "maxLength", params: { limit: 40 }, message: "must NOT have more than 40 characters" };
+          if (vErrors === null) {
+            vErrors = [err9];
+          } else {
+            vErrors.push(err9);
+          }
+          errors++;
+        }
+      } else {
+        const err10 = { instancePath: instancePath + "/such", schemaPath: "#/properties/such/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        if (vErrors === null) {
+          vErrors = [err10];
+        } else {
+          vErrors.push(err10);
+        }
+        errors++;
+      }
+    }
+    if (data.ordinary !== void 0) {
+      if (typeof data.ordinary !== "boolean") {
+        const err11 = { instancePath: instancePath + "/ordinary", schemaPath: "#/properties/ordinary/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+        if (vErrors === null) {
+          vErrors = [err11];
+        } else {
+          vErrors.push(err11);
+        }
+        errors++;
+      }
+    }
     if (data.theirs !== void 0) {
       if (typeof data.theirs !== "boolean") {
-        const err9 = { instancePath: instancePath + "/theirs", schemaPath: "#/properties/theirs/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+        const err12 = { instancePath: instancePath + "/theirs", schemaPath: "#/properties/theirs/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
         if (vErrors === null) {
-          vErrors = [err9];
+          vErrors = [err12];
         } else {
-          vErrors.push(err9);
+          vErrors.push(err12);
         }
         errors++;
       }
     }
   } else {
-    const err10 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err13 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err10];
+      vErrors = [err13];
     } else {
-      vErrors.push(err10);
+      vErrors.push(err13);
     }
     errors++;
   }
@@ -5691,20 +5724,22 @@ Match by meaning, not by shared words: read what the entry says it is before tak
 Not in play: what is only of the same field or loosely associated; the world's background in general; what someone is (their kind, rank, organization) when nothing of it is at work in ${w.msg}; an entry whose words stand in ${w.msg} with another meaning; what belongs to someone (theirs) unless ${w.msg} shows that person using it.
 An ability, a skill or a power belongs to those who have it, and its entry says who: a kind of being, a class, a school, a bloodline, those who have learned it. It is in play only when the one who does the thing in ${w.msg} is such a one, or may well be: go by what ${w.msg} and the lists say they are. An ordinary act that only resembles what the ability does, done by someone who is not one of those, is not the ability: a person who holds their breath and keeps quiet is not using a spirit's skill of hiding its presence, someone on a motorbike not a rider-spirit's skill of riding, a sickly child has no skill by that name. When nothing says who or what they are, ask whether what happens is the ordinary thing anyone could do, or what only the ability does.
 An entry of kind precedent tells what happened when certain things of the setting met. It is in play only when ${w.msg} shows that meeting or situation itself: the things it is about coming together as it tells. That one of them is mentioned or used is not enough.
-Most texts bring in few entries, many none: an empty list is a good answer.
+A text of everyday life with nothing of the setting in it brings in none. A text that does show something of the setting brings in the entry for it also when it says it in the plainest everyday words: leaving it out is as wrong as adding one that is not there.
 For each one in play: id (copied from the lists), quote (the words of ${w.msg} that show it: copied exactly, one short span).
 The entries of named count as in play without your saying so: leave them out of touched. But a name is also an ordinary word. Where the words found are plainly not the entry \u2014 a nickname or a figure of speech ("our little angel" is no angel), an everyday word that only looks the same, part of another word or of someone's name \u2014 put the entry in not_meant, with quote: the words around it in ${w.msg} that show the other sense (copied exactly). When it could be the entry, it is: leave it out of not_meant.
 HOW: Work from ${w.msg} to the lists, never from the lists to ${w.msg}. Read ${w.msg} once and note what is done, used or undergone in it and the situations it shows \u2014 a long text has more of them, not harder ones; then find, for each thing noted, the entry that is exactly it, if there is one. Do not go through the entries one by one asking whether each is in play, and do not check the entries of named one by one: they count already, and only one whose words plainly mean something else needs a line.
 Decide each case once and do not come back to it. Leaving out an entry that was in play costs little: the names in ${w.msg} and what is near the entries taken bring most of it anyway. Putting in one that was not is the worse mistake. So what is still doubtful after one look is not in play: leave it out and go on.
 SHAPE: {"touched":[{"id":"","quote":""}],"not_meant":[{"id":"","quote":""}]}`;
 var HOLDER_TASK = `TASK: Say whether what someone does in a piece of story text is a certain ability of this world's setting, or only something that resembles it.
-The input has: ability (an ability, skill or power of the setting: its name, and what it is); people, when there are any (those of the scene or spoken of in the text, and what the world's records say they are); text (the piece of story text); and words (the words of the text taken to show someone using that ability). Say, in this order:
+The input has: ability (an ability, skill or power of the setting: its name, and what it is); people, when there are any (those of the scene or spoken of in the text, each with everything the world's records give them of the setting); text (the piece of story text); and words (the words of the text taken to show someone using that ability). Say, in this order:
 - who: the one who does the thing in those words, as the text calls them;
-- is: what the text or people say they are, their kind in a few words; "not said" when nothing says;
+- is: what the text or people say they are, their kind in a few words: someone who has a line in people is what that line shows (one who has those arts is a practitioner of them); "not said" only when neither the text nor people says anything of them;
 - has: who has this ability, as its entry says, in a few words (a kind of being, a class, a school, a bloodline; or "anyone trained in it");
-- ordinary: true when what those words describe is something an ordinary person could do in the ordinary way, with nothing of the ability's own working in it (keeping quiet and out of sight, riding a vehicle or an animal, being sickly, being liked and listened to, losing one's temper); false when it is more than that;
-- theirs: whether what they do there is this ability. False when ordinary is true and "is" is not one of "has". False when "is" is plainly something else than "has" (a human where the ability is a spirit's). True when "is" is one of "has" and they do what the ability is; true when "has" is anyone trained in it and the art is being worked as the entry describes; true when "is" is not said and ordinary is false.
-SHAPE: {"who":"","is":"","has":"","ordinary":false,"theirs":true}`;
+- bound: true when the ability belongs to what one is \u2014 a kind of being, a class, a bloodline, something one is born or made as \u2014 so that one either is such or is not; false when it is an art anyone of the trade can learn or work;
+- such: whether the one who does it is one of those who have it: "yes" when the text or people say so (for an art that can be learned: they practise that trade), "no" when the text or people show they are something else, "not said" when nothing tells;
+- ordinary: true when what those words describe is something a person could do in the ordinary way, with nothing of the ability's own working in it (keeping quiet and out of sight, holding back one's breath or presence, riding a vehicle or an animal, being sickly, being liked and listened to, losing one's temper); false when it is more than that;
+- theirs: whether what they do there is this ability. False when ordinary is true and such is not "yes". False when such is "no". True when such is "yes" and they do what the ability is; true when such is "not said", nothing in people is about them, and ordinary is false.
+SHAPE: {"who":"","is":"","has":"","bound":false,"such":"yes|no|not said","ordinary":false,"theirs":true}`;
 var MEANT_TASK = `TASK: Say whether certain words in a piece of story text mean a certain entry of this world's setting, or only read like its name.
 The input has: entry (an entry of the setting: its name, and what it is); text (the piece of story text); and words (the words of the text that are written like a name of that entry). Say, in this order:
 - says: what those words say where they stand in the text, in a few words: read the whole sentence around them first;
@@ -34463,7 +34498,7 @@ function validate104(data, { instancePath = "", parentData, parentDataProperty, 
       errors++;
     }
     for (const key0 in data) {
-      if (!(key0 === "who" || key0 === "is" || key0 === "has" || key0 === "ordinary" || key0 === "theirs")) {
+      if (!(key0 === "who" || key0 === "is" || key0 === "has" || key0 === "bound" || key0 === "such" || key0 === "ordinary" || key0 === "theirs")) {
         const err1 = { instancePath, schemaPath: "#/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key0 }, message: "must NOT have additional properties" };
         if (vErrors === null) {
           vErrors = [err1];
@@ -34539,9 +34574,9 @@ function validate104(data, { instancePath = "", parentData, parentDataProperty, 
         errors++;
       }
     }
-    if (data.ordinary !== void 0) {
-      if (typeof data.ordinary !== "boolean") {
-        const err8 = { instancePath: instancePath + "/ordinary", schemaPath: "#/properties/ordinary/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+    if (data.bound !== void 0) {
+      if (typeof data.bound !== "boolean") {
+        const err8 = { instancePath: instancePath + "/bound", schemaPath: "#/properties/bound/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
         if (vErrors === null) {
           vErrors = [err8];
         } else {
@@ -34550,23 +34585,56 @@ function validate104(data, { instancePath = "", parentData, parentDataProperty, 
         errors++;
       }
     }
+    if (data.such !== void 0) {
+      let data4 = data.such;
+      if (typeof data4 === "string") {
+        if (func2(data4) > 40) {
+          const err9 = { instancePath: instancePath + "/such", schemaPath: "#/properties/such/maxLength", keyword: "maxLength", params: { limit: 40 }, message: "must NOT have more than 40 characters" };
+          if (vErrors === null) {
+            vErrors = [err9];
+          } else {
+            vErrors.push(err9);
+          }
+          errors++;
+        }
+      } else {
+        const err10 = { instancePath: instancePath + "/such", schemaPath: "#/properties/such/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        if (vErrors === null) {
+          vErrors = [err10];
+        } else {
+          vErrors.push(err10);
+        }
+        errors++;
+      }
+    }
+    if (data.ordinary !== void 0) {
+      if (typeof data.ordinary !== "boolean") {
+        const err11 = { instancePath: instancePath + "/ordinary", schemaPath: "#/properties/ordinary/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+        if (vErrors === null) {
+          vErrors = [err11];
+        } else {
+          vErrors.push(err11);
+        }
+        errors++;
+      }
+    }
     if (data.theirs !== void 0) {
       if (typeof data.theirs !== "boolean") {
-        const err9 = { instancePath: instancePath + "/theirs", schemaPath: "#/properties/theirs/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+        const err12 = { instancePath: instancePath + "/theirs", schemaPath: "#/properties/theirs/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
         if (vErrors === null) {
-          vErrors = [err9];
+          vErrors = [err12];
         } else {
-          vErrors.push(err9);
+          vErrors.push(err12);
         }
         errors++;
       }
     }
   } else {
-    const err10 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err13 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err10];
+      vErrors = [err13];
     } else {
-      vErrors.push(err10);
+      vErrors.push(err13);
     }
     errors++;
   }

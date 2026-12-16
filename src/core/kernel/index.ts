@@ -39,4 +39,4 @@ export { WorldIndex } from './world-query';
 export type { EntityStateView, HistoryRecordView, RelationBody } from './world-query';
 export { type FillOut, FILL_TASK, fillTurn } from './filling';
 export { type IdentifyOut, identifyTask, identifyTurn, thingCandidates, whoCandidates } from './identifying';
-export { type HolderOut, type MeantOut, type TouchOut, HOLDER_ROOM, HOLDER_TASK, MEANT_ROOM, MEANT_TASK, TOUCH_WORDS, holderTurns, joinTouched, meantTurns, settleHolders, settleMeant, touchPassages, touchRoom, touchTask, touchTurn } from './setting-touch';
+export { type HolderOut, type MeantOut, type TouchOut, HOLDER_ROOM, HOLDER_TASK, MEANT_ROOM, MEANT_TASK, TOUCH_WORDS, holderKnown, holderTurns, holderVerdict, joinTouched, meantTurns, settleHolders, settleMeant, touchPassages, touchRoom, touchTask, touchTurn } from './setting-touch';

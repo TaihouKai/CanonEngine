@@ -3,7 +3,7 @@
 // stand in the text.
 import { describe, expect, it } from 'vitest';
 import { createWorld, query, reduce, touch } from '../../src/core/kernel/api';
-import { joinTouched, settleHolders, settleMeant, touchPassages, touchRoom } from '../../src/core/kernel';
+import { holderVerdict, joinTouched, settleHolders, settleMeant, touchPassages, touchRoom } from '../../src/core/kernel';
 import { makeEngine, tick, at } from './fake';
 import { demoRaw } from './helpers';
 
@@ -221,12 +221,26 @@ describe('设定: an ability is the doer\'s, or it is not in play', () => {
     expect(read.checks!.map((c) => [c.task, (c.context as { node: string }).node, c.maxTokens])).toEqual([['touch_check', 'veil', 800]]);
     const input = inputOf(read.checks![0]);
     expect(input).toEqual({ ability: { name: 'Veil', what: 'A skill of the Shade spirits: their presence cannot be felt.' }, people: ['Nyx: Shade, Cold hand'], text, words: 'keeps her presence down' });
-    expect(read.checks![0].messages[0].content).toContain('an ordinary person could do in the ordinary way');
+    expect(read.checks![0].messages[0].content).toContain('a person could do in the ordinary way');
     const no = touch.settle(s, read, [JSON.stringify({ who: 'Mara', is: 'a farm girl', has: 'Shade spirits', ordinary: true, theirs: false })]);
     expect(no).toMatchObject({ ok: true, touched: [{ node: 'r-night' }, { node: 'cold' }], unmeant: [] });
     expect((no as { notes: string[]; checks?: unknown }).notes).toEqual(['Veil: the one who does it in the text is not one who has it (left out)']);
     expect((no as { checks?: unknown }).checks).toBeUndefined();
     expect(touch.settle(s, read, [JSON.stringify({ theirs: true })])).toMatchObject({ touched: [{ node: 'veil' }, { node: 'r-night' }, { node: 'cold' }], notes: [] });
+    // the verdict is made in code from what the check read, its fields held to each other (reported: "is": "not said"
+    // beside "theirs": true for a magus of the scene pressing her presence down, against a spirit class's skill):
+    // someone the records know (a line in people) and do not show as one of those an ability is bound to has it not
+    const known = (who: string) => JSON.stringify({ who, is: 'not said', has: 'Shade spirits', bound: true, such: 'not said', ordinary: false, theirs: true });
+    expect(touch.settle(s, read, [known('Nyx')])).toMatchObject({ touched: [{ node: 'r-night' }, { node: 'cold' }] });
+    // (Mara has no line: nothing is on record of her, and what she does is more than anyone could: it stays)
+    expect(touch.settle(s, read, [known('Mara')])).toMatchObject({ touched: [{ node: 'veil' }, { node: 'r-night' }, { node: 'cold' }] });
+    expect(touch.settle(s, read, [known('a shadow')])).toMatchObject({ touched: [{ node: 'veil' }, { node: 'r-night' }, { node: 'cold' }] });
+    expect(holderVerdict({ such: 'no', theirs: true }, false)).toBe(false);
+    expect(holderVerdict({ such: 'not said', ordinary: true, theirs: true }, false)).toBe(false);
+    expect(holderVerdict({ such: 'yes', ordinary: true, bound: true, theirs: true }, true)).toBe(true);
+    // an art that can be learned, by someone on record whose line does not list it: as the answer says
+    expect(holderVerdict({ such: 'not said', bound: false, ordinary: false, theirs: true }, true)).toBe(true);
+    expect(holderVerdict({ such: 'yes', theirs: false }, true)).toBe(false);
     // a check without a usable answer leaves the ability in, and says so
     for (const bad of [null, 'not json', '{"theirs":"yes"}']) expect(touch.settle(s, read, [bad])).toMatchObject({ touched: [{ node: 'veil' }, { node: 'r-night' }, { node: 'cold' }], notes: ['Veil: whether it is the doer\'s was not checked (kept)'] });
     // a reading with nothing to check has no checks, and settles to itself
@@ -275,7 +289,7 @@ describe('设定: a name said not to be meant is asked about by itself', () => {
     const step = touch.prepare(s, { text })!;
     const read = touch.accept(s, step, JSON.stringify({ touched: [{ id: 'sway | ability | Suggestion', quote: 'plants a thought in the guard' }], not_meant: [{ id: 'gifted | Gifted | gifted', quote: 'call her gifted' }] })) as Extract<ReturnType<typeof touch.accept>, { ok: true }>;
     expect(read).toMatchObject({ touched: [{ node: 'sway' }], unmeant: ['gifted'], notes: [] });
-    expect(read.checks!.map((c) => c.context)).toEqual([{ node: 'sway', about: 'holder' }, { node: 'gifted', about: 'meant' }]);
+    expect(read.checks!.map((c) => { const x = c.context as { node: string; about: string }; return { node: x.node, about: x.about }; })).toEqual([{ node: 'sway', about: 'holder' }, { node: 'gifted', about: 'meant' }]);
     expect(touch.settle(s, read, [JSON.stringify({ theirs: false }), JSON.stringify({ meant: true })])).toMatchObject({ touched: [], unmeant: [] });
     expect(touch.settle(s, read, [JSON.stringify({ theirs: true }), JSON.stringify({ meant: false })])).toMatchObject({ touched: [{ node: 'sway' }], unmeant: ['gifted'], notes: [] });
     // an answer of the other kind is no answer

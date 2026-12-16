@@ -4,6 +4,8 @@
   "who": { "type": "string", "maxLength": 200 },
   "is": { "type": "string", "maxLength": 200 },
   "has": { "type": "string", "maxLength": 200 },
+  "bound": { "type": "boolean" },
+  "such": { "type": "string", "maxLength": 40 },
   "ordinary": { "type": "boolean" },
   "theirs": { "type": "boolean" }
  },
