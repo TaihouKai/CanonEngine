@@ -138,6 +138,8 @@ sequenceDiagram
 
 Model requests inside the operation: steps that do not wait for each other are asked for at the same moment (the reading of the player's message beside what it means of the setting, the passages of a long text, each check of a reading, what the reply means of the setting beside its review). The tavern adapter (`StModel`, `src/hosts/sillytavern/st.ts`) sends them according to how they travel. A request through a connection profile is a plain request that uses nothing the tavern shares: such requests go out beside each other, at most `BESIDE` (four) at a time. A request through the tavern's own generation, and the story draft, use shared state (the settings swapped in for the request, the stop button): they go one at a time, and never while requests of the other kind are out. The review of a reply stays one request: split into parts it was faster by a few seconds and cost 63% more input, with nothing more found (CHANGELOG 1.72.0).
 
+Forms of address in a draft (`src/core/runtime/address.ts`): before the review, what the people of the draft call each other is read by two requests of their own (`address_uses`, asked without the forms on record; `address_said`), compared in code with the forms the relations have, and a wrong one is replaced where it is said: a word, not a reason to write the reply again. The review reads the text as it will be kept. They are asked beside `discover` for the draft as it came (`discoverReply` keeps the answer for the review).
+
 ## Retrieval (WORLD_STATE_CONTEXT_CONTRACT)
 
 `retrieve()` builds the union of

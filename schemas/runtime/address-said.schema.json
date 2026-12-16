@@ -1,0 +1,13 @@
+{
+ "type": "object",
+ "properties": {
+  "said": { "type": "array", "maxItems": 60, "items": { "type": "object", "properties": {
+   "term": { "type": "string", "maxLength": 60 },
+   "of": { "type": "string", "maxLength": 80 },
+   "by": { "type": "string", "maxLength": 80 },
+   "quote": { "type": "string", "maxLength": 600 }
+  }, "required": ["term", "of", "by", "quote"], "additionalProperties": false } }
+ },
+ "required": ["said"],
+ "additionalProperties": false
+}

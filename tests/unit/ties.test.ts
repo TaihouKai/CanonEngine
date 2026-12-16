@@ -350,7 +350,6 @@ describe('relations between people, the player character like anyone', () => {
     const res = lintPack(bad);
     expect(res.errors.map((e) => e.message).join('\n')).toMatch(/the same term twice[\s\S]*"always" is the only form a side uses/);
     expect(res.warnings.map((e) => e.message).join('\n')).toMatch(/"Mira" is the other's full name[\s\S]*"「doc」": the term alone[\s\S]*a form used sometimes says when/);
-    expect(PROMPTS.evaluate).toMatch(/Form of address \(code "wrong_address", blocking\)/);
   });
 
   it('RL18 the player character\'s forms of address come from the player\'s own words, never from the reply', async () => {
@@ -388,7 +387,8 @@ describe('relations between people, the player character like anyone', () => {
     expect(x.engine.current!.index.relationNow(me(x), 'tomas')).toBeNull();
     // the GM and the review are told: a form is that person's own, the player's come from the Persona and the player
     expect(forms(x)).toMatch(/a form listed is that person's own, not the others' who know the same one\. The player character's forms are the Persona's and the player's own words/);
-    expect(PROMPTS.evaluate).toMatch(/using for someone a distinctive form that FORMS OF ADDRESS gives as another person's for them/);
+    // (that someone uses another person's form is no longer the review's to report: src/core/runtime/address.ts, AD4)
+    expect(PROMPTS.evaluate).not.toMatch(/wrong_address/);
     expect(PROMPTS.evaluate).toMatch(/never a form that is another person's for that one[^;]*; the player character's forms only when the player's own message gives them/);
   });
 

@@ -15,6 +15,7 @@ import type { WorldState } from '../game/ledger';
 import { reduce as reduceRecords } from '../game/ledger';
 import type { HostPort } from './host';
 import { checkProposal, copilotSystem, correctionRecord, COPILOT_GUIDE_EN, COPILOT_GUIDE_ZH, type CopilotOut, type CorrectionLine } from '../copilot';
+import { fixAddress } from './address';
 import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName } from './model';
 import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
@@ -130,7 +131,7 @@ export function candidateId(index: GameIndex, x: string): Id | null {
   return index.whoOne(x.replace(/[-_.]+/g, ' ').trim());
 }
 
-const TASK_LABEL: Record<string, string> = { extract_user: 'reading the player message', discover: 'finding references', evaluate: 'checking consistency', plan: 'planning', adjudicate: 'offscreen events', impact: 'impact check', profile: 'reading the Persona', integrate: 'how the world reacts to the player', foreknow: 'what the people with you have planned', leap: 'planning the time leap', world_check: 'checking the lorebook against this game', mind: 'what the people here think and plan', relate: 'how the relations change', combat: 'judging the fight', combat_fill: 'what the fighters are', combat_who: 'who the fighters are', setting_touch: 'what of the setting the message means', setting_holder: 'whose an ability is', setting_meant: 'whether a name is meant', persona_abilities: 'reading what your character can do', world_changes: 'reading this game world changes', world_confirm: 'a second look at a rewrite of this game world' };
+const TASK_LABEL: Record<string, string> = { extract_user: 'reading the player message', discover: 'finding references', evaluate: 'checking consistency', plan: 'planning', adjudicate: 'offscreen events', impact: 'impact check', profile: 'reading the Persona', integrate: 'how the world reacts to the player', foreknow: 'what the people with you have planned', leap: 'planning the time leap', world_check: 'checking the lorebook against this game', mind: 'what the people here think and plan', relate: 'how the relations change', combat: 'judging the fight', combat_fill: 'what the fighters are', combat_who: 'who the fighters are', setting_touch: 'what of the setting the message means', setting_holder: 'whose an ability is', setting_meant: 'whether a name is meant', address_uses: 'what people call each other', address_said: 'who says a form of address', persona_abilities: 'reading what your character can do', world_changes: 'reading this game world changes', world_confirm: 'a second look at a rewrite of this game world' };
 
 /** Length and provider stats of the published reply, shown after the turn timings. */
 export interface ReplyStats { chars: number; finish?: string; outputTokens?: number; reasoningTokens?: number; maxTokens?: number }
@@ -1439,6 +1440,31 @@ export class CanonEngine {
   // ---------------------------------------------------------------------------------------------
   // Candidate review: whole-draft discovery -> fresh retrieval -> evaluator -> deterministic gate
 
+  /** What a reply refers to and claims (discover), asked once for a text: the review of a draft asks for it, and the
+   *  turn asks ahead while the forms of address of the draft are looked at (the usual draft needs no replacement, and
+   *  its review then finds the answer waiting). If its output is unusable, the review falls back to the deterministic
+   *  name matching instead of failing the turn; the review itself stays strict. */
+  private discovering = new Map<string, Promise<DiscoverOut>>();
+  private discoverReply(a: { text: string; index: GameIndex; userEntry: SourceEntry | null; operationId: string; signal?: AbortSignal; sceneSeeds: Id[] }): Promise<DiscoverOut> {
+    const discKey = `${a.operationId}|${sha256(a.text + '\n' + (a.userEntry?.text || ''))}`;
+    const have = this.discCache.get(discKey);
+    if (have) return Promise.resolve(have);
+    const going = this.discovering.get(discKey);
+    if (going) return going;
+    const p = (async () => this.rememberDiscovery(discKey, await this.withTimeout(callStructured<DiscoverOut>(this.host.model, 'discover', PROMPTS.discover, {
+      text: a.text,
+      scene_framing: a.userEntry ? `Player input: ${this.ooc(a.userEntry.text).story}` : '',
+      registry: this.registry(a.index, a.text + ' ' + (a.userEntry?.text || ''), [...a.sceneSeeds, ...fightNow(a.index.state).participants]),
+      occurrences: this.occurrenceCatalogue(a.index, a.text + ' ' + (a.userEntry?.text || '')),
+    }, { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(a.text) }), this.settings.taskTimeoutMs * 4, a.signal).catch((e) => {
+      if (!(e instanceof EngineError) || e.kind !== 'invalid_model_json') throw e;
+      this.rejects.push(`discover: unusable after retries, used built-in name matching instead (${(e as Error).message.slice(0, 160)})`);
+      return { references: [], claims: [] } as DiscoverOut;
+    })))().finally(() => this.discovering.delete(discKey));
+    this.discovering.set(discKey, p);
+    return p;
+  }
+
   async reviewCandidate(a: {
     text: string; index: GameIndex; userEntry: SourceEntry | null; operationId: string; signal?: AbortSignal; mode: 'draft' | 'retained';
     plan: PlanRevision | null; forced: boolean; sceneSeeds: Id[]; reevalReasons: string[] | null; stagedNotes: string[]; stagedHard?: Map<Id, import('../kernel').Occurrence>;
@@ -1470,19 +1496,7 @@ export class CanonEngine {
     const prof = this.campaign()?.integration ? this.profileFor(a.userEntry) : null;
     const eng = engagementView(index.state, pack);
     const decisions = eng.lines(tick);
-    const discKey = `${a.operationId}|${sha256(a.text + '\n' + (a.userEntry?.text || ''))}`;
-    // Discovery helps the review find what to look up. If its output is unusable, fall back to the
-    // deterministic name matching below instead of failing the turn; the review itself stays strict.
-    const disc = this.discCache.get(discKey) || this.rememberDiscovery(discKey, await this.withTimeout(callStructured<DiscoverOut>(this.host.model, 'discover', PROMPTS.discover, {
-      text: a.text,
-      scene_framing: a.userEntry ? `Player input: ${this.ooc(a.userEntry.text).story}` : '',
-      registry: this.registry(index, a.text + ' ' + (a.userEntry?.text || ''), [...a.sceneSeeds, ...fightNow(index.state).participants]),
-      occurrences: this.occurrenceCatalogue(index, a.text + ' ' + (a.userEntry?.text || '')),
-    }, { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(a.text) }), this.settings.taskTimeoutMs * 4, a.signal).catch((e) => {
-      if (!(e instanceof EngineError) || e.kind !== 'invalid_model_json') throw e;
-      this.rejects.push(`discover: unusable after retries, used built-in name matching instead (${(e as Error).message.slice(0, 160)})`);
-      return { references: [], claims: [] } as DiscoverOut;
-    }));
+    const disc = await this.discoverReply(a);
     // a candidate who shares a name with the player character, whom the reply does not name by a name of their own, is
     // the player character (whoIs readIds)
     const cand = (c: string) => (index.entityExists(c) ? index.whoOne(c, { text: a.text, readIds: true }) ?? c : c);
@@ -2065,6 +2079,17 @@ export class CanonEngine {
         };
         for (let attempt = 0; attempt <= this.settings.maxRepairs + (lastResort ? 1 : 0); attempt++) {
           this.setStatus('validating', attempt > this.settings.maxRepairs ? 'Re-checking final HARD repair…' : attempt ? `Re-checking repaired draft (${attempt}/${this.settings.maxRepairs})…` : 'Validating…');
+          // 称呼: a wrong form of address is one word, replaced where it stands (address.ts); the review reads the text
+          // as it will be kept. Asked beside the discovery of the draft as it came, which the review of an unchanged
+          // draft (the usual case) then finds answered.
+          if (!leapTo && !continuing) {
+            const reviewEntry = lastIsUser || op !== 'continue' ? userEntry : null;
+            void this.discoverReply({ text: candidate, index: rIndex, userEntry: reviewEntry, operationId, signal: abort.signal, sceneSeeds }).catch(() => undefined);
+            const fixed = await fixAddress({ port: this.host.model, index: rIndex, text: candidate, people: uniq([...rIndex.playerIds, ...sceneSeeds, ...rIndex.scanEntities(candidate).map((m) => m.id)]), playerText: this.ooc(userEntry?.text).story, signal: abort.signal, operationId, log: (l) => this.debugLog('task', l) });
+            for (const f of fixed.fixes) this.rejects.push(`address: kept after a fix: ${f}`);
+            if (fixed.notes.length) this.debugLog('task', { kind: 'address_notes', notes: fixed.notes });
+            candidate = fixed.text;
+          }
           void readReply(candidate);
           let review = await this.reviewCandidate({ text: candidate, index: rIndex, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, settingCarried, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
           this.checkFences(fences, excludeLast);
