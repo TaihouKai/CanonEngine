@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { makeEngine, tick, at } from './fake';
 import { ROOT, ordinary } from './helpers';
 import { PROMPTS } from '../../src/core/runtime/prompts';
-import { addressPairs, replaceIn, settleSaid, settleUses } from '../../src/core/runtime/address';
+import { addressPairs, cited, replaceIn, settleSaid, settleUses } from '../../src/core/runtime/address';
 
 const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
 function pack() {
@@ -97,6 +97,13 @@ describe('forms of address in a reply are put right where they stand', () => {
     const d = '"Doc, the nets," Tomas says.';
     expect(settleUses(d, pairs, [{ by: 'Tomas', to: 'Mira', term: 'Doc', quote: d }], { ...c, playerText: 'Tomas, call her Doc from now on.' }).text).toBe(d);
     expect(settleUses(d, pairs, [{ by: 'Tomas', to: 'Mira', term: 'Doc', quote: d }], c).text).toBe('"the medic, the nets," Tomas says.');
+    // the text speaks of the word itself (said on purpose, and remarked on): nothing of that word is replaced
+    const beat = '"Doc," Tomas says, straight-faced. Mira blinks: since when does he say "Doc"? "Doc, the nets," he goes on.';
+    const kept = settleUses(beat, pairs, [{ by: 'Tomas', to: 'Mira', term: 'Doc', quote: '"Doc, the nets," he goes on.' }], c);
+    expect(kept.text).toBe(beat);
+    expect(kept.notes.join(' ')).toContain('speaks of that word itself');
+    expect(cited('改口叫“御坂学姐”，这分明是', '御坂学姐')).toBe(true);
+    expect(cited('“御坂学姐，初春那边有新情况了。”', '御坂学姐')).toBe(false);
     // no form on record among the people of a reply: nothing is asked
     const y = makeEngine();
     await y.engine.bind(JSON.stringify(base), { startTick: tick(1, 6, 0), mode: 'new' });
@@ -119,6 +126,9 @@ describe('forms of address in a reply are put right where they stand', () => {
     expect(one.text).toBe(t);
     expect(one.notes.length).toBe(1);
     expect(one.notes[0]).toContain('Tomas calls Ash');
+    // the form spoken of, not used
+    const ask = `"Why does she say 'little crow'?" Tomas asks.`;
+    expect(settleSaid(ask, pairs, [{ term: 'little crow', of: 'Ash', by: 'Tomas', quote: ask }], c).notes).toEqual([]);
     // with a form of his own: replaced
     const withOwn = [...pairs, { by: 'tomas', to: me, forms: [{ term: 'lad', use: 'usually' as const }] }];
     const two = settleSaid(t, withOwn, [{ term: 'little crow', of: 'Ash', by: 'Tomas', quote: '"little crow, hold this," Tomas says.' }], c);

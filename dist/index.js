@@ -45217,6 +45217,9 @@ function replaceIn(text, quote, term, form) {
   SPEECH.lastIndex = 0;
   return text.slice(0, at) + fixed + text.slice(at + quote.length);
 }
+function cited(text, word) {
+  return [["\u300C", "\u300D"], ["\u300E", "\u300F"], ["\u201C", "\u201D"], ["\u2018", "\u2019"], ['"', '"'], ["'", "'"]].some(([l, r]) => text.includes(l + word + r));
+}
 function nameOf(index, term, to) {
   const low = term.toLowerCase();
   return NAMES(index, to).some((n) => n.length > 1 && (low.includes(n.toLowerCase()) || n.toLowerCase().includes(low)));
@@ -45225,6 +45228,7 @@ var NAMES = (index, id) => index.allNames(id);
 function settleUses(text, pairs, uses, c) {
   const name2 = (id) => c.index.entityName(id);
   const fixes = [];
+  const notes = [];
   for (const u of uses) {
     const pair = pairs.find((p) => name2(p.by) === u.by && name2(p.to) === u.to);
     const form = pair?.forms.find((f) => f.use === "always")?.term;
@@ -45232,12 +45236,16 @@ function settleUses(text, pairs, uses, c) {
     if (!pair || !form || !term || !u.quote || !quoteInText(u.quote, text) || !u.quote.includes(term)) continue;
     if (term.includes(form) || form.includes(term)) continue;
     if (c.playerText.includes(term)) continue;
+    if (cited(text, term)) {
+      if (!notes.some((n) => n.includes(`\u300C${term}\u300D`))) notes.push(`${u.by} calls ${u.to} \u300C${term}\u300D (their form is always \u300C${form}\u300D): left, the text speaks of that word itself`);
+      continue;
+    }
     const next = replaceIn(text, u.quote, term, form);
     if (!next || next === text) continue;
     text = next;
     fixes.push(`${u.by} called ${u.to} \u300C${term}\u300D; their form for them is always \u300C${form}\u300D: replaced ("${u.quote.slice(0, 60)}")`);
   }
-  return { text, fixes, notes: [] };
+  return { text, fixes, notes };
 }
 function settleSaid(text, pairs, said, c) {
   const name2 = (id) => c.index.entityName(id);
@@ -45251,6 +45259,7 @@ function settleSaid(text, pairs, said, c) {
     const by = c.index.whoOne(s.by, { text });
     if (!by || by === to || owners.some((p) => p.by === by)) continue;
     if (nameOf(c.index, term, to) || c.playerText.includes(term)) continue;
+    if (cited(s.quote, term)) continue;
     const own = pairs.find((p) => p.by === by && p.to === to)?.forms.find((f) => f.use !== "sometimes")?.term;
     const next = own ? replaceIn(text, s.quote, term, own) : null;
     if (next && next !== text) {
@@ -45280,7 +45289,7 @@ ${name2(p.to)}`)));
   ]);
   const one = settleUses(a.text, always, uses?.uses || [], c);
   const two = settleSaid(one.text, pairs, said?.said || [], c);
-  return { text: two.text, fixes: [...one.fixes, ...two.fixes], notes: [...notes, ...two.notes] };
+  return { text: two.text, fixes: [...one.fixes, ...two.fixes], notes: [...notes, ...one.notes, ...two.notes] };
 }
 
 // src/core/runtime/ends.ts
@@ -49043,9 +49052,9 @@ async function adjudicateInterval(args) {
   }
   return { records, basis, stagedHard, notes, forcedUsed };
 }
-function rulesOut(pack2, s, c, cited) {
+function rulesOut(pack2, s, c, cited2) {
   const ents = /* @__PURE__ */ new Set([...c.event.entity_ids, ...c.event.location_ids]);
-  return cited.some((id) => {
+  return cited2.some((id) => {
     const o = s.occurrences.get(id);
     if (!o) return false;
     const involved = [...o.actors, ...o.affected].some((x) => ents.has(x));
