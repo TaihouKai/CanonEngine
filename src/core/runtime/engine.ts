@@ -2081,11 +2081,12 @@ export class CanonEngine {
           this.setStatus('validating', attempt > this.settings.maxRepairs ? 'Re-checking final HARD repair…' : attempt ? `Re-checking repaired draft (${attempt}/${this.settings.maxRepairs})…` : 'Validating…');
           // 称呼: a wrong form of address is one word, replaced where it stands (address.ts); the review reads the text
           // as it will be kept. Asked beside the discovery of the draft as it came, which the review of an unchanged
-          // draft (the usual case) then finds answered.
+          // draft (the usual case) then finds answered. A word the player's message has, its out-of-character directions
+          // included, is the player's doing and stays.
           if (!leapTo && !continuing) {
             const reviewEntry = lastIsUser || op !== 'continue' ? userEntry : null;
             void this.discoverReply({ text: candidate, index: rIndex, userEntry: reviewEntry, operationId, signal: abort.signal, sceneSeeds }).catch(() => undefined);
-            const fixed = await fixAddress({ port: this.host.model, index: rIndex, text: candidate, people: uniq([...rIndex.playerIds, ...sceneSeeds, ...rIndex.scanEntities(candidate).map((m) => m.id)]), playerText: this.ooc(userEntry?.text).story, signal: abort.signal, operationId, log: (l) => this.debugLog('task', l) });
+            const fixed = await fixAddress({ port: this.host.model, index: rIndex, text: candidate, people: uniq([...rIndex.playerIds, ...sceneSeeds, ...rIndex.scanEntities(candidate).map((m) => m.id)]), playerText: userEntry?.text || '', signal: abort.signal, operationId, log: (l) => this.debugLog('task', l) });
             for (const f of fixed.fixes) this.rejects.push(`address: kept after a fix: ${f}`);
             if (fixed.notes.length) this.debugLog('task', { kind: 'address_notes', notes: fixed.notes });
             candidate = fixed.text;

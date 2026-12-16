@@ -52051,7 +52051,7 @@ var CanonEngine = class {
           if (!leapTo && !continuing) {
             const reviewEntry = lastIsUser || op !== "continue" ? userEntry : null;
             void this.discoverReply({ text: candidate, index: rIndex, userEntry: reviewEntry, operationId, signal: abort.signal, sceneSeeds }).catch(() => void 0);
-            const fixed = await fixAddress({ port: this.host.model, index: rIndex, text: candidate, people: uniq([...rIndex.playerIds, ...sceneSeeds, ...rIndex.scanEntities(candidate).map((m) => m.id)]), playerText: this.ooc(userEntry?.text).story, signal: abort.signal, operationId, log: (l) => this.debugLog("task", l) });
+            const fixed = await fixAddress({ port: this.host.model, index: rIndex, text: candidate, people: uniq([...rIndex.playerIds, ...sceneSeeds, ...rIndex.scanEntities(candidate).map((m) => m.id)]), playerText: userEntry?.text || "", signal: abort.signal, operationId, log: (l) => this.debugLog("task", l) });
             for (const f of fixed.fixes) this.rejects.push(`address: kept after a fix: ${f}`);
             if (fixed.notes.length) this.debugLog("task", { kind: "address_notes", notes: fixed.notes });
             candidate = fixed.text;
