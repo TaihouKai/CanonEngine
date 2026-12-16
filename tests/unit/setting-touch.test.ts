@@ -110,6 +110,10 @@ describe('设定: the touch step (what a text means of the setting without namin
     // a name the model repeats in touched is still the name (named, not meant); said both ways, it is meant
     const both = touch.accept(s, step, JSON.stringify({ touched: [{ id: 'gifted', quote: 'call her gifted' }], not_meant: [{ id: 'gifted', quote: 'nobody means it' }] }));
     expect(both).toMatchObject({ ok: true, touched: [], unmeant: [] });
+    // the quote is to show the other sense: nothing but the name itself says nothing against the entry (reported: a model
+    // put every name of a long text into not_meant, each quoted by the name alone)
+    for (const quote of ['gifted', 'Gifted', 'gift']) expect(touch.accept(s, step, JSON.stringify({ touched: [], not_meant: [{ id: 'gifted', quote }] }))).toMatchObject({ ok: true, unmeant: [], notes: ['Gifted: said not to be meant, with nothing but the name itself for it (ignored)'] });
+    expect((touch.accept(s, step, JSON.stringify({ touched: [], not_meant: [{ id: 'gifted', quote: 'gifted' }] })) as { checks?: unknown }).checks).toBeUndefined();
     // an answer without not_meant is whole
     expect(touch.accept(s, step, JSON.stringify({ touched: [] }))).toMatchObject({ ok: true, touched: [], unmeant: [] });
     expect(() => query.inPlay(s, { texts: [text], unmeant: ['nope'] })).toThrow(/unmeant/);

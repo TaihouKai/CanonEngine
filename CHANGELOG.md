@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.73.3 — 2026-12-17
+
+Kernel interface 0.8.4.
+
+- **A name called not meant with nothing but the name itself for it is ignored.** Reported: on a long command a model put every name in the text (a class, the command spell, spirit form, magecraft, divination) into `not_meant`, each quoted by the word itself. The quote is there to show the other sense; the name alone shows none. Code now leaves such a line out when the answer is read, with a note, and no request is spent on checking it (before, each cost a check, which put the name back).
+
 ## 1.73.2 — 2026-12-16
 
 - **A reading of the setting comes back empty less often.** Reported with the request itself (a setting of 277 entries): 「把刚才用过术的地方收拾干净，别让路过的普通人看出什么来。」 came back as an empty list half the time from one model at temperature 1.0 and from another at both its lowest efforts. The task ended by telling the model that leaving out an entry costs little, that adding one is the worse mistake, and that what is doubtful after one look is not in play. That was written for a model that thinks first, to keep its thinking short; the step is sent with thinking off, and there it reads as leave to answer with nothing. The passage is gone. Measured on the reported request, without thinking: the rule read 13 of 16 at temperature 1.0 (before: 7 of 12) and 8 of 8 at 0; with the second model 7 of 8 at its lowest effort (before: 2 of 6) and 6 of 6 one level up (before: 5 of 6). The six sets of the example setting read as before at both temperatures, with no more unwanted entries.

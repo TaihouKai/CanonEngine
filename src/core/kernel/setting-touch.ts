@@ -11,6 +11,7 @@ import type { Id } from './types';
 import type { WorldIndex } from './world-query';
 import { linksOf, settingNodes } from './confrontation';
 import { quoteInText, uniq } from './util';
+import { normalizeName } from './values';
 import type { NamedNode } from './setting-read';
 
 /** The model's answer. */
@@ -47,7 +48,7 @@ const line = (...parts: string[]) => parts.map((x) => String(x || '').replace(/\
  *  said not to be meant. */
 export function touchTurn(a: { index: WorldIndex; text: string; owners?: readonly Id[]; named?: readonly NamedNode[]; keys?: TouchKeys }): {
   input: Record<string, unknown>; offered: Id[];
-  accept(out: TouchOut): { touched: NamedNode[]; unmeant: Id[]; refused: { id: string; why: 'not offered' | 'words not in the text' | 'not a name in the text' }[] };
+  accept(out: TouchOut): { touched: NamedNode[]; unmeant: Id[]; refused: { id: string; why: 'not offered' | 'words not in the text' | 'not a name in the text' | 'no other sense shown' }[] };
 } | null {
   const index = a.index, L = index.world;
   const text = String(a.text || '');
@@ -72,7 +73,7 @@ export function touchTurn(a: { index: WorldIndex; text: string; owners?: readonl
   return {
     input, offered,
     accept(out) {
-      const touched: NamedNode[] = [], unmeant: Id[] = [], refused: { id: string; why: 'not offered' | 'words not in the text' | 'not a name in the text' }[] = [];
+      const touched: NamedNode[] = [], unmeant: Id[] = [], refused: { id: string; why: 'not offered' | 'words not in the text' | 'not a name in the text' | 'no other sense shown' }[] = [];
       // (an id is the first field of an entry's line: a model that copies the whole line means that entry)
       const idOf = (raw: unknown): string => { const id = String(raw || '').trim(); const first = id.split('|')[0].trim(); return !can.has(id) && can.has(first) ? first : id; };
       for (const t of out?.touched || []) {
@@ -87,6 +88,10 @@ export function touchTurn(a: { index: WorldIndex; text: string; owners?: readonl
         if (!id) continue;
         if (!isNamed.has(id)) { refused.push({ id, why: 'not a name in the text' }); continue; }
         if (!quoteInText(String(t.quote || ''), text)) { refused.push({ id, why: 'words not in the text' }); continue; }
+        // (the quote is to show the other sense: one that is only the name found says nothing against the entry)
+        const bare = (x: string): string => normalizeName(x).replace(/\s+/g, '');
+        const q = bare(String(t.quote)), found = named.find((n) => n.node === id);
+        if ([found?.words, N.get(id)?.name].some((w) => !!w && bare(w).includes(q))) { refused.push({ id, why: 'no other sense shown' }); continue; }
         // (said both to be shown and not to be meant: it is meant)
         if (!unmeant.includes(id) && !(out?.touched || []).some((x) => idOf(x?.id) === id)) unmeant.push(id);
       }

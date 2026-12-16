@@ -7703,6 +7703,12 @@ function touchTurn(a) {
           refused.push({ id, why: "words not in the text" });
           continue;
         }
+        const bare = (x) => normalizeName(x).replace(/\s+/g, "");
+        const q = bare(String(t2.quote)), found = named.find((n) => n.node === id);
+        if ([found?.words, N.get(id)?.name].some((w) => !!w && bare(w).includes(q))) {
+          refused.push({ id, why: "no other sense shown" });
+          continue;
+        }
         if (!unmeant.includes(id) && !(out?.touched || []).some((x) => idOf(x?.id) === id)) unmeant.push(id);
       }
       return { touched, unmeant, refused };
@@ -45443,7 +45449,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.73.2";
+var ENGINE_RELEASE = "1.73.3";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
