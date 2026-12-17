@@ -129,6 +129,7 @@ All three faces are served from the site (`site/assets/fonts/`, `site/css/fonts.
 ## Layout
 
 - Page width 1240px with 28px gutters; sections are 104px apart.
+- **Widths.** Everything sits inside the page measure (`--page`). The world appears in two ways only: as a panel set into the paper (the hero's right half, the pairs, the ask panel: rounded, inside the measure), or as one full-width band (the three running-engine sections of the home page, on one ground). Nothing dark runs to one edge of the window and not the other, and nothing is wider than the measure. Check a change at 1920 and 2560 wide, not only at 1440.
 - **The seam.** A told | kept split puts paper at 54% and the world at 46% of the page width, and the seam is at the same x on the hero spread, the pairs and the ask panel. On the hero the two column heads ("The story, as told" / "The world, as kept") start on one line (subgrid).
 - Below 900px the halves stack, and a story beat is placed directly above the records it made, as a paper strip inside the world field, so cause and record are on screen together.
 - Engine panels (timeline, setting graph, mind cards) sit in a `.window`: a world-field frame with a one-line bar saying what is running and linking to the Technology page that explains it. Windows may run wider than the text column.

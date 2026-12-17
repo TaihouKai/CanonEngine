@@ -97,15 +97,17 @@ html[data-lang='en'] [data-l='zh'], html[data-lang='zh'] [data-l='en'] { display
 .w ::selection { background: var(--kept); color: var(--world); }
 
 /* ---------- home: the first spread ---------- */
-.spread { display: grid; grid-template-columns: calc(max(28px, (100vw - var(--page)) / 2 + 28px) + (min(100vw, var(--page)) - 56px) * 0.54) minmax(0, 1fr); grid-template-rows: auto 1fr; position: relative; }
+/* Both halves stay inside the page measure: the world is a panel set into the paper, on the same seam as the
+   cards below it. (It used to run to the right edge of the window, which on a wide screen was a slab of nothing.) */
+.spread { max-width: var(--page); margin: 0 auto; padding: 28px 28px 0; display: grid; grid-template-columns: minmax(0, var(--seam)) minmax(0, 1fr); grid-template-rows: auto 1fr; position: relative; }
 .spread > .p, .spread > .w { display: grid; grid-template-rows: subgrid; grid-row: span 2; }
 .spread .lead { min-width: 0; }
 .spread .told, .spread .kept { align-self: start; min-width: 0; }
-.spread > .p { padding: 64px 48px 56px max(28px, calc((100vw - var(--page)) / 2 + 28px)); }
-.spread > .w { padding: 64px max(28px, calc((100vw - var(--page)) / 2 + 28px)) 56px 28px; }
-.h-told { font: 600 clamp(38px, 4.6vw, 68px)/1.06 var(--story); letter-spacing: -0.02em; color: var(--ink); }
-.h-kept { font: 700 clamp(36px, 4.4vw, 65px)/1.08 var(--engine); letter-spacing: -0.028em; color: var(--world-text); }
-html[lang^='zh'] .h-told { font-weight: 400; letter-spacing: 0; line-height: 1.2; font-size: clamp(38px, 4.8vw, 70px); }
+.spread > .p { padding: 44px 48px 40px 0; }
+.spread > .w { padding: 44px 34px 36px; border-radius: 14px; }
+.h-told { font: 600 clamp(38px, 4.4vw, 64px)/1.06 var(--story); letter-spacing: -0.02em; color: var(--ink); }
+.h-kept { font: 700 clamp(32px, 3.7vw, 54px)/1.1 var(--engine); letter-spacing: -0.028em; color: var(--world-text); }
+html[lang^='zh'] .h-told { font-weight: 400; letter-spacing: 0; line-height: 1.2; font-size: clamp(38px, 4.6vw, 66px); }
 html[lang^='zh'] .h-kept { letter-spacing: 0; line-height: 1.2; }
 .hero-sub { margin-top: 22px; font-size: 19px; line-height: 1.55; color: var(--ink-2); max-width: 34em; }
 .hero-cta { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: center; }
@@ -210,7 +212,15 @@ html[lang^='zh'] .pair .p p { line-height: 1.75; }
 .window { margin-top: 44px; border-radius: 12px; overflow: hidden; background: var(--world); color: var(--world-text); border: 1px solid var(--ink); box-shadow: 0 24px 60px -30px rgba(12, 18, 34, 0.55); }
 .window-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 1px solid var(--world-rule); font-size: 13.5px; color: var(--world-muted); }
 .window-bar b { color: var(--world-text); font-weight: 600; }
-.wide .window { --out: max(0px, (min(1480px, 100vw - 56px) - (var(--page) - 56px)) / 2); margin-left: calc(var(--out) * -1); margin-right: calc(var(--out) * -1); }
+
+/* the running engine, three sections on one ground: the page goes paper, world, paper, and no further */
+.deep { margin-top: 104px; }
+.deep .sec-head h2 { color: var(--world-text); }
+.deep .sec-head p { color: var(--world-muted); }
+.deep .window { border-color: var(--world-rule); box-shadow: none; background: var(--world-2); }
+.deep .defs { border-top-color: var(--world-text); }
+.deep .defs dt.hard { color: var(--holds); } .deep .defs dt.soft { color: var(--kept); } .deep .defs dt.free { color: var(--world-muted); } .deep .defs dt.actual { color: var(--you); }
+.deep .defs dd { color: var(--world-muted); }
 
 .defs { margin-top: 36px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1.5px solid var(--ink); }
 .defs div { padding: 18px 22px 0 0; }
@@ -368,7 +378,9 @@ html[lang^='zh'] .hub h1 { letter-spacing: 0; }
 @media (min-width: 1081px) { .side details > summary { display: none; } }
 @media (max-width: 900px) {
   .spread, .pair, .ask { grid-template-columns: minmax(0, 1fr); }
-  .spread { grid-template-rows: none; }
+  .spread { grid-template-rows: none; max-width: none; padding: 0; }
+  .spread > .w { border-radius: 0; }
+  .deep { margin-top: 72px; }
   .spread > .p, .spread > .w { display: block; grid-row: auto; padding-left: 28px; padding-right: 28px; }
   .spread > .p { padding-top: 36px; padding-bottom: 32px; }
   .spread > .w { padding-top: 36px; }
