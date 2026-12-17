@@ -256,16 +256,16 @@ export function panelRecord(idx: GameIndex, change: CombatChange, tick: number, 
   if ('fight' in change) {
     const now = fightNow(idx.state);
     const participants = uniq((change.fight.participants?.length ? change.fight.participants : now.participants.length ? now.participants : player ? [player] : []).filter((x) => idx.entityExists(x)));
-    return combatRecord(st, [], `Fight ${change.fight.ongoing ? 'on' : 'over'} (Canon Engine panel)`, { fight: { ongoing: change.fight.ongoing, participants, source: 'ui' } });
+    return combatRecord(st, [], `Fight ${change.fight.ongoing ? 'on' : 'over'} (CanonEngine panel)`, { fight: { ongoing: change.fight.ongoing, participants, source: 'ui' } });
   }
   if ('status' in change) {
     const s = change.status;
     const text = String(s.text || '').trim().slice(0, 120);
     if (!text || !idx.entityExists(s.entity)) return null;
     const minutes = 'minutes' in s && s.minutes && s.minutes > 0 ? Math.round(s.minutes) : null;
-    return combatRecord(st, [], `State of ${idx.entityName(s.entity)}: ${'removed' in s ? 'removed' : 'set'} ${text} (Canon Engine panel)`, { statuses: [{ entity: s.entity, text, ...('removed' in s ? { removed: true } : { ...(s.count != null && Number.isFinite(s.count) ? { count: Math.max(0, Math.round(s.count)) } : {}), until: minutes ? { minutes } : 'lasting' }), source: 'ui' }] });
+    return combatRecord(st, [], `State of ${idx.entityName(s.entity)}: ${'removed' in s ? 'removed' : 'set'} ${text} (CanonEngine panel)`, { statuses: [{ entity: s.entity, text, ...('removed' in s ? { removed: true } : { ...(s.count != null && Number.isFinite(s.count) ? { count: Math.max(0, Math.round(s.count)) } : {}), until: minutes ? { minutes } : 'lasting' }), source: 'ui' }] });
   }
   const sty = change.style.style;
   if (!idx.entityExists(change.style.entity) || ![sty.start, sty.force, sty.response, sty.limit, sty.stop].every((x) => String(x || '').trim())) return null;
-  return combatRecord(st, [], `对抗倾向 of ${idx.entityName(change.style.entity)} (Canon Engine panel)`, { styles: [{ entity: change.style.entity, style: { start: sty.start.trim(), force: sty.force.trim(), response: sty.response.trim(), limit: sty.limit.trim(), stop: sty.stop.trim() }, source: 'ui' }] });
+  return combatRecord(st, [], `对抗倾向 of ${idx.entityName(change.style.entity)} (CanonEngine panel)`, { styles: [{ entity: change.style.entity, style: { start: sty.start.trim(), force: sty.force.trim(), response: sty.response.trim(), limit: sty.limit.trim(), stop: sty.stop.trim() }, source: 'ui' }] });
 }

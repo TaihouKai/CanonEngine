@@ -1,7 +1,7 @@
 <header><h1>文档</h1><p class="lede">怎么玩、怎么安装、怎么集成、怎么开发。想知道 CanonEngine 为什么这样设计，请读<a href="../technology/">技术专题</a>。</p></header>
 <div class="quick w">
   <div><h2>试玩，三步</h2><ol><li>打开 <a href="../play/">CanonEngine Play</a>。</li><li>在设置里填入任意 OpenAI 兼容接口的地址、模型和密钥。</li><li>新游戏：选一个世界、一天和你的角色。</li></ol></div>
-  <div><h2>SillyTavern，三步</h2><ol><li><em>扩展 → 安装扩展</em>：<code>https://github.com/TaihouKai/SillyTavern-CanonEngine</code>，分支填 <code>release</code>。</li><li>刷新。打开 <em>Canon Engine</em> 抽屉，选择分析连接。</li><li>在使用主持人角色卡的聊天里运行设置向导，导入一个 <code>.canon.json</code> 历史包。</li></ol></div>
+  <div><h2>SillyTavern，三步</h2><ol><li><em>扩展 → 安装扩展</em>：<code>https://github.com/TaihouKai/CanonEngine</code>，分支填 <code>release</code>。</li><li>刷新。打开 <em>Canon Engine</em> 抽屉，选择分析连接。</li><li>在使用主持人角色卡的聊天里运行设置向导，导入一个 <code>.canon.json</code> 历史包。</li></ol></div>
   <div><h2>内核，三行</h2><ol><li><code>import { createWorld, reduce, query } from './canon-kernel.mjs'</code></li><li><code>const s = reduce(createWorld(def), ledger)</code></li><li><code>query.knowsOf(s, who, event)</code>，其余见<a href="../api/">参考手册</a>。</li></ol></div>
 </div>
 

@@ -631,7 +631,7 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   if (reqText.length > inp.budgetChars) {
     if (!compact) return buildPacket(inp, true);
     const need = Math.ceil((reqText.length + 2000) / 10000) * 10000;
-    throw new EngineError('capacity', `Required Canon Engine context (${reqText.length} chars: ${hist.length} history records, ${states.length} entity states) exceeds the configured budget (${inp.budgetChars}). Matched history and scene constraints are never silently dropped; raise budgetChars in Canon Engine advanced settings (高级设置) to at least ${need}.`);
+    throw new EngineError('capacity', `Required CanonEngine context (${reqText.length} chars: ${hist.length} history records, ${states.length} entity states) exceeds the configured budget (${inp.budgetChars}). Matched history and scene constraints are never silently dropped; raise budgetChars in CanonEngine advanced settings (高级设置) to at least ${need}.`);
   }
   const facts = [hist.join('\n'), states.join('\n')].filter(Boolean).join('\n');
   return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };

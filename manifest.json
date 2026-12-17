@@ -1,13 +1,13 @@
 {
-    "display_name": "Canon Engine",
+    "display_name": "CanonEngine",
     "loading_order": 200,
     "requires": [],
     "optional": [],
     "js": "dist/index.js",
     "css": "style.css",
-    "author": "Canon Engine contributors",
-    "version": "1.73.3",
-    "homePage": "",
+    "author": "CanonEngine contributors",
+    "version": "1.73.4",
+    "homePage": "https://github.com/TaihouKai/CanonEngine",
     "auto_update": false,
     "generate_interceptor": "canonEngineGenerateInterceptor"
 }

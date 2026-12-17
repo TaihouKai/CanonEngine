@@ -1,4 +1,4 @@
-// The web host: Canon Engine in a page of its own, with no other program. The conversation and the game are a saved
+// The web host: CanonEngine in a page of its own, with no other program. The conversation and the game are a saved
 // game in the browser; replies come from any OpenAI-compatible API the player connects (model.ts).
 import { deepClone, sha256, type CampaignData, type HostPort, type Interpretation, type OpType, type Persona, type PublishRequest, type SourceEntry } from '../../core';
 import type { WebModel } from './model';
@@ -68,7 +68,7 @@ export class WebHost implements HostPort {
   persona(): Persona { return { name: this.game?.persona.name || 'Player', description: this.game?.persona.description || '' }; }
   now(): number { return Date.now(); }
   log(level: 'info' | 'warn' | 'error' | 'debug', msg: string, data?: unknown): void {
-    (level === 'error' ? console.error : level === 'warn' ? console.warn : console.debug)('[Canon Engine]', msg, data ?? '');
+    (level === 'error' ? console.error : level === 'warn' ? console.warn : console.debug)('[CanonEngine]', msg, data ?? '');
   }
 
   // the player's own changes to the conversation

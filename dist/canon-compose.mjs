@@ -35807,7 +35807,7 @@ function looksLikeWorldInfo(raw2) {
   }
   return false;
 }
-var WORLD_INFO_ERROR = "This file is a SillyTavern World Info (lorebook) export. Canon Engine accepts only the new .canon.json history-pack format (schema_version 3.0.0) and has no lorebook importer. Author a new pack with HISTORY_PACK_AUTHORING_GUIDE.md and schemas/canon-pack.schema.json.";
+var WORLD_INFO_ERROR = "This file is a SillyTavern World Info (lorebook) export. CanonEngine accepts only the new .canon.json history-pack format (schema_version 3.0.0) and has no lorebook importer. Author a new pack with HISTORY_PACK_AUTHORING_GUIDE.md and schemas/canon-pack.schema.json.";
 var OLD_PACK_ERROR = 'This pack is in the old format (schema_version 1.0.0): what an entity has (\u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411, abilities) now lives in its aspects, and the setting graph is the section "setting". Rebuild it with the pack builder.';
 var PACK_2_ERROR = 'This pack is in the format before 3.0.0 (schema_version 2.0.0): the setting graph, the section it calls "combat", is the section "setting" now. Rename the section and set schema_version to "3.0.0", or rebuild the pack with the pack builder.';
 function validatePack(raw2) {

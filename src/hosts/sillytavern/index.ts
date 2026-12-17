@@ -1,4 +1,4 @@
-// Canon Engine — SillyTavern extension entry point.
+// CanonEngine — SillyTavern extension entry point.
 import { CanonEngine, ENGINE_RELEASE, deepClone, storyOnly, type OpType } from '../../core';
 import { migrateSettings, ST_DEFAULTS, type StSettings } from './settings';
 import { StHost, StModel, ctx, gen, promptReadyFirst, promptReadyLast, loadStModule, NS } from './st';
@@ -102,7 +102,7 @@ function announceDone(ok: boolean) {
     const tm = e.lastTimings;
     const secs = tm ? Math.round(tm.totalMs / 1000) : 0;
     const took = secs >= 60 ? `${Math.floor(secs / 60)}m${secs % 60}s` : `${secs}s`;
-    const who = String(ctx().name2 || 'Canon Engine');
+    const who = String(ctx().name2 || 'CanonEngine');
     const body = ok
       ? t('notifyBodyOk').replace('{name}', who).replace('{n}', String(tm?.reply?.chars ?? '?')).replace('{t}', took)
       : `${who}: ${String(rec?.reason || '').slice(0, 140)}`;

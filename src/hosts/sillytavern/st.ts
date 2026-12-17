@@ -16,7 +16,7 @@ const EXT_PROMPT_KEY = 'canon_engine_context';
 const EXT_LENGTH_KEY = 'canon_engine_length';
 // Sorts before EXT_LENGTH_KEY (ST orders injections by key), so the length note stays last at depth 0.
 const EXT_INSTRUCTION_KEY = 'canon_engine_instruction';
-// The only Canon Engine injection that ST scans for World Info keys: a short list of this turn's relevant names.
+// The only CanonEngine injection that ST scans for World Info keys: a short list of this turn's relevant names.
 const EXT_LORE_KEY = 'canon_engine_lore';
 
 export interface StModule {
@@ -102,7 +102,7 @@ export function isGenuineSystem(m: any): boolean {
   const x = m.extra || {};
   if (x.type || x.tool_invocations || x.isSmallSys) return true;
   if (m.name === 'SillyTavern System') return true;
-  // a message Canon Engine already registered as a GM reply stays one when hidden
+  // a message CanonEngine already registered as a GM reply stays one when hidden
   if (x[NS]?.mid) return false;
   return !x.api && !x.model && !Array.isArray(m.swipes);
 }
@@ -412,7 +412,7 @@ export class StHost implements HostPort {
 // -------------------------------------------------------------------------------------------------
 // Model port over ST's configured connection
 
-/** Provider-reported token use of Canon Engine's own requests (story drafts carry the engine context,
+/** Provider-reported token use of CanonEngine's own requests (story drafts carry the engine context,
  *  analysis calls carry a task tag); other extensions' requests are not counted. */
 const usage: import('../../core').TokenUsage = { input: 0, output: 0, calls: 0, unreported: 0, storyInput: 0, storyOutput: 0, costUsd: 0, storyCostUsd: 0, costUnreported: 0, diem: 0, byTask: {} };
 let usageTapped = false;
@@ -551,7 +551,7 @@ class StreamStall extends Error {}
 let lastDraftStall: string | null = null;
 
 function stallError(ms: number, what: string) {
-  return new StreamStall(`the provider sent nothing for ${Math.round(ms / 1000)}s (${what}); the connection stalled, so Canon Engine stopped waiting. Check the provider's status or request log; try again.`);
+  return new StreamStall(`the provider sent nothing for ${Math.round(ms / 1000)}s (${what}); the connection stalled, so CanonEngine stopped waiting. Check the provider's status or request log; try again.`);
 }
 
 /** Resolve p, or abort and reject when it takes longer than ms. */
@@ -692,7 +692,7 @@ export class StModel implements ModelPort {
       const svc = (c as any).ConnectionManagerRequestService;
       if (!svc) throw new Error('the analysis connection profile needs the SillyTavern Connection Manager (Connection Profiles), which is not available');
       let profile: any;
-      try { profile = svc.getProfile(profileId); } catch { throw new Error('the connection profile chosen for Canon Engine analysis no longer exists; pick another one in the Canon Engine settings'); }
+      try { profile = svc.getProfile(profileId); } catch { throw new Error('the connection profile chosen for CanonEngine analysis no longer exists; pick another one in the CanonEngine settings'); }
       try {
         // SillyTavern builds profile requests from the ACTIVE chat settings overlaid with the profile's
         // preset, so "Include Body Parameters" (e.g. Venice's disable_thinking) would otherwise come
@@ -791,7 +791,7 @@ export class StModel implements ModelPort {
             if (!empty) throw e;
             // A content filter often answers with nothing: with a backup, one larger try is enough.
             if (hasBackup && attempt >= 2) { why = `empty reply ${attempt} times`; break; }
-            if (attempt >= 3) throw new Error(`the model returned an empty reply ${attempt} times (last budget ${budget} tokens). Usual causes: a reasoning/thinking model spending the whole budget on reasoning (lower its reasoning effort, or choose a fast non-reasoning model as the analysis connection in the Canon Engine settings), a provider content filter blocking the request, or a very small max response length.`);
+            if (attempt >= 3) throw new Error(`the model returned an empty reply ${attempt} times (last budget ${budget} tokens). Usual causes: a reasoning/thinking model spending the whole budget on reasoning (lower its reasoning effort, or choose a fast non-reasoning model as the analysis connection in the CanonEngine settings), a provider content filter blocking the request, or a very small max response length.`);
             budget = Math.min(budget * 2, 16384);
           }
         }
@@ -867,7 +867,7 @@ export class StModel implements ModelPort {
         // draft whose final prompt lost the engine context.
         const captured = gen.draft?.token === token ? gen.draft.captured : null;
         if (captured && !captured.some((m: any) => typeof m.content === 'string' && m.content.includes('[CANON ENGINE CONTEXT'))) {
-          throw new EngineError('capacity', 'SillyTavern dropped the Canon Engine context from the prompt because it did not fit the configured context size. Increase “Context Size (tokens)” in the API settings, or lower budgetChars in Canon Engine advanced settings.');
+          throw new EngineError('capacity', 'SillyTavern dropped the CanonEngine context from the prompt because it did not fit the configured context size. Increase “Context Size (tokens)” in the API settings, or lower budgetChars in CanonEngine advanced settings.');
         }
         // Reasoning inside the text (auto-parse templates such as <think>): split it off as ST would.
         let text = String(out ?? '');

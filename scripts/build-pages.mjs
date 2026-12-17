@@ -5,8 +5,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 const C = 'site/content';
-const REPO = 'https://github.com/TaihouKai/SillyTavern-CanonEngine';
-const SITE = 'https://taihoukai.github.io/SillyTavern-CanonEngine/';
+const REPO = 'https://github.com/TaihouKai/CanonEngine';
+const SITE = 'https://taihoukai.github.io/CanonEngine/';
 const read = (p) => readFileSync(p, 'utf8');
 const both = (en, zh) => `<span data-l="en">${en}</span><span data-l="zh">${zh}</span>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -72,7 +72,7 @@ ${body}
         <li><a href="${REPO}/blob/main/CHANGELOG.md">${both('Changelog', '更新记录')}</a></li>
         <li><a href="${REPO}/tree/main/examples">${both('Example packs', '示例历史包')}</a></li></ul></div>
     </div>
-    <div class="foot-legal">${both('The example chronicles are fan-made data built from community wikis and game data under their own terms (CC BY-NC-SA 3.0 where stated); see examples/README.md. CanonEngine is not affiliated with the works they describe.', '示例编年史是爱好者制作的数据，取自社区维基和游戏数据，各自遵循原有条款（注明处为 CC BY-NC-SA 3.0），见 examples/README.md。CanonEngine 与它们描述的作品没有关联。')}</div>
+    <div class="foot-legal">${both(`CanonEngine is open source under the <a href="${REPO}/blob/main/LICENSE">MIT License</a>. `, `CanonEngine 以 <a href="${REPO}/blob/main/LICENSE">MIT 许可证</a>开源。`)}${both('The example chronicles are fan-made data built from community wikis and game data under their own terms (CC BY-NC-SA 3.0 where stated); see examples/LICENSE.md. CanonEngine is not affiliated with the works they describe.', '示例编年史是爱好者制作的数据，取自社区维基和游戏数据，各自遵循原有条款（注明处为 CC BY-NC-SA 3.0），见 examples/LICENSE.md。CanonEngine 与它们描述的作品没有关联。')}</div>
   </footer>
   ${script || `<script type="module">import { startShell } from '${root}js/shell.js'; startShell();</script>`}
 </body>

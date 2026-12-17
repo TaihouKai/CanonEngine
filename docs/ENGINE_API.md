@@ -3,7 +3,7 @@
 The reference of the kernel (the general engine: narrative memory and reasoning for any host) is a web page, with
 examples that run in it:
 
-**https://taihoukai.github.io/SillyTavern-CanonEngine/api/** (English and 中文)
+**https://taihoukai.github.io/CanonEngine/api/** (English and 中文)
 
 Its content is in this repository under [`site/api/ref/`](../site/api/ref/), and every example in it is run by the
 tests against the kernel it describes (`tests/unit/api-reference.test.ts`).

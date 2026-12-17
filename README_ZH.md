@@ -5,11 +5,11 @@
 <p align="center"><b>AI 负责讲故事，CanonEngine 负责记住世界。</b></p>
 
 <p align="center">
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/">网站</a> ·
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/play/">试玩</a> ·
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/technology/">技术</a> ·
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/docs/">文档</a> ·
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/api/">内核 API</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/">网站</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/play/">试玩</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/technology/">技术</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/docs/">文档</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/api/">内核 API</a> ·
 <a href="README.md">English</a>
 </p>
 
@@ -31,11 +31,11 @@ CanonEngine 是一个**叙事世界引擎**。语言模型很会讲故事，却�
 | 回复替你的角色做了决定。 | 草稿先私下写好；它让你的角色做的事，在你自己的话里找不到依据，就退回重写。 |
 | 你改了一条旧消息，故事却当没改过。 | 对话是源头。随便改，世界从对话重建。 |
 
-这不是更好的提示词，不是记忆插件，也不是世界书。它是一种分工：**世界的状态归程序；需要理解语言的事归模型，一次只问一件，回答先过检查才算数。**[它是怎么做到的](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/)
+这不是更好的提示词，不是记忆插件，也不是世界书。它是一种分工：**世界的状态归程序；需要理解语言的事归模型，一次只问一件，回答先过检查才算数。**[它是怎么做到的](https://taihoukai.github.io/CanonEngine/technology/)
 
 ## 原作：故事可以改写，锚点不会动
 
-CanonEngine 最初是为了“在一个已有的故事里玩”而做的，这也仍是只有它在做的事。载入一部作品的历史，从其中任何一天走进去。作者标为 **HARD** 的事件照样发生，走哪条路由你的选择决定；**SOFT** 事件没人改变就照原样发生；**FREE** 事件一碰就让位。你这局游戏自己的历史（**ACTUAL**）才是世界的计算依据。[原作时间线与收束](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/canon-and-convergence/)
+CanonEngine 最初是为了“在一个已有的故事里玩”而做的，这也仍是只有它在做的事。载入一部作品的历史，从其中任何一天走进去。作者标为 **HARD** 的事件照样发生，走哪条路由你的选择决定；**SOFT** 事件没人改变就照原样发生；**FREE** 事件一碰就让位。你这局游戏自己的历史（**ACTUAL**）才是世界的计算依据。[原作时间线与收束](https://taihoukai.github.io/CanonEngine/technology/canon-and-convergence/)
 
 这些都不是必需的。同一个引擎也能运行一个完全没有历史的原创世界。
 
@@ -43,9 +43,9 @@ CanonEngine 最初是为了“在一个已有的故事里玩”而做的，这�
 
 | | 适合 | 从这里开始 |
 | --- | --- | --- |
-| **试玩** | 今晚就想进到一个故事里，什么都不想装。 | [CanonEngine Play](https://taihoukai.github.io/SillyTavern-CanonEngine/play/)：选一个世界，带上任意 OpenAI 兼容模型的密钥。密钥和存档都只在你的浏览器里。 |
+| **试玩** | 今晚就想进到一个故事里，什么都不想装。 | [CanonEngine Play](https://taihoukai.github.io/CanonEngine/play/)：选一个世界，带上任意 OpenAI 兼容模型的密钥。密钥和存档都只在你的浏览器里。 |
 | **接入** | 已经在用 SillyTavern，但长篇一玩就散。 | [中文玩家指南](docs/USER_GUIDE_ZH.md) · [SillyTavern 手册（英文，最完整）](docs/SILLYTAVERN.md) |
-| **开发** | 你在做自己的游戏、跑团工具或叙事应用。 | [内核 API](https://taihoukai.github.io/SillyTavern-CanonEngine/api/) · [该接入哪一层](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/hosts-and-integration/) |
+| **开发** | 你在做自己的游戏、跑团工具或叙事应用。 | [内核 API](https://taihoukai.github.io/CanonEngine/api/) · [该接入哪一层](https://taihoukai.github.io/CanonEngine/technology/hosts-and-integration/) |
 
 ### 快速开始：SillyTavern
 
@@ -90,15 +90,15 @@ query.knowsOf(s, 'wei', 'rescue');   // false
 - 测试主要是在少数几个快速模型和中文世界上做的。别的服务商和语言应该能用，但没有实测。
 - 内核的接口有版本、有契约测试，但还没到 1.0。
 
-更多：[成本、延迟，以及会出什么错](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/cost-and-reliability/)。
+更多：[成本、延迟，以及会出什么错](https://taihoukai.github.io/CanonEngine/technology/cost-and-reliability/)。
 
 ## 去哪里找什么
 
 | | |
 | --- | --- |
-| **了解它** | [技术专题](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/)：内核、历史与状态、时间与检索、认知与头脑、设定图、程序与模型、回合流程、编辑与恢复、原作与收束、宿主、成本。 |
-| **使用它** | [文档中心](https://taihoukai.github.io/SillyTavern-CanonEngine/docs/) · [中文玩家指南](docs/USER_GUIDE_ZH.md) · [SillyTavern 手册](docs/SILLYTAVERN.md) · [兼容性](COMPATIBILITY.md) |
-| **在它上面开发** | [内核 API 参考](https://taihoukai.github.io/SillyTavern-CanonEngine/api/)（示例可直接运行） · [开发说明](docs/DEVELOPING.md) · [通用引擎设计](docs/GENERAL_ENGINE_DESIGN_ZH.md) · [架构](docs/ARCHITECTURE.md) |
+| **了解它** | [技术专题](https://taihoukai.github.io/CanonEngine/technology/)：内核、历史与状态、时间与检索、认知与头脑、设定图、程序与模型、回合流程、编辑与恢复、原作与收束、宿主、成本。 |
+| **使用它** | [文档中心](https://taihoukai.github.io/CanonEngine/docs/) · [中文玩家指南](docs/USER_GUIDE_ZH.md) · [SillyTavern 手册](docs/SILLYTAVERN.md) · [兼容性](COMPATIBILITY.md) |
+| **在它上面开发** | [内核 API 参考](https://taihoukai.github.io/CanonEngine/api/)（示例可直接运行） · [开发说明](docs/DEVELOPING.md) · [通用引擎设计](docs/GENERAL_ENGINE_DESIGN_ZH.md) · [架构](docs/ARCHITECTURE.md) |
 | **做一个世界** | [历史包编写指南](docs/HISTORY_PACK_AUTHORING_GUIDE.md) · [canon-pack-builder](tools/pack-builder/README.md) · [示例历史包](examples/README.md) |
 | **跟进** | [更新记录](CHANGELOG.md) · [测试报告](docs/TEST_REPORT.md) |
 
@@ -106,4 +106,6 @@ query.knowsOf(s, 'wei', 'rescue');   // false
 
 `examples/` 里是两部现成作品的编年史和设定图，由 canon-pack-builder 根据社区维基和游戏数据生成，再经人工更正。它们是爱好者制作的衍生数据，遵循各自来源的条款（注明处为 CC BY-NC-SA 3.0）；CanonEngine 与它们描述的作品没有关联。见 [examples/README.md](examples/README.md)。
 
-本仓库目前还没有代码的许可证文件。
+## 许可证
+
+CanonEngine 以 [MIT 许可证](LICENSE)开源。现成作品的示例历史包和随站点附带的字体不在其内：见 [NOTICE.md](NOTICE.md) 和 [examples/LICENSE.md](examples/LICENSE.md)。

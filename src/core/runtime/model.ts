@@ -435,7 +435,7 @@ async function runStructured<T>(port: ModelPort, task: TaskName, messages: ChatM
       ]);
     } catch (e) {
       if (opts.signal?.aborted) throw new EngineError('cancelled', 'operation cancelled');
-      if (timedOut) throw new EngineError('provider_failure', `model request for ${task} timed out after ${Math.round(callTimeoutMs / 1000)}s (one call, via ${port.describeTaskConnection?.() || 'the configured connection'}). The model is too slow or not responding: if it is a reasoning model, turn thinking off (Canon Engine settings → extra request parameters), choose a faster analysis connection, or raise taskTimeoutMs.`);
+      if (timedOut) throw new EngineError('provider_failure', `model request for ${task} timed out after ${Math.round(callTimeoutMs / 1000)}s (one call, via ${port.describeTaskConnection?.() || 'the configured connection'}). The model is too slow or not responding: if it is a reasoning model, turn thinking off (CanonEngine settings → extra request parameters), choose a faster analysis connection, or raise taskTimeoutMs.`);
       // Temporary provider trouble (503, 429, gateway errors, dropped connections): wait and send the
       // same request again. Nothing was produced, so this does not count as a parse attempt.
       if (isTransient((e as Error).message) && transientRetries < TRANSIENT_DELAYS_MS.length) {

@@ -110,12 +110,14 @@ Limits that public copy must not hide:
 - The kernel has no npm package: the built file is taken from the repository.
 - Other hosts (standalone games, TRPG tools) are possible, not existing.
 
-Open decisions, the owner's to make:
+Decided by the owner (2026-12-17):
 
-- **No licence file exists.** Until one is chosen, public copy says the source is on GitHub and does not say
-  "open source". Example packs carry third-party material under their own terms (`examples/README.md`).
-- **Repository and package name** (`SillyTavern-CanonEngine`, `sillytavern-canon-engine`) no longer fit; renaming
-  changes the install URL and the Pages URL.
+- **Licence:** the software is MIT (`LICENSE`); the example packs of existing works and the typefaces have their
+  own terms (`NOTICE.md`, `examples/LICENSE.md`). Public copy may say "open source" of the software, never of
+  those packs.
+- **Names:** the repository is `TaihouKai/CanonEngine` (was `SillyTavern-CanonEngine`; GitHub forwards the old
+  address, the Pages address changed), the package `canonengine`, and the extension shows itself as "CanonEngine".
+  Text sent to models still says "Canon Engine" (changing it would change what the models are given).
 
 ## Brand Commitments
 

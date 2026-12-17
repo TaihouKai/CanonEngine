@@ -162,7 +162,7 @@ Do:
 - Write English and Chinese each as its own text.
 
 Don't:
-- Call the project open source (it has no licence file), or compare it with products by name.
+- Call the example packs of existing works open source (the software is MIT; those packs are not), or compare CanonEngine with products by name.
 - Use the serif outside story text and the brand sentence, mono outside records and code, or rose for anything but the player.
 - Add glow, glass, gradients, kickers, all-caps labels or decorative numbering.
 - Present CanonEngine as a SillyTavern extension, a memory plugin, or a tool for one kind of story.

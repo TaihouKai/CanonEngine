@@ -1,4 +1,4 @@
-// Canon Engine Play: the web host's page. A title screen (new game, saved games), the game (the conversation, the
+// CanonEngine Play: the web host's page. A title screen (new game, saved games), the game (the conversation, the
 // composer, the turn's status) and the engine's own timeline window and inspector. Everything stays in the browser.
 import {
   CanonEngine, DEFAULT_SETTINGS, GraphPanel, createInspector, formatTick, formatUsd, labelForError, parseOriginLabel, setLang, t as coreT, timelineData,

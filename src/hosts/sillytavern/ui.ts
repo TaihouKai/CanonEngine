@@ -729,7 +729,7 @@ function toast(level: 'info' | 'error' | 'warning', msg: string) {
   const tr = (globalThis as any).toastr;
   // Errors stay until closed (a long turn often fails while nobody is watching); warnings linger longer than info.
   const opts = level === 'error' ? { timeOut: 0, extendedTimeOut: 0, closeButton: true, tapToDismiss: false } : level === 'warning' ? { timeOut: 15000, closeButton: true } : {};
-  if (tr) tr[level === 'error' ? 'error' : level === 'warning' ? 'warning' : 'info'](msg, 'Canon Engine', opts);
+  if (tr) tr[level === 'error' ? 'error' : level === 'warning' ? 'warning' : 'info'](msg, 'CanonEngine', opts);
   else console.log('[CanonEngine]', msg);
 }
 

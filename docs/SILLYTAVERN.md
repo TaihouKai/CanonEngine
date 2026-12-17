@@ -1,8 +1,8 @@
 # CanonEngine in SillyTavern
 
-The complete manual of the SillyTavern extension: what it does, how to install and set it up, how to play with it, what it costs and where its limits are. Nothing here is needed to use [CanonEngine Play](https://taihoukai.github.io/SillyTavern-CanonEngine/play/) or the [kernel](https://taihoukai.github.io/SillyTavern-CanonEngine/api/); for what CanonEngine is and why it is built this way, see the [README](../README.md) and [Technology](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/). 中文玩家指南：[USER_GUIDE_ZH.md](USER_GUIDE_ZH.md).
+The complete manual of the SillyTavern extension: what it does, how to install and set it up, how to play with it, what it costs and where its limits are. Nothing here is needed to use [CanonEngine Play](https://taihoukai.github.io/CanonEngine/play/) or the [kernel](https://taihoukai.github.io/CanonEngine/api/); for what CanonEngine is and why it is built this way, see the [README](../README.md) and [Technology](https://taihoukai.github.io/CanonEngine/technology/). 中文玩家指南：[USER_GUIDE_ZH.md](USER_GUIDE_ZH.md).
 
-In SillyTavern, CanonEngine runs as a browser extension with no database server, daemon or companion service. (The drawer, the windows and this manual still write the name as "Canon Engine".)
+In SillyTavern, CanonEngine runs as a browser extension with no database server, daemon or companion service. (Older versions, and parts of this manual, write the name as "Canon Engine".)
 
 - Input: a history pack `*.canon.json` (pack schema `3.0.0`, see `docs/HISTORY_PACK_AUTHORING_GUIDE.md`). SillyTavern World Info / lorebooks are **not** accepted and are never converted.
 - Play happens in the normal ST input box. Every GM reply is generated privately, checked, and only then published.
@@ -74,8 +74,10 @@ Each player message goes through these steps before a reply is published. The st
 The repository folder **is** the extension (it contains `manifest.json`, the built bundle `dist/index.js` and `style.css`; no compilation needed).
 
 1. *Extensions → Install extension* with the repository URL and **`release`** as the branch (the latest verified version; *update* keeps you on it), or copy (`git clone -b release`) this folder into **one** of
-   - `SillyTavern/data/<your-user>/extensions/SillyTavern-CanonEngine`, or
-   - `SillyTavern/public/scripts/extensions/third-party/SillyTavern-CanonEngine`.
+   - `SillyTavern/data/<your-user>/extensions/CanonEngine`, or
+   - `SillyTavern/public/scripts/extensions/third-party/CanonEngine`.
+
+   (The repository was called `SillyTavern-CanonEngine` until 2026-12-17. A copy installed under the old name keeps working and updating: GitHub forwards the old address.)
 2. Reload SillyTavern. *Extensions* now shows a **Canon Engine** drawer.
 
 Branches and versions: `release` is the latest version that was tested end to end (each one is also a tag, `v<engine version>`, e.g. `v1.54.2`; tags before 1.54.2 also carry the Toaru pack version, `v1.54.1-pack7.1.1`); `main` is development and may hold changes not yet verified — a copy installed from `main` says so in a popup, once per commit. A tag can be installed too (the branch field takes it), but SillyTavern cannot update a tag: reinstall to upgrade.

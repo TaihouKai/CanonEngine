@@ -1,5 +1,7 @@
 # Example history packs
 
+Terms: the packs of existing works here are **not** under the repository's MIT License. See [LICENSE.md](LICENSE.md).
+
 ## History packs
 
 The packs of real works that Canon Engine maintains. Load one of these to play: each is one file, with everything in it.

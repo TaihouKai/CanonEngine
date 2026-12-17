@@ -2,7 +2,7 @@
 
 内核（通用引擎：给任何宿主用的叙事记忆与推理）的参考文档是一个网页，里面的示例可以直接运行：
 
-**https://taihoukai.github.io/SillyTavern-CanonEngine/api/**（中文与 English）
+**https://taihoukai.github.io/CanonEngine/api/**（中文与 English）
 
 它的内容在本仓库的 [`site/api/ref/`](../site/api/ref/) 下；其中每个示例都由测试在它所描述的内核上实际运行
 （`tests/unit/api-reference.test.ts`）。

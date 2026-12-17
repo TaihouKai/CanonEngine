@@ -1,7 +1,7 @@
 <header><h1>Documentation</h1><p class="lede">How to play, install, integrate and build. For why CanonEngine is built the way it is, read <a href="../technology/">Technology</a>.</p></header>
 <div class="quick w">
   <div><h2>Play, in three steps</h2><ol><li>Open <a href="../play/">CanonEngine Play</a>.</li><li>In Settings, enter the address, model and key of any OpenAI-compatible API.</li><li>New game: pick a world, a day and your character.</li></ol></div>
-  <div><h2>SillyTavern, in three steps</h2><ol><li><em>Extensions → Install extension</em>: <code>https://github.com/TaihouKai/SillyTavern-CanonEngine</code>, branch <code>release</code>.</li><li>Reload. Open the <em>Canon Engine</em> drawer and choose an analysis connection.</li><li>In a chat with a game master card, run the setup and import a <code>.canon.json</code> pack.</li></ol></div>
+  <div><h2>SillyTavern, in three steps</h2><ol><li><em>Extensions → Install extension</em>: <code>https://github.com/TaihouKai/CanonEngine</code>, branch <code>release</code>.</li><li>Reload. Open the <em>Canon Engine</em> drawer and choose an analysis connection.</li><li>In a chat with a game master card, run the setup and import a <code>.canon.json</code> pack.</li></ol></div>
   <div><h2>The kernel, in three lines</h2><ol><li><code>import { createWorld, reduce, query } from './canon-kernel.mjs'</code></li><li><code>const s = reduce(createWorld(def), ledger)</code></li><li><code>query.knowsOf(s, who, event)</code> and the rest of the <a href="../api/">reference</a>.</li></ol></div>
 </div>
 

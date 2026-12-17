@@ -395,7 +395,7 @@ const result = read.accept(step, answer);
 - **多主角的 C 阶段。** 「世界主动找玩家」（联系、机会、小事）按每个主角分别推演；一条回复最多提出一件这样的事，给最久没被找过的那位（见第 11 节）。
 - **类型与 Schema。** `dist/canon-kernel.d.mts` / `.d.ts`（引擎内部的记录形式不在其中；每次构建都用一个只依赖它的调用方做类型检查）、`schemas/kernel/world.schema.json`、`entry.schema.json`。命令行支持全部步骤。
 - **补全与辨认。** 见上面第 2 项。
-- **面向使用者的参考文档**是一个网页：<https://taihoukai.github.io/SillyTavern-CanonEngine/api/>，内容在 `site/api/ref/`，每个示例都由测试实际运行。
+- **面向使用者的参考文档**是一个网页：<https://taihoukai.github.io/CanonEngine/api/>，内容在 `site/api/ref/`，每个示例都由测试实际运行。
 
 本文件列出的工作到此没有遗留项。内核内部的记录仍沿用早先的名字（例如记录种类里的 `canon_occurrence`、`player_tie`）；它们不属于公开接口，也不出现在发布的类型里，游戏层按这些名字读写，所以不改。
 

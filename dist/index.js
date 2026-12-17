@@ -38532,7 +38532,7 @@ function looksLikeWorldInfo(raw2) {
   }
   return false;
 }
-var WORLD_INFO_ERROR = "This file is a SillyTavern World Info (lorebook) export. Canon Engine accepts only the new .canon.json history-pack format (schema_version 3.0.0) and has no lorebook importer. Author a new pack with HISTORY_PACK_AUTHORING_GUIDE.md and schemas/canon-pack.schema.json.";
+var WORLD_INFO_ERROR = "This file is a SillyTavern World Info (lorebook) export. CanonEngine accepts only the new .canon.json history-pack format (schema_version 3.0.0) and has no lorebook importer. Author a new pack with HISTORY_PACK_AUTHORING_GUIDE.md and schemas/canon-pack.schema.json.";
 var OLD_PACK_ERROR = 'This pack is in the old format (schema_version 1.0.0): what an entity has (\u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411, abilities) now lives in its aspects, and the setting graph is the section "setting". Rebuild it with the pack builder.';
 var PACK_2_ERROR = 'This pack is in the format before 3.0.0 (schema_version 2.0.0): the setting graph, the section it calls "combat", is the section "setting" now. Rename the section and set schema_version to "3.0.0", or rebuild the pack with the pack builder.';
 function validatePackText(text) {
@@ -44789,7 +44789,7 @@ async function runStructured(port, task, messages, opts) {
       ]);
     } catch (e) {
       if (opts.signal?.aborted) throw new EngineError("cancelled", "operation cancelled");
-      if (timedOut) throw new EngineError("provider_failure", `model request for ${task} timed out after ${Math.round(callTimeoutMs / 1e3)}s (one call, via ${port.describeTaskConnection?.() || "the configured connection"}). The model is too slow or not responding: if it is a reasoning model, turn thinking off (Canon Engine settings \u2192 extra request parameters), choose a faster analysis connection, or raise taskTimeoutMs.`);
+      if (timedOut) throw new EngineError("provider_failure", `model request for ${task} timed out after ${Math.round(callTimeoutMs / 1e3)}s (one call, via ${port.describeTaskConnection?.() || "the configured connection"}). The model is too slow or not responding: if it is a reasoning model, turn thinking off (CanonEngine settings \u2192 extra request parameters), choose a faster analysis connection, or raise taskTimeoutMs.`);
       if (isTransient(e.message) && transientRetries < TRANSIENT_DELAYS_MS.length) {
         const wait = TRANSIENT_DELAYS_MS[transientRetries++];
         opts.log?.({ task, attempt, ok: false, error: `transient provider error, retrying in ${wait / 1e3}s: ${e.message}`, operationId: opts.operationId });
@@ -45449,7 +45449,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.73.3";
+var ENGINE_RELEASE = "1.73.4";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -47419,18 +47419,18 @@ function panelRecord(idx, change, tick, player) {
   if ("fight" in change) {
     const now = fightNow(idx.state);
     const participants = uniq((change.fight.participants?.length ? change.fight.participants : now.participants.length ? now.participants : player ? [player] : []).filter((x) => idx.entityExists(x)));
-    return combatRecord(st, [], `Fight ${change.fight.ongoing ? "on" : "over"} (Canon Engine panel)`, { fight: { ongoing: change.fight.ongoing, participants, source: "ui" } });
+    return combatRecord(st, [], `Fight ${change.fight.ongoing ? "on" : "over"} (CanonEngine panel)`, { fight: { ongoing: change.fight.ongoing, participants, source: "ui" } });
   }
   if ("status" in change) {
     const s = change.status;
     const text = String(s.text || "").trim().slice(0, 120);
     if (!text || !idx.entityExists(s.entity)) return null;
     const minutes = "minutes" in s && s.minutes && s.minutes > 0 ? Math.round(s.minutes) : null;
-    return combatRecord(st, [], `State of ${idx.entityName(s.entity)}: ${"removed" in s ? "removed" : "set"} ${text} (Canon Engine panel)`, { statuses: [{ entity: s.entity, text, ..."removed" in s ? { removed: true } : { ...s.count != null && Number.isFinite(s.count) ? { count: Math.max(0, Math.round(s.count)) } : {}, until: minutes ? { minutes } : "lasting" }, source: "ui" }] });
+    return combatRecord(st, [], `State of ${idx.entityName(s.entity)}: ${"removed" in s ? "removed" : "set"} ${text} (CanonEngine panel)`, { statuses: [{ entity: s.entity, text, ..."removed" in s ? { removed: true } : { ...s.count != null && Number.isFinite(s.count) ? { count: Math.max(0, Math.round(s.count)) } : {}, until: minutes ? { minutes } : "lasting" }, source: "ui" }] });
   }
   const sty = change.style.style;
   if (!idx.entityExists(change.style.entity) || ![sty.start, sty.force, sty.response, sty.limit, sty.stop].every((x) => String(x || "").trim())) return null;
-  return combatRecord(st, [], `\u5BF9\u6297\u503E\u5411 of ${idx.entityName(change.style.entity)} (Canon Engine panel)`, { styles: [{ entity: change.style.entity, style: { start: sty.start.trim(), force: sty.force.trim(), response: sty.response.trim(), limit: sty.limit.trim(), stop: sty.stop.trim() }, source: "ui" }] });
+  return combatRecord(st, [], `\u5BF9\u6297\u503E\u5411 of ${idx.entityName(change.style.entity)} (CanonEngine panel)`, { styles: [{ entity: change.style.entity, style: { start: sty.start.trim(), force: sty.force.trim(), response: sty.response.trim(), limit: sty.limit.trim(), stop: sty.stop.trim() }, source: "ui" }] });
 }
 
 // src/core/hostility/turn.ts
@@ -47596,12 +47596,12 @@ function hostilityPanelRecord(idx, change, tick, player) {
   if ("end" in change) {
     const g = grudgesNow(idx.state, tick).find((x) => x.holder === change.end);
     if (!g) return null;
-    return hostilityRecord(st, [], `${idx.entityName(g.holder)}: grudge taken away (Canon Engine panel)`, { consequences: [grudgeChange({ holder: g.holder, ...g.target !== null ? { target: g.target } : {}, why: g.why, quote: g.quote, comes: g.comes, ended: "ui", source: "ui" })] });
+    return hostilityRecord(st, [], `${idx.entityName(g.holder)}: grudge taken away (CanonEngine panel)`, { consequences: [grudgeChange({ holder: g.holder, ...g.target !== null ? { target: g.target } : {}, why: g.why, quote: g.quote, comes: g.comes, ended: "ui", source: "ui" })] });
   }
   const name2 = change.add.name.trim();
   const ids = idx.resolveEntity(name2).ids.filter((id) => id !== player && idx.entityKind(id) === "person");
   if (ids.length !== 1 || !change.add.why.trim()) return null;
-  return hostilityRecord(st, [], `${idx.entityName(ids[0])}: grudge against the player (Canon Engine panel)`, { consequences: [grudgeChange({ holder: ids[0], why: change.add.why.trim().slice(0, 200), quote: "", comes: defaultComes(tick), source: "ui" })] });
+  return hostilityRecord(st, [], `${idx.entityName(ids[0])}: grudge against the player (CanonEngine panel)`, { consequences: [grudgeChange({ holder: ids[0], why: change.add.why.trim().slice(0, 200), quote: "", comes: defaultComes(tick), source: "ui" })] });
 }
 
 // src/core/runtime/replay.ts
@@ -48226,7 +48226,7 @@ function buildPacket(inp, compact = false) {
   if (reqText.length > inp.budgetChars) {
     if (!compact) return buildPacket(inp, true);
     const need = Math.ceil((reqText.length + 2e3) / 1e4) * 1e4;
-    throw new EngineError("capacity", `Required Canon Engine context (${reqText.length} chars: ${hist.length} history records, ${states.length} entity states) exceeds the configured budget (${inp.budgetChars}). Matched history and scene constraints are never silently dropped; raise budgetChars in Canon Engine advanced settings (\u9AD8\u7EA7\u8BBE\u7F6E) to at least ${need}.`);
+    throw new EngineError("capacity", `Required CanonEngine context (${reqText.length} chars: ${hist.length} history records, ${states.length} entity states) exceeds the configured budget (${inp.budgetChars}). Matched history and scene constraints are never silently dropped; raise budgetChars in CanonEngine advanced settings (\u9AD8\u7EA7\u8BBE\u7F6E) to at least ${need}.`);
   }
   const facts = [hist.join("\n"), states.join("\n")].filter(Boolean).join("\n");
   return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };
@@ -50395,8 +50395,8 @@ var CanonEngine = class {
     this.packUnreadable = errors.slice(0, 3).map((e) => `${e.path} ${e.message}`).join("; ");
     const what = `${c.packRef?.title || c.packRef?.packId || c.packSnapshot?.title || "?"} v${c.packVersion}`;
     return new EngineError("pack_outdated", this.tr(
-      `\u672C\u5BF9\u8BDD\u7684\u5386\u53F2\u5305\uFF08${what}\uFF09\u662F\u65E7\u683C\u5F0F\uFF0C\u8FD9\u4E00\u7248 Canon Engine \u8BFB\u4E0D\u4E86\uFF08${this.packUnreadable}\uFF09\u3002\u8BF7\u7528\u300C\u66F4\u6362\u5386\u53F2\u5305\u300D\u6362\u6210\u65B0\u7248\u5386\u53F2\u5305\uFF08\u4F1A\u5148\u5BFC\u51FA\u5907\u4EFD\uFF09\uFF1B\u5BF9\u8BDD\u91CC\u7684\u6D88\u606F\u90FD\u4E0D\u53D8\uFF0C\u6362\u5305\u540E\u6309\u65B0\u5305\u91CD\u65B0\u68C0\u67E5\u3002`,
-      `The history pack of this chat (${what}) is in an older format this version of Canon Engine does not read (${this.packUnreadable}). Use Update pack to change to a current pack (a backup is exported first); the chat's messages stay as they are and are checked again against the new pack.`
+      `\u672C\u5BF9\u8BDD\u7684\u5386\u53F2\u5305\uFF08${what}\uFF09\u662F\u65E7\u683C\u5F0F\uFF0C\u8FD9\u4E00\u7248 CanonEngine \u8BFB\u4E0D\u4E86\uFF08${this.packUnreadable}\uFF09\u3002\u8BF7\u7528\u300C\u66F4\u6362\u5386\u53F2\u5305\u300D\u6362\u6210\u65B0\u7248\u5386\u53F2\u5305\uFF08\u4F1A\u5148\u5BFC\u51FA\u5907\u4EFD\uFF09\uFF1B\u5BF9\u8BDD\u91CC\u7684\u6D88\u606F\u90FD\u4E0D\u53D8\uFF0C\u6362\u5305\u540E\u6309\u65B0\u5305\u91CD\u65B0\u68C0\u67E5\u3002`,
+      `The history pack of this chat (${what}) is in an older format this version of CanonEngine does not read (${this.packUnreadable}). Use Update pack to change to a current pack (a backup is exported first); the chat's messages stay as they are and are checked again against the new pack.`
     ));
   }
   /** Store a pack and check the stored copy; returns its reference. */
@@ -50484,7 +50484,7 @@ var CanonEngine = class {
    *  (it is cancelled: what it would work out is for the campaign as it was; rebuilds already waiting run without
    *  the model). The change does its own rebuild inside, with reconcileInner. */
   async change(fn) {
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; try again when it is done.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; try again when it is done.");
     return this.changeNow(fn);
   }
   async changeNow(fn) {
@@ -50546,8 +50546,8 @@ var CanonEngine = class {
     return this.change(() => this.bindNow(packText, opts));
   }
   async bindNow(packText, opts) {
-    if (!this.host.chatId()) throw new EngineError("incompatible_adapter", "No chat is open. Open a character chat first, then enable Canon Engine for it.");
-    if (this.host.isGroup()) throw new EngineError("incompatible_adapter", "Group chats are not supported yet (no validated designated-GM adapter). Canon Engine was not activated.");
+    if (!this.host.chatId()) throw new EngineError("incompatible_adapter", "No chat is open. Open a character chat first, then enable CanonEngine for it.");
+    if (this.host.isGroup()) throw new EngineError("incompatible_adapter", "Group chats are not supported yet (no validated designated-GM adapter). CanonEngine was not activated.");
     const r = validatePackText(packText);
     if (!r.ok || !r.loaded) throw new EngineError("invalid_pack", r.errors.map((e) => `${e.path}: ${e.message}`).join("\n"));
     const L = r.loaded;
@@ -51008,7 +51008,7 @@ var CanonEngine = class {
         const to = jumpOf(s);
         if (to !== null) timeJumpTo = Math.max(timeJumpTo ?? 0, to);
       } else if (s.kind === "ooc_config_request") {
-        configRequests.push(`Out-of-character request "${s.quote}" was not applied to the engine. Use Canon Engine settings to change the binding or disable it.`);
+        configRequests.push(`Out-of-character request "${s.quote}" was not applied to the engine. Use CanonEngine settings to change the binding or disable it.`);
       } else {
         intents.push({ quote: s.quote, summary: `[${s.kind}] ${s.summary}` });
       }
@@ -51697,7 +51697,7 @@ var CanonEngine = class {
    *  mode) also each draft's text and the reviewer's notes that did not block it. */
   failureReport(trace, tm, drafts = false) {
     const dur = (ms) => ms >= 6e4 ? `${Math.floor(ms / 6e4)}m${Math.round(ms % 6e4 / 1e3)}s` : `${Math.round(ms / 1e3)}s`;
-    const lines = [`Canon Engine ${ENGINE_RELEASE} \u2014 ${trace.outcome === "committed" ? "turn" : `${trace.outcome} turn`} (${trace.op}) at ${new Date(this.host.now()).toLocaleString()}, took ${dur(tm.totalMs)}`];
+    const lines = [`CanonEngine ${ENGINE_RELEASE} \u2014 ${trace.outcome === "committed" ? "turn" : `${trace.outcome} turn`} (${trace.op}) at ${new Date(this.host.now()).toLocaleString()}, took ${dur(tm.totalMs)}`];
     if (trace.outcome !== "committed") lines.push("", `Error: ${trace.error || "(unknown)"}`);
     if (!trace.attempts.length) lines.push("", "No draft was reviewed.");
     trace.attempts.forEach((a, i) => {
@@ -51889,7 +51889,7 @@ var CanonEngine = class {
    *  "model request timed out after 300s". */
   draftTimeoutMessage() {
     const s = Math.round(this.settings.draftTimeoutMs / 1e3);
-    return `the story model did not finish the reply within ${s}s (the reply timeout, draftTimeoutMs = ${this.settings.draftTimeoutMs}). A reasoning model can think for minutes before writing: lower its reasoning effort (e.g. reasoning_effort in the story connection's extra body parameters), or raise "Reply timeout (ms)" in the Canon Engine advanced settings. The provider may still bill what it generated before the stop.`;
+    return `the story model did not finish the reply within ${s}s (the reply timeout, draftTimeoutMs = ${this.settings.draftTimeoutMs}). A reasoning model can think for minutes before writing: lower its reasoning effort (e.g. reasoning_effort in the story connection's extra body parameters), or raise "Reply timeout (ms)" in the CanonEngine advanced settings. The provider may still bill what it generated before the stop.`;
   }
   debugLog(kind, data) {
     if (this.settings.debug) this.host.log("debug", `[${kind}]`, data);
@@ -51902,11 +51902,11 @@ var CanonEngine = class {
     const c0 = this.campaign();
     if (!c0 || !c0.enabled) return false;
     if (this.host.isGroup()) {
-      this.notice("error", "Canon Engine does not support group chats; generation was blocked to avoid an unprotected turn.");
+      this.notice("error", "CanonEngine does not support group chats; generation was blocked to avoid an unprotected turn.");
       return false;
     }
     if (this.opActive) {
-      this.notice("warn", "Canon Engine is already working on a reply. Wait or cancel it first.");
+      this.notice("warn", "CanonEngine is already working on a reply. Wait or cancel it first.");
       return false;
     }
     if (this.host.isWriter && !this.host.isWriter()) {
@@ -52860,8 +52860,8 @@ ${persona.description}`, pack2).map((l) => `${l.title}${l.via === "related" ? " 
       }
     }));
     if (unchecked.length) this.notice("warn", this.tr(
-      `\u672C\u5C40\u8BBE\u5B9A\uFF1A\u6709 ${unchecked.length} \u6761\u6CA1\u80FD\u68C0\u67E5\uFF08\u6A21\u578B\u8D85\u65F6\u6216\u8FDE\u7EED\u51FA\u9519\u4E24\u6B21\uFF09\uFF0C\u5DF2\u5217\u5728 Canon Engine \u9762\u677F\u91CC\uFF0C\u70B9\u300C\u91CD\u65B0\u68C0\u67E5\u300D\u518D\u67E5\u3002`,
-      `This game's world: ${unchecked.length} text(s) could not be checked (the model timed out or failed twice); they are listed in the Canon Engine panel \u2014 Check again checks them.`
+      `\u672C\u5C40\u8BBE\u5B9A\uFF1A\u6709 ${unchecked.length} \u6761\u6CA1\u80FD\u68C0\u67E5\uFF08\u6A21\u578B\u8D85\u65F6\u6216\u8FDE\u7EED\u51FA\u9519\u4E24\u6B21\uFF09\uFF0C\u5DF2\u5217\u5728 CanonEngine \u9762\u677F\u91CC\uFF0C\u70B9\u300C\u91CD\u65B0\u68C0\u67E5\u300D\u518D\u67E5\u3002`,
+      `This game's world: ${unchecked.length} text(s) could not be checked (the model timed out or failed twice); they are listed in the CanonEngine panel \u2014 Check again checks them.`
     ));
     await this.flushMemo();
     const res = worldResults(items4, [known, ...outs]);
@@ -53057,8 +53057,8 @@ ${lines.join("\n")}`;
     if (!samePersona(latest.profile.personaHash, persona) && !samePersona(c.personaKeptHash, persona) && this.personaNoticeHash !== h) {
       this.personaNoticeHash = h;
       this.notice("warn", this.tr(
-        `\u5F53\u524D\u7684 Persona\uFF08"${persona.name}"\uFF09\u548C\u672C\u5C40\u7684\u73A9\u5BB6\uFF08"${latest.profile.personaName}"\uFF09\u4E0D\u540C\u3002\u672C\u5C40\u4F1A\u4FDD\u7559\u539F\u6765\u7684\u8EAB\u4EFD\uFF0C\u76F4\u5230\u4F60\u5728 Canon Engine \u9762\u677F\u91CC\u9009\u300C\u66F4\u65B0\u672C\u5C40\u8EAB\u4EFD\u300D\uFF08\u9009\u300C\u4FDD\u7559\u672C\u5C40\u8EAB\u4EFD\u300D\u5219\u4E0D\u518D\u63D0\u793A\uFF09\u3002`,
-        `The active Persona ("${persona.name}") differs from this game's player ("${latest.profile.personaName}"). This game keeps its identity until you choose Update this game's identity in the Canon Engine panel (or Keep this game's identity to stop this notice).`
+        `\u5F53\u524D\u7684 Persona\uFF08"${persona.name}"\uFF09\u548C\u672C\u5C40\u7684\u73A9\u5BB6\uFF08"${latest.profile.personaName}"\uFF09\u4E0D\u540C\u3002\u672C\u5C40\u4F1A\u4FDD\u7559\u539F\u6765\u7684\u8EAB\u4EFD\uFF0C\u76F4\u5230\u4F60\u5728 CanonEngine \u9762\u677F\u91CC\u9009\u300C\u66F4\u65B0\u672C\u5C40\u8EAB\u4EFD\u300D\uFF08\u9009\u300C\u4FDD\u7559\u672C\u5C40\u8EAB\u4EFD\u300D\u5219\u4E0D\u518D\u63D0\u793A\uFF09\u3002`,
+        `The active Persona ("${persona.name}") differs from this game's player ("${latest.profile.personaName}"). This game keeps its identity until you choose Update this game's identity in the CanonEngine panel (or Keep this game's identity to stop this notice).`
       ));
     }
   }
@@ -53128,7 +53128,7 @@ ${lines.join("\n")}`;
   /** 重新评估 (尚未发生的可能接触): ask the world-reaction step again now, ignoring the cached result. Suggestions
    *  only — nothing is recorded; the next turn offers the GM one of the new ones. */
   async refreshIntegration() {
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; try again when it is done.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; try again when it is done.");
     const prof = this.playerProfile();
     if (!this.campaign() || !this.current || !prof) throw new EngineError("incompatible_adapter", "Narrative integration is not active in this chat.");
     const abort = new AbortController();
@@ -53400,7 +53400,7 @@ ${lines.join("\n")}`;
     } catch {
       throw new EngineError("invalid_pack", "backup is not valid JSON");
     }
-    if (data.format !== "canon-engine-backup" || !data.campaign) throw new EngineError("invalid_pack", "not a Canon Engine backup file");
+    if (data.format !== "canon-engine-backup" || !data.campaign) throw new EngineError("invalid_pack", "not a CanonEngine backup file");
     if ((data.version || 0) > STORAGE_VERSION) throw new EngineError("incompatible_adapter", "backup was written by a newer storage version");
     const camp = data.campaign;
     if (!camp.packSnapshot) throw new EngineError("invalid_pack", "the backup does not contain its history pack");
@@ -53470,7 +53470,7 @@ ${lines.join("\n")}`;
   async forceComplete(eventId) {
     const c = this.campaign();
     if (!c || !this.current) throw new EngineError("incompatible_adapter", "engine state unavailable");
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; wait or cancel it first.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; wait or cancel it first.");
     this.assertReplayComplete();
     const state0 = this.current.replay.state;
     if (state0.settled.get(eventId)?.disposition === "occurred") return;
@@ -53494,14 +53494,14 @@ ${lines.join("\n")}`;
   assertReplayComplete() {
     const issue = this.current?.replay.issue;
     if (!issue) return;
-    throw new EngineError("incompatible_adapter", `Canon Engine is stopped at message ${issue.index} (${issue.status}): ${(issue.reasons[0] || "").slice(0, 160)} ${this.tr(" \u2014\u2014 \u8BF7\u5148\u5904\u7406\u5B83\uFF08\u300C\u91CD\u8BD5\u300D\u4F1A\u91CD\u65B0\u68C0\u67E5\uFF09\uFF0C\u518D\u8BD5\u4E00\u6B21\u3002", " \u2014 resolve that first (Retry re-checks it), then try again.")}`);
+    throw new EngineError("incompatible_adapter", `CanonEngine is stopped at message ${issue.index} (${issue.status}): ${(issue.reasons[0] || "").slice(0, 160)} ${this.tr(" \u2014\u2014 \u8BF7\u5148\u5904\u7406\u5B83\uFF08\u300C\u91CD\u8BD5\u300D\u4F1A\u91CD\u65B0\u68C0\u67E5\uFF09\uFF0C\u518D\u8BD5\u4E00\u6B21\u3002", " \u2014 resolve that first (Retry re-checks it), then try again.")}`);
   }
   /** 当前时空: move the scene to a time frame by hand (the reviewer missed a move between frames). Anchored after the
    *  last message like 强制完成; later replies are told the new frame. */
   async setSceneFrame(frameId) {
     const c = this.campaign();
     if (!c || !this.current) throw new EngineError("incompatible_adapter", "engine state unavailable");
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; wait or cancel it first.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; wait or cancel it first.");
     const pack2 = this.pack();
     if (frameId !== MAIN_FRAME && !pack2.frames.frames.has(frameId)) throw new EngineError("incompatible_adapter", `unknown time frame "${frameId}"`);
     this.assertReplayComplete();
@@ -53532,7 +53532,7 @@ ${lines.join("\n")}`;
   async undoForce(eventId) {
     const c = this.campaign();
     if (!c) return;
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; wait or cancel it first.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; wait or cancel it first.");
     await this.exclusive(async () => {
       c.manualRecords = (c.manualRecords || []).filter((m) => m.record.packEventId !== eventId);
       c.configRevisions.push({ at: this.host.now(), summary: `undid forced completion: ${eventId}` });
@@ -53549,7 +53549,7 @@ ${lines.join("\n")}`;
   async concludeEvent(eventId) {
     const c = this.campaign();
     if (!c || !this.current) throw new EngineError("incompatible_adapter", "engine state unavailable");
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; wait or cancel it first.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; wait or cancel it first.");
     this.assertReplayComplete();
     const pack2 = this.pack();
     const t2 = pack2.timeIndex.find((x) => x.id === eventId);
@@ -53602,7 +53602,7 @@ ${lines.join("\n")}`;
   async linkEvent(eventId, occurrenceIds, disposition) {
     const c = this.campaign();
     if (!c || !this.current) throw new EngineError("incompatible_adapter", "engine state unavailable");
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; wait or cancel it first.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; wait or cancel it first.");
     this.assertReplayComplete();
     if (!occurrenceIds.length) throw new EngineError("incompatible_adapter", "Choose at least one story event to link.");
     const linked = await this.withRelations(linkedCompletion(this.pack(), this.current.replay.state, eventId, occurrenceIds, disposition), "link_event");
@@ -53648,7 +53648,7 @@ ${lines.join("\n")}`;
   async reanalyzeOccurrences(occIds) {
     const c = this.campaign();
     if (!c || !this.current) throw new EngineError("incompatible_adapter", "engine state unavailable");
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; wait or cancel it first.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; wait or cancel it first.");
     const src = this.occurrenceSources(occIds);
     if (!src.length) throw new EngineError("incompatible_adapter", "These events were not recorded from a chat message (starting history or added by hand); there is nothing to re-analyse.");
     await this.exclusive(async () => {
@@ -53668,7 +53668,7 @@ ${lines.join("\n")}`;
   async reanalyzeEvent(eventId) {
     const c = this.campaign();
     if (!c || !this.current) throw new EngineError("incompatible_adapter", "engine state unavailable");
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; wait or cancel it first.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; wait or cancel it first.");
     if (this.current.index.afterStory(eventId).length) return this.mergeAfterStory(eventId);
     const src = this.reanalyzableSource(eventId);
     if (!src) throw new EngineError("incompatible_adapter", this.tr("\u8FD9\u4E2A\u7ED3\u679C\u4E0D\u662F\u4ECE\u804A\u5929\u6D88\u606F\u91CC\u8BB0\u4E0B\u7684\uFF08\u5F00\u5C40\u5386\u53F2\u6216\u300C\u5F3A\u5236\u5B8C\u6210\u300D\uFF09\uFF0C\u6CA1\u6709\u53EF\u91CD\u65B0\u5206\u6790\u7684\u5185\u5BB9\u3002", "This result was not recorded from a chat message (starting history or Force complete); there is nothing to re-analyse."));
@@ -53802,7 +53802,7 @@ ${lines.join("\n")}`;
   async digestEvents(signal) {
     const c = this.campaign();
     if (!c || !this.current) throw new EngineError("incompatible_adapter", "engine state unavailable");
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; wait or cancel it first.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; wait or cancel it first.");
     const state = this.current.replay.state;
     const origin = c.binding.originDate || null;
     const names = (ids) => ids.map((x) => this.current.index.entityName(x)).join("\u3001");
@@ -53909,7 +53909,7 @@ ${lines.join("\n")}`;
    *  state of someone (null: taken away), someone's 对抗倾向 (null: back to what the pack or play says) — kept as a
    *  record after the current last message, like the panel's relation changes. */
   async editCombat(change) {
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; try again when it is done.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; try again when it is done.");
     const c = this.campaign();
     if (!c || !this.current) return;
     const rec = panelRecord(this.current.index, change, this.current.replay.state.clock.lo, this.playerProfile()?.profile.playerId ?? null);
@@ -53933,7 +53933,7 @@ ${lines.join("\n")}`;
   }
   /** 主动敌对 from the panel: take a grudge away, or add one; a record like any other. */
   async editHostility(change) {
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; try again when it is done.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; try again when it is done.");
     const c = this.campaign();
     if (!c || !this.current) return false;
     const rec = hostilityPanelRecord(this.current.index, change, this.current.replay.state.clock.lo, this.playerProfile()?.profile.playerId ?? null);
@@ -53954,7 +53954,7 @@ ${lines.join("\n")}`;
    *  (deny), or the player's own earlier word taken back (undo: the panel's record). False: nobody by that name, or
    *  nothing to take back. */
   async editNames(change) {
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; try again when it is done.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; try again when it is done.");
     const c = this.campaign();
     if (!c || !this.current) return false;
     const idx = this.current.index;
@@ -53962,7 +53962,7 @@ ${lines.join("\n")}`;
       const had = (c.manualRecords || []).length;
       c.manualRecords = (c.manualRecords || []).filter((m) => !(m.record.kind === "naming" && m.record.recordId === change.undo));
       if (c.manualRecords.length === had) return false;
-      c.configRevisions.push({ at: this.host.now(), summary: "Names: the player took back their word (Canon Engine panel)" });
+      c.configRevisions.push({ at: this.host.now(), summary: "Names: the player took back their word (CanonEngine panel)" });
     } else {
       const words = ("add" in change ? change.add.words : change.deny.words).trim().slice(0, 80);
       const who = "add" in change ? change.add.who.trim() : change.deny.id;
@@ -53981,7 +53981,7 @@ ${lines.join("\n")}`;
         eventOccurrenceIds: [],
         visibility: { mode: "public", knower_ids: [] },
         evidenceKind: "direct",
-        summary: `Names: \u300C${words}\u300D ${"add" in change ? "is" : "is not"} ${idx.entityName(exact[0])} (Canon Engine panel)`,
+        summary: `Names: \u300C${words}\u300D ${"add" in change ? "is" : "is not"} ${idx.entityName(exact[0])} (CanonEngine panel)`,
         names: [{ words, id: exact[0], quote: "", source: "ui", ..."deny" in change ? { removed: true } : {} }]
       };
       const last2 = this.host.readTranscript().filter((e) => e.role !== "system").slice(-1)[0];
@@ -54137,7 +54137,7 @@ ${lines.join("\n")}`;
    *  as a UI decision after the current last message (the same stance, quote and time limit, with the flag), so it
    *  is replayed like the others and follows edits, swipes and branches. */
   async setDecisionStrong(scopeKind, scopeRef, strong) {
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; try again when it is done.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; try again when it is done.");
     const c = this.campaign();
     const st = this.current?.replay.state;
     if (!c || !st) return;
@@ -54153,7 +54153,7 @@ ${lines.join("\n")}`;
       factsSetOrUnset: [],
       eventOccurrenceIds: [],
       visibility: { mode: "public", knower_ids: [] },
-      summary: `Player ${strong ? "made binding" : "made a wish again"}: ${cur.scopeLabel} (Canon Engine panel)`,
+      summary: `Player ${strong ? "made binding" : "made a wish again"}: ${cur.scopeLabel} (CanonEngine panel)`,
       evidenceKind: "direct",
       engagement: { scopeKind, scopeRef, scopeLabel: cur.scopeLabel, stance: cur.stance, quote: cur.quote, until: cur.until ?? null, source: "ui", strong }
     };
@@ -54165,7 +54165,7 @@ ${lines.join("\n")}`;
   /** 接受 / 拒绝 / 完成 / 重新接受 on a contact (叙事融入 panel): the player's decision on that matter, kept as a UI
    *  decision after the current last message and replayed like one in a message (scope: that contact). */
   async answerContact(recordId, stance) {
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; try again when it is done.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; try again when it is done.");
     const c = this.campaign();
     const st = this.current?.replay.state;
     const k = st?.contacts.find((x) => x.recordId === recordId);
@@ -54181,7 +54181,7 @@ ${lines.join("\n")}`;
       factsSetOrUnset: [],
       eventOccurrenceIds: [],
       visibility: { mode: "public", knower_ids: [] },
-      summary: `Player ${stance} ${label} (Canon Engine panel)`.slice(0, 400),
+      summary: `Player ${stance} ${label} (CanonEngine panel)`.slice(0, 400),
       evidenceKind: "direct",
       engagement: { scopeKind: "contact", scopeRef: recordId, scopeLabel: label.slice(0, 300), stance, quote: "", until: null, source: "ui" }
     };
@@ -54193,7 +54193,7 @@ ${lines.join("\n")}`;
   /** 允许再次接触: an explicit UI decision that reopens a scope the player declined (kept as their decision, after
    *  the current last message; replayed like a decision in a message). */
   async reopenScope(scopeKind, scopeRef, label) {
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; try again when it is done.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; try again when it is done.");
     const c = this.campaign();
     if (!c) return;
     if (scopeKind === "event") label = this.pack().events.get(scopeRef)?.title || label;
@@ -54208,7 +54208,7 @@ ${lines.join("\n")}`;
       factsSetOrUnset: [],
       eventOccurrenceIds: [],
       visibility: { mode: "public", knower_ids: [] },
-      summary: `Player allowed contact again: ${label} (Canon Engine panel)`,
+      summary: `Player allowed contact again: ${label} (CanonEngine panel)`,
       evidenceKind: "direct",
       engagement: { scopeKind, scopeRef, scopeLabel: label, stance: "reopened", quote: "", until: null, source: "ui" }
     };
@@ -54223,7 +54223,7 @@ ${lines.join("\n")}`;
    *  chat); what the user gives is the whole of it — what they are to each other, each side (how they see and address
    *  the other) and how they are together — and replaces the relation there. */
   async editTie(kind, who, name2, patch) {
-    if (this.opActive) throw new EngineError("incompatible_adapter", "Canon Engine is working on a reply; try again when it is done.");
+    if (this.opActive) throw new EngineError("incompatible_adapter", "CanonEngine is working on a reply; try again when it is done.");
     const c = this.campaign();
     name2 = String(name2 || "").trim();
     if (!c || !name2) return;
@@ -54247,7 +54247,7 @@ ${lines.join("\n")}`;
       rec = {
         ...base,
         kind: "relation",
-        summary: `Relationship: ${name2} ${patch ? "set" : "removed"} (Canon Engine panel)`,
+        summary: `Relationship: ${name2} ${patch ? "set" : "removed"} (CanonEngine panel)`,
         ...made.length ? { runtimeEntities: made } : {},
         relations: [{
           people: [me, id],
@@ -54266,7 +54266,7 @@ ${lines.join("\n")}`;
       rec = {
         ...base,
         kind: "player_tie",
-        summary: `Who knows: ${name2} ${patch ? "set" : "removed"} (Canon Engine panel)`,
+        summary: `Who knows: ${name2} ${patch ? "set" : "removed"} (CanonEngine panel)`,
         tie: { who: id, name: name2, level: patch?.level || "identity", about: String(patch?.about || "").trim().slice(0, 400), quote: "", source: "ui", ...patch ? {} : { removed: true } }
       };
     }
@@ -54321,7 +54321,7 @@ ${lines.join("\n")}`;
   async undoCorrection(id) {
     const c = this.campaign();
     if (!c) return;
-    if (this.opActive || this.copilot.phase === "working" || this.copilot.phase === "pending") throw new EngineError("busy", this.tr("Canon Engine \u6B63\u5728\u5DE5\u4F5C\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002", "Canon Engine is working; try again when it is done."));
+    if (this.opActive || this.copilot.phase === "working" || this.copilot.phase === "pending") throw new EngineError("busy", this.tr("CanonEngine \u6B63\u5728\u5DE5\u4F5C\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002", "CanonEngine is working; try again when it is done."));
     const had = (c.manualRecords || []).length;
     c.manualRecords = (c.manualRecords || []).filter((m) => m.record.correction?.id !== id);
     if (c.manualRecords.length === had) return;
@@ -54426,7 +54426,7 @@ ${lines.join("\n")}`;
   async correctByHand(lines) {
     const c = this.campaign();
     if (!c || !c.enabled || !this.current) throw new EngineError("invalid_input", this.tr("\u6CA1\u6709\u8FDB\u884C\u4E2D\u7684\u6E38\u620F\u3002", "No game is running."));
-    if (this.copilot.phase === "working" || this.copilot.phase === "pending" || this.opActive) throw new EngineError("busy", this.tr("Canon Engine \u6B63\u5728\u5DE5\u4F5C\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002", "Canon Engine is working; try again when it is done."));
+    if (this.copilot.phase === "working" || this.copilot.phase === "pending" || this.opActive) throw new EngineError("busy", this.tr("CanonEngine \u6B63\u5728\u5DE5\u4F5C\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002", "CanonEngine is working; try again when it is done."));
     if (this.host.isWriter && !this.host.isWriter()) throw new EngineError("busy", "Another tab is the active writer for this campaign.");
     const index = this.current.index;
     const out = { diagnosis: "", statement: "", accept_as_is: false, corrections: lines.map((l) => ({ entity: l.entityId, predicate: l.predicate, value: l.text === null ? null : handValue(index, l.entityId, l.predicate, l.text) })) };
@@ -54653,9 +54653,9 @@ function getLang() {
   return lang;
 }
 var D = {
-  title: { zh: "Canon Engine \u5386\u53F2\u5F15\u64CE", en: "Canon Engine" },
-  noChat: { zh: "\u8BF7\u5148\u6253\u5F00\u4E00\u4E2A\u89D2\u8272\u5BF9\u8BDD\uFF0C\u518D\u4E3A\u8BE5\u5BF9\u8BDD\u542F\u7528 Canon Engine\u3002", en: "Open a character chat first, then enable Canon Engine for it." },
-  notBound: { zh: "\u6B64\u5BF9\u8BDD\u672A\u542F\u7528 Canon Engine\u3002", en: "Canon Engine is not enabled for this chat." },
+  title: { zh: "CanonEngine \u5386\u53F2\u5F15\u64CE", en: "CanonEngine" },
+  noChat: { zh: "\u8BF7\u5148\u6253\u5F00\u4E00\u4E2A\u89D2\u8272\u5BF9\u8BDD\uFF0C\u518D\u4E3A\u8BE5\u5BF9\u8BDD\u542F\u7528 CanonEngine\u3002", en: "Open a character chat first, then enable CanonEngine for it." },
+  notBound: { zh: "\u6B64\u5BF9\u8BDD\u672A\u542F\u7528 CanonEngine\u3002", en: "CanonEngine is not enabled for this chat." },
   inspect: { zh: "\u68C0\u67E5\u9762\u677F", en: "Inspector" },
   retry: { zh: "\u91CD\u8BD5", en: "Retry" },
   cancel: { zh: "\u53D6\u6D88", en: "Cancel" },
@@ -54670,9 +54670,9 @@ var D = {
   phase_error: { zh: "\u51FA\u9519", en: "Error" },
   phase_conflict: { zh: "\u9700\u8981\u5904\u7406\u51B2\u7A81", en: "Conflict needs attention" },
   phase_disabled: { zh: "\u5DF2\u505C\u7528", en: "Disabled" },
-  busy: { zh: "Canon Engine \u6B63\u5728\u5904\u7406\u4E0A\u4E00\u6761\u56DE\u590D\uFF0C\u8BF7\u7A0D\u5019\u6216\u5148\u53D6\u6D88\u3002", en: "Canon Engine is still working on a reply. Wait or cancel first." },
+  busy: { zh: "CanonEngine \u6B63\u5728\u5904\u7406\u4E0A\u4E00\u6761\u56DE\u590D\uFF0C\u8BF7\u7A0D\u5019\u6216\u5148\u53D6\u6D88\u3002", en: "CanonEngine is still working on a reply. Wait or cancel first." },
   notWriter: { zh: "\u53E6\u4E00\u4E2A\u6D4F\u89C8\u5668\u6807\u7B7E\u9875\u6B63\u5728\u5199\u5165\u8FD9\u4E2A\u6218\u5F79\uFF1B\u672C\u9875\u6682\u4E0D\u751F\u6210\u3002\u8BF7\u5173\u95ED\u5176\u4ED6\u6807\u7B7E\u9875\u3002", en: "Another tab is the active writer for this campaign; generation is blocked here." },
-  blockedLoud: { zh: "\u5DF2\u963B\u6B62\u4E00\u4E2A\u4F1A\u76F4\u63A5\u5199\u5165\u804A\u5929\u7684\u540E\u53F0\u751F\u6210\uFF08\u672A\u7ECF\u8FC7 Canon Engine \u68C0\u67E5\uFF09\u3002", en: "Blocked a background generation that would post directly to chat without validation." },
+  blockedLoud: { zh: "\u5DF2\u963B\u6B62\u4E00\u4E2A\u4F1A\u76F4\u63A5\u5199\u5165\u804A\u5929\u7684\u540E\u53F0\u751F\u6210\uFF08\u672A\u7ECF\u8FC7 CanonEngine \u68C0\u67E5\uFF09\u3002", en: "Blocked a background generation that would post directly to chat without validation." },
   groupUnsupported: { zh: "\u6682\u4E0D\u652F\u6301\u7FA4\u804A\uFF1A\u7FA4\u804A\u4E2D\u4E0D\u4F1A\u542F\u7528\u5F15\u64CE\u3002", en: "Group chats are not supported; the engine will not activate." },
   wizardTitle: { zh: "\u7ED1\u5B9A\u5386\u53F2\u5305", en: "Bind history pack" },
   validation: { zh: "\u6821\u9A8C\u7ED3\u679C", en: "Validation" },
@@ -54697,7 +54697,7 @@ var D = {
   unresolved: { zh: "\u672A\u89E3\u51B3\u95EE\u9898", en: "Unresolved issues" },
   keep: { zh: "\u4FDD\u7559\u7ED1\u5B9A", en: "Keep binding" },
   undoBind: { zh: "\u64A4\u9500\u7ED1\u5B9A", en: "Undo binding" },
-  graphTitle: { zh: "Canon Engine \u5386\u53F2\u56FE", en: "Canon Engine history graph" },
+  graphTitle: { zh: "CanonEngine \u5386\u53F2\u56FE", en: "CanonEngine history graph" },
   graphCurrent: { zh: "\u672C\u5C40\u5386\u53F2", en: "This playthrough" },
   force: { zh: "\u5F3A\u5236\u5B8C\u6210", en: "Force complete" },
   focus: { zh: "\u2606 \u5173\u6CE8", en: "\u2606 Focus" },
@@ -54717,9 +54717,9 @@ var D = {
   graphAllArcs: { zh: "\u5168\u90E8\u7BC7\u7AE0", en: "All arcs" },
   graphFit: { zh: "\u5168\u89C8", en: "Fit" },
   frameNow: { zh: "\u5F53\u524D\u65F6\u7A7A", en: "Scene frame" },
-  packMissing: { zh: "\u8FD9\u4E2A\u5BF9\u8BDD\u7528\u7684\u5386\u53F2\u5305\u5728\u5386\u53F2\u5305\u5E93\u91CC\u627E\u4E0D\u5230\u4E86\uFF08\u6587\u4EF6\u88AB\u5220\u9664\u6216\u79FB\u8D70\uFF09\u3002\u8BF7\u91CD\u65B0\u9009\u62E9\u540C\u4E00\u4E2A\u5386\u53F2\u5305\u6587\u4EF6\uFF0C\u5BF9\u8BDD\u4F1A\u539F\u6837\u63A5\u4E0A\uFF1B\u5728\u6B64\u4E4B\u524D Canon Engine \u65E0\u6CD5\u5DE5\u4F5C\u3002", en: "The history pack of this chat is no longer in the pack library (the file was deleted or moved). Choose the same pack file again and the chat reconnects as it was; until then Canon Engine cannot work." },
+  packMissing: { zh: "\u8FD9\u4E2A\u5BF9\u8BDD\u7528\u7684\u5386\u53F2\u5305\u5728\u5386\u53F2\u5305\u5E93\u91CC\u627E\u4E0D\u5230\u4E86\uFF08\u6587\u4EF6\u88AB\u5220\u9664\u6216\u79FB\u8D70\uFF09\u3002\u8BF7\u91CD\u65B0\u9009\u62E9\u540C\u4E00\u4E2A\u5386\u53F2\u5305\u6587\u4EF6\uFF0C\u5BF9\u8BDD\u4F1A\u539F\u6837\u63A5\u4E0A\uFF1B\u5728\u6B64\u4E4B\u524D CanonEngine \u65E0\u6CD5\u5DE5\u4F5C\u3002", en: "The history pack of this chat is no longer in the pack library (the file was deleted or moved). Choose the same pack file again and the chat reconnects as it was; until then CanonEngine cannot work." },
   packRelink: { zh: "\u9009\u62E9\u5386\u53F2\u5305\u6587\u4EF6", en: "Choose the pack file" },
-  packOutdated: { zh: "\u8FD9\u4E2A\u5BF9\u8BDD\u7684\u5386\u53F2\u5305\u662F\u65E7\u683C\u5F0F\uFF0C\u8FD9\u4E00\u7248 Canon Engine \u8BFB\u4E0D\u4E86\u3002\u8BF7\u7528\u300C\u66F4\u6362\u5386\u53F2\u5305\u300D\u6362\u6210\u65B0\u7248\u5386\u53F2\u5305\uFF08\u4F1A\u5148\u5BFC\u51FA\u5907\u4EFD\uFF09\uFF1B\u5BF9\u8BDD\u91CC\u7684\u6D88\u606F\u90FD\u4E0D\u53D8\uFF0C\u6362\u5305\u540E\u6309\u65B0\u5305\u91CD\u65B0\u68C0\u67E5\u3002\u5728\u6B64\u4E4B\u524D Canon Engine \u65E0\u6CD5\u5DE5\u4F5C\u3002", en: "The history pack of this chat is in an older format this version of Canon Engine does not read. Use Update pack to change to a current pack (a backup is exported first); the messages stay as they are and are checked again against the new pack. Until then Canon Engine cannot work." },
+  packOutdated: { zh: "\u8FD9\u4E2A\u5BF9\u8BDD\u7684\u5386\u53F2\u5305\u662F\u65E7\u683C\u5F0F\uFF0C\u8FD9\u4E00\u7248 CanonEngine \u8BFB\u4E0D\u4E86\u3002\u8BF7\u7528\u300C\u66F4\u6362\u5386\u53F2\u5305\u300D\u6362\u6210\u65B0\u7248\u5386\u53F2\u5305\uFF08\u4F1A\u5148\u5BFC\u51FA\u5907\u4EFD\uFF09\uFF1B\u5BF9\u8BDD\u91CC\u7684\u6D88\u606F\u90FD\u4E0D\u53D8\uFF0C\u6362\u5305\u540E\u6309\u65B0\u5305\u91CD\u65B0\u68C0\u67E5\u3002\u5728\u6B64\u4E4B\u524D CanonEngine \u65E0\u6CD5\u5DE5\u4F5C\u3002", en: "The history pack of this chat is in an older format this version of CanonEngine does not read. Use Update pack to change to a current pack (a backup is exported first); the messages stay as they are and are checked again against the new pack. Until then CanonEngine cannot work." },
   packRelinked: { zh: "\u5386\u53F2\u5305\u5DF2\u91CD\u65B0\u63A5\u4E0A", en: "History pack reconnected" },
   packSame: { zh: "\u8FD9\u5C31\u662F\u672C\u5BF9\u8BDD\u6B63\u5728\u7528\u7684\u5386\u53F2\u5305\uFF0C\u65E0\u9700\u66F4\u65B0", en: "This is the pack the chat already uses; nothing to update" },
   packMissingOther: { zh: "\u8FD9\u4E0D\u662F\u672C\u5BF9\u8BDD\u539F\u6765\u7684\u5386\u53F2\u5305\u3002\u8BF7\u5148\u9009\u62E9\u539F\u6765\u7684\u90A3\u4E2A\u5305\u628A\u5BF9\u8BDD\u63A5\u4E0A\uFF0C\u518D\u7528\u300C\u66F4\u65B0\u5386\u53F2\u5305\u300D\u6362\u7248\u672C\u3002", en: "This is not the pack the chat was bound to. Reconnect the original pack first, then use Update pack for another version." },
@@ -54755,7 +54755,7 @@ var D = {
   naturePlayer: { zh: "\uFF08\u4F60\u7684\u89D2\u8272\uFF0C\u8BFB\u81EA Persona\uFF09", en: "(your character, from the Persona)" },
   relations: { zh: "\u89D2\u8272\u5173\u7CFB", en: "Relations" },
   combat: { zh: "\u6218\u6597", en: "Fights" },
-  combatTip: { zh: "\u6218\u6597\u5206\u6790\uFF1A\u73B0\u5728\u662F\u5426\u5728\u6218\u6597\u3001\u8C01\u5728\u6218\u6597\uFF08CanonEngine \u5224\u65AD\u9519\u4E86\u53EF\u4EE5\u624B\u52A8\u5F00\u59CB\u6216\u7ED3\u675F\uFF09\uFF0C\u6700\u8FD1\u51E0\u8F6E\u7684\u5224\u5B9A\uFF08\u6BCF\u4E00\u4E0B\u4EA4\u950B\u548C\u4F9D\u636E\uFF09\uFF0C\u6BCF\u4E2A\u4EBA\u7684\u72B6\u6001\uFF08\u4F24\u52BF\u3001\u643A\u5E26\u7684\u4E1C\u897F\u7B49\uFF0C\u53EF\u4EE5\u6DFB\u52A0\u3001\u53D6\u6D88\uFF09\u3001\u5BF9\u6297\u503E\u5411\uFF08\u53EF\u4EE5\u4FEE\u6539\uFF09\u548C\u5728\u8BBE\u5B9A\u91CC\u6302\u7740\u7684\u8282\u70B9\uFF08\u70B9\u8282\u70B9\u540D\u4F1A\u6253\u5F00\u300C\u8BBE\u5B9A\u300D\u9875\uFF09\u3002\n\u9ED8\u8BA4\u53EA\u5217\u51FA\u6218\u6597\u4E2D\u7684\u4EBA\u3001\u4F60\u3001\u6709\u72B6\u6001\u7684\u4EBA\u548C\u672C\u5C40\u6709\u6539\u52A8\u7684\u4EBA\uFF1B\u5728\u4E0A\u9762\u7684\u641C\u7D22\u6846\u8F93\u5165\u540D\u5B57\u53EF\u4EE5\u627E\u5230\u5267\u672C\u91CC\u7684\u4EFB\u4F55\u4EBA\u3002", en: "Combat analysis: whether a fight is under way and who is in it (start or end it by hand when Canon Engine got it wrong), the last rulings (each exchange and what it rests on), everyone's states (injuries, what they carry \u2014 add or take away), \u5BF9\u6297\u503E\u5411 (editable) and what they are linked to in the setting (a node's name opens the Setting page).\nListed: those fighting, you, anyone with states or changed in this game; type a name in the search box above to find anyone in the pack." },
+  combatTip: { zh: "\u6218\u6597\u5206\u6790\uFF1A\u73B0\u5728\u662F\u5426\u5728\u6218\u6597\u3001\u8C01\u5728\u6218\u6597\uFF08CanonEngine \u5224\u65AD\u9519\u4E86\u53EF\u4EE5\u624B\u52A8\u5F00\u59CB\u6216\u7ED3\u675F\uFF09\uFF0C\u6700\u8FD1\u51E0\u8F6E\u7684\u5224\u5B9A\uFF08\u6BCF\u4E00\u4E0B\u4EA4\u950B\u548C\u4F9D\u636E\uFF09\uFF0C\u6BCF\u4E2A\u4EBA\u7684\u72B6\u6001\uFF08\u4F24\u52BF\u3001\u643A\u5E26\u7684\u4E1C\u897F\u7B49\uFF0C\u53EF\u4EE5\u6DFB\u52A0\u3001\u53D6\u6D88\uFF09\u3001\u5BF9\u6297\u503E\u5411\uFF08\u53EF\u4EE5\u4FEE\u6539\uFF09\u548C\u5728\u8BBE\u5B9A\u91CC\u6302\u7740\u7684\u8282\u70B9\uFF08\u70B9\u8282\u70B9\u540D\u4F1A\u6253\u5F00\u300C\u8BBE\u5B9A\u300D\u9875\uFF09\u3002\n\u9ED8\u8BA4\u53EA\u5217\u51FA\u6218\u6597\u4E2D\u7684\u4EBA\u3001\u4F60\u3001\u6709\u72B6\u6001\u7684\u4EBA\u548C\u672C\u5C40\u6709\u6539\u52A8\u7684\u4EBA\uFF1B\u5728\u4E0A\u9762\u7684\u641C\u7D22\u6846\u8F93\u5165\u540D\u5B57\u53EF\u4EE5\u627E\u5230\u5267\u672C\u91CC\u7684\u4EFB\u4F55\u4EBA\u3002", en: "Combat analysis: whether a fight is under way and who is in it (start or end it by hand when CanonEngine got it wrong), the last rulings (each exchange and what it rests on), everyone's states (injuries, what they carry \u2014 add or take away), \u5BF9\u6297\u503E\u5411 (editable) and what they are linked to in the setting (a node's name opens the Setting page).\nListed: those fighting, you, anyone with states or changed in this game; type a name in the search box above to find anyone in the pack." },
   combatStyleNone: { zh: "\u6CA1\u6709\u5199", en: "none" },
   combatNow: { zh: "\u73B0\u5728", en: "Now" },
   combatPeople: { zh: "\u72B6\u6001 \xB7 \u5BF9\u6297\u503E\u5411", en: "States \xB7 \u5BF9\u6297\u503E\u5411" },
@@ -54771,9 +54771,9 @@ var D = {
   combatFightAs: { zh: "{n}\uFF08\u6D88\u606F\u91CC\u7684\u300C{as}\u300D\uFF09", en: '{n} ("{as}" in the message)' },
   combatFightOff: { zh: "\u73B0\u5728\u6CA1\u6709\u6218\u6597\u3002", en: "No fight under way." },
   combatStart: { zh: "\u5F00\u59CB\u6218\u6597", en: "Start a fight" },
-  combatStartTip: { zh: "\u628A\u52FE\u9009\u7684\u4EBA\u6807\u8BB0\u4E3A\u6B63\u5728\u6218\u6597\uFF08CanonEngine \u5224\u65AD\u9519\u4E86\u65F6\u7528\uFF09\u3002\u4E0B\u4E00\u8F6E\u56DE\u590D\u4E4B\u524D\u4F1A\u5148\u5224\u5B9A\u8FD9\u573A\u6218\u6597\u3002", en: "Mark the ticked people as fighting (when Canon Engine got it wrong). The fight is judged before the next reply." },
+  combatStartTip: { zh: "\u628A\u52FE\u9009\u7684\u4EBA\u6807\u8BB0\u4E3A\u6B63\u5728\u6218\u6597\uFF08CanonEngine \u5224\u65AD\u9519\u4E86\u65F6\u7528\uFF09\u3002\u4E0B\u4E00\u8F6E\u56DE\u590D\u4E4B\u524D\u4F1A\u5148\u5224\u5B9A\u8FD9\u573A\u6218\u6597\u3002", en: "Mark the ticked people as fighting (when CanonEngine got it wrong). The fight is judged before the next reply." },
   combatEnd: { zh: "\u7ED3\u675F\u6218\u6597", en: "End the fight" },
-  combatEndTip: { zh: "\u628A\u6218\u6597\u6807\u8BB0\u4E3A\u5DF2\u7ED3\u675F\uFF08CanonEngine \u5224\u65AD\u9519\u4E86\u65F6\u7528\uFF09\u3002\u8FD9\u53EA\u662F\u8BA2\u6B63\uFF0C\u4E4B\u540E\u771F\u7684\u6253\u8D77\u6765\u7167\u6837\u4F1A\u5224\u5B9A\u3002", en: "Mark the fight as over (when Canon Engine got it wrong). Just a correction: a new fight is still judged." },
+  combatEndTip: { zh: "\u628A\u6218\u6597\u6807\u8BB0\u4E3A\u5DF2\u7ED3\u675F\uFF08CanonEngine \u5224\u65AD\u9519\u4E86\u65F6\u7528\uFF09\u3002\u8FD9\u53EA\u662F\u8BA2\u6B63\uFF0C\u4E4B\u540E\u771F\u7684\u6253\u8D77\u6765\u7167\u6837\u4F1A\u5224\u5B9A\u3002", en: "Mark the fight as over (when CanonEngine got it wrong). Just a correction: a new fight is still judged." },
   combatPick: { zh: "\u53C2\u6218", en: "In it" },
   combatRulings: { zh: "\u6700\u8FD1\u7684\u6218\u6597\u5224\u5B9A", en: "Recent rulings" },
   combatNoRulings: { zh: "\u8FD8\u6CA1\u6709\u5224\u5B9A\u8FC7\u6218\u6597\u3002", en: "No fight judged yet." },
@@ -54822,7 +54822,7 @@ var D = {
   stReadLeft: { zh: "\u7BC7\u5E45\u4E0D\u591F\u6CA1\u5E26\u4E0A\u7684\uFF1A", en: "Left out for size:" },
   stReadSize: { zh: "{n} \u4E2A\u8282\u70B9 \xB7 {c} \u5B57\u7B26", en: "{n} nodes \xB7 {c} characters" },
   stNone: { zh: "\u8FD9\u4E2A\u5267\u672C\u6CA1\u6709\u8BBE\u5B9A\uFF1A{r}", en: "This pack has no setting: {r}" },
-  cbSettingTip: { zh: "\u5267\u672C\u7684\u8BBE\u5B9A\uFF1A\u9ED8\u8BA4\u6309\u4EC0\u4E48\u5224\u65AD\uFF08\u6BD4\u5982\u73B0\u5B9E\u7269\u7406\uFF09\uFF0C\u4EE5\u53CA\u6982\u5FF5\u3001\u89C4\u5219\u3001\u80FD\u529B\u3001\u5148\u4F8B\u3001\u4EA4\u624B\u8BB0\u5F55\u3001\u5371\u9669\u8FD9\u4E9B\u8282\u70B9\u548C\u5B83\u4EEC\u4E4B\u95F4\u7684\u8FDE\u63A5\u3002\u4EBA\u7269\uFF08\u5305\u62EC\u4F60\uFF09\u3001\u5730\u70B9\u548C\u7EC4\u7EC7\u6302\u5728\u8FD9\u4E9B\u8282\u70B9\u4E0A\uFF1A\u6218\u6597\u65F6 CanonEngine \u4ECE\u53C2\u6218\u8005\u6302\u7740\u7684\u8282\u70B9\u51FA\u53D1\uFF0C\u6CBF\u8FDE\u63A5\u53D6\u8D44\u6599\u4EA4\u7ED9\u5224\u5B9A\uFF1B\u4E3B\u52A8\u654C\u5BF9\u4ECE\u5730\u70B9\u6302\u7740\u7684\u5371\u9669\u91CC\u627E\u4F1A\u627E\u4E0A\u4F60\u7684\u4EBA\u3002\n\u56FE\u4EE5\u4E00\u4E2A\u8282\u70B9\u6216\u4E00\u4E2A\u4EBA\u4E3A\u4E2D\u5FC3\uFF0C\u753B\u51FA\u5468\u56F4\u4E24\u5C42\uFF1A\u70B9\u56FE\u4E0A\u7684\u70B9\u5C31\u4EE5\u5B83\u4E3A\u4E2D\u5FC3\u5C55\u5F00\uFF0C\u9F20\u6807\u505C\u5728\u70B9\u4E0A\u80FD\u770B\u5230\u5B83\u7684\u6BCF\u6761\u8FDE\u63A5\uFF1B\u56FE\u4E0B\u9762\u662F\u4E2D\u5FC3\u7684\u5168\u6587\u548C\u8FDE\u63A5\u3002\u4E0B\u9762\u7684\u6807\u7B7E\u3001\u9875\u9762\u4E0A\u4EFB\u4F55\u84DD\u8272\u7684\u8282\u70B9\u540D\uFF0C\u4EE5\u53CA\u641C\u7D22\u6846\uFF08\u6309\u540D\u5B57\u6216\u5185\u5BB9\u627E\u8282\u70B9\uFF0C\u6309\u540D\u5B57\u627E\u4EBA\uFF09\u90FD\u80FD\u6362\u4E2D\u5FC3\u3002", en: "The pack's setting: what holds by default (e.g. real-world physics) and its nodes \u2014 concepts, rules, abilities, precedents, dangers \u2014 with their links. People (you too), places and organizations are linked to them: in a fight Canon Engine walks the links out from the nodes the fighters are linked to and gives what it finds to the ruling; \u4E3B\u52A8\u654C\u5BF9 finds who may come for you among the dangers a place is linked to.\nThe graph shows two steps around one node or person: click a point to centre on it, hover one to see its links; under it the centre in full with its links. The chips below, any node name on the page and the search box (nodes by name or text, people by name) move the centre too." },
+  cbSettingTip: { zh: "\u5267\u672C\u7684\u8BBE\u5B9A\uFF1A\u9ED8\u8BA4\u6309\u4EC0\u4E48\u5224\u65AD\uFF08\u6BD4\u5982\u73B0\u5B9E\u7269\u7406\uFF09\uFF0C\u4EE5\u53CA\u6982\u5FF5\u3001\u89C4\u5219\u3001\u80FD\u529B\u3001\u5148\u4F8B\u3001\u4EA4\u624B\u8BB0\u5F55\u3001\u5371\u9669\u8FD9\u4E9B\u8282\u70B9\u548C\u5B83\u4EEC\u4E4B\u95F4\u7684\u8FDE\u63A5\u3002\u4EBA\u7269\uFF08\u5305\u62EC\u4F60\uFF09\u3001\u5730\u70B9\u548C\u7EC4\u7EC7\u6302\u5728\u8FD9\u4E9B\u8282\u70B9\u4E0A\uFF1A\u6218\u6597\u65F6 CanonEngine \u4ECE\u53C2\u6218\u8005\u6302\u7740\u7684\u8282\u70B9\u51FA\u53D1\uFF0C\u6CBF\u8FDE\u63A5\u53D6\u8D44\u6599\u4EA4\u7ED9\u5224\u5B9A\uFF1B\u4E3B\u52A8\u654C\u5BF9\u4ECE\u5730\u70B9\u6302\u7740\u7684\u5371\u9669\u91CC\u627E\u4F1A\u627E\u4E0A\u4F60\u7684\u4EBA\u3002\n\u56FE\u4EE5\u4E00\u4E2A\u8282\u70B9\u6216\u4E00\u4E2A\u4EBA\u4E3A\u4E2D\u5FC3\uFF0C\u753B\u51FA\u5468\u56F4\u4E24\u5C42\uFF1A\u70B9\u56FE\u4E0A\u7684\u70B9\u5C31\u4EE5\u5B83\u4E3A\u4E2D\u5FC3\u5C55\u5F00\uFF0C\u9F20\u6807\u505C\u5728\u70B9\u4E0A\u80FD\u770B\u5230\u5B83\u7684\u6BCF\u6761\u8FDE\u63A5\uFF1B\u56FE\u4E0B\u9762\u662F\u4E2D\u5FC3\u7684\u5168\u6587\u548C\u8FDE\u63A5\u3002\u4E0B\u9762\u7684\u6807\u7B7E\u3001\u9875\u9762\u4E0A\u4EFB\u4F55\u84DD\u8272\u7684\u8282\u70B9\u540D\uFF0C\u4EE5\u53CA\u641C\u7D22\u6846\uFF08\u6309\u540D\u5B57\u6216\u5185\u5BB9\u627E\u8282\u70B9\uFF0C\u6309\u540D\u5B57\u627E\u4EBA\uFF09\u90FD\u80FD\u6362\u4E2D\u5FC3\u3002", en: "The pack's setting: what holds by default (e.g. real-world physics) and its nodes \u2014 concepts, rules, abilities, precedents, dangers \u2014 with their links. People (you too), places and organizations are linked to them: in a fight CanonEngine walks the links out from the nodes the fighters are linked to and gives what it finds to the ruling; \u4E3B\u52A8\u654C\u5BF9 finds who may come for you among the dangers a place is linked to.\nThe graph shows two steps around one node or person: click a point to centre on it, hover one to see its links; under it the centre in full with its links. The chips below, any node name on the page and the search box (nodes by name or text, people by name) move the centre too." },
   cbFound: { zh: "\u641C\u7D22\u5230 {n} \u4E2A\uFF08\u8282\u70B9\u6309\u540D\u5B57\u6216\u5185\u5BB9\uFF0C\u4EBA\u6309\u540D\u5B57\uFF09\u3002\u70B9\u4E00\u4E2A\u653E\u5230\u56FE\u7684\u4E2D\u5FC3\u3002", en: "{n} found (nodes by name or text, people by name). Click one to centre the graph on it." },
   cbMore: { zh: "\u8FD8\u6709 {n} \u4E2A\u6CA1\u6709\u5217\u51FA\uFF0C\u8BF7\u8F93\u5165\u66F4\u5177\u4F53\u7684\u8BCD\u3002", en: "{n} more not listed: search for something more specific." },
   cbHidden: { zh: "{n} \u4E2A\u8282\u70B9\u5C5E\u4E8E\u5C1A\u672A\u5230\u6765\u7684\u5267\u60C5\uFF08\u5267\u900F\uFF09\uFF0C\u6CA1\u6709\u5217\u51FA\u3002", en: "{n} nodes belong to the story still to come (spoilers) and are not listed." },
@@ -54939,7 +54939,7 @@ var D = {
   perceive_whereabouts: { zh: "\u4EBA\u5728\u54EA\u91CC", en: "where someone is" },
   perceive_lies: { zh: "\u662F\u5426\u8BF4\u8C0E", en: "lies" },
   perceive_past: { zh: "\u8FC7\u53BB\u53D1\u751F\u7684\u4E8B", en: "the past of a place or object" },
-  graphNoData: { zh: "\u6B64\u5BF9\u8BDD\u672A\u542F\u7528 Canon Engine\uFF08\u5148\u5728\u6269\u5C55\u8BBE\u7F6E\u4E2D\u5BFC\u5165 .canon.json\uFF09\u3002", en: "Canon Engine is not enabled for this chat." },
+  graphNoData: { zh: "\u6B64\u5BF9\u8BDD\u672A\u542F\u7528 CanonEngine\uFF08\u5148\u5728\u6269\u5C55\u8BBE\u7F6E\u4E2D\u5BFC\u5165 .canon.json\uFF09\u3002", en: "CanonEngine is not enabled for this chat." },
   graphPick: { zh: "\u70B9\u51FB\u4E8B\u4EF6\u67E5\u770B\u8BE6\u60C5\u3002\u62D6\u52A8\u5E73\u79FB\uFF0C\u6EDA\u8F6E\u7F29\u653E\uFF0CShift+\u6EDA\u8F6E\u6A2A\u5411\u79FB\u52A8\u3002", en: "Click an event for details. Drag to pan, wheel to zoom, Shift+wheel to scroll." },
   graphPackNote: { zh: "\u539F\u4F5C\u53C2\u8003\uFF1A\u5305\u542B\u5168\u90E8\u672A\u6765\u4E8B\u4EF6\uFF08\u5267\u900F\uFF09", en: "Canon reference: includes all future events (spoilers)" },
   graphCurrentNote: { zh: "\u672C\u5C40\u5B9E\u9645\u5386\u53F2\uFF1A\u542B\u4F60\u7684\u884C\u52A8\u9020\u6210\u7684\u6539\u53D8\u4E0E\u672C\u5C40\u65B0\u4E8B\u4EF6", en: "Actual history of this playthrough, including your changes" },
@@ -55008,7 +55008,7 @@ var D = {
   notifyMarkOk: { zh: "\u2713 \u56DE\u590D\u5B8C\u6210", en: "\u2713 Reply ready" },
   notifyMarkFail: { zh: "\u2717 \u56DE\u5408\u5931\u8D25", en: "\u2717 Turn failed" },
   followHoraeTime: { zh: "\u6545\u4E8B\u65F6\u95F4\u8DDF\u968F Horae", en: "Follow Horae story time" },
-  followHoraeTimeTip: { zh: "\u88C5\u4E86 Horae \u65F6\uFF1A\u6BCF\u4E2A\u65B0\u56DE\u5408\u4ECE Horae \u8BB0\u5F55\u7684\u65F6\u95F4\u5F00\u59CB\uFF08\u5B83\u6BCF\u56DE\u5408\u90FD\u4F1A\u63A8\u7B97\u65F6\u95F4\uFF09\u3002\n\u672C\u56DE\u5408\u672C\u8EAB\u7ECF\u8FC7\u7684\u65F6\u95F4\u4ECD\u7531 Canon Engine \u4F30\u7B97\u3002\u6CA1\u6709 Horae \u6216 Horae \u5C1A\u672A\u66F4\u65B0\u65F6\u81EA\u52A8\u4E0D\u7528\u3002", en: "With Horae installed: each new turn starts at the story time Horae recorded (it estimates time every turn).\nThe time the turn itself takes is still estimated by Canon Engine. Not used without Horae or while Horae is not up to date." },
+  followHoraeTimeTip: { zh: "\u88C5\u4E86 Horae \u65F6\uFF1A\u6BCF\u4E2A\u65B0\u56DE\u5408\u4ECE Horae \u8BB0\u5F55\u7684\u65F6\u95F4\u5F00\u59CB\uFF08\u5B83\u6BCF\u56DE\u5408\u90FD\u4F1A\u63A8\u7B97\u65F6\u95F4\uFF09\u3002\n\u672C\u56DE\u5408\u672C\u8EAB\u7ECF\u8FC7\u7684\u65F6\u95F4\u4ECD\u7531 CanonEngine \u4F30\u7B97\u3002\u6CA1\u6709 Horae \u6216 Horae \u5C1A\u672A\u66F4\u65B0\u65F6\u81EA\u52A8\u4E0D\u7528\u3002", en: "With Horae installed: each new turn starts at the story time Horae recorded (it estimates time every turn).\nThe time the turn itself takes is still estimated by CanonEngine. Not used without Horae or while Horae is not up to date." },
   replyLengthPlaceholder: { zh: "\u4F8B\u5982\uFF1A\u6B63\u6587\u7EA6800~1200\u5B57", en: "e.g. about 600-900 words" },
   lastTurn: { zh: "\u4E0A\u4E00\u56DE\u5408", en: "Last turn" },
   memoUsed: { zh: "\u6CBF\u7528 {n} \u6761", en: "{n} reused" },
@@ -55035,7 +55035,7 @@ var D = {
   tokAnalysis: { zh: "\u5206\u6790\u6A21\u578B", en: "analysis model" },
   tokCalls: { zh: "\u6B21\u8C03\u7528", en: "calls" },
   tokUnreported: { zh: "\u53E6\u6709 {n} \u6B21\u8C03\u7528\u6CA1\u6709\u8FD4\u56DE\u7528\u91CF\uFF0C\u672A\u8BA1\u5165\u3002", en: "{n} more call(s) returned no usage and are not counted." },
-  tokNote: { zh: "\u670D\u52A1\u5546\u8FD4\u56DE\u7684\u5B9E\u9645\u7528\u91CF\uFF0C\u5305\u62EC\u672C\u56DE\u5408 Canon Engine \u7684\u6240\u6709\u8BF7\u6C42\uFF08\u751F\u6210\u3001\u4FEE\u6539\u548C\u5206\u6790\uFF09\uFF1B\u4E0D\u542B Horae\u3001Summaryception \u7B49\u5176\u4ED6\u6269\u5C55\u7684\u8BF7\u6C42\u3002", en: "Usage reported by the provider for all Canon Engine requests this turn (drafts, repairs and analysis); other extensions such as Horae or Summaryception are not included." },
+  tokNote: { zh: "\u670D\u52A1\u5546\u8FD4\u56DE\u7684\u5B9E\u9645\u7528\u91CF\uFF0C\u5305\u62EC\u672C\u56DE\u5408 CanonEngine \u7684\u6240\u6709\u8BF7\u6C42\uFF08\u751F\u6210\u3001\u4FEE\u6539\u548C\u5206\u6790\uFF09\uFF1B\u4E0D\u542B Horae\u3001Summaryception \u7B49\u5176\u4ED6\u6269\u5C55\u7684\u8BF7\u6C42\u3002", en: "Usage reported by the provider for all CanonEngine requests this turn (drafts, repairs and analysis); other extensions such as Horae or Summaryception are not included." },
   charsUnit: { zh: "\u5B57", en: " chars" },
   cutOff: { zh: "\uFF08\u88AB\u622A\u65AD\uFF09", en: "(cut off)" },
   outTokens: { zh: "\u8F93\u51FA token", en: "output tokens" },
@@ -55137,7 +55137,7 @@ var D = {
   ignorePersonaSections: { zh: "Canon \u5FFD\u7565 Persona Library \u7684\u989D\u5916\u5206\u7C7B", en: "Canon ignores Persona Library sections" },
   niJobsToggle: { zh: "\u5C0F\u4EFB\u52A1\uFF08\u7A7A\u95F2\u65E5\u7531\u4E16\u754C\u6D3E\u7ED9\u4F60\u7684\u5C0F\u4EFB\u52A1\uFF09", en: "Small jobs (offered by the world on free days)" },
   hoTitle: { zh: "\u8C01\u8981\u627E\u4F60\u9EBB\u70E6", en: "Who is coming for you" },
-  hoTip: { zh: "\u7ED3\u4E86\u4EC7\u7684\u4EBA\u4F1A\u56DE\u6765\u62A5\u590D\uFF1A\u5BA1\u67E5\u8BFB\u56DE\u590D\u65F6\u8BB0\u4E0B\u8C01\u5BF9\u4F60\u7ED3\u4E86\u4EC7\u3001\u4E3A\u4EC0\u4E48\u3001\u4EC0\u4E48\u65F6\u5019\u6765\uFF1B\u5230\u4E86\u65F6\u95F4\uFF0CGM \u5FC5\u987B\u5199\u4ED6\u4EEC\u627E\u4E0A\u95E8\uFF0C\u5199\u5230\u88AD\u51FB\u5F00\u59CB\u5C31\u505C\uFF0C\u63A5\u4E0B\u6765\u6309\u6218\u6597\u5206\u6790\u5224\u3002\u548C\u4F60\u6253\u8D77\u6765\uFF0C\u8FD9\u4EFD\u4EC7\u5C31\u7B97\u4E86\u7ED3\u3002\n\u8BBE\u5B9A\u91CC\u7684\u65E5\u5E38\u5371\u9669\uFF1A\u5305\u91CC\u7ED9\u67D0\u4E9B\u5730\u70B9\uFF08\u53EF\u5E26\u65F6\u6BB5\uFF09\u5199\u4E86\u4F1A\u9047\u5230\u4EC0\u4E48\u3001\u591A\u5E38\u89C1\u3002\u4F60\u5728\u90A3\u91CC\u3001\u5728\u90A3\u4E2A\u65F6\u6BB5\u65F6\uFF0CCanon Engine \u6309\u300C\u591A\u5E38\u89C1\u300D\u548C\u300C\u5371\u9669\u7A0B\u5EA6\u300D\u51B3\u5B9A\u8FD9\u4E00\u8F6E\u662F\u5426\u53D1\u751F\uFF08\u540C\u4E00\u6BB5\u65F6\u95F4\u91CD\u6765\u4E0D\u4F1A\u91CD\u65B0\u62BD\uFF09\uFF0C\u4E00\u5929\u6700\u591A\u4E00\u6B21\u3002", en: "People with a grudge come back: the review notes who holds a grudge against you, why and when they will come; when that time comes the GM must bring them, up to where the attack begins, and the fight is then judged. A fight with them settles the grudge.\nEveryday dangers of the setting: the pack says what you may meet at some places (at some hours) and how often. While you are there then, Canon Engine decides by how common it is and the danger level whether it happens (redoing the same stretch of time does not draw again), at most once a day." },
+  hoTip: { zh: "\u7ED3\u4E86\u4EC7\u7684\u4EBA\u4F1A\u56DE\u6765\u62A5\u590D\uFF1A\u5BA1\u67E5\u8BFB\u56DE\u590D\u65F6\u8BB0\u4E0B\u8C01\u5BF9\u4F60\u7ED3\u4E86\u4EC7\u3001\u4E3A\u4EC0\u4E48\u3001\u4EC0\u4E48\u65F6\u5019\u6765\uFF1B\u5230\u4E86\u65F6\u95F4\uFF0CGM \u5FC5\u987B\u5199\u4ED6\u4EEC\u627E\u4E0A\u95E8\uFF0C\u5199\u5230\u88AD\u51FB\u5F00\u59CB\u5C31\u505C\uFF0C\u63A5\u4E0B\u6765\u6309\u6218\u6597\u5206\u6790\u5224\u3002\u548C\u4F60\u6253\u8D77\u6765\uFF0C\u8FD9\u4EFD\u4EC7\u5C31\u7B97\u4E86\u7ED3\u3002\n\u8BBE\u5B9A\u91CC\u7684\u65E5\u5E38\u5371\u9669\uFF1A\u5305\u91CC\u7ED9\u67D0\u4E9B\u5730\u70B9\uFF08\u53EF\u5E26\u65F6\u6BB5\uFF09\u5199\u4E86\u4F1A\u9047\u5230\u4EC0\u4E48\u3001\u591A\u5E38\u89C1\u3002\u4F60\u5728\u90A3\u91CC\u3001\u5728\u90A3\u4E2A\u65F6\u6BB5\u65F6\uFF0CCanonEngine \u6309\u300C\u591A\u5E38\u89C1\u300D\u548C\u300C\u5371\u9669\u7A0B\u5EA6\u300D\u51B3\u5B9A\u8FD9\u4E00\u8F6E\u662F\u5426\u53D1\u751F\uFF08\u540C\u4E00\u6BB5\u65F6\u95F4\u91CD\u6765\u4E0D\u4F1A\u91CD\u65B0\u62BD\uFF09\uFF0C\u4E00\u5929\u6700\u591A\u4E00\u6B21\u3002", en: "People with a grudge come back: the review notes who holds a grudge against you, why and when they will come; when that time comes the GM must bring them, up to where the attack begins, and the fight is then judged. A fight with them settles the grudge.\nEveryday dangers of the setting: the pack says what you may meet at some places (at some hours) and how often. While you are there then, CanonEngine decides by how common it is and the danger level whether it happens (redoing the same stretch of time does not draw again), at most once a day." },
   nsfwOff: { zh: "NSFW \u6A21\u5F0F", en: "NSFW mode" },
   nsfwOn: { zh: "NSFW \u6A21\u5F0F\u4E2D \xB7 \u70B9\u51FB\u9000\u51FA", en: "NSFW mode on \xB7 click to leave" },
   nsfwTip: { zh: "\u6253\u5F00\u540E\uFF0C\u4E16\u754C\u4E0D\u4F1A\u4E3B\u52A8\u63A5\u89E6\u4F60\uFF0C\u9002\u5408\u4E0D\u60F3\u88AB\u6253\u65AD\u7684 NSFW \u573A\u666F\uFF1A\u4E0D\u4F1A\u6709\u4EBA\u6765\u8BBF\u3001\u6765\u7535\u3001\u9001\u6D88\u606F\u6216\u59D4\u6258\uFF0C\u7ED3\u4E0B\u7684\u4EC7\u548C\u65E5\u5E38\u5371\u9669\u4E0D\u4F1A\u627E\u4E0A\u95E8\uFF0C\u539F\u4F5C\u4E8B\u4EF6\u4E5F\u4E0D\u4F1A\u78B0\u5DE7\u627E\u4E0A\u4F60\u8EAB\u8FB9\u7684\u4EBA\uFF1BGM \u4E5F\u4F1A\u88AB\u544A\u77E5\u522B\u8BA9\u5916\u9762\u7684\u4EBA\u6253\u65AD\u3002\n\u5230\u671F\u7684\u4E8B\u4E0D\u4F1A\u4E22\uFF0C\u4F1A\u5728\u4F60\u5173\u6389\u540E\u7684\u7B2C\u4E00\u8F6E\u518D\u6765\u3002\n\u53EA\u5BF9\u8FD9\u4E00\u5C40\u6709\u6548\uFF0C\u4E00\u76F4\u5F00\u7740\uFF0C\u76F4\u5230\u4F60\u518D\u70B9\u4E00\u6B21\u5173\u6389\u3002", en: "While on, the world does not reach out to you, for NSFW scenes you do not want interrupted: no visits, calls, messages or requests, no grudge or everyday danger coming for you, no canon event coming by chance to the people with you; the GM is told nobody from outside interrupts.\nWhat was due is not lost: it comes on the first reply after you turn it off.\nFor this game only; it stays on until you click again." },
@@ -55484,7 +55484,7 @@ Also [OOC \u2026], \u3010OOC\uFF1A\u2026\u3011, or a line starting with "OOC:".
   adv_budgetChars: { zh: "\u6BCF\u56DE\u5408\u8D44\u6599\u4E0A\u9650\uFF08\u5B57\u7B26\uFF09", en: "Context limit per turn (chars)" },
   adv_budgetCharsTip: { zh: "\u6BCF\u56DE\u5408\u7ED9\u6A21\u578B\u770B\u7684\u5267\u60C5\u8D44\u6599\u6700\u591A\u591A\u5C11\u5B57\u3002\u4E0D\u591F\u65F6\u4F1A\u62A5\u9519\u63D0\u9192\u4F60\u8C03\u5927\u3002", en: "How much story material the model gets each turn. If it is not enough, you get an error telling you to raise it." },
   adv_combat: { zh: "\u6218\u6597\u5206\u6790", en: "Combat analysis" },
-  adv_combatTip: { zh: "\u6218\u6597\u65F6\uFF0CCanonEngine \u4ECE\u53C2\u6218\u8005\u51FA\u53D1\uFF0C\u6CBF\u5267\u672C\u7684\u8BBE\u5B9A\uFF08\u6982\u5FF5\u3001\u89C4\u5219\u3001\u80FD\u529B\u3001\u5148\u4F8B\u4E4B\u95F4\u7684\u8FDE\u63A5\uFF09\u5F80\u5916\u53D6\u8D44\u6599\u4EA4\u7ED9\u5224\u5B9A\u3002\u8FD9\u4E09\u4E2A\u6570\u51B3\u5B9A\u53D6\u591A\u8FDC\u3001\u53D6\u591A\u5C11\u3002", en: "In a fight Canon Engine walks the pack's combat setting (concepts, rules, abilities, precedents and their links) outward from the fighters and gives what it finds to the ruling. These three numbers say how far and how much." },
+  adv_combatTip: { zh: "\u6218\u6597\u65F6\uFF0CCanonEngine \u4ECE\u53C2\u6218\u8005\u51FA\u53D1\uFF0C\u6CBF\u5267\u672C\u7684\u8BBE\u5B9A\uFF08\u6982\u5FF5\u3001\u89C4\u5219\u3001\u80FD\u529B\u3001\u5148\u4F8B\u4E4B\u95F4\u7684\u8FDE\u63A5\uFF09\u5F80\u5916\u53D6\u8D44\u6599\u4EA4\u7ED9\u5224\u5B9A\u3002\u8FD9\u4E09\u4E2A\u6570\u51B3\u5B9A\u53D6\u591A\u8FDC\u3001\u53D6\u591A\u5C11\u3002", en: "In a fight CanonEngine walks the pack's combat setting (concepts, rules, abilities, precedents and their links) outward from the fighters and gives what it finds to the ruling. These three numbers say how far and how much." },
   adv_combatMaxDepth: { zh: "\u6700\u5927\u8282\u70B9\u8DDD\u79BB", en: "Max node distance" },
   adv_combatMaxDepthTip: { zh: "\u4ECE\u53C2\u6218\u8005\u51FA\u53D1\u6700\u591A\u6CBF\u8FDE\u63A5\u8D70\u51E0\u6B65\u3002\u9ED8\u8BA4 3\u3002\u8D8A\u5927\u8D44\u6599\u8D8A\u5168\uFF0C\u4F46\u5224\u5B9A\u8D8A\u6162\u3001\u8D8A\u8D35\u3002", en: "How many links out from the fighters at most. Default 3. Larger: more complete, slower and dearer." },
   adv_combatFullDepth: { zh: "\u7ED9\u5168\u6587\u7684\u8DDD\u79BB", en: "Full-text distance" },
@@ -55565,9 +55565,9 @@ Also [OOC \u2026], \u3010OOC\uFF1A\u2026\u3011, or a line starting with "OOC:".
   g_rel_cause: { zh: "\u672C\u5C40\u56E0\u679C", en: "actual cause" },
   g_rel_pack: { zh: "\u539F\u4F5C\u5173\u7CFB", en: "pack relation" },
   startPlaceholder: { zh: "D0 08:00 \u6216 2020-07-20 08:00\uFF08\u9700\u586B\u5199\u4E0B\u65B9\u7B2C0\u5929\u65E5\u671F\uFF09", en: "D0 08:00 or 2020-07-20 08:00 (needs the day-0 date below)" },
-  mainWarnTitle: { zh: "Canon Engine\uFF1A\u4F60\u88C5\u7684\u662F\u5F00\u53D1\u7248\uFF08main \u5206\u652F\uFF09", en: "Canon Engine: this is the development version (main branch)" },
+  mainWarnTitle: { zh: "CanonEngine\uFF1A\u4F60\u88C5\u7684\u662F\u5F00\u53D1\u7248\uFF08main \u5206\u652F\uFF09", en: "CanonEngine: this is the development version (main branch)" },
   mainWarnBody: { zh: "main \u5206\u652F\u4E0A\u662F\u6700\u65B0\u7684\u6539\u52A8\uFF0C\u53EF\u80FD\u8FD8\u6CA1\u6709\u7ECF\u8FC7\u5B8C\u6574\u7684\u9A8C\u8BC1\uFF0C\u53EF\u80FD\u6709\u95EE\u9898\uFF0C\u4E5F\u53EF\u80FD\u968F\u65F6\u518D\u53D8\u3002", en: "The main branch has the newest changes. They may not be fully verified yet, may have problems, and may change at any time." },
-  mainWarnHow: { zh: "\u60F3\u7528\u9A8C\u8BC1\u8FC7\u7684\u7248\u672C\uFF1A\u5148\u5728\u300C\u6269\u5C55 \u2192 \u7BA1\u7406\u6269\u5C55\u300D\u91CC\u5220\u6389\u73B0\u5728\u8FD9\u4E2A Canon Engine\uFF0C\u518D\u5728\u300C\u5B89\u88C5\u6269\u5C55\u300D\u91CC\u586B\u540C\u6837\u7684\u4ED3\u5E93\u5730\u5740\uFF0C\u5206\u652F\u4E00\u680F\u586B <b>release</b>\uFF08\u4EE5\u540E\u7167\u5E38\u70B9\u300C\u66F4\u65B0\u300D\u5373\u53EF\uFF09\uFF1B\u6216\u586B\u4ED3\u5E93 Tags \u91CC\u7684\u4E00\u4E2A\u7248\u672C\u53F7\uFF08\u5F62\u5982 <b>v1.54.2</b>\uFF1B\u7248\u672C\u53F7\u5B89\u88C5\u4E0D\u80FD\u7528\u300C\u66F4\u65B0\u300D\uFF0C\u5347\u7EA7\u8981\u5220\u6389\u91CD\u88C5\uFF09\u3002\u4F60\u7684\u6218\u5F79\u6570\u636E\u5728\u804A\u5929\u6587\u4EF6\u91CC\uFF0C\u91CD\u88C5\u4E0D\u4F1A\u4E22\u3002", en: "For a verified version: delete this Canon Engine in Extensions \u2192 Manage extensions, then Install extension with the same repository address and <b>release</b> as the branch (updates work as usual), or a version from the Tags of the repository (like <b>v1.54.2</b>; a version cannot be updated: reinstall to upgrade). Your campaigns live in your chat files; reinstalling keeps them." },
+  mainWarnHow: { zh: "\u60F3\u7528\u9A8C\u8BC1\u8FC7\u7684\u7248\u672C\uFF1A\u5148\u5728\u300C\u6269\u5C55 \u2192 \u7BA1\u7406\u6269\u5C55\u300D\u91CC\u5220\u6389\u73B0\u5728\u8FD9\u4E2A CanonEngine\uFF0C\u518D\u5728\u300C\u5B89\u88C5\u6269\u5C55\u300D\u91CC\u586B\u540C\u6837\u7684\u4ED3\u5E93\u5730\u5740\uFF0C\u5206\u652F\u4E00\u680F\u586B <b>release</b>\uFF08\u4EE5\u540E\u7167\u5E38\u70B9\u300C\u66F4\u65B0\u300D\u5373\u53EF\uFF09\uFF1B\u6216\u586B\u4ED3\u5E93 Tags \u91CC\u7684\u4E00\u4E2A\u7248\u672C\u53F7\uFF08\u5F62\u5982 <b>v1.54.2</b>\uFF1B\u7248\u672C\u53F7\u5B89\u88C5\u4E0D\u80FD\u7528\u300C\u66F4\u65B0\u300D\uFF0C\u5347\u7EA7\u8981\u5220\u6389\u91CD\u88C5\uFF09\u3002\u4F60\u7684\u6218\u5F79\u6570\u636E\u5728\u804A\u5929\u6587\u4EF6\u91CC\uFF0C\u91CD\u88C5\u4E0D\u4F1A\u4E22\u3002", en: "For a verified version: delete this CanonEngine in Extensions \u2192 Manage extensions, then Install extension with the same repository address and <b>release</b> as the branch (updates work as usual), or a version from the Tags of the repository (like <b>v1.54.2</b>; a version cannot be updated: reinstall to upgrade). Your campaigns live in your chat files; reinstalling keeps them." },
   mainWarnOnce: { zh: "\u6BCF\u6B21\u66F4\u65B0\u5230 main \u7684\u65B0\u63D0\u4EA4\u65F6\u63D0\u9192\u4E00\u6B21\u3002", en: "Shown once for each new commit of main you update to." },
   mainWarnOk: { zh: "\u77E5\u9053\u4E86", en: "Got it" },
   gmConflictShort: { zh: "GM \u89D2\u8272\u5361\u91CC\u6709\u65E7\u7684\u201C\u5386\u53F2\u770B\u4E16\u754C\u4E66\u201D\u89C4\u5219\u3002", en: 'The GM card has an old "history comes from lore" rule.' }
@@ -58293,7 +58293,7 @@ var StreamStall = class extends Error {
 };
 var lastDraftStall = null;
 function stallError(ms, what) {
-  return new StreamStall(`the provider sent nothing for ${Math.round(ms / 1e3)}s (${what}); the connection stalled, so Canon Engine stopped waiting. Check the provider's status or request log; try again.`);
+  return new StreamStall(`the provider sent nothing for ${Math.round(ms / 1e3)}s (${what}); the connection stalled, so CanonEngine stopped waiting. Check the provider's status or request log; try again.`);
 }
 async function withStall(p, ctrl, ms, what) {
   let timer;
@@ -58461,7 +58461,7 @@ var StModel = class {
       try {
         profile2 = svc.getProfile(profileId);
       } catch {
-        throw new Error("the connection profile chosen for Canon Engine analysis no longer exists; pick another one in the Canon Engine settings");
+        throw new Error("the connection profile chosen for CanonEngine analysis no longer exists; pick another one in the CanonEngine settings");
       }
       try {
         const extra = extraBody.trim();
@@ -58568,7 +58568,7 @@ var StModel = class {
               why = `empty reply ${attempt} times`;
               break;
             }
-            if (attempt >= 3) throw new Error(`the model returned an empty reply ${attempt} times (last budget ${budget} tokens). Usual causes: a reasoning/thinking model spending the whole budget on reasoning (lower its reasoning effort, or choose a fast non-reasoning model as the analysis connection in the Canon Engine settings), a provider content filter blocking the request, or a very small max response length.`);
+            if (attempt >= 3) throw new Error(`the model returned an empty reply ${attempt} times (last budget ${budget} tokens). Usual causes: a reasoning/thinking model spending the whole budget on reasoning (lower its reasoning effort, or choose a fast non-reasoning model as the analysis connection in the CanonEngine settings), a provider content filter blocking the request, or a very small max response length.`);
             budget = Math.min(budget * 2, 16384);
           }
         }
@@ -58648,7 +58648,7 @@ var StModel = class {
         if (lastDraftStall) throw new Error(lastDraftStall);
         const captured = gen.draft?.token === token ? gen.draft.captured : null;
         if (captured && !captured.some((m) => typeof m.content === "string" && m.content.includes("[CANON ENGINE CONTEXT"))) {
-          throw new EngineError("capacity", "SillyTavern dropped the Canon Engine context from the prompt because it did not fit the configured context size. Increase \u201CContext Size (tokens)\u201D in the API settings, or lower budgetChars in Canon Engine advanced settings.");
+          throw new EngineError("capacity", "SillyTavern dropped the CanonEngine context from the prompt because it did not fit the configured context size. Increase \u201CContext Size (tokens)\u201D in the API settings, or lower budgetChars in CanonEngine advanced settings.");
         }
         let text = String(out ?? "");
         const viaTool = !text.trim() && toolReply ? await toolReply : null;
@@ -59827,7 +59827,7 @@ ${ch?.scenario || ""}`;
 function toast(level, msg) {
   const tr = globalThis.toastr;
   const opts = level === "error" ? { timeOut: 0, extendedTimeOut: 0, closeButton: true, tapToDismiss: false } : level === "warning" ? { timeOut: 15e3, closeButton: true } : {};
-  if (tr) tr[level === "error" ? "error" : level === "warning" ? "warning" : "info"](msg, "Canon Engine", opts);
+  if (tr) tr[level === "error" ? "error" : level === "warning" ? "warning" : "info"](msg, "CanonEngine", opts);
   else console.log("[CanonEngine]", msg);
 }
 function download(name2, text) {
@@ -60189,7 +60189,7 @@ function announceDone(ok) {
     const tm = e.lastTimings;
     const secs = tm ? Math.round(tm.totalMs / 1e3) : 0;
     const took = secs >= 60 ? `${Math.floor(secs / 60)}m${secs % 60}s` : `${secs}s`;
-    const who = String(ctx().name2 || "Canon Engine");
+    const who = String(ctx().name2 || "CanonEngine");
     const body = ok ? t("notifyBodyOk").replace("{name}", who).replace("{n}", String(tm?.reply?.chars ?? "?")).replace("{t}", took) : `${who}: ${String(rec?.reason || "").slice(0, 140)}`;
     notifyDone({ ok, title: t(ok ? "notifyTitleOk" : "notifyTitleFail"), body }, { sound: !!globalSettings().notifySound, titleMark: t(ok ? "notifyMarkOk" : "notifyMarkFail") });
   } catch {

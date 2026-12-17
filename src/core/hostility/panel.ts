@@ -36,10 +36,10 @@ export function hostilityPanelRecord(idx: GameIndex, change: HostilityChange, ti
   if ('end' in change) {
     const g = grudgesNow(idx.state, tick).find((x) => x.holder === change.end);
     if (!g) return null;
-    return hostilityRecord(st, [], `${idx.entityName(g.holder)}: grudge taken away (Canon Engine panel)`, { consequences: [grudgeChange({ holder: g.holder, ...(g.target !== null ? { target: g.target } : {}), why: g.why, quote: g.quote, comes: g.comes, ended: 'ui', source: 'ui' })] });
+    return hostilityRecord(st, [], `${idx.entityName(g.holder)}: grudge taken away (CanonEngine panel)`, { consequences: [grudgeChange({ holder: g.holder, ...(g.target !== null ? { target: g.target } : {}), why: g.why, quote: g.quote, comes: g.comes, ended: 'ui', source: 'ui' })] });
   }
   const name = change.add.name.trim();
   const ids = idx.resolveEntity(name).ids.filter((id) => id !== player && idx.entityKind(id) === 'person');
   if (ids.length !== 1 || !change.add.why.trim()) return null;
-  return hostilityRecord(st, [], `${idx.entityName(ids[0])}: grudge against the player (Canon Engine panel)`, { consequences: [grudgeChange({ holder: ids[0], why: change.add.why.trim().slice(0, 200), quote: '', comes: defaultComes(tick), source: 'ui' })] });
+  return hostilityRecord(st, [], `${idx.entityName(ids[0])}: grudge against the player (CanonEngine panel)`, { consequences: [grudgeChange({ holder: ids[0], why: change.add.why.trim().slice(0, 200), quote: '', comes: defaultComes(tick), source: 'ui' })] });
 }

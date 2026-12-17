@@ -1,12 +1,12 @@
 # CanonEngine documentation
 
-How to use CanonEngine. For what it is, start at the [README](../README.md); for why it is built the way it is, read [Technology](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/). The same index, in English and 中文, is on the website: <https://taihoukai.github.io/SillyTavern-CanonEngine/docs/>.
+How to use CanonEngine. For what it is, start at the [README](../README.md); for why it is built the way it is, read [Technology](https://taihoukai.github.io/CanonEngine/technology/). The same index, in English and 中文, is on the website: <https://taihoukai.github.io/CanonEngine/docs/>.
 
 ## Play
 
 | | |
 | --- | --- |
-| [CanonEngine Play](https://taihoukai.github.io/SillyTavern-CanonEngine/play/) | The web page: pick a world, connect a model, play. Nothing to install. |
+| [CanonEngine Play](https://taihoukai.github.io/CanonEngine/play/) | The web page: pick a world, connect a model, play. Nothing to install. |
 | [USER_GUIDE_ZH.md](USER_GUIDE_ZH.md) | 中文玩家指南: what you see while playing, the timeline window, the inspector. |
 
 ## SillyTavern
@@ -21,10 +21,10 @@ How to use CanonEngine. For what it is, start at the [README](../README.md); for
 
 | | |
 | --- | --- |
-| [Kernel API reference](https://taihoukai.github.io/SillyTavern-CanonEngine/api/) | Every function, type and step of the kernel, with examples that run in the page. English and 中文. |
+| [Kernel API reference](https://taihoukai.github.io/CanonEngine/api/) | Every function, type and step of the kernel, with examples that run in the page. English and 中文. |
 | [ENGINE_API.md](ENGINE_API.md) · [ENGINE_API_ZH.md](ENGINE_API_ZH.md) | Where the reference lives and how it is kept true. |
 | [DEVELOPING.md](DEVELOPING.md) | The repository's layout, building, the test suites. |
-| [Which layer to integrate](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/hosts-and-integration/) | Kernel, runtime or host: what each gives you and what you provide. |
+| [Which layer to integrate](https://taihoukai.github.io/CanonEngine/technology/hosts-and-integration/) | Kernel, runtime or host: what each gives you and what you provide. |
 | `examples/minimal-host/story.mjs` | A complete small host: an original world, two player characters, no pack. |
 
 ## Worlds and packs

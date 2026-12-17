@@ -5,11 +5,11 @@
 <p align="center"><b>AI writes the story. CanonEngine keeps the world.</b></p>
 
 <p align="center">
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/">Website</a> ·
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/play/">Play</a> ·
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/technology/">Technology</a> ·
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/docs/">Documentation</a> ·
-<a href="https://taihoukai.github.io/SillyTavern-CanonEngine/api/">Kernel API</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/">Website</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/play/">Play</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/technology/">Technology</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/docs/">Documentation</a> ·
+<a href="https://taihoukai.github.io/CanonEngine/api/">Kernel API</a> ·
 <a href="README_ZH.md">中文</a>
 </p>
 
@@ -31,11 +31,11 @@ Long AI roleplay breaks in the same places, and none of them is the model's pros
 | The reply decides what your character does. | A draft is written privately and sent back unless your own words authorise what it has you do. |
 | You edit an old message and the story ignores it. | The conversation is the source. Edit anything; the world is rebuilt from it. |
 
-This is not a better prompt, a memory plugin or a lorebook. It is a division of labour: **a program owns the state of the world; a model does what needs understanding of language, one question at a time, and its answers are checked before they count.** [How it works →](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/)
+This is not a better prompt, a memory plugin or a lorebook. It is a division of labour: **a program owns the state of the world; a model does what needs understanding of language, one question at a time, and its answers are checked before they count.** [How it works →](https://taihoukai.github.io/CanonEngine/technology/)
 
 ## Canon: rewrite the story, the anchors hold
 
-CanonEngine began as a way to play inside a story that already exists, and that is still what it does that nothing else does. Load the history of a work and step in on any day. Events its author marked **HARD** still happen, by whatever road your choices leave open; **SOFT** events happen unless the story changes them; **FREE** ones give way the moment you touch them. Your game's own history (**ACTUAL**) is what the world is computed from. [The canon timeline and convergence →](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/canon-and-convergence/)
+CanonEngine began as a way to play inside a story that already exists, and that is still what it does that nothing else does. Load the history of a work and step in on any day. Events its author marked **HARD** still happen, by whatever road your choices leave open; **SOFT** events happen unless the story changes them; **FREE** ones give way the moment you touch them. Your game's own history (**ACTUAL**) is what the world is computed from. [The canon timeline and convergence →](https://taihoukai.github.io/CanonEngine/technology/canon-and-convergence/)
 
 None of that is required. The same engine runs an original world with no history at all.
 
@@ -43,9 +43,9 @@ None of that is required. The same engine runs an original world with no history
 
 | | For | Start here |
 | --- | --- | --- |
-| **Play** | You want to be in a story tonight, with nothing to install. | [CanonEngine Play](https://taihoukai.github.io/SillyTavern-CanonEngine/play/): pick a world, bring a key for any OpenAI-compatible model. Key and saves stay in your browser. |
+| **Play** | You want to be in a story tonight, with nothing to install. | [CanonEngine Play](https://taihoukai.github.io/CanonEngine/play/): pick a world, bring a key for any OpenAI-compatible model. Key and saves stay in your browser. |
 | **Integrate** | You already play in SillyTavern and your long games fall apart. | [The SillyTavern guide](docs/SILLYTAVERN.md) · [中文玩家指南](docs/USER_GUIDE_ZH.md) |
-| **Build** | You are making a game, a TRPG tool or a narrative app. | [Kernel API](https://taihoukai.github.io/SillyTavern-CanonEngine/api/) · [Which layer to integrate](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/hosts-and-integration/) |
+| **Build** | You are making a game, a TRPG tool or a narrative app. | [Kernel API](https://taihoukai.github.io/CanonEngine/api/) · [Which layer to integrate](https://taihoukai.github.io/CanonEngine/technology/hosts-and-integration/) |
 
 ### Quick start: SillyTavern
 
@@ -90,15 +90,15 @@ Importing the kernel does not give you the turn pipeline or the canon timeline; 
 - Tested mostly with a few fast models on Chinese-language worlds. Other providers and languages should work and are not measured.
 - The kernel's interface is versioned and contract-tested, and not yet 1.0.
 
-More: [Cost, latency and what can go wrong](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/cost-and-reliability/).
+More: [Cost, latency and what can go wrong](https://taihoukai.github.io/CanonEngine/technology/cost-and-reliability/).
 
 ## Find your way
 
 | | |
 | --- | --- |
-| **Understand it** | [Technology](https://taihoukai.github.io/SillyTavern-CanonEngine/technology/): the kernel, history and state, time and retrieval, knowledge and minds, the setting graph, program and model, the turn pipeline, edits and recovery, canon and convergence, hosts, cost. |
-| **Use it** | [Documentation hub](https://taihoukai.github.io/SillyTavern-CanonEngine/docs/) · [SillyTavern guide](docs/SILLYTAVERN.md) · [中文玩家指南](docs/USER_GUIDE_ZH.md) · [Compatibility](COMPATIBILITY.md) |
-| **Build on it** | [Kernel API reference](https://taihoukai.github.io/SillyTavern-CanonEngine/api/) (runnable examples) · [Developing](docs/DEVELOPING.md) · [Architecture](docs/ARCHITECTURE.md) |
+| **Understand it** | [Technology](https://taihoukai.github.io/CanonEngine/technology/): the kernel, history and state, time and retrieval, knowledge and minds, the setting graph, program and model, the turn pipeline, edits and recovery, canon and convergence, hosts, cost. |
+| **Use it** | [Documentation hub](https://taihoukai.github.io/CanonEngine/docs/) · [SillyTavern guide](docs/SILLYTAVERN.md) · [中文玩家指南](docs/USER_GUIDE_ZH.md) · [Compatibility](COMPATIBILITY.md) |
+| **Build on it** | [Kernel API reference](https://taihoukai.github.io/CanonEngine/api/) (runnable examples) · [Developing](docs/DEVELOPING.md) · [Architecture](docs/ARCHITECTURE.md) |
 | **Make a world** | [History pack authoring guide](docs/HISTORY_PACK_AUTHORING_GUIDE.md) · [canon-pack-builder](tools/pack-builder/README.md) · [Example packs](examples/README.md) |
 | **Follow it** | [Changelog](CHANGELOG.md) · [Test report](docs/TEST_REPORT.md) |
 
@@ -106,4 +106,6 @@ More: [Cost, latency and what can go wrong](https://taihoukai.github.io/SillyTav
 
 `examples/` holds chronicles and setting graphs of two existing works, built by canon-pack-builder from community wikis and game data and corrected by hand. They are fan-made derived data under the terms of their sources (CC BY-NC-SA 3.0 where stated); CanonEngine is not affiliated with the works they describe. See [examples/README.md](examples/README.md).
 
-The repository does not yet carry a licence file for the code.
+## Licence
+
+CanonEngine is open source under the [MIT License](LICENSE). The example packs of existing works and the bundled typefaces are not covered by it: see [NOTICE.md](NOTICE.md) and [examples/LICENSE.md](examples/LICENSE.md).
