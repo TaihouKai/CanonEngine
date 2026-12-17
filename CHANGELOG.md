@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.77.0 — 2026-12-18
+
+Kernel interface 0.12.0.
+
+- **God mode (上帝模式), off by default: what the player writes is an attempt, and the world decides how it ends.** The switch is in the inspector, beside 剧透, and is kept per chat. With it off, someone a fixed (HARD) event still to come needs alive cannot be killed, whatever the player tries. The attempt falls short by a concrete cause in the scene: someone arrives, they get away, the blow is not fatal. This is enforced in three places:
+  - the GM is told which people of the scene the world keeps alive, and until which event;
+  - a reply in which one of them dies is sent back to be rewritten, with the attempt falling short;
+  - in a fight, the judge is told the life is not to be taken, as it already was for what a near HARD event brings about.
+  Before, the world only repaired what the player's act had broken (a forced route to a HARD event whose people were dead), and a turn could end with the deadline unmeetable. With the switch on, the player's acts are what happens, as before.
+- **Engine: `read` takes `fixed`.** These are the lines `judge` takes: what must not come about, because something later brings it about or needs it not to (someone alive for it). Entries of the text that bring one about are reported in `broken`, by code. The request to the model is unchanged, and the text is read all the same. A host that takes a player's words as attempts sends such a text back. `judge`'s `fixed` is documented for the same use.
+- The extension's requests change only where god mode acts: the GM's context gets the section when someone kept alive is in the scene, and a fight's judge gets the line when one of them is in the fight. The kernel's requests without `fixed` are unchanged.
+
 ## 1.76.0 — 2026-12-18
 
 Kernel interface 0.11.0. The extension's requests are unchanged.

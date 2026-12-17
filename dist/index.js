@@ -45735,7 +45735,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.76.0";
+var ENGINE_RELEASE = "1.77.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -48526,7 +48526,7 @@ function keptSection(index, who, tick, origin, except) {
   const here = new Set(who);
   const kept = keptAlive(index.pack, index.state, tick, except).filter((k) => here.has(k.who));
   if (!kept.length) return "";
-  return `THE WORLD KEEPS THEM ALIVE (the player's acts are attempts: what the player writes their character does is tried, and the world decides how it ends). These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here \u2014 the player character included \u2014 it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:
+  return `THE WORLD KEEPS THEM ALIVE (the player's acts are attempts: what the player writes their character does is tried, and the world decides how it ends). These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here \u2014 the player character included \u2014 it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. The cause is outside the player character \u2014 the world, someone else, the target's own body or luck: what the player wrote their character doing, the character does with all they have, and never changes their mind, hesitates or lets go of their own accord. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:
 ` + kept.map((k) => `- ${index.entityName(k.who)} [${k.who}]: until "${k.event.title}" (${formatTick(k.lo, origin)})`).join("\n");
 }
 
@@ -49345,7 +49345,7 @@ function runGate(g) {
     }
     for (const who of killed) {
       const k = kept.get(who);
-      violations.push(`${index.entityName(who)} dies in this reply, but the world keeps them alive until the fixed event "${k.event.title}" (${formatTick(k.lo)}), in which they take part: the player's act is an attempt. Write the attempt falling short by a concrete cause in the scene that fits (someone arrives or steps in, they get away or are carried off, the blow misses or is not fatal); nobody in the story knows why.`);
+      violations.push(`${index.entityName(who)} dies in this reply, but the world keeps them alive until the fixed event "${k.event.title}" (${formatTick(k.lo)}), in which they take part: the player's act is an attempt. Write the attempt falling short by a concrete cause in the scene that fits (someone arrives or steps in, they get away or are carried off, the blow misses or is not fatal), a cause outside the player character: they do what the player wrote with all they have, never giving up of their own accord; nobody in the story knows why.`);
     }
   }
   const held = uniq(violations);
