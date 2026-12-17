@@ -206,6 +206,10 @@ html[lang^='zh'] .pair .p p { line-height: 1.75; }
 .answer li { padding: 9px 12px; background: var(--world-2); border-radius: 6px; font-size: 15px; line-height: 1.5; }
 .answer li small { display: block; color: var(--world-muted); font: 400 12.5px var(--mono); margin-top: 2px; }
 .answer li.none { color: var(--world-muted); background: none; border: 1px dashed var(--world-rule); }
+.answer .who-knows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.answer .who-knows li { font-weight: 600; }
+.answer .who-knows small { font: 400 13.5px var(--engine); }
+.answer .who-knows small.y { color: var(--kept); font-weight: 600; }
 .answer li.changed { animation: flip 0.9s var(--ease); }
 
 /* a window into the running engine: the engine's own dark panels at full width */

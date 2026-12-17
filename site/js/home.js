@@ -60,14 +60,19 @@ function drawAsk(changed) {
   const fact = (entity, predicate, key) => { const f = K.query.fact(s, entity, predicate); return f.known ? `<li>${esc(t(key, { v: S.names[f.value] || f.value }))}<small>${t('ask.since', { t: when(f.since ?? 0) })}</small></li>` : ''; };
   const facts = fact('you', 'wanted_by', 'ask.fact.wanted') + fact('tobin', 'owes_life_to', 'ask.fact.debt');
   const due = K.query.due(s, {});
-  const cls = changed ? ' class="changed"' : '';
+  const before = new Set([...$('answer').querySelectorAll('li')].map((li) => li.textContent));
+  const knows = S.people.map((p) => { const y = K.query.knowsOf(s, p, 'confession'); return `<li>${esc(S.names[p])}<small${y ? ' class="y"' : ''}>${t(y ? 'kept.yes' : 'kept.no')}</small></li>`; }).join('');
   $('answer').innerHTML = `
+    <div><h4>${t('ask.a0')}</h4><div class="q">K.query.<b>knowsOf</b>(s, person, 'confession')</div>
+      <ul class="who-knows" style="margin-top:6px">${knows}</ul></div>
     <div><h4>${esc(t('ask.a1', { who }))}</h4><div class="q">K.query.<b>recall</b>(s, { about: ['you'], viewer: '${ask.viewer}' })</div>
-      <ul style="margin-top:6px">${got.map((r) => `<li${cls}>${esc(r.title)}<small>${when(r.at.from)}</small></li>`).join('') || `<li class="none">${esc(t('ask.none', { who }))}</li>`}</ul></div>
+      <ul style="margin-top:6px">${got.map((r) => `<li>${esc(r.title)}<small>${when(r.at.from)}</small></li>`).join('') || `<li class="none">${esc(t('ask.none', { who }))}</li>`}</ul></div>
     <div><h4>${t('ask.a2')}</h4><div class="q">K.query.<b>fact</b>(s, 'tobin', 'owes_life_to')</div>
       <ul style="margin-top:6px">${facts || `<li class="none">${t('ask.nofacts')}</li>`}</ul></div>
     <div><h4>${t('ask.a3')}</h4><div class="q">K.query.<b>due</b>(s, {})</div>
       <ul style="margin-top:6px">${due.map((c) => `<li>${esc(c.what)}<small>${t('ask.was', { t: when(c.comes) })}</small></li>`).join('') || `<li class="none">${t('ask.nodue')}</li>`}</ul></div>`;
+  // only what this change altered lights up
+  if (changed) for (const li of $('answer').querySelectorAll('li')) if (!before.has(li.textContent)) li.classList.add('changed');
 }
 $('s-talks').addEventListener('change', (e) => { ask.talks = e.target.checked; drawAsk(true); });
 $('s-river').addEventListener('change', (e) => { ask.noRiver = e.target.checked; drawAsk(true); });
