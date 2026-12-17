@@ -36,6 +36,31 @@
   </div>
 </section>
 
+<!-- The same engine under a game: the town of the story above, as a small 2D game with no model in it. -->
+<section class="sec" id="game">
+  <div class="sec-head"><h2 data-i18n="game.h"></h2><p data-i18n="game.p"></p></div>
+  <div class="fg">
+    <div class="fg-left">
+      <div class="fg-play" tabindex="0" role="application" data-i18n-label="game.label">
+        <canvas></canvas>
+        <button class="fg-start" type="button"><span data-fg="start"></span></button>
+        <div class="fg-note" hidden></div>
+        <div class="fg-dialog" hidden></div>
+        <div class="fg-end" hidden></div>
+      </div>
+      <div class="fg-bar"><span data-fg="hint"></span><button type="button" class="fg-again" data-fg="again"></button></div>
+    </div>
+    <div class="w fg-world" aria-live="polite"><div class="fg-world-in">
+      <div class="kept-head"><span data-fg="head"></span><span class="fg-clock"></span></div>
+      <div class="rec-title" data-fg="held"></div><ul class="recs back fg-held"></ul>
+      <div class="rec-title" data-fg="written"></div><ul class="recs fg-recs"></ul>
+      <div class="rec-title" data-fg="knows"></div><table class="know fg-know"></table>
+      <div class="rec-title" data-fg="come"></div><ul class="recs fg-come"></ul>
+      <p class="kept-foot" data-fg="foot"></p>
+    </div></div>
+  </div>
+</section>
+
 <section class="sec" id="why">
   <div class="sec-head"><h2 data-i18n="why.h"></h2><p data-i18n="why.p"></p></div>
   <div class="pairs">

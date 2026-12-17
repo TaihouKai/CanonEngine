@@ -14,13 +14,14 @@ import { ABILITY_PARTS, type AbilityPart } from './types';
 import { createWorld, type World, type WorldDef, type WorldEntityDef } from './world';
 import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './reducer';
 import { WorldIndex } from './world-query';
+import { normalizeName } from './values';
 import { comingAt, grudgeId, grudgesNow } from './consequences';
 import type { FactDelta, FactValue, Id, LedgerRecord, Occurrence, StoryTime, Until } from './types';
 import { EngineError } from './util';
 import { agoLabel, formatTick, fromTick } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.8.4';
+export const API_VERSION = '0.9.0';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -695,4 +696,104 @@ export const query = {
     out.sort((a, b) => rank(a) - rank(b) || b.at.to - a.at.to || (a.id < b.id ? -1 : 1));
     return out.slice(0, q.limit ?? 12);
   },
+  /** Whether a condition holds now (or at a time), part by part. A condition is data: a host writes what must be so
+   *  for a line to be said, a choice to be offered, a scene to start, a route to stay open, and asks it here; the
+   *  answer says which parts hold and what each rests on. Every test is computed from the ledger (no model). */
+  check(s: State, c: Condition, at?: number): CheckAnswer {
+    when(at, 'check');
+    const t = at ?? s._state.clock.hi;
+    const parts: CheckPart[] = [];
+    const ok = test(s, c, t, true, parts, 'check');
+    return { ok, parts };
+  },
 };
+
+/** What a host can ask of the ledger as data (query.check). Atoms: */
+export type Condition =
+  | { all: Condition[] } | { any: Condition[] } | { not: Condition }
+  /** An event is in the ledger, at or before the time. */
+  | { happened: string }
+  /** Someone has reason to know of an event (knowsOf): false while it has not happened. */
+  | { knows: Id; of: string }
+  /** Someone knows something about someone that is not an event (a `knows` entry in force; id: that one). */
+  | { knows: Id; about: Id; id?: string }
+  /** A fact holds: it is known, and (when given) its value is `is`, a set of entities has `has` among it, a number is
+   *  at least `atLeast` and below `below`. */
+  | { fact: [Id, Id]; is?: FactValue; has?: Id; atLeast?: number; below?: number }
+  /** A marker of the world is settled: it happened (default), or (happened: false) it was ruled out. */
+  | { settled: Id; happened?: boolean }
+  /** A consequence or grudge is in force (not over, not lapsed); due: it has come (its time is here). */
+  | { coming: string; due?: boolean }
+  /** Two people have a relation that is not over. */
+  | { related: [Id, Id] }
+  /** Someone is in a state, by its text as written (hurt, carrying the letter). */
+  | { state: string; of: Id };
+/** One atom of a condition: whether it holds, whether the condition wants it to (false under an odd number of
+ *  `not`), and what it rests on (the entry, the event) when it holds. ok: holds === wanted. */
+export interface CheckPart extends Source { test: Condition; holds: boolean; wanted: boolean; ok: boolean; why?: string }
+export interface CheckAnswer { ok: boolean; parts: CheckPart[] }
+
+function test(s: State, c: Condition, t: number, wanted: boolean, parts: CheckPart[], at: string): boolean {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) bad(`${at}: a condition is an object (all, any, not, happened, knows, fact, settled, coming, related, state)`);
+  const keys = Object.keys(c);
+  if ('all' in c || 'any' in c) {
+    const list = 'all' in c ? c.all : (c as { any: Condition[] }).any;
+    if (!Array.isArray(list)) bad(`${at}: "${keys[0]}" is a list of conditions`);
+    const r = list.map((x, i) => test(s, x, t, wanted, parts, `${at}.${keys[0]}[${i}]`));   // (every part is asked: a host shows them all)
+    return 'all' in c ? r.every(Boolean) : r.some(Boolean);
+  }
+  if ('not' in c) return !test(s, c.not, t, !wanted, parts, `${at}.not`);
+  const part = (holds: boolean, extra: Partial<CheckPart> = {}): boolean => { parts.push({ test: c, holds, wanted, ok: holds === wanted, ...extra }); return holds; };
+  const ev = (id: unknown): string | null => { if (typeof id !== 'string' || !id) bad(`${at}: an event is given by its id`); const o = s._state.occurrences.get(id as string); return o && o.time.lo <= t ? id as string : null; };
+  if ('happened' in c) { const o = ev(c.happened); return part(!!o, o ? { event: o } : { why: 'not in the ledger (yet)' }); }
+  if ('knows' in c) {
+    there(s, c.knows, `${at} (knows)`);
+    if ('of' in c) { const o = ev(c.of); if (!o) return part(false, { why: 'the event is not in the ledger (yet)' }); return part(query.knowsOf(s, c.knows, o, t), { event: o }); }
+    if ('about' in c) {
+      there(s, c.about, `${at} (about)`);
+      const k = query.knowledge(s, { knower: c.knows, subject: c.about, at: t }).filter((x) => c.id === undefined || x.id === c.id);
+      return part(k.length > 0, k.length ? { note: k[k.length - 1].about } : {});
+    }
+    bad(`${at}: "knows" goes with "of" (an event) or "about" (someone)`);
+  }
+  if ('fact' in c) {
+    if (!Array.isArray(c.fact) || c.fact.length !== 2) bad(`${at}: "fact" is [entity, predicate]`);
+    const [e, p] = c.fact;
+    there(s, e, `${at} (fact)`);
+    if (!s.world.predicates.has(p)) bad(`${at}: unknown predicate "${String(p)}"`);
+    const f = query.fact(s, e, p, t);
+    const src: Partial<CheckPart> = { ...(f.entry !== undefined ? { entry: f.entry } : {}), ...(f.event ? { event: f.event } : {}), ...(f.note ? { note: f.note } : {}) };
+    if (!f.known) return part(false, { why: 'not known' });
+    const v = f.value;
+    let holds = true;
+    if ('is' in c && c.is !== undefined) holds &&= Array.isArray(c.is) ? Array.isArray(v) && c.is.length === v.length && c.is.every((x) => v.includes(x)) : v === c.is;
+    if (c.has !== undefined) holds &&= Array.isArray(v) && v.includes(c.has);
+    if (c.atLeast !== undefined || c.below !== undefined) {
+      if (typeof v !== 'number') bad(`${at}: atLeast / below need a number fact ("${p}" of "${e}" is ${JSON.stringify(v)})`);
+      if (c.atLeast !== undefined) holds &&= (v as number) >= c.atLeast;
+      if (c.below !== undefined) holds &&= (v as number) < c.below;
+    }
+    return part(holds, src);
+  }
+  if ('settled' in c) {
+    const m = query.marker(s, c.settled);
+    const yes = m.settled && m.at !== undefined && m.at <= t && m.happened === (c.happened ?? true);
+    return part(yes, m.settled ? {} : { why: 'not settled' });
+  }
+  if ('coming' in c) {
+    const k = coming(s, t).find((x) => x.id === c.coming);
+    return part(!!k && (!c.due || k.comes <= t), k ? {} : { why: 'not in force' });
+  }
+  if ('related' in c) {
+    if (!Array.isArray(c.related) || c.related.length !== 2) bad(`${at}: "related" is [a, b]`);
+    for (const x of c.related) there(s, x, `${at} (related)`);
+    const r = query.relation(s, c.related[0], c.related[1]);
+    return part(!!r && !r.ended && (r.since ?? 0) <= t);
+  }
+  if ('state' in c) {
+    there(s, c.of, `${at} (state)`);
+    const want = normalizeName(String(c.state));
+    return part(statusesOf(s._state, c.of, t).some((x) => normalizeName(x.text) === want));
+  }
+  return bad(`${at}: unknown condition ${JSON.stringify(keys)} (all, any, not, happened, knows, fact, settled, coming, related, state)`);
+}

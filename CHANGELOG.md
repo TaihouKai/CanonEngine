@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.74.0 — 2026-12-17
+
+Kernel interface 0.9.0. The extension sends the models the same requests as before.
+
+- **`query.check`: a condition as data.** A host writes what must be so for a line to be said, a choice to be offered or a scene to start, and asks the kernel. Conditions: `happened`, `knows` … `of` / `about`, `fact`, `settled`, `coming`, `related`, `state`, combined with `all`, `any` and `not`. The answer comes part by part, each with what it rests on. An event that is not in the ledger is a part that does not hold, not an error.
+- **The `choose` step: someone picks one of the things the host says they could do.** `choose.offer` uses no model: it keeps the options whose `needs` hold and lists the ones held back. `choose.prepare` / `choose.accept` then ask a model which of the open options the person takes, going by their mind and by only what they know.
+- Why: a small 2D game was written against the kernel alone, for the home page. The two questions a game asks most, "may this be said now" and "which of these does this person do", had no public answer. Every such host had to write its own rules. Space and sight stay out of the kernel: who saw what is the host's to write into `knownTo`.
+- The home page has the game: "Not a chat window. The same engine, under a game." It is a town on a canvas. Who stands within sight is who learns of what you do; that knowledge travels by the consequences the game writes; and the lines a character would say are held back by `query.check` when they do not know what the line needs. No model is used.
+
 ## 1.73.4 — 2026-12-17
 
 No change to how the engine works; what the models are sent is the same, request for request.

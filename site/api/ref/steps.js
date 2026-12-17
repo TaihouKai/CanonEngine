@@ -112,6 +112,28 @@ const answer = JSON.stringify({ minds: [
 ] });
 return K.deliberate.accept(s, step, answer);`),
 
+  st('choose', 'choose.offer(s, { options, at? }) → { open, held }   ·   choose.prepare(s, input) → Step   ·   choose.accept(s, step, answer, { cut? }) → { ok, choice, why, notes }',
+    `<p>Someone does one of the things the host says they could do: a line, an act, a card, a route. <b>Code decides what is open, the model only which of it</b>: each option may carry <code>needs</code>, a condition (<a href="#query-check"><code>query.check</code></a>); <code>offer</code> gives the options whose needs hold and those held back with the parts that failed, without a model. With two or more open, <code>prepare</code> asks a model which one this person takes, by their mind and nature and only what they know (listed by the kernel, as for <a href="#deliberate"><code>deliberate</code></a>); with fewer it throws, as there is nothing to ask.</p>
+<p><code>accept</code> takes only an id that was offered, with a sentence of why from their side. <b>Nothing is written to the ledger</b>: what they then do is the host's to stage and write down.</p>`,
+    `<p>某人从宿主给出的几件可做之事里做一件：一句话、一个动作、一张牌、一条路。<b>能做哪些由代码决定，模型只决定做其中哪一件</b>：每个选项可以带 <code>needs</code>，一个条件（<a href="#query-check"><code>query.check</code></a>）；<code>offer</code> 不用模型，给出条件成立的选项，以及被拦下的选项和没通过的那几项。开放的选项有两个或更多时，<code>prepare</code> 请模型判断此人会选哪个，依据此人的思考方式和性情，并且只用此人知道的事（由内核列出，同 <a href="#deliberate"><code>deliberate</code></a>）；少于两个时抛错，因为没什么可问的。</p>
+<p><code>accept</code> 只接受提供过的 id，并附一句从此人角度说的理由。<b>不会往账本里写任何东西</b>：此人随后怎样做、怎样记下来，由宿主决定。</p>`,
+    [['who', 'Id', 'Who chooses.', '由谁来选。'],
+     ['options', '{ id, text, needs? }[]', 'What they could do, in your words; <code>needs</code>: a condition that must hold for it to be offered at all.', '此人可以做的事，用你的话写；<code>needs</code>：要提供这个选项必须成立的条件。'],
+     ['text', 'string', 'The moment, when there is one in words.', '眼前的局面，有文字时给出。'],
+     ['known', 'boolean', 'Default true: the kernel lists what they know. False: you wrote it into <code>background</code>.', '默认 true：由内核列出此人知道什么。false：你已经写进 <code>background</code> 了。'],
+     ['background', 'string', 'The scene, the game\'s state in words.', '场景，用文字写出的游戏状态。'],
+     ['rules', 'string[]', 'Rules of your own, a sentence each.', '你自己的规则，每条一句话。'],
+     LANG],
+    `const options = [
+  { id: 'court', text: 'Harl takes the theft to the harbour court', needs: { knows: 'harl', of: 'theft' } },
+  { id: 'search', text: 'Harl has his dockhands search her boat', needs: { knows: 'harl', of: 'theft' } },
+  { id: 'thank', text: 'Harl thanks Mara for the warning about the tide', needs: { not: { knows: 'harl', of: 'theft' } } },
+];
+const offer = K.choose.offer(s, { options });
+const step = K.choose.prepare(s, { who: 'harl', options, text: 'Mara walks past the office in a new coat.' });
+const r = K.choose.accept(s, step, JSON.stringify({ choice: 'search', why: 'A court wants proof; the boat may still hold it.' }));
+return { open: offer.open.map((o) => o.id), held: offer.held.map((h) => h.id), asked: step.task, r };`),
+
   st('judge', "judge.prepare(s, input) → Step   ·   judge.accept(s, step, answer, { cut? }) → { ok: true, ruling, entries } | { ok: 'again', step, notes }",
     `<p>Rules one turn of a confrontation by the world's setting. A confrontation must be under way (a <code>confrontation</code> entry); <code>prepare</code> throws otherwise.</p>
 <p><b>What the judge is shown is taken from the ledger by the kernel</b>: those in it with their states, what they hold, what is so of them now, how they act; the part of the setting graph they reach (their abilities, what the objects they hold and the groups they belong to bring, the rules those are linked to) and whatever of the setting the message itself names (<a href="#query-named"><code>query.named</code></a>: a rule turned to use, a shared ability, whoever it is linked to), nearest first and within a budget (the walk <a href="#query-reach"><code>query.reach</code></a> gives for a model of your own); what each knows of the others' abilities.</p>

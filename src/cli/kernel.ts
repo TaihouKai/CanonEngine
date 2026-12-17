@@ -6,15 +6,16 @@
 // Answer:   { "api": "<API_VERSION>", "ok": true, "now": <clock>, "answers": [ ... one per ask ... ] }
 //           { "api": "<API_VERSION>", "ok": false, "error": { "code": "...", "message": "..." } }
 // ops: every function of `query` by its name (fact, history, entity, who, event, recall, time, grudges, consequences,
-// due, knowsOf, knowledge, now, ...) with the arguments after the state; and every reasoning step — read, foresee,
-// deliberate, judge, fill, identify, touch — as "<step>.prepare" (args: [the step's input]; gives the step to send to a
+// due, knowsOf, knowledge, check, now, ...) with the arguments after the state; and every reasoning step — read, foresee,
+// deliberate, choose, judge, fill, identify, touch — as "<step>.prepare" (args: [the step's input]; gives the step to send to a
 // model, or null when there is nothing to ask) and "<step>.accept" (args: [step, the model's answer, {cut: true} when
-// the provider said it stopped at the token limit]; gives entries to append).
+// the provider said it stopped at the token limit]; gives entries to append). "choose.offer" (args: [{ options, at? }]) gives
+// the options open now, with no model.
 import { readFileSync } from 'node:fs';
-import { API_VERSION, createWorld, reduce, query, read, foresee, deliberate, judge, fill, identify, touch, type Entry, type WorldDef } from '../core/kernel/api';
+import { API_VERSION, createWorld, reduce, query, read, foresee, deliberate, choose, judge, fill, identify, touch, type Entry, type WorldDef } from '../core/kernel/api';
 
 type AnyStep = { prepare(s: unknown, input: unknown): unknown; accept(s: unknown, step: unknown, answer: string, how: unknown): unknown };
-const STEPS: Record<string, AnyStep> = { read, foresee, deliberate, judge, fill, identify, touch } as unknown as Record<string, AnyStep>;
+const STEPS: Record<string, AnyStep> = { read, foresee, deliberate, choose, judge, fill, identify, touch } as unknown as Record<string, AnyStep>;
 
 interface Ask { op: string; args?: unknown[] }
 function run(text: string): unknown {
@@ -26,6 +27,7 @@ function run(text: string): unknown {
     const step = half && Object.prototype.hasOwnProperty.call(STEPS, name) ? STEPS[name] : null;
     if (step && half === 'prepare') return step.prepare(state, args[0] ?? {}) ?? null;
     if (step && half === 'accept') return step.accept(state, args[0], String(args[1] ?? ''), args[2] || {});
+    if (name === 'choose' && half === 'offer') return choose.offer(state, (args[0] ?? {}) as Parameters<typeof choose.offer>[1]);
     const f = (query as unknown as Record<string, (...x: unknown[]) => unknown>)[a.op];
     if (typeof f !== 'function' || !Object.prototype.hasOwnProperty.call(query, a.op)) throw Object.assign(new Error(`unknown op "${a.op}"`), { code: 'invalid_input' });
     return f(state, ...args) ?? null;

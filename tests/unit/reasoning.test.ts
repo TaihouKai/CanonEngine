@@ -2,7 +2,7 @@
 // pure functions; the model call is the caller's (here: a written answer).
 import { describe, expect, it } from 'vitest';
 import { createWorld, reduce, query, type Entry } from '../../src/core/kernel/kernel';
-import { read, foresee, deliberate, judge, fill, identify } from '../../src/core/kernel/reasoning';
+import { read, foresee, deliberate, choose, judge, fill, identify } from '../../src/core/kernel/reasoning';
 
 const world = () => createWorld({
   predicates: [{ id: 'condition', value_type: 'string' }, { id: 'holder', value_type: 'entity_ref' }, { id: 'alive', value_type: 'boolean' }],
@@ -526,6 +526,52 @@ describe('reasoning: deliberate (what people who think make of a moment)', () =>
     const bad = deliberate.accept(s, step, '{"minds":[{"id":"anna","reads":[{"what":"x","surface":"shout"}],"wants":"","move":""}]}');
     expect(bad.ok).toBe(false);
     expect(deliberate.accept(s, step, '', {}).ok).toBe(false);
+  });
+});
+
+describe('reasoning: choose (what someone does, of what the host offers)', () => {
+  const w = () => createWorld({
+    entities: [
+      { id: 'anna', name: 'Anna', kind: 'person', description: 'a weaver', aspects: { mind: { deliberation: 'habitual', sharpness: 'sharp', approach: 'counts what each person owes' } } },
+      { id: 'kol', name: 'Kol', kind: 'person', description: 'a fishmonger' },
+    ],
+  });
+  const st = () => reduce(w(), [
+    { type: 'event', at: 100, id: 'theft', title: "Kol takes Anna's loom weights", actors: ['kol'], affected: ['anna'], knownTo: [] },
+    { type: 'event', at: 120, id: 'fair', title: 'The fair opens' },
+  ]);
+  const options = [
+    { id: 'greet', text: 'Anna greets Kol' },
+    { id: 'accuse', text: 'Anna accuses Kol of the theft', needs: { knows: 'anna', of: 'theft' } },
+    { id: 'buy', text: 'Anna buys fish from Kol' },
+  ];
+  const body = (step: { messages: { content: string }[] }) => JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('\n') + 1));
+  it('CH1 code decides what is open; the model is asked only between open options, and only for one of them', () => {
+    const s = st();
+    const offer = choose.offer(s, { options });
+    expect(offer.open.map((o) => o.id)).toEqual(['greet', 'buy']);
+    expect(offer.held).toMatchObject([{ id: 'accuse', parts: [{ holds: false, test: { knows: 'anna', of: 'theft' } }] }]);
+    const step = choose.prepare(s, { who: 'anna', options, text: 'Kol waves from his stall.' });
+    expect(step.task).toBe('choose');
+    const b = body(step);
+    expect(b.options).toEqual([{ id: 'greet', text: 'Anna greets Kol' }, { id: 'buy', text: 'Anna buys fish from Kol' }]);
+    expect(b.person.mind).toMatchObject({ sharpness: 'sharp' });
+    expect(JSON.stringify(b)).not.toContain('loom weights');   // she does not know of it
+    expect(choose.accept(s, step, '{"choice":"buy","why":"She needs fish."}')).toEqual({ ok: true, choice: 'buy', why: 'She needs fish.', notes: [] });
+    const wrong = choose.accept(s, step, '{"choice":"accuse","why":"x"}');
+    expect(wrong.ok).toBe(false);
+    expect(!wrong.ok && wrong.retry.at(-1)!.content).toMatch(/"greet", "buy"/);
+    expect(choose.accept(s, step, '{"choice":"greet"}').ok).toBe(false);   // why is part of the shape
+  });
+  it('CH2 one open option or none: nothing to ask; bad options say why', () => {
+    const s = reduce(w(), [{ type: 'event', at: 100, id: 'theft', title: "Kol takes Anna's loom weights", actors: ['kol'], affected: ['anna'], knownTo: ['anna'] }]);
+    expect(choose.offer(s, { options }).open.map((o) => o.id)).toEqual(['greet', 'accuse', 'buy']);
+    expect(choose.offer(s, { options, at: 50 }).open.map((o) => o.id)).toEqual(['greet', 'buy']);
+    expect(() => choose.prepare(s, { who: 'anna', options: [options[1]] })).toThrow(/one option is open/);
+    expect(() => choose.prepare(s, { who: 'ghost', options })).toThrow(/unknown entity "ghost"/);
+    expect(() => choose.offer(s, { options: [] })).toThrow(/at least one/);
+    expect(() => choose.offer(s, { options: [options[0], options[0]] })).toThrow(/given twice/);
+    expect(() => choose.offer(s, { options: [{ id: 'x', text: 'y', needs: { weather: 1 } as never }] })).toThrow(/unknown condition/);
   });
 });
 

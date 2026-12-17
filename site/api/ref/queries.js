@@ -57,6 +57,23 @@ return {
     `<p>Whether someone has reason to know of an event (at a time): it is public, they did it, they were named in <code>knownTo</code>, or they learned of it.</p>`,
     `<p>某人（在某个时刻）是否有理由知道一个事件：它是公开的、是此人做的、此人在 <code>knownTo</code> 里、或者此人后来得知了。</p>`,
     `return { mara: K.query.knowsOf(s, 'mara', 'theft'), harlOnDay2: K.query.knowsOf(s, 'harl', 'theft', 2880), harlNow: K.query.knowsOf(s, 'harl', 'theft') };`),
+  q('check', 'query.check(s, condition, at?) → { ok, parts: { test, holds, wanted, ok, entry?, event?, note?, why? }[] }',
+    `<p>Whether a condition holds now (or at a time), and why, part by part. <b>A condition is data</b>, so a host writes once what must be so for a line to be said, a choice to be offered, a door to open, a scene to start, and asks it here; every answer is computed from the ledger, no model.</p>
+<ul><li><code>{ happened: event }</code>: the event is in the ledger.</li>
+<li><code>{ knows: who, of: event }</code>: they have reason to know of it (<a href="#query-knowsOf"><code>knowsOf</code></a>). <code>{ knows: who, about: someone, id? }</code>: they know something about that one that is no event (a <code>knows</code> entry in force).</li>
+<li><code>{ fact: [entity, predicate], is?, has?, atLeast?, below? }</code>: the fact is known and, when given, has that value, has that member, is at least or below that number.</li>
+<li><code>{ settled: marker, happened? }</code>, <code>{ coming: id, due? }</code> (a consequence or grudge in force; <code>due</code>: its time has come), <code>{ related: [a, b] }</code>, <code>{ state: text, of: who }</code>.</li>
+<li><code>{ all: [...] }</code>, <code>{ any: [...] }</code>, <code>{ not: condition }</code>.</li></ul>
+<p>Every atom is answered, also under an <code>any</code> already met, so a host can show all of them. <code>wanted</code> is false under a <code>not</code>; <code>ok</code> is <code>holds === wanted</code>. An event that is not (yet) in the ledger is a part that does not hold, not an error; an unknown entity, predicate or condition still throws.</p>`,
+    `<p>一个条件此刻（或某个时刻）是否成立，以及为什么，逐项说明。<b>条件是数据</b>：宿主把「这句台词能说、这个选项能出现、这扇门能开、这一幕能开始」需要什么写一次，然后在这里问；每个回答都由账本算出，不用模型。</p>
+<ul><li><code>{ happened: event }</code>：这个事件在账本里。</li>
+<li><code>{ knows: who, of: event }</code>：此人有理由知道它（<a href="#query-knowsOf"><code>knowsOf</code></a>）。<code>{ knows: who, about: someone, id? }</code>：此人知道关于那个人的、不属于事件的某件事（一条生效的 <code>knows</code> 条目）。</li>
+<li><code>{ fact: [entity, predicate], is?, has?, atLeast?, below? }</code>：这项事实已知，并且（给出时）取这个值、包含这个成员、不小于或小于这个数。</li>
+<li><code>{ settled: marker, happened? }</code>、<code>{ coming: id, due? }</code>（一个仍然有效的后果或怨恨；<code>due</code>：时候已到）、<code>{ related: [a, b] }</code>、<code>{ state: text, of: who }</code>。</li>
+<li><code>{ all: [...] }</code>、<code>{ any: [...] }</code>、<code>{ not: condition }</code>。</li></ul>
+<p>每一项都会回答，<code>any</code> 已经满足了也一样，宿主可以全部显示出来。在 <code>not</code> 底下 <code>wanted</code> 为 false；<code>ok</code> 就是 <code>holds === wanted</code>。账本里（还）没有的事件只是一项不成立，不是错误；未知的实体、事实种类或条件仍然抛错。</p>`,
+    `const accuse = { all: [{ knows: 'harl', of: 'theft' }, { fact: ['manifest', 'holder'], is: 'mara' }, { not: { settled: 'hearing' } }] };
+return { now: K.query.check(s, accuse), onDay2: K.query.check(s, accuse, 2880).ok, noSuchEvent: K.query.check(s, { happened: 'shipwreck' }).ok };`),
   q('knowledge', 'query.knowledge(s, { knower?, subject?, at? }) → { id, knower, subject, about, events, since }[]',
     `<p>What people know that is no event, one per thing known (<code>knows</code> entries).</p>`,
     `<p>人们所知道的、不属于事件的内容，每件所知一条（<code>knows</code> 条目）。</p>`,

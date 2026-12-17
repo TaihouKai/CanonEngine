@@ -6,6 +6,7 @@ import { startShell } from './shell.js';
 import { story, TALKS } from './story.js';
 import { renderMinds } from './minds.js';
 import { startSetting } from './setting.js';
+import { startGame } from './ford-game.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -92,7 +93,11 @@ place(); narrow.addEventListener('change', place);
 
 // ---- language, and the kernel ----
 startShell((l) => { S = story(l); demo?.setLang(l); drawStory(false); drawAsk(false); });
-import('./kernel.js').then((m) => { K = m; drawStory(false); drawAsk(false); }).catch((e) => console.error('kernel', e));
+import('./kernel.js').then((m) => {
+  K = m; drawStory(false); drawAsk(false);
+  // the game below the first screen: started when it comes near, and paused when it is out of sight
+  lazy('#game', () => { const g = startGame(document.querySelector('#game .fg'), K, lang); document.addEventListener('langchange', (e) => g.setLang(e.detail)); g.resume(); return g; });
+}).catch((e) => console.error('kernel', e));
 
 // ---- the engine's own panels: the engine and the example pack (7 MB) are loaded when the visitor nears them ----
 const lazy = (sel, start) => {

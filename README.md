@@ -70,7 +70,7 @@ query.knowsOf(s, 'tobin', 'rescue');   // true
 query.knowsOf(s, 'voss', 'rescue');    // false
 ```
 
-A complete small host with two player characters and no pack: `node examples/minimal-host/story.mjs`.
+A complete small host with two player characters and no pack: `node examples/minimal-host/story.mjs`. A game is a host too: the [home page](https://taihoukai.github.io/CanonEngine/#game) has a small 2D town whose people speak only what `query.check` says they know, in [one file](site/js/ford-game.js) on the kernel alone.
 
 ## What is in the box
 

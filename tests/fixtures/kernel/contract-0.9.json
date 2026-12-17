@@ -589,11 +589,134 @@
     "args": [
      0
     ]
+   },
+   {
+    "op": "check",
+    "args": [
+     {
+      "all": [
+       {
+        "happened": "theft"
+       },
+       {
+        "knows": "harl",
+        "of": "theft"
+       },
+       {
+        "not": {
+         "knows": "wen",
+         "of": "theft"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "op": "check",
+    "args": [
+     {
+      "knows": "harl",
+      "of": "theft"
+     },
+     3000
+    ]
+   },
+   {
+    "op": "check",
+    "args": [
+     {
+      "any": [
+       {
+        "happened": "wreck"
+       },
+       {
+        "fact": [
+         "manifest",
+         "holder"
+        ],
+        "is": "mara"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "op": "check",
+    "args": [
+     {
+      "all": [
+       {
+        "knows": "harl",
+        "about": "mara"
+       },
+       {
+        "settled": "reckoning"
+       },
+       {
+        "not": {
+         "settled": "thaw"
+        }
+       },
+       {
+        "coming": "sail"
+       },
+       {
+        "not": {
+         "coming": "sail",
+         "due": true
+        }
+       },
+       {
+        "related": [
+         "mara",
+         "harl"
+        ]
+       },
+       {
+        "state": "cut on the forearm",
+        "of": "mara"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "op": "choose.offer",
+    "args": [
+     {
+      "options": [
+       {
+        "id": "run",
+        "text": "Mara slips away before dawn"
+       },
+       {
+        "id": "deal",
+        "text": "Mara offers Harl half the cargo",
+        "needs": {
+         "knows": "mara",
+         "about": "harl"
+        }
+       },
+       {
+        "id": "return",
+        "text": "Mara hands the manifest back",
+        "needs": {
+         "fact": [
+          "manifest",
+          "holder"
+         ],
+         "is": "mara"
+        }
+       }
+      ]
+     }
+    ]
    }
   ]
  },
  "answer": {
-  "api": "0.8.4",
+  "api": "0.9.0",
   "ok": true,
   "now": 6000,
   "answers": [
@@ -1236,6 +1359,187 @@
      "origin": null,
      "scene": 180
     }
+   },
+   {
+    "ok": true,
+    "parts": [
+     {
+      "test": {
+       "happened": "theft"
+      },
+      "holds": true,
+      "wanted": true,
+      "ok": true,
+      "event": "theft"
+     },
+     {
+      "test": {
+       "knows": "harl",
+       "of": "theft"
+      },
+      "holds": true,
+      "wanted": true,
+      "ok": true,
+      "event": "theft"
+     },
+     {
+      "test": {
+       "knows": "wen",
+       "of": "theft"
+      },
+      "holds": false,
+      "wanted": false,
+      "ok": true,
+      "event": "theft"
+     }
+    ]
+   },
+   {
+    "ok": false,
+    "parts": [
+     {
+      "test": {
+       "knows": "harl",
+       "of": "theft"
+      },
+      "holds": false,
+      "wanted": true,
+      "ok": false,
+      "event": "theft"
+     }
+    ]
+   },
+   {
+    "ok": true,
+    "parts": [
+     {
+      "test": {
+       "happened": "wreck"
+      },
+      "holds": false,
+      "wanted": true,
+      "ok": false,
+      "why": "not in the ledger (yet)"
+     },
+     {
+      "test": {
+       "fact": [
+        "manifest",
+        "holder"
+       ],
+       "is": "mara"
+      },
+      "holds": true,
+      "wanted": true,
+      "ok": true,
+      "entry": 2,
+      "event": "theft"
+     }
+    ]
+   },
+   {
+    "ok": true,
+    "parts": [
+     {
+      "test": {
+       "knows": "harl",
+       "about": "mara"
+      },
+      "holds": true,
+      "wanted": true,
+      "ok": true,
+      "note": "she sails at dawn"
+     },
+     {
+      "test": {
+       "settled": "reckoning"
+      },
+      "holds": true,
+      "wanted": true,
+      "ok": true
+     },
+     {
+      "test": {
+       "settled": "thaw"
+      },
+      "holds": false,
+      "wanted": false,
+      "ok": true,
+      "why": "not settled"
+     },
+     {
+      "test": {
+       "coming": "sail"
+      },
+      "holds": true,
+      "wanted": true,
+      "ok": true
+     },
+     {
+      "test": {
+       "coming": "sail",
+       "due": true
+      },
+      "holds": false,
+      "wanted": false,
+      "ok": true
+     },
+     {
+      "test": {
+       "related": [
+        "mara",
+        "harl"
+       ]
+      },
+      "holds": true,
+      "wanted": true,
+      "ok": true
+     },
+     {
+      "test": {
+       "state": "cut on the forearm",
+       "of": "mara"
+      },
+      "holds": true,
+      "wanted": true,
+      "ok": true
+     }
+    ]
+   },
+   {
+    "open": [
+     {
+      "id": "run",
+      "text": "Mara slips away before dawn"
+     },
+     {
+      "id": "return",
+      "text": "Mara hands the manifest back",
+      "needs": {
+       "fact": [
+        "manifest",
+        "holder"
+       ],
+       "is": "mara"
+      }
+     }
+    ],
+    "held": [
+     {
+      "id": "deal",
+      "parts": [
+       {
+        "test": {
+         "knows": "mara",
+         "about": "harl"
+        },
+        "holds": false,
+        "wanted": true,
+        "ok": false
+       }
+      ]
+     }
+    ]
    }
   ]
  }

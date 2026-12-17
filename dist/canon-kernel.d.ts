@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.8.4";
+export declare const API_VERSION = "0.9.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1070,7 +1070,81 @@ export declare const query: {
 		viewer?: Id;
 		limit?: number;
 	}): Recalled[];
+	/** Whether a condition holds now (or at a time), part by part. A condition is data: a host writes what must be so
+	 *  for a line to be said, a choice to be offered, a scene to start, a route to stay open, and asks it here; the
+	 *  answer says which parts hold and what each rests on. Every test is computed from the ledger (no model). */
+	check(s: State, c: Condition, at?: number): CheckAnswer;
 };
+/** What a host can ask of the ledger as data (query.check). Atoms: */
+export type Condition = {
+	all: Condition[];
+} | {
+	any: Condition[];
+} | {
+	not: Condition;
+}
+/** An event is in the ledger, at or before the time. */
+ | {
+	happened: string;
+}
+/** Someone has reason to know of an event (knowsOf): false while it has not happened. */
+ | {
+	knows: Id;
+	of: string;
+}
+/** Someone knows something about someone that is not an event (a `knows` entry in force; id: that one). */
+ | {
+	knows: Id;
+	about: Id;
+	id?: string;
+}
+/** A fact holds: it is known, and (when given) its value is `is`, a set of entities has `has` among it, a number is
+ *  at least `atLeast` and below `below`. */
+ | {
+	fact: [
+		Id,
+		Id
+	];
+	is?: FactValue;
+	has?: Id;
+	atLeast?: number;
+	below?: number;
+}
+/** A marker of the world is settled: it happened (default), or (happened: false) it was ruled out. */
+ | {
+	settled: Id;
+	happened?: boolean;
+}
+/** A consequence or grudge is in force (not over, not lapsed); due: it has come (its time is here). */
+ | {
+	coming: string;
+	due?: boolean;
+}
+/** Two people have a relation that is not over. */
+ | {
+	related: [
+		Id,
+		Id
+	];
+}
+/** Someone is in a state, by its text as written (hurt, carrying the letter). */
+ | {
+	state: string;
+	of: Id;
+};
+/** One atom of a condition: whether it holds, whether the condition wants it to (false under an odd number of
+ *  `not`), and what it rests on (the entry, the event) when it holds. ok: holds === wanted. */
+export interface CheckPart extends Source {
+	test: Condition;
+	holds: boolean;
+	wanted: boolean;
+	ok: boolean;
+	why?: string;
+}
+export interface CheckAnswer {
+	ok: boolean;
+	parts: CheckPart[];
+}
 interface RulingExchange {
 	actor: Id;
 	text: string;
@@ -1132,7 +1206,7 @@ export interface Message {
 /** One request for a model: send `messages`, get text back, hand it to the step's accept. schema: the JSON Schema
  *  the answer is checked against (for a provider that takes one). */
 export interface Step {
-	task: "read" | "foresee" | "deliberate" | "judge" | "fill" | "identify" | "touch" | "touch_check";
+	task: "read" | "foresee" | "deliberate" | "choose" | "judge" | "fill" | "identify" | "touch" | "touch_check";
 	messages: Message[];
 	schema: object;
 	maxTokens: number; /** What accept needs again (opaque). */
@@ -1285,6 +1359,53 @@ export declare const deliberate: {
 	/** The model's answer to a deliberate step. Nothing is written to the ledger: a plan is not something that
 	 *  happened (what they then do is read from the text that tells it). */
 	accept(_s: State, step: Step, answer: string, how?: Answered): DeliberateResult;
+};
+/** Something someone could do, in the host's words: a line, an act, a card to play, a route to take. needs: what must
+ *  be so for it to be open to them at all (query.check; code decides it, not the model). */
+export interface ChooseOption {
+	id: string;
+	text: string;
+	needs?: Condition;
+}
+export interface ChooseInput {
+	/** Who chooses: a person of the world. They choose by their written mind and nature, and what they know. */
+	who: Id;
+	/** What they could do. Those whose needs do not hold are not offered. */
+	options: ChooseOption[];
+	/** The moment they face, when there is one in words (what just happened). Picks what of their past is given. */
+	text?: string;
+	/** What they know and intend, from the ledger (as deliberate gives it). false: the caller wrote it into background. Default true. */
+	known?: boolean;
+	/** Anything else the model should have: the scene, the game's state in words. */
+	background?: string;
+	rules?: string[];
+	language?: string;
+}
+/** The options open to someone (their needs hold) and those held back, with the parts that failed. */
+export interface Offer {
+	open: ChooseOption[];
+	held: {
+		id: string;
+		parts: CheckPart[];
+	}[];
+}
+export type ChooseResult = {
+	ok: true;
+	choice: string;
+	why: string;
+	notes: string[];
+} | Unusable;
+export declare const choose: {
+	/** The options open to them now: code checks each one's needs against the ledger. One open option needs no model. */
+	offer(s: State, input: Pick<ChooseInput, "options"> & {
+		at?: number;
+	}): Offer;
+	/** The request that asks which of the open options they take. Throws when fewer than two are open: there is
+	 *  nothing for a model to choose (offer tells which one, if any). */
+	prepare(s: State, input: ChooseInput): Step;
+	/** The model's answer: the option taken and why. Nothing is written to the ledger: what they then do is the host's
+	 *  to stage and write down. */
+	accept(_s: State, step: Step, answer: string, how?: Answered): ChooseResult;
 };
 export interface JudgeInput {
 	/** What is given as done this turn, in words: by whoever plays the played ones, or by whoever starts the turn. */

@@ -379,3 +379,43 @@ describe('kernel: markers and relations', () => {
   });
 
 });
+
+describe('kernel: check (a condition as data)', () => {
+  const st = () => reduce(world(), [...story,
+    { type: 'knows', at: 200, knower: 'bela', subject: 'kol', about: 'he sells short weight' },
+    { type: 'consequence', at: 210, id: 'repay', what: 'Kol pays Anna back', because: ['debt'], by: ['kol'], to: ['anna'], comes: 2 * DAY },
+    { type: 'state', at: 220, who: 'kol', text: 'limping', lasts: { ticks: 60 } },
+  ]);
+  it('K23 each part says whether it holds and what it rests on; all, any and not combine them', () => {
+    const s = st();
+    const r = query.check(s, { all: [{ happened: 'smash' }, { knows: 'anna', of: 'smash' }, { not: { knows: 'kol', of: 'smash' } }] });
+    expect(r.ok).toBe(true);   // Anna did it; Kol, to whom it was done, was not told (knownTo [])
+    expect(r.parts.map((p) => [p.holds, p.wanted, p.ok])).toEqual([[true, true, true], [true, true, true], [false, false, true]]);
+    expect(r.parts[0].event).toBe('smash');
+    const f = query.check(s, { fact: ['stall', 'condition'], is: 'wrecked' });
+    expect(f).toEqual({ ok: true, parts: [{ test: { fact: ['stall', 'condition'], is: 'wrecked' }, holds: true, wanted: true, ok: true, entry: 2, event: 'smash' }] });
+    expect(query.check(s, { fact: ['guild', 'members'], has: 'bela' }).ok).toBe(true);
+    expect(query.check(s, { fact: ['guild', 'members'], is: ['bela', 'kol'] }).ok).toBe(true);   // a set, in any order
+    expect(query.check(s, { any: [{ happened: 'flood' }, { knows: 'bela', about: 'kol' }] })).toMatchObject({ ok: true, parts: [{ holds: false, why: expect.stringMatching(/not in the ledger/) }, { holds: true, note: 'he sells short weight' }] });
+  });
+  it('K24 an event not (yet) in the ledger is a part that does not hold, not an error; asked at a time, it is as it stood', () => {
+    const s = st();
+    expect(query.check(s, { knows: 'anna', of: 'flood' })).toMatchObject({ ok: false, parts: [{ holds: false }] });
+    expect(query.check(s, { happened: 'smash' }, 120).ok).toBe(false);
+    expect(query.check(s, { fact: ['stall', 'condition'], is: 'wrecked' }, 120).ok).toBe(false);
+    expect(query.check(s, { coming: 'repay' }, 300).ok).toBe(true);
+    expect(query.check(s, { coming: 'repay', due: true }, 300).ok).toBe(false);
+    expect(query.check(s, { coming: 'repay', due: true }, 2 * DAY).ok).toBe(true);
+    expect(query.check(s, { state: 'Limping', of: 'kol' }, 230).ok).toBe(true);
+    expect(query.check(s, { state: 'limping', of: 'kol' }, 400).ok).toBe(false);   // it lasted an hour
+  });
+  it('K25 what cannot be a condition says why', () => {
+    const s = st();
+    expect(() => query.check(s, { knows: 'ghost', of: 'smash' })).toThrow(/unknown entity "ghost"/);
+    expect(() => query.check(s, { fact: ['stall', 'colour'] })).toThrow(/unknown predicate "colour"/);
+    expect(() => query.check(s, { fact: ['stall', 'condition'], atLeast: 2 })).toThrow(/need a number fact/);
+    expect(() => query.check(s, { weather: 'rain' } as never)).toThrow(/unknown condition/);
+    expect(() => query.check(s, { all: 'x' } as never)).toThrow(/a list of conditions/);
+    expect(() => query.check(s, { happened: 'smash' }, 1.5)).toThrow();
+  });
+});

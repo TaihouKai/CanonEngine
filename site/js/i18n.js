@@ -23,6 +23,9 @@ const HOME = {
     'rec.event': 'event', 'rec.facts': 'fact', 'rec.relation': 'relation', 'rec.consequence': 'to come', 'rec.time': 'time', 'rec.learn': 'learns',
     'day': 'Day {d}',
 
+    'game.h': 'Not a chat window. The same engine, under a game.',
+    'game.p': 'The town from the story above, as a small game. Walk around, take a loaf, save the boy or don’t. The game decides who saw what and writes it down; what people say, and what comes of it, is what the kernel answers. No model and no server: it all runs in your browser.',
+    'game.label': 'A small game: walk with the arrow keys, talk with Space',
     'why.h': 'A good storyteller is not a world.',
     'why.p': 'Better prompts, longer context, richer cards and lorebooks all help a model tell a story. None of them puts anything in charge of the place the story happens in. These are the moments a long game breaks, and what changes when something is.',
     'why.left': 'When the storyteller has to be the world', 'why.right': 'When CanonEngine runs the world',
@@ -117,6 +120,9 @@ const HOME = {
     'rec.event': '事件', 'rec.facts': '事实', 'rec.relation': '关系', 'rec.consequence': '将要发生', 'rec.time': '时间', 'rec.learn': '得知',
     'day': '第 {d} 天',
 
+    'game.h': '不只是聊天窗口：同一个引擎，接在一个游戏底下。',
+    'game.p': '上面那个故事里的小镇，做成了一个小游戏。四处走走，拿个烧饼，救那个孩子或者不救。谁看见了什么由游戏判断，再写进账本；人们说什么、会引出什么后果，是内核算出来的。没有模型，也没有服务器，全在你的浏览器里运行。',
+    'game.label': '一个小游戏：方向键走动，空格键说话',
     'why.h': '会讲故事，不等于有一个世界。',
     'why.p': '更好的提示词、更长的上下文、更细的角色卡和世界书，都能让模型把故事讲得更好。可它们都没法让谁来管住故事发生的那个世界。下面是长篇游玩最常崩的几处，以及世界有人执掌之后的变化。',
     'why.left': '让讲故事的人兼管世界', 'why.right': 'CanonEngine 执掌世界之后',
@@ -215,5 +221,6 @@ export function apply(l, vars = {}) {
   document.documentElement.dataset.lang = l;
   for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n, vars);
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh, vars);
+  for (const el of document.querySelectorAll('[data-i18n-label]')) el.setAttribute('aria-label', t(el.dataset.i18nLabel, vars));
   document.dispatchEvent(new CustomEvent('langchange', { detail: l }));
 }

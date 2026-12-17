@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.8.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.9.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -20,26 +20,27 @@ describe('the public interface holds', () => {
   });
 
   it('CT2 the exported names are these', () => {
-    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'query', 'read', 'reduce', 'touch']);
-    expect(Object.keys(api.query).sort()).toEqual(['confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
+    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'query', 'read', 'reduce', 'touch']);
+    expect(Object.keys(api.query).sort()).toEqual(['check', 'confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.foresee).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.deliberate).sort()).toEqual(['accept', 'prepare']);
+    expect(Object.keys(api.choose).sort()).toEqual(['accept', 'offer', 'prepare']);
     expect(Object.keys(api.judge).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.touch).sort()).toEqual(['accept', 'acceptAll', 'prepare', 'prepareAll', 'settle']);
-    expect(api.API_VERSION).toMatch(/^0[.]8[.]\d+$/);   // the fixture is contract-0.8: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]9[.]\d+$/);   // the fixture is contract-0.9: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {
     const world = { entities: [{ id: 'a', name: 'Anna', kind: 'person' }, { id: 'b', name: 'Bo', kind: 'person' }], setting: { basis: 'x', nodes: [{ id: 'c', kind: 'concept', name: 'Ordinary', gist: 'No training.', text: 'No training.', source_refs: [] }], links: [] } };
     const entries = [{ type: 'event', at: 4, id: 'e1', title: 'Bo robs Anna', actors: ['b'], affected: ['a'] }, { type: 'confrontation', at: 5, participants: ['a', 'b'] }];
-    const ask = [{ op: 'read.prepare', args: [{ text: 'Anna waits.' }] }, { op: 'foresee.prepare', args: [{}] }, { op: 'deliberate.prepare', args: [{ people: ['a'], text: 'Bo lies to Anna.' }] }, { op: 'judge.prepare', args: [{ message: 'Anna swings.' }] }, { op: 'fill.prepare', args: [{}] }, { op: 'identify.prepare', args: [{ text: 'Zzz.' }] }, { op: 'touch.prepare', args: [{ text: 'Anna has had no training.' }] }];
+    const ask = [{ op: 'read.prepare', args: [{ text: 'Anna waits.' }] }, { op: 'foresee.prepare', args: [{}] }, { op: 'deliberate.prepare', args: [{ people: ['a'], text: 'Bo lies to Anna.' }] }, { op: 'choose.prepare', args: [{ who: 'a', options: [{ id: 'x', text: 'Anna runs' }, { id: 'y', text: 'Anna shouts', needs: { knows: 'a', of: 'e1' } }] }] }, { op: 'judge.prepare', args: [{ message: 'Anna swings.' }] }, { op: 'fill.prepare', args: [{}] }, { op: 'identify.prepare', args: [{ text: 'Zzz.' }] }, { op: 'touch.prepare', args: [{ text: 'Anna has had no training.' }] }];
     const out = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask }), encoding: 'utf8' }));
     expect(out.ok).toBe(true);
-    expect(out.answers.map((x: any) => x && x.task)).toEqual(['read', 'foresee', 'deliberate', 'judge', 'fill', null, 'touch']);
-    const back = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask: [{ op: 'fill.accept', args: [out.answers[4], JSON.stringify({ people: [{ who: 'a', links: [{ node: 'c', label: 'is' }], style: null }] })] }] }), encoding: 'utf8' }));
+    expect(out.answers.map((x: any) => x && x.task)).toEqual(['read', 'foresee', 'deliberate', 'choose', 'judge', 'fill', null, 'touch']);
+    const back = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask: [{ op: 'fill.accept', args: [out.answers[5], JSON.stringify({ people: [{ who: 'a', links: [{ node: 'c', label: 'is' }], style: null }] })] }] }), encoding: 'utf8' }));
     expect(back.answers[0]).toMatchObject({ ok: true, entries: [{ type: 'link', who: 'a', node: 'c', filled: true }] });
   });
 
@@ -65,7 +66,7 @@ describe('the kernel runs in a bare engine', () => {
     const out = runInContext(`(function (req) { var K = CanonKernel, s = K.reduce(K.createWorld(req.world), req.entries);
       var step = K.read.prepare(s, { text: 'Old Wen sat down on 石头.', idPrefix: 'm' });
       var r = K.read.accept(s, step, JSON.stringify({ events: [{ title: 'Wen sits', quote: 'Old Wen sat down', actors: ['wen'] }], new_entities: [{ ref: 'n1', name: '石头', kind: 'object' }] }));
-      return JSON.stringify({ api: K.API_VERSION, answers: req.ask.map(function (q) { return K.query[q.op].apply(null, [s].concat(q.args)); }), read: r.ok && r.entries.length });
+      return JSON.stringify({ api: K.API_VERSION, answers: req.ask.map(function (q) { var at = q.op.split('.'); return (at[1] ? K[at[0]][at[1]] : K.query[q.op]).apply(null, [s].concat(q.args)); }), read: r.ok && r.entries.length });
     })(${JSON.stringify(golden.request)})`, ctx);
     expect(JSON.parse(out)).toEqual({ api: api.API_VERSION, answers: golden.answer.answers, read: 2 });
   }, 120000);

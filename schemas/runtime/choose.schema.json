@@ -1,0 +1,21 @@
+{
+ "type": "object",
+ "properties": {
+  "choice": {
+   "type": "string",
+   "maxLength": 120
+  },
+  "why": {
+   "type": "string",
+   "maxLength": 600
+  }
+ },
+ "required": [
+  "choice",
+  "why"
+ ],
+ "additionalProperties": false,
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:canon-engine:task:choose",
+ "title": "CanonEngine task output: choose"
+}
