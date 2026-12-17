@@ -228,6 +228,7 @@ html[lang^='zh'] .pair .p p { line-height: 1.75; }
 .fg-left { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
 .fg-play { position: relative; border-radius: 8px; overflow: hidden; border: 1.5px solid var(--ink); outline-offset: 3px; }
 .fg-play canvas { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; }
+.fg [hidden] { display: none; }   /* a rule here that sets display must not bring back what the game hid */
 .fg-start { position: absolute; inset: 0; border: 0; background: rgba(12, 18, 34, 0.38); cursor: pointer; display: grid; place-items: center; }
 .fg-start span { background: var(--ink); color: #fff; font: 700 18px var(--engine); padding: 12px 22px; border-radius: 999px; border: 2px solid #f1b84c; }
 .fg-start:hover span { background: #1b2542; }
