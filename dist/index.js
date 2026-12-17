@@ -39510,6 +39510,18 @@ function eventsOfNow(pack2, state, tick = state.clock.lo) {
 function pendingHard(pack2, state) {
   return pack2.timeIndex.filter((t2) => pack2.events.get(t2.id).classification === "HARD" && state.settled.get(t2.id)?.disposition !== "occurred").map((t2) => ({ event: pack2.events.get(t2.id), lo: t2.lo, hi: t2.hi }));
 }
+function keptAlive(pack2, state, tick, except = []) {
+  const out = /* @__PURE__ */ new Map();
+  for (const c of pendingHard(pack2, state).sort((a, b) => a.lo - b.lo || a.hi - b.hi)) {
+    for (const who of c.event.entity_ids) {
+      if (out.has(who) || except.includes(who) || pack2.entities.get(who)?.kind !== "person") continue;
+      const alive = factAt(state, who, "alive", { tick });
+      if (alive.known && alive.value === false) continue;
+      out.set(who, { who, event: c.event, lo: c.lo, hi: c.hi });
+    }
+  }
+  return [...out.values()];
+}
 function effectsToDeltas(effects) {
   return effects.map(effectToDelta);
 }
@@ -47268,7 +47280,11 @@ async function judgeFight(a) {
     // what the story fixes for later: an outcome of a near HARD event happens only by that event (live: Alice cut the
     // 能力下降 two days before the raid that destroys it; the ruling had it cut, the reply check refused every reply
     // that showed it, and the turn failed). (an event whose window is open may be this very fight: its outcomes come as it does)
-    fixed: nearHard(pendingHard(L, index.state), index.state.clock.hi).filter((x) => x.lo > index.state.clock.hi).flatMap((c) => c.event.outcomes.map((o) => ({ ref: `canon:${c.event.id}`, outcome: o, onlyBy: c.event.title }))),
+    fixed: [
+      ...nearHard(pendingHard(L, index.state), index.state.clock.hi).filter((x) => x.lo > index.state.clock.hi).flatMap((c) => c.event.outcomes.map((o) => ({ ref: `canon:${c.event.id}`, outcome: o, onlyBy: c.event.title }))),
+      // (上帝模式 off) a life the story needs later: an attempt on it falls short, as the judge is told of anything fixed
+      ...a.attempts ? keptAlive(L, index.state, index.state.clock.hi, [...pcOf.keys()]).filter((k) => k.lo > index.state.clock.hi || k.hi > index.state.clock.hi).map((k) => ({ ref: `canon:${k.event.id}`, outcome: { entity_id: k.who, predicate: "alive", value: false }, onlyBy: `nothing before "${k.event.title}", which needs ${name2(k.who)} alive` })) : []
+    ],
     coming: comingHolders(L, index.state),
     when: (id) => eventTime(L, id),
     settings: a.settings,
@@ -48458,6 +48474,7 @@ function buildPacket(inp, compact = false) {
   if (retrieval.ambiguous.length) required.push("AMBIGUOUS REFERENCES (do not guess; keep ambiguity in narration):\n" + retrieval.ambiguous.map((a) => "- " + a).join("\n"));
   if (inp.requiredContacts && !inp.review) required.push(inp.requiredContacts);
   if (inp.hostile && !inp.review) required.push(inp.hostile);
+  if (inp.kept && !inp.review) required.push(inp.kept);
   if (inp.privateScene && !inp.review) required.push(inp.privateScene);
   if (inp.worldLore && !inp.review) required.push(inp.worldLore);
   if (inp.reaction && !inp.review) required.push(inp.reaction);
@@ -48504,6 +48521,13 @@ function buildPacket(inp, compact = false) {
   }
   const facts = [hist.join("\n"), states.join("\n")].filter(Boolean).join("\n");
   return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };
+}
+function keptSection(index, who, tick, origin, except) {
+  const here = new Set(who);
+  const kept = keptAlive(index.pack, index.state, tick, except).filter((k) => here.has(k.who));
+  if (!kept.length) return "";
+  return `THE WORLD KEEPS THEM ALIVE (the player's acts are attempts: what the player writes their character does is tried, and the world decides how it ends). These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here \u2014 the player character included \u2014 it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:
+` + kept.map((k) => `- ${index.entityName(k.who)} [${k.who}]: until "${k.event.title}" (${formatTick(k.lo, origin)})`).join("\n");
 }
 
 // src/core/runtime/gate.ts
@@ -49311,6 +49335,18 @@ function runGate(g) {
       evidenceKind: "direct",
       frameId: sceneFrame
     });
+  }
+  if (g.attempts) {
+    const kept = new Map(keptAlive(pack2, index.state, g.clockTick, g.playerIds || (g.playerId ? [g.playerId] : [])).map((k) => [k.who, k]));
+    const killed = /* @__PURE__ */ new Set();
+    for (const r of records) {
+      if (r.packEventId && pack2.events.get(r.packEventId)?.classification === "HARD") continue;
+      for (const d of r.factsSetOrUnset) if (d.op === "set" && d.predicate === "alive" && d.value === false && kept.has(d.entity_id)) killed.add(d.entity_id);
+    }
+    for (const who of killed) {
+      const k = kept.get(who);
+      violations.push(`${index.entityName(who)} dies in this reply, but the world keeps them alive until the fixed event "${k.event.title}" (${formatTick(k.lo)}), in which they take part: the player's act is an attempt. Write the attempt falling short by a concrete cause in the scene that fits (someone arrives or steps in, they get away or are carried off, the blow misses or is not fatal); nobody in the story knows why.`);
+    }
   }
   const held = uniq(violations);
   return { violations: g.accept ? [] : held, ...g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}, warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities };
@@ -51557,6 +51593,7 @@ var CanonEngine = class {
       // player was out shopping with in the first message was nobody present, and could not step in)
       places,
       present: uniq([...prevGmInterp?.present || [], ...(userInterp?.sceneEntities || []).filter((id) => index.entityKind(id) === "person")]),
+      attempts: !this.campaign()?.godMode,
       settings: { maxDepth: this.settings.combatMaxDepth ?? DEFAULT_COMBAT.maxDepth, fullDepth: this.settings.combatFullDepth ?? DEFAULT_COMBAT.fullDepth, budgetChars: this.settings.combatBudgetChars ?? DEFAULT_COMBAT.budgetChars },
       signal,
       operationId,
@@ -51943,7 +51980,8 @@ var CanonEngine = class {
       combat: combatReview(pack2, { leap: !!a.leapTo, draft: a.mode === "draft", ruling: a.ruling ?? null, failed: !!a.combatFailed }),
       hostility: { due: a.mode === "draft" ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds },
       names,
-      accept: !!a.accept
+      accept: !!a.accept,
+      attempts: !this.campaign()?.godMode
     });
     gate.warnings.push(...told.warnings);
     gate.timeBound = settled.bound;
@@ -52385,6 +52423,12 @@ var CanonEngine = class {
           seed: c.sessionId
         }) : null;
         packetArgs.hostile = hostile ? hostileSection(rIndex, hostile, { name: prof.profile.personaName || rIndex.entityName(prof.profile.playerId), looks: [prof.profile.publicIdentity, prof.profile.summary].filter(Boolean).join("; ").slice(0, 400) }) : void 0;
+        packetArgs.kept = !c.godMode && !leapTo ? keptSection(rIndex, uniq([
+          ...prevGmInterp?.present || [],
+          ...sceneSeeds,
+          ...fightNow(rIndex.state).participants,
+          ...fresh ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : []
+        ]), cp, c.binding.originDate, rIndex.playerIds) || void 0 : void 0;
         let packet = buildPacket(packetArgs);
         if (fresh && !leapTo && !continuing && !ruling && this.settings.mindPlans !== false) {
           const involved = uniq([...userInterp?.sceneEntities || [], ...userRefs.filter((r) => r.candidates?.length === 1).map((r) => r.candidates[0])]);
@@ -52495,7 +52539,8 @@ var CanonEngine = class {
               hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds },
               playerIds: stagedIndex.playerIds,
               names: review.names,
-              accept: !!turn?.accept
+              accept: !!turn?.accept,
+              attempts: !c.godMode
             });
             this.checkFences(fences, excludeLast);
           }
@@ -54159,6 +54204,19 @@ ${lines.join("\n")}`;
     c.configRevisions.push({ at: this.host.now(), summary: `NSFW mode ${on ? "on" : "off"}` });
     await this.host.save();
   }
+  /** 上帝模式: the player's acts are what happens (on), or attempts whose end the world decides (off, the default):
+   *  then whom a fixed event still needs alive is not killed, whatever is tried (game/schedule.ts keptAlive). */
+  godMode() {
+    return !!this.campaign()?.godMode;
+  }
+  /** The player turns 上帝模式 on or off (the inspector's switch); kept with this game. */
+  async setGodMode(on) {
+    const c = this.campaign();
+    if (!c) return;
+    c.godMode = on;
+    c.configRevisions.push({ at: this.host.now(), summary: `god mode ${on ? "on" : "off"}` });
+    await this.host.save();
+  }
   /** How many are fighting now (0: no fight), for the inspector's 战斗 entry. */
   fighting() {
     if (!this.campaign() || !this.current) return 0;
@@ -55373,6 +55431,8 @@ var D = {
   ciTabContacts: { zh: "\u63A5\u89E6", en: "Contacts" },
   ciTabDecisions: { zh: "\u53C2\u4E0E\u610F\u613F", en: "Decisions" },
   ciSpoilers: { zh: "\u5267\u900F", en: "Spoilers" },
+  ciGod: { zh: "\u4E0A\u5E1D\u6A21\u5F0F", en: "God mode" },
+  godTip: { zh: "\u6253\u5F00\uFF1A\u4F60\u5199\u7684\u884C\u52A8\u5C31\u662F\u7ED3\u679C\u3002\u539F\u4F5C\u4E4B\u540E\u8FD8\u8981\u767B\u573A\u7684\u4EBA\u4E5F\u53EF\u80FD\u88AB\u4F60\u6740\u6B7B\uFF0C\u4E4B\u540E\u7684\u56FA\u5B9A\u4E8B\u4EF6\uFF08HARD\uFF09\u53EA\u80FD\u9760\u4E16\u754C\u4E8B\u540E\u786C\u62C9\u56DE\u6765\u3002\n\u5173\u95ED\uFF08\u9ED8\u8BA4\uFF09\uFF1A\u4F60\u5199\u7684\u884C\u52A8\u53EA\u662F\u5C1D\u8BD5\uFF0C\u7ED3\u679C\u7531\u4E16\u754C\u51B3\u5B9A\u3002\u539F\u4F5C\u4E4B\u540E\u7684\u56FA\u5B9A\u4E8B\u4EF6\u8FD8\u9700\u8981\u7684\u4EBA\uFF0C\u4F60\u600E\u4E48\u505A\u90FD\u6740\u4E0D\u6B7B\uFF1A\u4E16\u754C\u4F1A\u5728\u5F53\u573A\u7ED9\u51FA\u4E00\u4E2A\u8BF4\u5F97\u901A\u7684\u539F\u56E0\u2014\u2014\u6709\u4EBA\u8D76\u5230\u3001\u5BF9\u65B9\u9003\u8131\u3001\u8FD9\u4E00\u51FB\u6CA1\u6709\u81F4\u547D\u3002", en: "On: what you write your character does is what happens. People the story still needs later can die by your hand, and the fixed (HARD) events that need them are pulled back only afterwards.\nOff (default): what you write is an attempt, and the world decides how it ends. Whoever a fixed event still needs cannot be killed, whatever you do: the world gives a cause on the spot that fits \u2014 someone arrives, they get away, the blow is not fatal." },
   ciClose: { zh: "\u5173\u95ED\uFF08Esc\uFF09", en: "Close (Esc)" },
   ciFilter: { zh: "\u7B5B\u9009\u672C\u9875\u2026", en: "Filter this page\u2026" },
   ciUndated: { zh: "{t} \u4E4B\u524D\u67D0\u65F6\uFF08\u65F6\u95F4\u4E0D\u8BE6\uFF09", en: "some time before {t} (when is not given)" },
@@ -57599,6 +57659,7 @@ function createInspector(d) {
     const pg = v ? page(v, spoilers) : { html: `<div class="ci-empty">${esc5(E2().status.message || t("phase_reconciling"))}</div>`, secs: [] };
     const head = `<div class="ci-headbar"><div class="ci-heading"><b>${esc5(t("inspect"))}</b>${v ? `<span class="ci-clock">\u23F1 ${esc5(v.time)}</span>` : ""}</div>
       ${v ? `<button class="menu_button ci-btn ci-nsfw${E2().nsfwMode() ? " ci-nsfw-on" : ""}" data-act="nsfw" title="${esc5(t("nsfwTip"))}">${esc5(t(E2().nsfwMode() ? "nsfwOn" : "nsfwOff"))}</button>` : ""}
+      ${v ? `<label class="ci-spoil ci-god" title="${esc5(t("godTip"))}"><input type="checkbox" data-act="god" ${E2().godMode() ? "checked" : ""}><span>${esc5(t("ciGod"))}</span></label>` : ""}
       <label class="ci-spoil" title="${esc5(t("spoilers"))}"><input type="checkbox" data-act="spoilers" ${spoilers ? "checked" : ""}><span>${esc5(t("ciSpoilers"))}</span></label>
       <button class="menu_button ci-x" data-act="close" title="${esc5(t("ciClose"))}">\u2715</button></div>`;
     const tools = `<div class="ci-tools"><div class="ci-search"><input class="text_pole ci-filter" type="search" placeholder="${esc5(t("ciFilter"))}" value="${esc5(filters.get(tab) || "")}"><span class="ci-count"></span></div>${pg.secs.length > 1 ? `<div class="ci-jumps">${pg.secs.map((x) => `<button class="ci-jump" data-jump="${x.id}">${esc5(x.label)}</button>`).join("")}</div>` : ""}</div>`;
@@ -57759,7 +57820,7 @@ function createInspector(d) {
         b.closest(".ci-addr-row")?.remove();
         return;
       }
-      if (act === "spoilers" || act === "ni-jobs") return;
+      if (act === "spoilers" || act === "god" || act === "ni-jobs") return;
       if (act === "cb-big") {
         cbBig = true;
         render(true);
@@ -57895,6 +57956,10 @@ function createInspector(d) {
       if (tg.dataset.act === "spoilers" && c) {
         c.uiPreferences.spoilers = tg.checked;
         render(true);
+      }
+      if (tg.dataset.act === "god" && c) {
+        tg.disabled = true;
+        void E2().setGodMode(tg.checked).finally(() => render(true));
       }
       if (tg.dataset.act === "ho-dangers" || tg.dataset.act === "ho-level") {
         const st = d.settings();

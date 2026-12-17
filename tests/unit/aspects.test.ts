@@ -321,6 +321,33 @@ describe('what the story fixes for later', () => {
     expect(r.notes.join(' ')).toMatch(/"hook" goes to "mira", which only ".*" brings about/);
     expect(tiesOf(y.engine.current!.replay.state, 'council').holds).toEqual(['hook']);
   });
+  it('AS10c 上帝模式 off: someone a later HARD event needs alive is canon_fixed too — the fight does not kill them; on, nothing of it', async () => {
+    const seen: unknown[][] = [];
+    for (const god of [false, true]) {
+      const raw = harbor();
+      const ends = raw.events.find((e) => e.id === 'conflict-ends')!;
+      ends.entity_ids.push('mira');
+      const y = makeEngine();
+      (y.host as any).persona = () => ({ name: 'Ash', description: PERSONA });
+      y.model.on('profile', null, PROFILE);
+      y.model.on('persona_abilities', null, { abilities: [], setting: [] });
+      await y.engine.bind(JSON.stringify(raw), { startTick: tick(1, 6, 0), mode: 'new' });
+      await y.engine.reconcile('test');
+      if (god) await y.engine.setGodMode(true);
+      const msg = 'I shoot the medic dead.';
+      y.host.addUser(msg);
+      y.model.on('extract_user', (i) => i.message === msg, { fight: { state: 'starts', participants: ['council', 'mira'], why: 'x' } }, true);
+      y.model.on('combat', (i) => i.player_message === msg, (i: any) => {
+        seen.push(i.canon_fixed || []);
+        return { reasoning: 'x', player_outcomes: [], exchanges: [{ actor: 'council', text: 'The shot goes wide.', basis: [{ ref: 'judgement' }] }], statuses: [], over: false };
+      });
+      y.model.draft(`The shot goes wide. [AS10c${god}]`);
+      y.model.on('evaluate', null, { scene_end: at(1, 6, 10) });
+      await y.engine.runOperation('normal');
+      if (!god) expect(seen[0]).toEqual([{ ref: 'canon:conflict-ends', who: 'mira | Mira', what: 'alive becomes false', only_by: `nothing before "${ends.title}", which needs Mira alive` }]);
+    }
+    expect(seen[1]).toEqual([]);
+  });
   it('AS10b an event whose window is open is not fixed (the fight may be it)', async () => {
     const raw = harbor();
     const ev = raw.events.find((e) => e.id === 'conflict-begins')!;

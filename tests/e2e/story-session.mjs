@@ -79,6 +79,14 @@ try {
   await page.click('#canon-inspector [data-tab="anchors"]');
   const anchorsHidden = await page.$eval('#canon-inspector', (e) => e.innerText);
   check(results, 'Future anchors hidden behind the spoiler toggle by default', /hidden|enable spoilers|•••/.test(anchorsHidden) && !/Union victorious/.test(anchorsHidden));
+  // 上帝模式 beside the spoilers: off by default (the player's acts are attempts); the switch is kept with the game
+  const godOff = await page.evaluate(() => !document.querySelector('#canon-inspector [data-act="god"]').checked && !window.CanonEngine.engine.godMode());
+  await page.click('#canon-inspector [data-act="god"]');
+  await page.waitForFunction(() => window.CanonEngine.engine.godMode() && document.querySelector('#canon-inspector [data-act="god"]')?.checked, null, { timeout: 5000 }).catch(() => {});
+  const godOn = await page.evaluate(() => window.CanonEngine.engine.godMode() && document.querySelector('#canon-inspector [data-act="god"]').checked);
+  await page.click('#canon-inspector [data-act="god"]');
+  await page.waitForFunction(() => !window.CanonEngine.engine.godMode(), null, { timeout: 5000 }).catch(() => {});
+  check(results, 'God mode is off by default and its switch beside the spoilers turns it on and off', godOff && godOn && await page.evaluate(() => !window.CanonEngine.engine.godMode()));
   await page.click('#canon-inspector [data-act="close"]');
   // ---- edit an old user message through ST's editor ----
   await page.evaluate(async () => {

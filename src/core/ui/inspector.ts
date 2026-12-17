@@ -440,6 +440,7 @@ export function createInspector(d: InspectorDeps) {
     const pg = v ? page(v, spoilers) : { html: `<div class="ci-empty">${esc(E().status.message || t('phase_reconciling'))}</div>`, secs: [] };
     const head = `<div class="ci-headbar"><div class="ci-heading"><b>${esc(t('inspect'))}</b>${v ? `<span class="ci-clock">⏱ ${esc(v.time)}</span>` : ''}</div>
       ${v ? `<button class="menu_button ci-btn ci-nsfw${E().nsfwMode() ? ' ci-nsfw-on' : ''}" data-act="nsfw" title="${esc(t('nsfwTip'))}">${esc(t(E().nsfwMode() ? 'nsfwOn' : 'nsfwOff'))}</button>` : ''}
+      ${v ? `<label class="ci-spoil ci-god" title="${esc(t('godTip'))}"><input type="checkbox" data-act="god" ${E().godMode() ? 'checked' : ''}><span>${esc(t('ciGod'))}</span></label>` : ''}
       <label class="ci-spoil" title="${esc(t('spoilers'))}"><input type="checkbox" data-act="spoilers" ${spoilers ? 'checked' : ''}><span>${esc(t('ciSpoilers'))}</span></label>
       <button class="menu_button ci-x" data-act="close" title="${esc(t('ciClose'))}">✕</button></div>`;
     const tools = `<div class="ci-tools"><div class="ci-search"><input class="text_pole ci-filter" type="search" placeholder="${esc(t('ciFilter'))}" value="${esc(filters.get(tab) || '')}"><span class="ci-count"></span></div>${pg.secs.length > 1 ? `<div class="ci-jumps">${pg.secs.map((x) => `<button class="ci-jump" data-jump="${x.id}">${esc(x.label)}</button>`).join('')}</div>` : ''}</div>`;
@@ -562,7 +563,7 @@ export function createInspector(d: InspectorDeps) {
       // a form of address more or less in a relation being edited (saved with the relation)
       if (act === 'addr-add') { b.closest('.ci-side')?.querySelector('.ci-addr')?.insertAdjacentHTML('beforeend', addrRow(null)); return; }
       if (act === 'addr-del') { b.closest('.ci-addr-row')?.remove(); return; }
-      if (act === 'spoilers' || act === 'ni-jobs') return;
+      if (act === 'spoilers' || act === 'god' || act === 'ni-jobs') return;
       if (act === 'cb-big') { cbBig = true; render(true); return; }
       if (act === 'fact-edit') { factEdit = `${b.dataset.e}|${b.dataset.p}`; render(true); return; }
       if (act === 'fact-cancel') { factEdit = null; render(true); return; }
@@ -648,6 +649,7 @@ export function createInspector(d: InspectorDeps) {
       const c = camp();
       if (tg.classList.contains('cb-pick') && tg.dataset.entity) { if (tg.checked) cbPicked.add(tg.dataset.entity); else cbPicked.delete(tg.dataset.entity); return; }
       if (tg.dataset.act === 'spoilers' && c) { c.uiPreferences.spoilers = tg.checked; render(true); }
+      if (tg.dataset.act === 'god' && c) { tg.disabled = true; void E().setGodMode(tg.checked).finally(() => render(true)); }
       if (tg.dataset.act === 'ho-dangers' || tg.dataset.act === 'ho-level') {
         const st = d.settings() as any;
         if (tg.dataset.act === 'ho-dangers') { st.dangers = tg.checked; E().settings.dangers = tg.checked; }

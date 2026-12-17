@@ -254,6 +254,9 @@ export interface CampaignData {
   avoidedScopes?: string[];
   /** NSFW 模式 (nsfw/index.ts): turned on by the player in the inspector; while on, the world does not reach out. */
   nsfwMode?: boolean;
+  /** 上帝模式: on, the player's acts are what happens; off (default), they are attempts and the world decides how
+   *  they end — whom a fixed event still needs alive is not killed. Turned on or off in the inspector. */
+  godMode?: boolean;
   /** 整理本局事件: display-only episodes of the player's events for the timeline (never used as history). */
   eventDigest?: EventDigest;
   /** Narrative integration (the world reacts to the player) is part of this campaign: set for chats bound with

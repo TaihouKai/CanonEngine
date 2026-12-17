@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.11.0";
+export declare const API_VERSION = "0.12.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1301,6 +1301,26 @@ export interface ReadInput {
 	/** The story time of this text, when the host keeps the time itself (not before the clock): every entry is at it,
 	 *  and the model is not asked how much time passes. Without it the model says how far the text moves the clock. */
 	at?: number;
+	/** What must not come about in this text (the same lines as judge's `fixed`): something later brings it about, or
+	 *  needs it not to (someone alive for it). The text is read all the same; where an entry brings one about, it is
+	 *  in the result's `broken`, and whether to keep the text is the caller's decision. */
+	fixed?: {
+		ref: string;
+		entity: Id;
+		predicate: Id;
+		op?: "set" | "add" | "remove";
+		value?: FactValue;
+		only_by: string;
+	}[];
+}
+/** An entry of a read text that brings about what `fixed` says must not come about. */
+export interface Broken {
+	ref: string;
+	only_by: string;
+	entity: Id;
+	predicate: Id;
+	quote: string; /** The event that does it, when an event does. */
+	event?: string;
 }
 /** Something the text takes for true that the ledger has otherwise. exact: the two values are of a kind that is
  *  compared as they are (true/false, a number, an entity, one of a predicate's allowed values). Not exact: free
@@ -1328,6 +1348,8 @@ export type ReadResult =
 	entries: Entry[];
 	contradictions: Contradiction[];
 	notes: string[];
+	/** Where an entry brings about one of the input's `fixed` (only when it gave some). */
+	broken?: Broken[];
 } | Unusable;
 export declare const read: {
 	/** The request that reads a text against the state. */

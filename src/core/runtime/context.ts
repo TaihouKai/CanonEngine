@@ -7,7 +7,7 @@ import type { CanonStatusView } from '../game/game-index';
 import type { PackEvent } from '../game/types';
 import type { LoadedPack } from '../game/pack';
 import { GameIndex } from '../game/game-index';
-import { causeOf, pendingHard, upcomingRoute } from '../game/schedule';
+import { causeOf, keptAlive, pendingHard, upcomingRoute } from '../game/schedule';
 import { summaryLines } from '../game/summary';
 import { evalCondition, triLabel } from '../game/ledger';
 import type { CoverageEntry, PlanRevision } from './types';
@@ -208,6 +208,8 @@ export interface PacketInput {
   /** 主动敌对: someone with a grudge, or a danger of where the player is, comes for them in this reply (GM only;
    *  hostility/turn.ts). */
   hostile?: string;
+  /** 上帝模式 off: the people here whom the world keeps alive for a fixed event later (GM only; keptSection). */
+  kept?: string;
   /** NSFW 模式: the world holds back in this reply (GM only; nsfw/index.ts). */
   privateScene?: string;
   /** 本局设定 when the host cannot take the rewritten lorebook entries in its own lore scan (GM only). */
@@ -581,6 +583,7 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   if (retrieval.ambiguous.length) required.push('AMBIGUOUS REFERENCES (do not guess; keep ambiguity in narration):\n' + retrieval.ambiguous.map((a) => '- ' + a).join('\n'));
   if (inp.requiredContacts && !inp.review) required.push(inp.requiredContacts);
   if (inp.hostile && !inp.review) required.push(inp.hostile);
+  if (inp.kept && !inp.review) required.push(inp.kept);
   if (inp.privateScene && !inp.review) required.push(inp.privateScene);
   if (inp.worldLore && !inp.review) required.push(inp.worldLore);
   if (inp.reaction && !inp.review) required.push(inp.reaction);
@@ -635,4 +638,14 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   }
   const facts = [hist.join('\n'), states.join('\n')].filter(Boolean).join('\n');
   return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };
+}
+
+/** 上帝模式 off — the player's acts are attempts: of the people in the scene (who), those a fixed (HARD) event still
+ *  to come needs alive, for the GM to write any attempt on their life falling short. '' when none. The reply check
+ *  (gate.ts) sends back a reply in which one of them dies. */
+export function keptSection(index: GameIndex, who: readonly Id[], tick: number, origin: { y: number; m: number; d: number } | null, except: readonly Id[]): string {
+  const here = new Set(who);
+  const kept = keptAlive(index.pack, index.state, tick, except).filter((k) => here.has(k.who));
+  if (!kept.length) return '';
+  return `THE WORLD KEEPS THEM ALIVE (the player's acts are attempts: what the player writes their character does is tried, and the world decides how it ends). These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here — the player character included — it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:\n` + kept.map((k) => `- ${index.entityName(k.who)} [${k.who}]: until "${k.event.title}" (${formatTick(k.lo, origin)})`).join('\n');
 }

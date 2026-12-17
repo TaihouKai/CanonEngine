@@ -78,6 +78,26 @@ describe('reasoning: read', () => {
     expect(ok.ok && ok.contradictions).toEqual([]);
   });
 
+  it('RD25 fixed: an entry that brings about what must not come about is reported in broken; the text is read all the same', () => {
+    const s = reduce(world(), base);
+    const fixed = [{ ref: 'hearing', entity: 'anna', predicate: 'alive', value: false, only_by: 'nothing before the hearing, which needs her alive' }];
+    const text = 'Kol drove the knife in and Anna fell dead behind the market.';
+    const step = read.prepare(s, { text, idPrefix: 'm9', fixed });
+    // the request to the model is the one without it (code checks it)
+    expect(step.messages).toEqual(read.prepare(s, { text, idPrefix: 'm9' }).messages);
+    const kill = answer({ events: [{ ref: 'v1', title: 'Kol kills Anna', actors: ['kol'], affected: ['anna'], quote: 'Kol drove the knife in', changes: [{ entity: 'anna', predicate: 'alive', op: 'set', value: false }] }] });
+    const r = read.accept(s, step, kill);
+    expect(r.ok && r.entries.some((e) => e.type === 'event')).toBe(true);
+    expect(r.ok && r.broken).toEqual([{ ref: 'hearing', only_by: 'nothing before the hearing, which needs her alive', entity: 'anna', predicate: 'alive', quote: 'Kol drove the knife in', event: 'm9.1' }]);
+    // an attempt that falls short breaks nothing; without fixed there is no broken
+    const miss = read.accept(s, step, answer({ events: [{ ref: 'v1', title: 'Kol misses Anna', actors: ['kol'], affected: ['anna'], quote: 'Kol drove the knife in', changes: [] }] }));
+    expect(miss.ok && miss.broken).toEqual([]);
+    expect(read.accept(s, read.prepare(s, { text, idPrefix: 'm9' }), kill)).not.toHaveProperty('broken');
+    // what is so already is not brought about: someone dead is not killed again
+    const dead = reduce(world(), [...base, { type: 'facts', at: 11, changes: [{ entity: 'anna', predicate: 'alive', set: false }] }]);
+    expect(read.accept(dead, read.prepare(dead, { text, idPrefix: 'm9', fixed }), kill)).toMatchObject({ ok: true, broken: [] });
+  });
+
   it('RD5 an answer that is not of the shape asked gives the messages for another try', () => {
     const s = reduce(world(), base);
     const step = read.prepare(s, { text: TEXT });

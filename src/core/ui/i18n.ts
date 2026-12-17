@@ -450,6 +450,8 @@ const D: Record<string, { zh: string; en: string }> = {
   ciTabContacts: { zh: '接触', en: 'Contacts' },
   ciTabDecisions: { zh: '参与意愿', en: 'Decisions' },
   ciSpoilers: { zh: '剧透', en: 'Spoilers' },
+  ciGod: { zh: '上帝模式', en: 'God mode' },
+  godTip: { zh: '打开：你写的行动就是结果。原作之后还要登场的人也可能被你杀死，之后的固定事件（HARD）只能靠世界事后硬拉回来。\n关闭（默认）：你写的行动只是尝试，结果由世界决定。原作之后的固定事件还需要的人，你怎么做都杀不死：世界会在当场给出一个说得通的原因——有人赶到、对方逃脱、这一击没有致命。', en: 'On: what you write your character does is what happens. People the story still needs later can die by your hand, and the fixed (HARD) events that need them are pulled back only afterwards.\nOff (default): what you write is an attempt, and the world decides how it ends. Whoever a fixed event still needs cannot be killed, whatever you do: the world gives a cause on the spot that fits — someone arrives, they get away, the blow is not fatal.' },
   ciClose: { zh: '关闭（Esc）', en: 'Close (Esc)' },
   ciFilter: { zh: '筛选本页…', en: 'Filter this page…' },
   ciUndated: { zh: '{t} 之前某时（时间不详）', en: 'some time before {t} (when is not given)' },

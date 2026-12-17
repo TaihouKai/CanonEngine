@@ -21,7 +21,7 @@ import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
 import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
-import { buildPacket, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
+import { buildPacket, keptSection, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type GateInput, type GateResult } from './gate';
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { settleRelations } from './relate';
@@ -1260,6 +1260,7 @@ export class CanonEngine {
       // who is here: as the last reply left it, and whoever the player's message has with them (live: a friend the
       // player was out shopping with in the first message was nobody present, and could not step in)
       places, present: uniq([...(prevGmInterp?.present || []), ...(userInterp?.sceneEntities || []).filter((id) => index.entityKind(id) === 'person')]),
+      attempts: !this.campaign()?.godMode,
       settings: { maxDepth: this.settings.combatMaxDepth ?? DEFAULT_COMBAT.maxDepth, fullDepth: this.settings.combatFullDepth ?? DEFAULT_COMBAT.fullDepth, budgetChars: this.settings.combatBudgetChars ?? DEFAULT_COMBAT.budgetChars },
       signal, operationId, log: (l) => this.debugLog('task', l),
     });
@@ -1608,6 +1609,7 @@ export class CanonEngine {
       playerId: prof?.profile.playerId || null, playerIds: index.playerIds, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
       combat: combatReview(pack, { leap: !!a.leapTo, draft: a.mode === 'draft', ruling: a.ruling ?? null, failed: !!a.combatFailed }),
       hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept,
+      attempts: !this.campaign()?.godMode,
     });
     gate.warnings.push(...told.warnings);
     gate.timeBound = settled.bound;
@@ -2029,6 +2031,9 @@ export class CanonEngine {
           dangers: { on: this.settings.dangers !== false, level: this.settings.dangerLevel || 'medium' }, seed: c.sessionId,
         }) : null;
         (packetArgs as { hostile?: string }).hostile = hostile ? hostileSection(rIndex, hostile, { name: prof!.profile.personaName || rIndex.entityName(prof!.profile.playerId), looks: [prof!.profile.publicIdentity, prof!.profile.summary].filter(Boolean).join('; ').slice(0, 400) }) : undefined;
+        // 上帝模式 off: of the people in this scene, whom the world keeps alive for a fixed event (the player's acts are attempts)
+        (packetArgs as { kept?: string }).kept = !c.godMode && !leapTo ? keptSection(rIndex, uniq([...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants,
+          ...(fresh ? rIndex.scanEntities(this.ooc(userEntry!.text).story).map((m) => m.id) : [])]), cp, c.binding.originDate, rIndex.playerIds) || undefined : undefined;
         let packet = buildPacket(packetArgs);
         // 角色盘算: the people here who think before they act get this reply's moves worked out first (in a judged
         // fight the ruling has the fighters' moves)
@@ -2123,6 +2128,7 @@ export class CanonEngine {
               evaluation: review.evaluation, retrieval: review.retrieval, claims: review.claims, plan, clockTick: clock, stagedHard, mode: 'draft', forced: planInfo.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: (() => { const e = engagementView(stagedIndex.state, pack), t = stagedIndex.state.clock.lo; return e.binding(t).length + e.answers(t).length; })(), hasOoc: this.ooc(userEntry?.text).ooc.length > 0, playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered, required, chanceCompanions: chance, chanceBlocking: attempt === 0, leap: !!leapTo,
               combat: combatReview(pack, { leap: !!leapTo, draft: true, ruling, failed: combatFailed }),
               hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds }, playerIds: stagedIndex.playerIds, names: review.names, accept: !!turn?.accept,
+              attempts: !c.godMode,
             });
             this.checkFences(fences, excludeLast);
           }
@@ -3683,6 +3689,21 @@ export class CanonEngine {
     if (!c) return;
     c.nsfwMode = on;
     c.configRevisions.push({ at: this.host.now(), summary: `NSFW mode ${on ? 'on' : 'off'}` });
+    await this.host.save();
+  }
+
+  /** 上帝模式: the player's acts are what happens (on), or attempts whose end the world decides (off, the default):
+   *  then whom a fixed event still needs alive is not killed, whatever is tried (game/schedule.ts keptAlive). */
+  godMode(): boolean {
+    return !!this.campaign()?.godMode;
+  }
+
+  /** The player turns 上帝模式 on or off (the inspector's switch); kept with this game. */
+  async setGodMode(on: boolean): Promise<void> {
+    const c = this.campaign();
+    if (!c) return;
+    c.godMode = on;
+    c.configRevisions.push({ at: this.host.now(), summary: `god mode ${on ? 'on' : 'off'}` });
     await this.host.save();
   }
 

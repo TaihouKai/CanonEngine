@@ -1934,7 +1934,7 @@ var CanonKernel = (() => {
   }
 
   // src/core/kernel/kernel.ts
-  var API_VERSION = "0.11.0";
+  var API_VERSION = "0.12.0";
   var bad = (m) => {
     throw new EngineError("invalid_input", m);
   };
@@ -10303,7 +10303,7 @@ NOW_RULE
         ...open.length ? { markers: open } : {},
         text: input.text
       };
-      const context = { text: input.text, before: String(input.before || ""), prefix: input.idPrefix || `t${now}.${st.occurrences.size}`, now, fixed: input.at !== void 0, ...input.by ? { by: input.by } : {} };
+      const context = { text: input.text, before: String(input.before || ""), prefix: input.idPrefix || `t${now}.${st.occurrences.size}`, now, fixed: input.at !== void 0, ...input.by ? { by: input.by } : {}, ...input.fixed?.length ? { mustNot: input.fixed } : {} };
       return {
         task: "read",
         schema: read_schema_default,
@@ -10619,7 +10619,24 @@ NOW_RULE
         const { known: _k, value: _v, since, until: _u, ...source } = query.fact(s, ent, c.predicate);
         contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual, exact: !free, since, ...source });
       }
-      return { ok: true, at, entries, contradictions, notes };
+      if (!ctx.mustNot) return { ok: true, at, entries, contradictions, notes };
+      const broken = [];
+      const meets2 = (c, f) => {
+        if (c.entity !== f.entity || c.predicate !== f.predicate) return false;
+        const op = f.op || "set";
+        const want = Array.isArray(f.value) ? f.value : [f.value];
+        const cur = factAt(s._state, f.entity, f.predicate, { tick: s._state.clock.hi });
+        if (op === "set") return "set" in c && (f.value === void 0 || valuesEqual(c.set, f.value)) && !(cur.known && cur.value !== void 0 && valuesEqual(cur.value, c.set));
+        const got2 = op === "add" ? "add" in c ? c.add : null : "drop" in c ? c.drop : null;
+        return !!got2 && (f.value === void 0 || want.every((w) => got2.some((g) => valuesEqual(g, w))));
+      };
+      for (const e of entries) {
+        if (e.type !== "event" && e.type !== "facts") continue;
+        for (const c of e.changes || []) for (const f of ctx.mustNot) {
+          if (meets2(c, f) && !broken.some((b) => b.ref === f.ref && b.entity === f.entity && b.predicate === f.predicate)) broken.push({ ref: f.ref, only_by: f.only_by, entity: f.entity, predicate: f.predicate, quote: e.quote || "", ...e.type === "event" && e.id ? { event: e.id } : {} });
+        }
+      }
+      return { ok: true, at, entries, contradictions, notes, broken };
     }
   };
   function relationLines(s, ids) {

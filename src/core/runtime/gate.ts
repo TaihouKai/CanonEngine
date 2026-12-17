@@ -12,7 +12,7 @@ import type { GameIndex } from '../game/game-index';
 import { type TimeEvidence } from '../kernel';
 import { gateCombat, holderOf, type CombatEvalOut, type CombatReview } from '../combat';
 import { gateHostility, type HostilityEvalOut, type HostilityReview } from '../hostility';
-import { isDue, nearHard, pendingHard } from '../game/schedule';
+import { isDue, keptAlive, nearHard, pendingHard } from '../game/schedule';
 import type { ClaimInput, Retrieval } from './context';
 import { withUntil } from './ends';
 import { opportunityBy, reached } from './integration';
@@ -131,6 +131,9 @@ export interface GateInput {
   /** The player takes this text as it stands (copilot / 按原样接受): nothing sends it back. Where it takes a recorded
    *  fact to be otherwise, its version is recorded; everything else held against it is returned in `waived`. */
   accept?: boolean;
+  /** The player's acts are attempts (上帝模式 off): a reply in which someone the story still needs alive dies (a
+   *  HARD event's people, until it: game/schedule.ts keptAlive) is sent back, the attempt to fall short. */
+  attempts?: boolean;
 }
 
 export interface GateResult {
@@ -895,6 +898,21 @@ export function runGate(g: GateInput): GateResult {
       recordId: newId('rec'), kind: 'scene_frame', storyTime: { lo: sceneEnd.lo, hi: sceneEnd.lo, precision: sceneEnd.precision }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [],
       visibility: { mode: 'public', knower_ids: [] }, summary: `The scene is now in ${sceneFrame === MAIN_FRAME ? 'the main frame' : g.pack.frames.frames.get(sceneFrame)!.name}`, evidenceKind: 'direct', frameId: sceneFrame,
     });
+  }
+  // 上帝模式 off: the player's acts are attempts, and the world keeps alive whom its fixed events still need (whatever
+  // the reply records: an event's change, a fact of the reply, a state claim taken as a change)
+  if (g.attempts) {
+    const kept = new Map(keptAlive(pack, index.state, g.clockTick, g.playerIds || (g.playerId ? [g.playerId] : [])).map((k) => [k.who, k]));
+    const killed = new Set<Id>();
+    for (const r of records) {
+      // (the fixed event itself may be their death)
+      if (r.packEventId && pack.events.get(r.packEventId)?.classification === 'HARD') continue;
+      for (const d of r.factsSetOrUnset) if (d.op === 'set' && d.predicate === 'alive' && d.value === false && kept.has(d.entity_id)) killed.add(d.entity_id);
+    }
+    for (const who of killed) {
+      const k = kept.get(who)!;
+      violations.push(`${index.entityName(who)} dies in this reply, but the world keeps them alive until the fixed event "${k.event.title}" (${formatTick(k.lo)}), in which they take part: the player's act is an attempt. Write the attempt falling short by a concrete cause in the scene that fits (someone arrives or steps in, they get away or are carried off, the blow misses or is not fatal); nobody in the story knows why.`);
+    }
   }
   const held = uniq(violations);
   return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities };

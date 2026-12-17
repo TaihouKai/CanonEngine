@@ -8,7 +8,7 @@
 //   objective mechanism (a node the fighters reach without filled-in links, a lorebook entry or the Persona, quoted)
 //   stops them; states and who saw what become records of the reply.
 import { type CombatLinkChange, type FactDelta, type Id, type JudgeKeys, type JudgeOut, type RulingCore, type RulingExchange as KernelExchange, type StatedOutcome, type StoryTime, type StyleChange, type FillOut, fillTurn, judgeTurn, normalizeName, uniq } from '../kernel';
-import { nearHard, pendingHard } from '../game/schedule';
+import { keptAlive, nearHard, pendingHard } from '../game/schedule';
 import { eventTime } from '../game/pack';
 import type { GameIndex } from '../game/game-index';
 import { keyMatch, type LoreEntry } from '../runtime/lore';
@@ -54,6 +54,9 @@ export async function judgeFight(a: {
   touched?: Id[]; unmeant?: Id[];
   /** The people here not (yet) in the fight: they may join it on their own. */
   present?: Id[];
+  /** The player's acts are attempts (上帝模式 off): someone the story still needs alive (a HARD event's people, until
+   *  it) is not killed in this fight, whatever is attempted. */
+  attempts?: boolean;
   settings: CombatSettings; signal?: AbortSignal; operationId: string; log?: (l: unknown) => void;
 }): Promise<Ruling | null> {
   const L = a.index.pack;
@@ -94,7 +97,12 @@ export async function judgeFight(a: {
     // what the story fixes for later: an outcome of a near HARD event happens only by that event (live: Alice cut the
     // 能力下降 two days before the raid that destroys it; the ruling had it cut, the reply check refused every reply
     // that showed it, and the turn failed). (an event whose window is open may be this very fight: its outcomes come as it does)
-    fixed: nearHard(pendingHard(L, index.state), index.state.clock.hi).filter((x) => x.lo > index.state.clock.hi).flatMap((c) => c.event.outcomes.map((o) => ({ ref: `canon:${c.event.id}`, outcome: o, onlyBy: c.event.title }))),
+    fixed: [
+      ...nearHard(pendingHard(L, index.state), index.state.clock.hi).filter((x) => x.lo > index.state.clock.hi).flatMap((c) => c.event.outcomes.map((o) => ({ ref: `canon:${c.event.id}`, outcome: o, onlyBy: c.event.title }))),
+      // (上帝模式 off) a life the story needs later: an attempt on it falls short, as the judge is told of anything fixed
+      ...(a.attempts ? keptAlive(L, index.state, index.state.clock.hi, [...pcOf.keys()]).filter((k) => k.lo > index.state.clock.hi || k.hi > index.state.clock.hi)
+        .map((k) => ({ ref: `canon:${k.event.id}`, outcome: { entity_id: k.who, predicate: 'alive', value: false }, onlyBy: `nothing before "${k.event.title}", which needs ${name(k.who)} alive` })) : []),
+    ],
     coming: comingHolders(L, index.state), when: (id) => eventTime(L, id),
     settings: a.settings, keys: KEYS,
   });

@@ -6,7 +6,7 @@
 // A public entry point (docs/GENERAL_ENGINE_DESIGN_ZH.md), versioned with the kernel's API_VERSION.
 import { query, type Change, type CheckPart, type Condition, type Entry, type Source, type State } from './kernel';
 import type { FactValue, Id } from './types';
-import { claimMatches, coerceClaimValue, normalizeName } from './values';
+import { claimMatches, coerceClaimValue, normalizeName, valuesEqual } from './values';
 import { factAt, setDifference } from './reducer';
 import { grudgesNow } from './consequences';
 import { byLines, makePrompt, type Prompt, type PromptDef, type PromptOptions, type PromptPart } from './prompting';
@@ -82,7 +82,13 @@ export interface ReadInput {
   /** The story time of this text, when the host keeps the time itself (not before the clock): every entry is at it,
    *  and the model is not asked how much time passes. Without it the model says how far the text moves the clock. */
   at?: number;
+  /** What must not come about in this text (the same lines as judge's `fixed`): something later brings it about, or
+   *  needs it not to (someone alive for it). The text is read all the same; where an entry brings one about, it is
+   *  in the result's `broken`, and whether to keep the text is the caller's decision. */
+  fixed?: { ref: string; entity: Id; predicate: Id; op?: 'set' | 'add' | 'remove'; value?: FactValue; only_by: string }[];
 }
+/** An entry of a read text that brings about what `fixed` says must not come about. */
+export interface Broken { ref: string; only_by: string; entity: Id; predicate: Id; quote: string; /** The event that does it, when an event does. */ event?: string }
 /** Something the text takes for true that the ledger has otherwise. exact: the two values are of a kind that is
  *  compared as they are (true/false, a number, an entity, one of a predicate's allowed values). Not exact: free
  *  text, where the model that read the text judged that the two cannot both be true (other words for the same
@@ -95,7 +101,9 @@ export type ReadResult =
    *  true what the ledger has otherwise (the entries are given all the same; whether to keep the text is the
    *  caller's decision). notes: what was left out and why.
    *  at: the story time the entries are at. Each entry carries the words of the text it rests on (quote). */
-  | { ok: true; at: number; entries: Entry[]; contradictions: Contradiction[]; notes: string[] }
+  | { ok: true; at: number; entries: Entry[]; contradictions: Contradiction[]; notes: string[];
+      /** Where an entry brings about one of the input's `fixed` (only when it gave some). */
+      broken?: Broken[] }
   | Unusable;
 
 const NOW_FIXED = '- ends: null, time_evidence: [], flashback: false. The host keeps the time: everything in this text happens at now, whatever times the text speaks of.';
@@ -143,7 +151,7 @@ interface ReadOut {
   turning_points?: { marker: string; happened?: boolean; quote?: string }[];
   claims?: { entity: string; predicate: string; value?: unknown; conflicts?: boolean; quote?: string }[];
 }
-interface ReadContext { text: string; before: string; prefix: string; now: number; fixed: boolean; by?: Id }
+interface ReadContext { text: string; before: string; prefix: string; now: number; fixed: boolean; by?: Id; mustNot?: NonNullable<ReadInput['fixed']> }
 
 const KINDS = ['person', 'organization', 'place', 'object', 'other'];
 
@@ -180,7 +188,7 @@ export const read = {
       ...(open.length ? { markers: open } : {}),
       text: input.text,
     };
-    const context: ReadContext = { text: input.text, before: String(input.before || ''), prefix: input.idPrefix || `t${now}.${st.occurrences.size}`, now, fixed: input.at !== undefined, ...(input.by ? { by: input.by } : {}) };
+    const context: ReadContext = { text: input.text, before: String(input.before || ''), prefix: input.idPrefix || `t${now}.${st.occurrences.size}`, now, fixed: input.at !== undefined, ...(input.by ? { by: input.by } : {}), ...(input.fixed?.length ? { mustNot: input.fixed } : {}) };
     return {
       task: 'read', schema: readSchema, maxTokens: 4096, context,
       messages: [
@@ -407,7 +415,26 @@ export const read = {
       const { known: _k, value: _v, since, until: _u, ...source } = query.fact(s, ent, c.predicate);
       contradictions.push({ quote: c.quote, entity: ent, predicate: c.predicate, claimed: value, actual, exact: !free, since: since!, ...source });
     }
-    return { ok: true, at, entries, contradictions, notes };
+    // what must not come about (fixed): the entries that bring it about, by code
+    if (!ctx.mustNot) return { ok: true, at, entries, contradictions, notes };
+    const broken: Broken[] = [];
+    const meets = (c: Change, f: NonNullable<ReadContext['mustNot']>[number]) => {
+      if (c.entity !== f.entity || c.predicate !== f.predicate) return false;
+      const op = f.op || 'set';
+      const want = (Array.isArray(f.value) ? f.value : [f.value]) as FactValue[];
+      // (not what is so already: someone dead is not killed again)
+      const cur = factAt(s._state, f.entity, f.predicate, { tick: s._state.clock.hi });
+      if (op === 'set') return 'set' in c && (f.value === undefined || valuesEqual(c.set, f.value)) && !(cur.known && cur.value !== undefined && valuesEqual(cur.value, c.set));
+      const got = op === 'add' ? ('add' in c ? c.add : null) : ('drop' in c ? c.drop : null);
+      return !!got && (f.value === undefined || want.every((w) => got.some((g) => valuesEqual(g, w))));
+    };
+    for (const e of entries) {
+      if (e.type !== 'event' && e.type !== 'facts') continue;
+      for (const c of e.changes || []) for (const f of ctx.mustNot) {
+        if (meets(c, f) && !broken.some((b) => b.ref === f.ref && b.entity === f.entity && b.predicate === f.predicate)) broken.push({ ref: f.ref, only_by: f.only_by, entity: f.entity, predicate: f.predicate, quote: e.quote || '', ...(e.type === 'event' && e.id ? { event: e.id } : {}) });
+      }
+    }
+    return { ok: true, at, entries, contradictions, notes, broken };
   },
 };
 

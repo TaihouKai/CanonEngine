@@ -58,6 +58,23 @@ export function pendingHard(pack: LoadedPack, state: WorldState): Candidate[] {
     .map((t) => ({ event: pack.events.get(t.id)!, lo: t.lo, hi: t.hi }));
 }
 
+/** Who the story still needs alive: each person of a HARD event still to come (its people, entity_ids), with the
+ *  first such event; someone whose death is that event's own outcome is needed until it too. Not those already dead
+ *  (the event is then the forced route's matter) and not `except` (the player character). With the player's acts
+ *  taken as attempts (上帝模式 off), an attempt on their life falls short. */
+export function keptAlive(pack: LoadedPack, state: WorldState, tick: number, except: readonly Id[] = []): { who: Id; event: PackEvent; lo: number; hi: number }[] {
+  const out = new Map<Id, { who: Id; event: PackEvent; lo: number; hi: number }>();
+  for (const c of pendingHard(pack, state).sort((a, b) => a.lo - b.lo || a.hi - b.hi)) {
+    for (const who of c.event.entity_ids) {
+      if (out.has(who) || except.includes(who) || pack.entities.get(who)?.kind !== 'person') continue;
+      const alive = factAt(state, who, 'alive', { tick });
+      if (alive.known && alive.value === false) continue;
+      out.set(who, { who, event: c.event, lo: c.lo, hi: c.hi });
+    }
+  }
+  return [...out.values()];
+}
+
 export function effectsToDeltas(effects: Effect[]): FactDelta[] {
   return effects.map(effectToDelta);
 }
