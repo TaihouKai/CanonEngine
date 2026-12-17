@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "noto serif sc",
+        "createdAt": "2026-12-17T07:40:37.518Z",
+        "reason": "Chinese fallback stack for the brand sentence (system Song faces), described in DESIGN.md Typography"
+      }
+    ]
+  }
+}
