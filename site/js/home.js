@@ -118,6 +118,7 @@ const startDemo = () => {
     .then((m) => m.startDemo('data/toaru-index.canon.json', $('engine-demo'), $('demo-controls'), lang()).then((d) => [m, d]))
     .then(([m, d]) => {
       demo = d;
+      chronPacks(d);
       lazy('#sg', (el) => { const c = startSetting(el, d.setting, m.loadSetting, reduced); c.resume(); return c; });
       document.querySelector('.demo-loading')?.remove();
       renderMinds($('mind-deck'), d.nature, d.label);
@@ -133,6 +134,27 @@ const startDemo = () => {
       if (sg) { sg.classList.remove('busy'); sg.removeAttribute('data-i18n'); sg.textContent = t('chron.failed'); }
     });
 };
+// the history pack shown: the Index chronicle, or the Fate/Grand Order one (a clock of its own, eras as frames)
+const CHRON = { toaru: 'data/toaru-index.canon.json', fgo: 'data/fgo-chronicle.canon.json' };
+function chronPacks(d) {
+  const bar = document.querySelector('#chronicle .chron-packs');
+  let nums = null, which = 'toaru';
+  const fill = () => {
+    if (nums) for (const [sel, n] of [['.n-ev', nums.events], ['.n-hard', nums.hard]]) for (const el of document.querySelectorAll(`#chronicle ${sel}`)) el.textContent = n.toLocaleString('en');
+    const data = $('chron-data');
+    data.dataset.i18n = which === 'fgo' ? 'chron.data.fgo' : 'chron.data';
+    data.innerHTML = t(data.dataset.i18n);
+  };
+  document.addEventListener('langchange', fill);
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pack]');
+    if (!b || b.classList.contains('on') || bar.classList.contains('busy')) return;
+    for (const x of bar.querySelectorAll('button')) x.classList.toggle('on', x === b);
+    bar.classList.add('busy');
+    d.show(CHRON[b.dataset.pack]).then((st) => { which = b.dataset.pack; nums = st; fill(); })
+      .catch((err) => console.error('demo', err)).finally(() => bar.classList.remove('busy'));
+  });
+}
 const obs = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { obs.disconnect(); startDemo(); } }, { rootMargin: '1200px 0px' });
 for (const id of PANELS) obs.observe(document.querySelector(id));
 const atPanel = () => { if (PANELS.includes(location.hash)) { obs.disconnect(); startDemo(); } };

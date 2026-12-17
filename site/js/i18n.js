@@ -56,7 +56,7 @@ const HOME = {
     'canon.soft': 'Happens as written unless the story changes it. When its time passes unseen it is settled offstage: as written, judged from what you did, or not at all.',
     'canon.free': 'Background. Kept while nothing touches it, gone the moment something does.',
     'canon.actual': 'What really happened in your game, with its causes and who knows of it. This is what the world is computed from.',
-    'canon.bar': '<b>The engine, running here</b> on a real chronicle (its data is in Chinese): 1,804 events, 214 of them fixed. Pick a day; the canon is replayed to it.',
+    'canon.bar': '<b>The engine, running here</b> on a real chronicle (its data is in Chinese): <span class="n-ev">1,804</span> events, <span class="n-hard">214</span> of them fixed. Pick a day; the canon is replayed to it.',
     'canon.more': 'How convergence works',
 
     'set.h': 'What a sentence brings into play.',
@@ -153,7 +153,7 @@ const HOME = {
     'canon.soft': '没人改变它，就按原样发生。时间过了而你没看见，就在场外了结：照原样、按你做过的事来判，或者干脆不发生。',
     'canon.free': '背景。没人碰它就留着，一碰就让位。',
     'canon.actual': '你这局游戏里真正发生的事，连同起因和知情人。世界就是从它算出来的。',
-    'canon.bar': '<b>引擎正在这里运行</b>，用的是一部真实的编年史：1,804 个事件，其中 214 个是锚点。选一天，原作历史就重放到那一天。',
+    'canon.bar': '<b>引擎正在这里运行</b>，用的是一部真实的编年史：<span class="n-ev">1,804</span> 个事件，其中 <span class="n-hard">214</span> 个是锚点。选一天，原作历史就重放到那一天。',
     'canon.more': '收束是怎么做的',
 
     'set.h': '一句话牵动了哪些设定。',

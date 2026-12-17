@@ -93,6 +93,8 @@
 .sg-tabs button.on { border-color: var(--gold); background: rgba(255, 198, 92, 0.12); color: #ffe2a6; box-shadow: 0 0 18px -6px rgba(255, 198, 92, 0.8); }
 .sg-packs button { font-size: 12.5px; padding: 5px 13px; color: var(--muted); }
 .sg-packs button.on { border-color: var(--cyan); color: var(--text); background: rgba(51, 230, 255, 0.08); }
+.chron-packs.busy { opacity: 0.6; cursor: progress; }
+.chron-packs.busy button { pointer-events: none; }
 .sg-body { display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
 .sg-stage { position: relative; height: min(700px, 84vh); min-height: 520px; background: radial-gradient(700px 480px at 50% 50%, rgba(141, 107, 255, 0.09), transparent 70%), rgba(0, 0, 0, 0.28); }
 .sg-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }

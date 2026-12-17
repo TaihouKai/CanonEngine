@@ -461,6 +461,7 @@ export class GraphPanel {
   private filter = { q: '', arc: '', lanes: new Set(['HARD', 'SOFT', 'FREE', 'RUNTIME']) };
   private vb = { x: 0, y: 0, w: 1600, h: 600 };
   private keepView = false;
+  private followNow = false;
   private sig = '';
   private selected: string | null = null;
   /** `preview` names a library pack shown without a chat binding (only its canon reference view). */
@@ -552,12 +553,14 @@ export class GraphPanel {
     if (this.selected) this.select(this.selected);
   }
 
-  /** Re-render only when the underlying data changed; keeps viewport and selection. */
-  refreshIfChanged(sig: string) {
+  /** Re-render only when the underlying data changed; keeps viewport and selection. followNow: "now" moved, and the
+   *  view goes with it (at the zoom it has). */
+  refreshIfChanged(sig: string, opts: { followNow?: boolean } = {}) {
     if (sig === this.sig) return;
     this.sig = sig;
     if (!this.isOpen()) return;
     this.keepView = true;
+    this.followNow = !!opts.followNow;
     this.refresh();
   }
 
@@ -641,6 +644,8 @@ export class GraphPanel {
     const cw = canvas?.clientWidth || Math.max(600, (this.el.clientWidth || 1300) - 340), ch = canvas?.clientHeight || Math.max(400, (this.el.clientHeight || 800) - 120);
     const nowX = this.GL.L.nowX;
     if (!this.keepView) this.vb = { x: nowX !== null ? Math.max(0, nowX - cw * 0.6) : 0, y: 0, w: cw, h: ch };
+    else if (this.followNow && nowX !== null) this.vb = { ...this.vb, x: Math.max(0, nowX - this.vb.w * 0.6) };
+    this.followNow = false;
     this.drawn = this.windowFor();
     return renderGraphSvg(g, this.mode, this.drawn, this.GL);
   }

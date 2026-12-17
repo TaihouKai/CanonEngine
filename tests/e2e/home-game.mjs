@@ -177,6 +177,22 @@ try {
     await ctx.close();
   }
 
+  // ---- the world beside the map: as long as it is, scrolled with the page, the map staying in view ----
+  {
+    const { ctx, page } = await town('zh');
+    await walkTo(page, 'maren');
+    await page.locator('#game .fg-try').first().click();
+    await done(page);
+    const inner = await page.evaluate(() => { const e = document.querySelector('#game .fg-world-in'); return e.scrollHeight - e.clientHeight; });
+    await page.evaluate(() => scrollTo(0, document.querySelector('#game .fg').getBoundingClientRect().top + scrollY - 80));
+    await page.mouse.wheel(0, 200); await page.waitForTimeout(400);   // the map comes to rest under the top bar
+    const top0 = await page.evaluate(() => document.querySelector('#game .fg-play').getBoundingClientRect().top);
+    await page.mouse.wheel(0, 250); await page.waitForTimeout(400);
+    const top1 = await page.evaluate(() => document.querySelector('#game .fg-play').getBoundingClientRect().top);
+    check('G22 the panel does not scroll inside itself; the page scrolls it and the map stays in view', inner <= 1 && Math.abs(top1 - top0) < 2, `inner ${inner}, map ${Math.round(top0)} → ${Math.round(top1)}`);
+    await ctx.close();
+  }
+
   // ---- a phone's width ----
   {
     const { ctx, page } = await town('zh', 390);

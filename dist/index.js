@@ -56216,6 +56216,7 @@ var GraphPanel = class {
   filter = { q: "", arc: "", lanes: /* @__PURE__ */ new Set(["HARD", "SOFT", "FREE", "RUNTIME"]) };
   vb = { x: 0, y: 0, w: 1600, h: 600 };
   keepView = false;
+  followNow = false;
   sig = "";
   selected = null;
   /** `preview` names a library pack shown without a chat binding (only its canon reference view). */
@@ -56311,12 +56312,14 @@ var GraphPanel = class {
     this.bindCanvas();
     if (this.selected) this.select(this.selected);
   }
-  /** Re-render only when the underlying data changed; keeps viewport and selection. */
-  refreshIfChanged(sig) {
+  /** Re-render only when the underlying data changed; keeps viewport and selection. followNow: "now" moved, and the
+   *  view goes with it (at the zoom it has). */
+  refreshIfChanged(sig, opts = {}) {
     if (sig === this.sig) return;
     this.sig = sig;
     if (!this.isOpen()) return;
     this.keepView = true;
+    this.followNow = !!opts.followNow;
     this.refresh();
   }
   /** 组织成员: organizations now in this game, and the pack's membership changes (upcoming ones only with spoilers). */
@@ -56386,6 +56389,8 @@ var GraphPanel = class {
     const cw = canvas?.clientWidth || Math.max(600, (this.el.clientWidth || 1300) - 340), ch = canvas?.clientHeight || Math.max(400, (this.el.clientHeight || 800) - 120);
     const nowX = this.GL.L.nowX;
     if (!this.keepView) this.vb = { x: nowX !== null ? Math.max(0, nowX - cw * 0.6) : 0, y: 0, w: cw, h: ch };
+    else if (this.followNow && nowX !== null) this.vb = { ...this.vb, x: Math.max(0, nowX - this.vb.w * 0.6) };
+    this.followNow = false;
     this.drawn = this.windowFor();
     return renderGraphSvg(g, this.mode, this.drawn, this.GL);
   }
