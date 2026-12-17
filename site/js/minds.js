@@ -38,11 +38,5 @@ export function renderMinds(deck, nature, label) {
   }, { threshold: 0.3 });
   for (const card of deck.children) {
     observer.observe(card);
-    // a little tilt toward the pointer
-    card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      card.style.transform = `perspective(800px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateY(-6px)`;
-    });
-    card.addEventListener('pointerleave', () => { card.style.transform = ''; });
   }
 }

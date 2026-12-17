@@ -57,7 +57,7 @@ function itemHtml(it) {
 function draw() {
   const u = UI[lang];
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  document.title = lang === 'zh' ? 'Canon Engine 内核：API 参考' : 'Canon Engine kernel: API reference';
+  document.title = lang === 'zh' ? '内核 API 参考 — CanonEngine' : 'Kernel API reference — CanonEngine';
   document.getElementById('what').textContent = u.what;
   document.getElementById('search').placeholder = u.search;
   for (const sp of document.querySelectorAll('#lang span')) sp.classList.toggle('on', sp.dataset.l === lang);

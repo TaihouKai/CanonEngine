@@ -2,7 +2,7 @@
   "name": "sillytavern-canon-engine",
   "version": "1.73.3",
   "private": true,
-  "description": "Canon Engine v1 - SillyTavern extension that keeps actual story history and steers toward immutable Hard Anchors.",
+  "description": "CanonEngine: a narrative world engine. AI writes the story; CanonEngine keeps the world. Runs as a web page, a SillyTavern extension, or a kernel in your own program.",
   "type": "module",
   "scripts": {
     "gen:validators": "node scripts/gen-validators.mjs",

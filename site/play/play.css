@@ -1,8 +1,8 @@
 :root {
-  --bg: #05060f; --panel: rgba(14, 18, 40, 0.78); --line: rgba(120, 160, 255, 0.16); --text: #dfe8ff; --muted: #8a94b8;
-  --cyan: #33e6ff; --gold: #ffc65c; --magenta: #ff4fa3; --violet: #8d6bff;
-  --body: 'Space Grotesk', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
-  --display: 'Orbitron', 'Space Grotesk', system-ui, sans-serif;
+  --bg: #0a0f1e; --panel: rgba(20, 28, 52, 0.82); --line: rgba(150, 175, 230, 0.18); --text: #e6ebf7; --muted: #97a3c2;
+  --cyan: #56d6e2; --gold: #f1b84c; --magenta: #ff78ac; --violet: #9aa8ff;
+  --body: 'Archivo', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+  --display: 'Archivo', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   /* what the engine's own panels (timeline window, inspector) read */
   --SmartThemeBodyColor: #dfe8ff; --SmartThemeBorderColor: rgba(120, 160, 255, 0.2); --SmartThemeQuoteColor: #ffc65c;
   --SmartThemeBlurTintColor: rgba(8, 10, 26, 0.96); --SmartThemeEmColor: #8a94b8; --SmartThemeBlurStrength: 10px; --topBarBlockSize: 56px;
@@ -18,9 +18,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* top bar */
 .top { height: 56px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 18px; border-bottom: 1px solid var(--line); background: rgba(5, 6, 15, 0.8); backdrop-filter: blur(12px); position: relative; z-index: 10; }
-.brand { display: flex; align-items: center; gap: 9px; font: 700 13px var(--display); letter-spacing: 0.16em; }
-.brand img { width: 26px; height: 26px; filter: drop-shadow(0 0 8px rgba(255, 198, 92, 0.6)); }
-.brand b { color: var(--cyan); margin-left: 3px; }
+.brand { display: flex; align-items: center; gap: 9px; }
+.wm { display: inline-flex; align-items: baseline; font-size: 19px; letter-spacing: -0.01em; }
+.wm .c { font: italic 600 1em 'Literata', Georgia, serif; }
+.wm b { font: 700 1em 'Archivo', system-ui, sans-serif; color: inherit; margin: 0; }
+.brand img { width: 26px; height: 26px; }
 .brand i { font: 500 12px var(--body); letter-spacing: 0.08em; color: var(--gold); font-style: normal; padding: 2px 8px; border: 1px solid rgba(255, 198, 92, 0.4); border-radius: 999px; }
 .gtitle { flex: 1; min-width: 0; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top nav { display: flex; gap: 8px; }

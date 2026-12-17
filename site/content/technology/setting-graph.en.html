@@ -1,0 +1,39 @@
+<h2>The problem</h2>
+<p>Every fictional world has rules: how its magic works, what a rank means, what happens when two powers meet. The usual way to give them to a model is a lorebook: articles that are inserted when a keyword appears. That has three weaknesses. A keyword is not a meaning, so "she vanished from sight" does not bring in the entry on invisibility while "little angel" brings in the one on angels. An article is a unit of writing, not of use: the one sentence a scene needs arrives with nine it does not. And nothing relates the entries, so the rule that stands between the thing named and the person touching it is not found at all.</p>
+<h2>Nodes and labelled links</h2>
+<p>A setting in CanonEngine is a graph. Its nodes are of a few kinds:</p>
+<table><thead><tr><th>Kind</th><th>What it is</th></tr></thead><tbody>
+<tr><td>concept</td><td>A thing of the world: a class of being, a school, a substance, an institution.</td></tr>
+<tr><td>rule</td><td>Something that holds: what a power cannot do, what happens when two things meet.</td></tr>
+<tr><td>ability</td><td>Something that can be done, by those who have it. May belong to one entity.</td></tr>
+<tr><td>precedent</td><td>A ruling: when such things met, this happened. About things, never about people.</td></tr>
+<tr><td>fight</td><td>The record of one fight between people of a story. Part of their history; comes only with them.</td></tr>
+</tbody></table>
+<p>Each node has a name, other names, a one-line gist and a full text, and may say what must be so for it to hold (a <code>premise</code>, written as conditions). Links between nodes carry a label saying how the two stand to each other, and are walked in both directions. The two example setting packs are graphs of this kind, written for two large existing settings: 147 nodes and 277 nodes.</p>
+<h2>Reading what a text brings into play</h2>
+<figure><div class="fig"><div class="flow col">
+  <div class="node code"><b>1 · By name (code)</b><span>Nodes whose name or other name stands in the text. What belongs to one entity counts only where that entity is in play. The caller says how many starts at most.</span></div>
+  <div class="node model"><b>2 · By meaning (model, <code>touch</code>)</b><span>The list of entries (id, kind, name, gist) and the text. The answer: ids, each with the words of the text that show it. Also: a name found in step 1 that stands there with another sense.</span></div>
+  <div class="node code"><b>3 · Accept (code)</b><span>An id must have been offered; its words must stand in the text. A "not meant" quoting nothing but the name itself is ignored.</span></div>
+  <div class="node model"><b>4 · Checks (one small request each)</b><span>For an ability found by meaning: is the one doing it one who has it? For a name called not meant: is that so?</span></div>
+  <div class="node code"><b>5 · Verdict and walk (code)</b><span>The holder verdict is computed from what the check read. From the starts: each whole, its neighbours a line each, the rulings that fit best, within a budget.</span></div>
+</div></div><figcaption><code>query.inPlay</code> does all of this that is code; the <code>touch</code> step is the model's part. Every node in the result says why it is there (<code>tie</code>).</figcaption></figure>
+<p>The result is what the narrator is handed as a required section before writing, and what the reviewer reads the reply against. What was named stays in play for a few turns without its name and is then dropped; nothing is added to a turn that touches nothing.</p>
+<h2>Why a graph and not vector search</h2>
+<p>Embedding the articles and fetching the nearest is the obvious alternative, and it answers a different question. Similarity of meaning finds text <em>about</em> what the message is about. A scene needs what <em>applies</em>: the ability only if the one acting has it, the rule that governs a concept two links away, the ruling whose things are all present. Those are relations, and a graph states them. The measured weak point of the engine's own model step was exactly the similarity failure: read against the whole list without thinking first, a model takes the ability whose wording is nearest whether or not the doer has it. That is why step 4 exists.</p>
+<h2>Decisions that came from measurement</h2>
+<ul>
+<li><strong>The step is answered with thinking off.</strong> A model that thinks first goes through the entries one by one and reconsiders the doubtful ones, thousands of tokens for one sentence, to the same answer or none. A token limit does not bound it: where the provider counts thinking inside the limit, the limit is spent on thinking and the answer comes back empty. So the step says <code>thinking: 'off'</code> and a long text is read a passage at a time, the requests side by side.</li>
+<li><strong>One question per request.</strong> Whether an ability is the doer's is asked alone, about one ability, and its fields (who does it, what they are, who has the ability, could anyone do it the ordinary way) are held to each other in code. Someone the records know, and do not show as one of those the ability is bound to, does not have it, whatever the answer's last field says.</li>
+<li><strong>"Not meant" is checked too.</strong> Without thinking, a model says a name is not meant too easily; what that loses is what the text plainly speaks of. A name stays out only if a second request agrees.</li>
+<li><strong>Tested at low and high temperature.</strong> On a real setting list of about 280 entries, one case went from wrong to right in 40 of 40 runs across two models; another reads 8 of 8 at temperature 0 and 5 of 8 at 1.0, the misses being empty answers. The second number is why this page does not say "reliable".</li>
+</ul>
+<h2>Precedents are rulings</h2>
+<p>A human game master does not consult a storyline when a player tries something; they cite a ruling. So a precedent is written about the things of the setting, linked to the concepts, rules and abilities it is a case of, and comes to whoever has such things in play. A fight between people nobody wrote about is judged by the rulings of what they are. The confrontation itself is the <code>judge</code> step: the model rules from the nodes it was given, and code checks that the ruling names real participants and cites nodes that were offered.</p>
+<h2>Limits</h2>
+<ul>
+<li>The graph has to be written. For the example worlds it was proposed by a model from sources and verified by hand, node by node; see <a href="../pack-builder/">Producing a world's data</a>.</li>
+<li>Reading by meaning is a model's judgement and can miss, more at high temperature. A failed request leaves what the names give, never nothing.</li>
+<li>The reviewer reports a reply that plainly goes against the setting as a note; by itself that does not force a rewrite. A ruling in a fight does bind the reply.</li>
+<li>The budget cuts. What was left out for the budget is recorded with the reply, so it can be inspected.</li>
+</ul>

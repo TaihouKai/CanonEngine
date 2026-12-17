@@ -9,3 +9,12 @@ dist/canon-core.mjs
 site/play/play.js
 tests/e2e/out/copilot-*
 site/api/kernel/
+site/js/kernel.js
+site/technology/
+site/docs/
+.impeccable/tmp/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/mocks/
+site/index.html
+.impeccable/hook.cache.json

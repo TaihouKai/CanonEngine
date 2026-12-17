@@ -1,0 +1,45 @@
+<h2>The problem</h2>
+<p>A language model is the only component that can read a paragraph and say what happened in it. It is also the only component that will, some fraction of the time, return an id that does not exist, quote a sentence that is not in the text, or answer a different question. An engine that needs the first and cannot tolerate the second has to be precise about where the model stands.</p>
+<p>Two easy designs fail. <em>Let the model do it all</em>, with a long system prompt describing the world's rules, puts state in the least reliable place. <em>Do it all in code</em> is impossible: nothing but a model can tell that "she did not come down for breakfast" follows from the night before.</p>
+<h2>The rule</h2>
+<p><strong>Whatever the program can track, the program decides. A model is asked only what needs reading or judgement, one question to a request, and its answer is data to be checked.</strong></p>
+<table><thead><tr><th>Decided in code</th><th>Asked of a model</th></tr></thead><tbody>
+<tr><td>What is true now, and since when</td><td>What a text says happened</td></tr>
+<tr><td>Who knows of an event</td><td>Whether a passage shows someone learning it</td></tr>
+<tr><td>What has come due</td><td>How a due thing plausibly went</td></tr>
+<tr><td>Which entries a name in the text finds</td><td>What a text means without naming it</td></tr>
+<tr><td>Whether an ability's holder is the doer, from the fields read</td><td>Who is doing the thing, and what they are</td></tr>
+<tr><td>Whether a reply may be published</td><td>Whether a draft contradicts a record it was shown</td></tr>
+<tr><td>Whether a fixed event is still reachable in time</td><td>A believable road to it</td></tr>
+</tbody></table>
+<h2>A step is two functions</h2>
+<figure><div class="fig"><div class="flow">
+  <div class="node code"><b>prepare(state, input)</b><span>Builds the request: messages, the JSON Schema of the answer, the room the answer needs, and the context the check will want again.</span></div><div class="arrow">→</div>
+  <div class="node model"><b>your model call</b><span>Any chat model. Which one, what it costs, what is logged, whether to retry: the host's.</span></div><div class="arrow">→</div>
+  <div class="node code"><b>accept(state, step, answer)</b><span>Checks the answer against the state and against what the model was shown.</span></div><div class="arrow">→</div>
+  <div class="node hold"><b>entries + notes</b><span>What may be appended, and everything that was left out, with the reason.</span></div>
+</div></div><figcaption>The kernel's steps: <code>read</code>, <code>foresee</code>, <code>deliberate</code>, <code>judge</code>, <code>fill</code>, <code>identify</code>, <code>touch</code>. The kernel never calls a model.</figcaption></figure>
+<h3>What accept checks</h3>
+<ul>
+<li><strong>Evidence.</strong> An entry read from a text carries a quote, and the quote must be in the text.</li>
+<li><strong>Existence and type.</strong> An id must be one that was offered. A value must fit its predicate's type. A new person gets an id from code; a known one cannot be renamed into a new one.</li>
+<li><strong>Consistency with state.</strong> Time does not run backwards. A change presupposes the state it changes. Someone must have reason to know what they act on.</li>
+<li><strong>Shape.</strong> An unusable answer returns the problems and a ready retry request. An answer cut off at the token limit is never taken for "nothing": what arrived whole is kept, and the result carries a step that asks only for the rest. Pieces are joined as data, not text.</li>
+</ul>
+<p>What was refused is not thrown away silently. Every result has notes saying what was left out and why, so a host can show it, and a developer can see whether the model or the check was wrong.</p>
+<h2>Why one question per request</h2>
+<p>It is tempting to ask everything at once: read the message, find the setting it touches, identify the stranger, all in one call. The engine did that and stopped. Combined questions interfere: the answer to one colours the others, a long schema is filled in less carefully toward its end, and a failure of one part costs all of it. Separate requests can run side by side (independent steps of a turn are sent at the same moment), be cached separately, and fail separately: a failed setting reading leaves what the names found; it does not fail the turn.</p>
+<p>It is not a dogma. Splitting the review of a reply into parts was tried and measured: a few seconds faster, 63% more input, nothing more found. It stayed one request.</p>
+<h2>Thinking is a parameter, not a virtue</h2>
+<p>For judgement over a whole draft, a model that reasons first is better. For classification over a list, it is worse: it deliberates over every entry, spends thousands of tokens, and returns the same answer or an empty one. A token limit does not help, because some providers count thinking inside it. So a step states whether it is built to be answered directly (<code>thinking: 'off'</code>), and such steps were tuned and tested that way, at temperature 0 and at 1.0.</p>
+<p>A smaller finding in the same vein: a sentence in a task that gives a model leave to answer with nothing ("if none apply, return an empty list") is read by a non-thinking model as an invitation. Removing that one paragraph reduced empty readings; rewording the criteria instead made indirect cases worse and was reverted.</p>
+<h2>Paying for input once</h2>
+<p>Providers with a prompt cache charge a fraction for input that begins the way an earlier request began. So the layout of a request is part of the design: what holds for the whole game comes first, then the large context, then what changes each call, and last the thing the call is about. Instructions never vary from turn to turn. The setting list a reading is made against is identical for every message and stands first. Answers that depend only on a pack and a persona are kept in a memo per pack, so a second game with the same pack does not ask again.</p>
+<p>What was not done, because it was measured not to work: reordering retrieved history for cache hits. About half of it changes from turn to turn, so no order keeps a long shared start.</p>
+<h2>Guarantees and limits</h2>
+<ul>
+<li><strong>Guaranteed:</strong> nothing a model returns enters the ledger without passing <code>accept</code>. An entry cannot cite text that is not there, refer to something that does not exist, or break the type of a fact.</li>
+<li><strong>Not guaranteed:</strong> that an accepted answer is right. A plausible misreading with a real quote passes. Checks bound errors; they do not make a reading certain.</li>
+<li><strong>Model dependence:</strong> the prompts were tuned on fast, inexpensive models, the ones a player can afford to call several times a turn. Another model may need another setting of thinking, and may be better or worse at a given step. The steps are tested with written answers, which proves the checks and not any model.</li>
+<li><strong>Cost:</strong> more requests than a single-prompt design. See <a href="../cost-and-reliability/">Cost, latency and what can go wrong</a>.</li>
+</ul>

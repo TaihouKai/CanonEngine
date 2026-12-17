@@ -1,0 +1,54 @@
+{
+  "en": { "title": "How CanonEngine keeps a world", "summary": "A language model takes part in every turn, and a language model is not deterministic. This is how the engine still keeps a world that can be queried, replayed and held to its own rules: what the program owns, what the model is asked, and where the guarantees stop." },
+  "zh": { "title": "CanonEngine 怎样保管一个世界", "summary": "每个回合都有语言模型参与，而语言模型不是确定的。这里讲的是引擎怎样在这种情况下仍然保管一个能查询、能重放、守得住自身规则的世界：哪些归程序，哪些去问模型，保证到哪里为止。" },
+  "groups": [
+    { "en": "The world", "zh": "世界本身", "en_note": "The kernel: what a world is made of, with no story, player or host in it.", "zh_note": "内核：一个世界由什么构成。这里没有原作、玩家，也没有宿主。",
+      "articles": [
+        { "slug": "kernel", "sources": ["src/core/kernel/api.ts", "docs/GENERAL_ENGINE_DESIGN_ZH.md"],
+          "en": { "title": "The kernel and its boundary", "summary": "A world, the entries written into it, the state they reduce to, and questions about that state. Why the general engine may know nothing of a player, a game master, a chat, an original story or a host." },
+          "zh": { "title": "内核和它的边界", "summary": "一个世界、写进去的条目、条目归并出的状态，以及对状态的提问。为什么通用引擎不可以知道玩家、主持人、聊天记录、原作和宿主。" } },
+        { "slug": "history-and-state", "sources": ["src/core/kernel/reducer.ts", "src/core/kernel/world-query.ts"],
+          "en": { "title": "History as a ledger, state as a result", "summary": "Facts with a validity, events with causes and sources, and a state that is always computed, never stored. Why narrative memory is not a saved conversation and not retrieval over text." },
+          "zh": { "title": "历史是账本，状态是结果", "summary": "带有效期的事实、带起因和来源的事件，以及永远靠计算得出、从不单独存储的状态。为什么叙事记忆不等于保存对话，也不等于对文本做检索。" } },
+        { "slug": "time-and-retrieval", "sources": ["src/core/kernel/time.ts", "src/core/kernel/frames.ts", "docs/WORLD_STATE_CONTEXT_CONTRACT.md"],
+          "en": { "title": "Story time, and what the past has to do with now", "summary": "A clock that only the story moves, places that keep their own time, things that come due, and how the history a scene needs is found by identity and cause instead of by resemblance." },
+          "zh": { "title": "故事时间，以及过去和现在的关系", "summary": "只有故事才能拨动的时钟、各有自己时间的地方、到期要发生的事，以及怎样按“是谁”和“因为什么”而不是按“像不像”找出场景需要的历史。" } },
+        { "slug": "knowledge-and-minds", "sources": ["src/core/kernel/reasoning.ts", "src/core/kernel/names.ts", "src/core/runtime/address.ts"],
+          "en": { "title": "Who knows what, and how they think", "summary": "The world's truth and each person's knowledge are separate records. Relations have stages, words for people are resolved through one table, and a person who thinks is reasoned for from what they know." },
+          "zh": { "title": "谁知道什么，他们怎么想", "summary": "世界的真相和每个人的所知是分开的记录。关系分阶段，指代人物的说法经由同一张表解析，会思考的人物只根据自己知道的事来推理。" } },
+        { "slug": "setting-graph", "sources": ["src/core/kernel/setting-read.ts", "src/core/kernel/setting-touch.ts", "docs/SETTING_GRAPH_PLAN_ZH.md"],
+          "en": { "title": "The setting as a graph", "summary": "Concepts, rules, abilities and rulings with labelled links between them. How a text is read for what it brings into play, by name and by meaning, how the result fits a budget, and how a confrontation is judged by it." },
+          "zh": { "title": "把设定做成一张图", "summary": "概念、规则、能力和判例，以及它们之间带说明的连线。怎样按名字和按意思读出一段文字牵动了什么，怎样装进预算，对抗又怎样据此裁定。" } }
+      ] },
+    { "en": "Working with a model", "zh": "与模型协作", "en_note": "Where the line between code and model runs, and what happens around every reply.", "zh_note": "代码和模型的分界线在哪里，每一条回复前后发生了什么。",
+      "articles": [
+        { "slug": "program-and-model", "sources": ["src/core/kernel/reasoning.ts", "src/core/runtime/model.ts", "CHANGELOG.md"],
+          "en": { "title": "What the program decides, what the model is asked", "summary": "A reasoning step is two functions: one builds a request, one checks the answer. What is decided in code, what a model reads, how its answers are accepted or refused, and what measurement showed does not work." },
+          "zh": { "title": "程序决定什么，模型被问什么", "summary": "一个推理步骤是两个函数：一个生成请求，一个检查回答。哪些由代码决定，哪些交给模型去读，回答怎样被接受或拒绝，以及实测证明行不通的做法。" } },
+        { "slug": "turn-pipeline", "sources": ["src/core/runtime/engine.ts", "src/core/runtime/gate.ts", "docs/GM_INTEGRATION_RULES.md"],
+          "en": { "title": "One turn: draft, review, gate, commit", "summary": "A reply is written privately, read back against the records, held to deterministic rules, repaired when it fails, and only then published. How the player's control over their own character is enforced." },
+          "zh": { "title": "一个回合：起草、审核、关卡、提交", "summary": "回复先私下写好，对着记录读一遍，过一道确定性的关卡，不过就修，都过了才发布。玩家对自己角色的控制权是怎样守住的。" } },
+        { "slug": "edits-and-recovery", "sources": ["src/core/runtime/replay.ts", "docs/ARCHITECTURE.md"],
+          "en": { "title": "Edits, branches and recovery", "summary": "The conversation is the only source; everything else is rebuilt from it. What replays with no model call, what has to be read again, and what survives a crash." },
+          "zh": { "title": "编辑、分支与恢复", "summary": "对话是唯一的源头，其余一切都从它重建。哪些不用调用模型就能重放，哪些必须重新读，崩溃之后还剩下什么。" } }
+      ] },
+    { "en": "A world that already has a story", "zh": "已有故事的世界", "en_note": "The ability CanonEngine was made for, built on the general engine.", "zh_note": "CanonEngine 最初就是为此而生的能力，建立在通用引擎之上。",
+      "articles": [
+        { "slug": "canon-and-convergence", "sources": ["src/core/game", "src/core/runtime/planner.ts", "docs/HISTORY_PACK_AUTHORING_GUIDE.md"],
+          "en": { "title": "The canon timeline and convergence", "summary": "Events with windows, preconditions and a weight: HARD, SOFT or FREE. How unseen events are settled, how a fixed event is reached by another road, and what the player's freedom is traded against." },
+          "zh": { "title": "原作时间线与收束", "summary": "事件有时间窗口、前置条件和分量：HARD、SOFT 或 FREE。没人看见的事件怎样了结，必须发生的事件怎样换一条路到达，玩家的自由是拿什么换来的。" } },
+        { "slug": "pack-builder", "sources": ["tools/pack-builder/README.md", "examples/README.md"],
+          "en": { "title": "Producing a world's data", "summary": "A chronicle of eighteen hundred events is not written by hand. How canon-pack-builder turns sources into a history pack, what a model proposes and what a person verifies, and how a pack is checked." },
+          "zh": { "title": "世界的数据从哪里来", "summary": "一千八百个事件的编年史不是手写出来的。canon-pack-builder 怎样把资料变成历史包，哪些由模型提议、哪些由人核对，历史包又怎样检查。" } }
+      ] },
+    { "en": "Running it", "zh": "运行它", "en_note": "Where the engine ends and your program begins, and what it costs.", "zh_note": "引擎到哪里为止、你的程序从哪里开始，以及要付出什么。",
+      "articles": [
+        { "slug": "hosts-and-integration", "sources": ["src/core/runtime/host.ts", "scripts/check-boundary.mjs", "examples/minimal-host/story.mjs"],
+          "en": { "title": "Hosts, and which layer to integrate", "summary": "Kernel, runtime and host each own something different. What a host provides, how the boundary is enforced in the build, and how to choose between embedding the kernel and hosting the whole runtime." },
+          "zh": { "title": "宿主，以及该接入哪一层", "summary": "内核、运行时和宿主各管各的。宿主要提供什么，边界怎样在构建时强制执行，以及是嵌入内核还是托管整个运行时，该怎么选。" } },
+        { "slug": "cost-and-reliability", "sources": ["docs/TEST_REPORT.md", "docs/ACCEPTANCE_TESTS.md", "CHANGELOG.md"],
+          "en": { "title": "Cost, latency and what can go wrong", "summary": "How many model calls a turn makes and why, what was done to pay for input once, how the engine is tested, and the failure modes that remain." },
+          "zh": { "title": "成本、延迟，以及会出什么错", "summary": "一个回合要调用几次模型、为什么，怎样做到同样的输入只付一次钱，引擎是怎么测的，以及仍然存在的失败方式。" } }
+      ] }
+  ]
+}

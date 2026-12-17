@@ -1,0 +1,60 @@
+<header><h1>Documentation</h1><p class="lede">How to play, install, integrate and build. For why CanonEngine is built the way it is, read <a href="../technology/">Technology</a>.</p></header>
+<div class="quick w">
+  <div><h2>Play, in three steps</h2><ol><li>Open <a href="../play/">CanonEngine Play</a>.</li><li>In Settings, enter the address, model and key of any OpenAI-compatible API.</li><li>New game: pick a world, a day and your character.</li></ol></div>
+  <div><h2>SillyTavern, in three steps</h2><ol><li><em>Extensions → Install extension</em>: <code>https://github.com/TaihouKai/SillyTavern-CanonEngine</code>, branch <code>release</code>.</li><li>Reload. Open the <em>Canon Engine</em> drawer and choose an analysis connection.</li><li>In a chat with a game master card, run the setup and import a <code>.canon.json</code> pack.</li></ol></div>
+  <div><h2>The kernel, in three lines</h2><ol><li><code>import { createWorld, reduce, query } from './canon-kernel.mjs'</code></li><li><code>const s = reduce(createWorld(def), ledger)</code></li><li><code>query.knowsOf(s, who, event)</code> and the rest of the <a href="../api/">reference</a>.</li></ol></div>
+</div>
+
+<h2 id="play">Play</h2>
+<p>Nothing to install. A model API key is the only thing you bring.</p>
+<div class="doc-grid">
+  <a href="../play/"><b>CanonEngine Play</b><span>Pick a world (an example chronicle, a setting with no story, or your own file), a day and a character; connect any OpenAI-compatible model. Key and saves stay in the browser.</span></a>
+  <a href="{{REPO}}/blob/main/docs/USER_GUIDE_ZH.md"><b>Player guide (中文)</b><span>What you see while playing: the status line, the timeline window, the inspector, what to do when a turn stops.</span></a>
+</div>
+
+<h2 id="sillytavern">SillyTavern</h2>
+<p>CanonEngine as an extension for SillyTavern 1.19+. You keep your input box, cards and presets.</p>
+<div class="doc-grid">
+  <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#install"><b>Install and update</b><span>Install from the <code>release</code> branch; what the branches and tags mean; updating and uninstalling.</span></a>
+  <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#first-time-setup-for-a-chat"><b>First-time setup</b><span>Binding a history pack to a chat, the start point, your persona, the analysis connection.</span></a>
+  <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#playing"><b>Playing</b><span>How the original story is handled, the player in the world, the timeline window, edits and conflicts, errors and recovery.</span></a>
+  <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#cost-and-latency"><b>Cost, context and limits</b><span>Context size, advanced settings, what a turn costs, known limitations.</span></a>
+  <a href="{{REPO}}/blob/main/COMPATIBILITY.md"><b>Compatibility</b><span>Tested versions of SillyTavern and Horae, and what is used of them.</span></a>
+  <a href="{{REPO}}/blob/main/docs/GM_INTEGRATION_RULES.md"><b>Game master card rules</b><span>What a GM card and preset must and must not do beside the engine.</span></a>
+</div>
+
+<h2 id="build">Build on the engine</h2>
+<p>First decide <a href="../technology/hosts-and-integration/">which layer you want</a>: the kernel inside a program of your own, or the whole runtime behind a host you write.</p>
+<div class="doc-grid">
+  <a href="../api/"><b>Kernel API reference</b><span>Every function, type and reasoning step, each with an example that runs in the page.</span></a>
+  <a href="../api/#first"><b>Kernel quick start</b><span>A world, a ledger, state and a first query in a dozen lines.</span></a>
+  <a href="{{REPO}}/blob/main/examples/minimal-host/story.mjs"><b>A minimal host</b><span>A complete small program: an original world, two player characters, no pack, runs without a network.</span></a>
+  <a href="{{REPO}}/blob/main/docs/DEVELOPING.md"><b>Developing</b><span>The repository's layout, building, the test suites, validating a pack.</span></a>
+</div>
+
+<h2 id="packs">Worlds and packs</h2>
+<div class="doc-grid">
+  <a href="{{REPO}}/blob/main/docs/HISTORY_PACK_AUTHORING_GUIDE.md"><b>History pack authoring guide</b><span>The format: events, windows and weights, effects, entities, relations, the setting graph.</span></a>
+  <a href="{{REPO}}/blob/main/tools/pack-builder/README.md"><b>canon-pack-builder (中文)</b><span>Building a pack from a work's sources: commands, costs, review files.</span></a>
+  <a href="{{REPO}}/blob/main/examples/README.md"><b>Example packs</b><span>The chronicles and setting packs in the repository, their sources and terms.</span></a>
+</div>
+
+<h2 id="records">Engineering records</h2>
+<p>Written while the engine was built and kept as they are. More detailed than Technology, and less explained.</p>
+<div class="doc-grid">
+  <a href="{{REPO}}/blob/main/docs/ARCHITECTURE.md"><b>Architecture</b><span>Layers, modules, one operation step by step, retrieval, the gate, planning, recovery.</span></a>
+  <a href="{{REPO}}/blob/main/docs/GENERAL_ENGINE_DESIGN_ZH.md"><b>General engine design (中文)</b><span>How the kernel was separated from the game and the hosts.</span></a>
+  <a href="{{REPO}}/blob/main/docs/WORLD_STATE_CONTEXT_CONTRACT.md"><b>World-state context contract</b><span>What the context packet must contain and may never cut.</span></a>
+  <a href="{{REPO}}/blob/main/docs/RUNTIME_SCHEMAS.md"><b>Runtime schemas</b><span>The runtime's data and task schemas.</span></a>
+  <a href="{{REPO}}/blob/main/docs/TEST_REPORT.md"><b>Tests</b><span>The acceptance matrix and the results of running it.</span></a>
+  <a href="{{REPO}}/blob/main/CHANGELOG.md"><b>Changelog</b><span>Every release, with what was measured.</span></a>
+</div>
+
+<h2 id="trouble">When something goes wrong</h2>
+<ul class="plain">
+  <li><b>A turn stops with an error.</b> The message says which step and why; nothing unchecked was published. <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#errors-and-recovery">Errors and recovery</a>.</li>
+  <li><b>A turn takes minutes.</b> The analysis model is probably thinking before each answer. Use a fast model with thinking off for analysis. <a href="../technology/cost-and-reliability/">Cost and latency</a>.</li>
+  <li><b>"Context capacity".</b> The model's context is too small for the world. <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#context-size">Context size</a>.</li>
+  <li><b>A record is wrong.</b> Open the inspector and correct it, or edit the message it came from; the world is rebuilt.</li>
+  <li><b>A pack is refused.</b> <code>node dist/canon-lint.mjs your.canon.json</code> says what is wrong and where.</li>
+</ul>

@@ -33,8 +33,8 @@ try {
   // from the home page
   await page.goto('http://127.0.0.1:8767/', { waitUntil: 'load' });
   const links = await page.$$eval('a[href="api/"]', (a) => a.map((x) => x.textContent.trim()));
-  check('AP01 the home page leads to the reference (menu, first screen, foot)', links.length === 3 && links.every(Boolean), links.join(' | '));
-  await page.click('header.nav a[href="api/"]');
+  check('AP01 the home page leads to the reference (menu, the ways in, foot)', links.length === 3 && links.every(Boolean), links.join(' | '));
+  await page.click('header.top a[href="api/"]');
   await page.waitForSelector('section.item');
   check('AP02 the link opens the reference', page.url().endsWith('/api/'));
 

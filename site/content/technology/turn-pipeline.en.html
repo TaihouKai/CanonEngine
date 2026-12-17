@@ -1,0 +1,41 @@
+<h2>The problem</h2>
+<p>In an ordinary chat frontend the model's reply appears on screen as it is generated. By the time anyone could check it, the player has read it, and it is part of the story. If it killed a character who must live, revealed a secret, or wrote three paragraphs of what the player's own character said and felt, the only remedies are to regenerate and hope, or to edit by hand.</p>
+<p>A world that is kept needs the opposite order: <strong>check first, publish after</strong>. That is what the runtime's turn does, and it is the main reason a CanonEngine turn takes longer than a plain one.</p>
+<h2>The turn</h2>
+<figure><div class="fig"><div class="flow col">
+  <div class="node code"><b>1 · Reconcile</b><span>Has anything in the conversation changed since last time? Replay to the present (<a href="../edits-and-recovery/">Edits, branches and recovery</a>).</span></div>
+  <div class="node model"><b>2 · Read the player's message</b><span>What it does and refers to; beside it, what of the setting it means. Requests that do not depend on each other are sent together.</span></div>
+  <div class="node code"><b>3 · What is due, who thinks, what is in play</b><span>Code: consequences and grudges that have come, the fixed events near, the people who deliberate. Models: a plan when needed, each thinker's move, a fight's ruling.</span></div>
+  <div class="node code"><b>4 · Context packet</b><span>Retrieved history, scene constraints, obligations, the setting in play, the player's exact scope.</span></div>
+  <div class="node model"><b>5 · Private draft</b><span>The narrator model writes the reply. Nobody sees it yet.</span></div>
+  <div class="node model"><b>6 · Discovery and review</b><span>The whole draft is read: every claim it makes, every name in it looked up again; a reviewer gives each claim a verdict against the fetched records.</span></div>
+  <div class="node hold"><b>7 · Gate</b><span>Deterministic rules. Pass, or a list of violations.</span></div>
+  <div class="node model"><b>8 · Repair (at most twice)</b><span>The draft is rewritten with the violations and the facts; steps 6 and 7 run again in full.</span></div>
+  <div class="node code"><b>9 · Commit</b><span>Journal, publish, verified save, apply the entries, replay.</span></div>
+</div></div><figcaption>One managed turn. Steps in the dashed boxes call a model; the others are code.</figcaption></figure>
+<h2>Discovery: reading the draft as a stranger would</h2>
+<p>The narrator was given a packet chosen from the player's message. The draft may go somewhere else: mention an old event, bring in a person who was not in the scene. So the draft is read afresh. A model lists what it claims and refers to, and code adds a floor under that: every known name and every phrase an event is known by that appears in the text gets a lookup, whether or not the model listed it. Retrieval runs again over the full ledger, and the reviewer sees the draft beside the records it actually touches.</p>
+<h2>The gate</h2>
+<p>The reviewer is a model and can be wrong in either direction. The gate is code and decides. Among its rules:</p>
+<ul>
+<li>A quote given as evidence must be in the draft. Entities, predicates and values are checked against the world; a known identity cannot be turned into a new one.</li>
+<li>Time does not move backwards outside a flashback.</li>
+<li>A change presupposes the state it changes, checked at the claim's own time. Something inside a destroyed place is not intact unless the record says so.</li>
+<li><strong>Player agency:</strong> anything the draft narrates the player's character as doing needs a verbatim authorising quote from the player's own message. No quote, no action.</li>
+<li>In a game on an existing story: a fixed event's required outcome can only come about through that event, within its bounds; a fixed event whose deadline the reply crosses must be realised.</li>
+<li>Engine labels and JSON in the prose are rejected.</li>
+<li>Coverage: every discovered claim has a verdict, and the manifest of what was checked is bound to the hash of the exact text. A draft changed by one character is a different draft.</li>
+</ul>
+<h2>Agency, concretely</h2>
+<p>"Do not write for the player" is in every roleplay prompt, and is broken constantly, because continuing a scene naturally includes the other person's reaction. The engine does not rely on the instruction. The reading of the draft lists the actions it attributes to the player's character; each must point to words in the player's message that authorise it; the gate verifies the words are there. Walking to the door when the player wrote "I leave" passes. Deciding the player apologises does not, and the draft goes back with that violation named.</p>
+<h2>Repair, and when it fails</h2>
+<p>A failed draft is rewritten with the violations and the relevant facts, then discovered, reviewed and gated again from scratch; a repair is not trusted because it is a repair. After two repairs (a third only when a fixed event is still broken) the turn stops and says why. <strong>A rejected draft never enters the conversation, the ledger, or any other memory.</strong> Small things that do not need a rewrite are fixed in place: a wrong form of address is replaced as a word.</p>
+<h2>What the player controls</h2>
+<p>The pipeline is not the only authority; the player is above it. Every record the engine made from a reply can be inspected and corrected by hand, an event can be forced to have happened, a name binding pinned or denied, and (in the SillyTavern host) a wish can be put to the engine in plain words, turned into changes that are verified by the engine before they are shown and approved as a whole. Edits to the conversation itself rebuild the world.</p>
+<h2>Limits</h2>
+<ul>
+<li><strong>Latency.</strong> The reply arrives whole after the checks. There is no streaming, by design: streaming would show the unchecked text.</li>
+<li><strong>The reviewer can miss.</strong> A contradiction the discovery did not surface and no rule covers gets through. The gate bounds the damage to things rules can state.</li>
+<li><strong>Style is not judged.</strong> The pipeline cares whether a reply is consistent and within the player's rights, not whether it is good prose. That is the narrator model's job and the user's choice of model.</li>
+<li><strong>One conversation, one writer.</strong> Group chats are not supported in the SillyTavern host; simultaneous writes from two devices are not either.</li>
+</ul>

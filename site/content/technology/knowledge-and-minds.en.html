@@ -1,0 +1,34 @@
+<h2>The problem</h2>
+<p>A model writing a scene has everything in front of it at once: the secret, the lie told to cover it, and the character who is supposed to have been fooled. Asking it to remember that this character does not know is asking it to un-read part of its own context. It mostly succeeds, and then, forty turns later, the innkeeper remarks on something only two people in the world could know. Players call this the world leaking, and it is the fastest way to make a secret feel worthless.</p>
+<p>The same thing happens with thinking. A character described as a brilliant strategist gets brilliant dialogue, because the model is good at voice. Whether their actual move makes sense given what they know is another matter, because nobody worked it out.</p>
+<h2>Truth and knowledge are two records</h2>
+<p>In the kernel an event carries <code>knownTo</code>: the people who know of it, or <code>'public'</code>. That is separate from the fact the event set. The debt exists whether or not anyone knows of it; who knows is its own question, with its own history:</p>
+<pre><code>{ type: 'event', id: 'confession', at: 1320, knownTo: ['maren'], … }
+{ type: 'learn', at: 2045, who: ['voss'], event: 'confession' }   <span class="c">// Maren talks</span>
+
+query.knowsOf(s, 'voss', 'confession')              <span class="c">// true from tick 2045, false before</span>
+query.recall(s, { about: ['you'], viewer: 'voss' })  <span class="c">// only what Voss knows of</span></code></pre>
+<p>Knowledge changes only through entries: being there, being told (<code>learn</code>), a consequence that says who finds out when it lands. The reading step is conservative about this by instruction and by check: a person is recorded as knowing when the text shows them learning. "Probably heard about it" is not recorded. For the player's standing the runtime leans the other way on what is public: a deed done in the open is known in the open, because a world that never recognises what the player did is as broken as one that knows their secrets.</p>
+<p>Some people can learn what others cannot. A person's nature may carry <code>perceives</code>: thoughts, memories, emotions, what is hidden, whereabouts, lies, the past, each with the conditions under which it works. The kernel keeps this as data; the game above it decides in code whose secrets are open to whom while the conditions hold, so a mind-reader is not left to the narrator's discretion.</p>
+<h2>Relations have stages</h2>
+<p>Two people are not "friends: 0.7". A relation in CanonEngine is a sequence of stages, each beginning at an event: what binds them (<code>bond</code>), how each sees the other, what they call each other, and the standing facts between them. A change is an entry with its reason, so the relation at any time can be read off, and an edit that removes the cause removes the change.</p>
+<p>Forms of address get their own check in the runtime, because models are careless with them and readers are not. Before the review, what the people of a draft call each other is read by two small requests, compared in code with the forms on record, and a wrong one is replaced in place. A word is fixed; the reply is not rewritten for it.</p>
+<h2>Whom the words mean</h2>
+<p>"The blond thug", "her landlady", "that captain": a story refers to people by description as often as by name, and every step that reads text has to decide whom such words mean. If each step decided alone, they would disagree. So there is one table (the names table) and one lookup. A binding is written by the step that established it, belongs to the message it came from (edit the message and it goes), and lapses after a stretch of story time, because another blond thug next week is someone else. The player can pin or deny a binding by hand, and that stands over the text.</p>
+<h2 id="minds">Minds</h2>
+<p>A person may carry a mind profile, in two independent dimensions: how much they think before acting (<code>rarely</code>, <code>situational</code>, <code>habitual</code>) and how well they reason when they do (<code>plain</code>, <code>sharp</code>, <code>exceptional</code>). A brawler can be sharp and rarely bother. The profile also says what they think hard about, what they notice, where they are blind, what they do when pushed.</p>
+<figure><div class="fig"><div class="flow">
+  <div class="node code"><b>Who thinks here?</b><span>Code picks the people in the scene whose profile says they think before acting.</span></div><div class="arrow">→</div>
+  <div class="node code"><b>What do they know?</b><span>For each, only the records they know of, and what they can perceive.</span></div><div class="arrow">→</div>
+  <div class="node model"><b>deliberate</b><span>A model, asked as that person: what they read in the moment, what they want, what they do, and whether they say it, show it or hide it.</span></div><div class="arrow">→</div>
+  <div class="node hold"><b>Check</b><span>They must have reason to know what they act on. The result goes to the narrator as that person's move.</span></div>
+</div></div><figcaption>The <code>deliberate</code> step. The narrator still writes the scene; the decision is no longer improvised mid-sentence.</figcaption></figure>
+<p>The point of doing this in a separate request is information hygiene. The request for one person's thinking contains what that person knows. The narrator then receives a decided move to play, including what is being concealed, instead of having to simulate ignorance of things on its own page.</p>
+<h2>Guarantees and limits</h2>
+<ul>
+<li><strong>Guaranteed:</strong> <code>knowsOf</code> and <code>recall</code> with a viewer are computed; a person is never handed a record they do not know of. Deliberation is refused when it acts on something its person has no way to know.</li>
+<li><strong>Not guaranteed:</strong> that the narrator's prose never lets something slip. The review reads the draft against the knowledge boundaries and sends back a plain leak, but that review is a model's reading.</li>
+<li><strong>Knowledge is of events,</strong> not of arbitrary propositions. "Voss suspects" is a relation or an event's account, not a degree of belief.</li>
+<li><strong>Cost:</strong> thinking characters cost a request when they are in the scene. A world of people who all deliberate habitually is slower and dearer than one where a few do.</li>
+<li><strong>Quality depends on the profile.</strong> A person with no mind profile is played by the narrator from their description, as in any roleplay.</li>
+</ul>

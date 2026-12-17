@@ -55,6 +55,6 @@ export const MORE = [
     ] },
 
   { id: 'layers', group: 'more', title: { en: 'What is built on it', zh: '建在它上面的东西' },
-    en: `<p>Running a story along the timeline of an existing work (history packs: events that must or may happen), the turn-by-turn game session (drafting a reply, reviewing it, sending it back), and the inspector are layers on top of the kernel, in the same repository. The SillyTavern extension and <a href="../play/">Canon Engine Play</a> are two hosts of those layers. A host of your own needs none of them: the kernel is the whole of what this page describes.</p>`,
-    zh: `<p>沿着一部现成作品的时间线来推进故事（历史包：必须发生或可能发生的事件）、逐回合的游戏会话（起草回复、审查、发回）、以及检视面板，都是建在内核之上的层，在同一个仓库里。SillyTavern 扩展和 <a href="../play/">Canon Engine Play</a> 是这些层的两个宿主。你自己的宿主一样都不需要：本页所写的就是内核的全部。</p>` },
+    en: `<p>Running a story along the timeline of an existing work (history packs: events that must or may happen), the turn-by-turn game session (drafting a reply, reviewing it, sending it back), and the inspector are layers on top of the kernel, in the same repository. The SillyTavern extension and <a href="../play/">CanonEngine Play</a> are two hosts of those layers. A host of your own needs none of them: the kernel is the whole of what this page describes.</p>`,
+    zh: `<p>沿着一部现成作品的时间线来推进故事（历史包：必须发生或可能发生的事件）、逐回合的游戏会话（起草回复、审查、发回）、以及检视面板，都是建在内核之上的层，在同一个仓库里。SillyTavern 扩展和 <a href="../play/">CanonEngine Play</a> 是这些层的两个宿主。你自己的宿主一样都不需要：本页所写的就是内核的全部。</p>` },
 ];

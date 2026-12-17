@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "generatedFrom": "DESIGN.md",
+  "extensions": {
+    "motion": { "ease": "cubic-bezier(0.16, 1, 0.3, 1)", "moments": ["a story beat swaps in", "a new record row flashes once", "an answer row flips when the records change"], "reducedMotion": "all three are off under prefers-reduced-motion" },
+    "breakpoints": { "wide": "1080px", "stack": "900px", "phone": "560px" },
+    "layout": { "seam": "54%", "page": "1240px", "gutter": "28px", "prose": "37em" },
+    "shadows": "none on the site's own surfaces",
+    "sources": { "tokens": "site/css/site.css", "fonts": "site/css/fonts.css", "enginePanels": "site/css/world.css + site/css/engine.css (built from style.css)", "shell": "scripts/build-pages.mjs" }
+  }
+}

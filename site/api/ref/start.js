@@ -4,12 +4,12 @@
 // world when sample is true). tests/unit/api-reference.test.ts runs every example and checks nothing is missing.
 export const START = [
   { id: 'overview', group: 'start', title: { en: 'What it is', zh: '这是什么' },
-    en: `<p>The kernel is the part of Canon Engine that knows nothing of SillyTavern, of an original story, or of a "player". It keeps what happened in a story as a <b>ledger</b> and answers questions about it: what is true now, what was true then, who knows what, how two people stand with each other, what is still to come and for whom, what from the past matters to the scene at hand. With a language model that <b>you</b> call, it also reads a text into the ledger, works out what an event leads to, what people who think make of a moment, and how a confrontation goes by the world's own setting.</p>
+    en: `<p>The kernel is the part of CanonEngine that knows nothing of SillyTavern, of an original story, or of a "player". It keeps what happened in a story as a <b>ledger</b> and answers questions about it: what is true now, what was true then, who knows what, how two people stand with each other, what is still to come and for whom, what from the past matters to the scene at hand. With a language model that <b>you</b> call, it also reads a text into the ledger, works out what an event leads to, what people who think make of a moment, and how a confrontation goes by the world's own setting.</p>
 <ul><li><b>Pure functions.</b> Entries in, state and answers out. The kernel stores nothing and calls nothing: no network, no model, no clock.</li>
 <li><b>One file, no dependencies.</b> It asks nothing of where it runs but the JavaScript language itself.</li>
 <li><b>You keep the data and you call the model.</b> A reasoning step is two functions: one builds the request, the other checks the answer and turns it into entries.</li></ul>
 <p>Interface version: <code data-api-version></code>. Everything on this page is that version.</p>`,
-    zh: `<p>内核是 Canon Engine 里不知道 SillyTavern、不知道原作、也不知道「玩家」的那一部分。它把故事里发生过的事记成一本<b>账本</b>，并回答关于它的问题：现在什么是真的、那时什么是真的、谁知道什么、两个人现在是什么关系、还有什么事将要发生、冲着谁、过去的哪些事与眼前这一幕有关。配上一个由<b>你</b>来调用的语言模型，它还能把一段文字读进账本、推演一件事会引出什么、让会思考的人对眼前的局面各自盘算、按世界自己的设定裁定一场对抗。</p>
+    zh: `<p>内核是 CanonEngine 里不知道 SillyTavern、不知道原作、也不知道「玩家」的那一部分。它把故事里发生过的事记成一本<b>账本</b>，并回答关于它的问题：现在什么是真的、那时什么是真的、谁知道什么、两个人现在是什么关系、还有什么事将要发生、冲着谁、过去的哪些事与眼前这一幕有关。配上一个由<b>你</b>来调用的语言模型，它还能把一段文字读进账本、推演一件事会引出什么、让会思考的人对眼前的局面各自盘算、按世界自己的设定裁定一场对抗。</p>
 <ul><li><b>纯函数。</b>条目进去，状态和答案出来。内核不存任何东西，也不调用任何东西：没有网络、没有模型、没有时钟。</li>
 <li><b>一个文件，没有依赖。</b>除了 JavaScript 语言本身，它对运行环境没有任何要求。</li>
 <li><b>数据你自己存，模型你自己调。</b>每个推理步骤是两个函数：一个生成请求，另一个检查模型的回答并把它变成条目。</li></ul>

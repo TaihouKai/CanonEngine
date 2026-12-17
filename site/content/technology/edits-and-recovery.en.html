@@ -1,0 +1,27 @@
+<h2>The problem</h2>
+<p>Players edit. They fix a typo twenty messages back, delete a reply they disliked, swipe to another version, branch the conversation, reload the page mid-turn. Any system that stores "the world state" beside the conversation now has two things that can disagree, and every one of those actions is a chance for them to.</p>
+<p>The usual answers are to ignore the problem (state drifts from text) or to forbid editing (the tool fights the user). Both give up something a kept world needs.</p>
+<h2>One source</h2>
+<p><strong>The selected conversation is the only source of truth. Everything else is computed from it.</strong> Each message carries a stable id and a hash of its content. Each has a stored <em>interpretation</em>: the entries made from it, the state it presupposed, the player actions it narrated with their authorising quotes, what it depended on. The world is a replay of those interpretations in order.</p>
+<figure><div class="fig"><div class="flow">
+  <div class="node"><b>Conversation</b><span>as it is selected now: messages, the chosen swipes</span></div><div class="arrow">→</div>
+  <div class="node code"><b>Replay</b><span>Each message: is its stored interpretation still valid against the state before it?</span></div><div class="arrow">→</div>
+  <div class="node code"><b>valid</b><span>applied, no model call</span></div><div class="arrow">/</div>
+  <div class="node model"><b>not valid</b><span>read again by a model against the new past</span></div>
+</div></div><figcaption>Editing, deleting, swiping, branching and reloading all reduce to the same operation: replay the selected conversation.</figcaption></figure>
+<h2>What stays valid</h2>
+<p>An interpretation is reused when the message is unchanged (same hash), the state it presupposed still holds, its authorisations still point at text that exists, time still runs forward, and the history of the entities it touches is the same as when it was made. For the last point the replay keeps, per entity, a running digest of the earlier messages that are about it; an interpretation stores the digests it was examined with and holds only while they are equal. So the answer depends on the conversation alone, not on what happened to be rebuilt, failed or cancelled in between.</p>
+<p>The consequence is what makes editing affordable: <strong>an unchanged prefix replays with zero model calls</strong>, and so does everything after an edit that the edit does not touch. Fix a typo in a message about the harbour and the scenes in the palace are not read again.</p>
+<h2>When a later message no longer fits</h2>
+<p>Sometimes an edit makes a later, kept message impossible: you delete the scene where someone was hurt, and three replies on they are still limping. The engine does not invent a reason, and does not silently rewrite the later text. The message becomes a <strong>conflict</strong>: its text is kept, generation pauses, and the player decides whether to edit it, regenerate it, or let the engine re-read it as it stands.</p>
+<h2>What the player adds by hand</h2>
+<p>Manual records (forcing an event to have happened, correcting a fact) are anchored to the message that was last when they were made, and replayed right after it. Bindings of names belong to the message that produced them, so they go when it goes. A changed persona is reported, and older messages keep the revision they were written under.</p>
+<h2>Crashes</h2>
+<p>A turn commits in a fixed order: a journal containing the full interpretation is written with the conversation's metadata, the reply is published, the save is verified by reading it back, then the entries are applied. If the process dies in between, the next load finds either a reply with its journal (the commit is finished) or neither (the journal is discarded and the previous reply restored). A failed save is reported and stays reported until a verified save succeeds.</p>
+<h2>Guarantees and limits</h2>
+<ul>
+<li><strong>Guaranteed:</strong> the same selected conversation gives the same world. A rejected draft leaves no trace. There is no state that an edit can orphan.</li>
+<li><strong>Cost of an edit:</strong> the changed message and whatever depends on it are read again by a model. An edit early in a long game that changes a central fact can mean many re-readings; an edit that changes nothing the later text relies on means one.</li>
+<li><strong>Not guaranteed:</strong> that a re-reading agrees with the first reading where the text allows two. It is a model's judgement each time; the result is stored so it is at least not asked twice.</li>
+<li><strong>Host-dependent:</strong> the journal and verified save are implemented by each host on its own storage (a chat file in SillyTavern, IndexedDB in Play). A host of your own must supply the same order to get the same safety.</li>
+</ul>

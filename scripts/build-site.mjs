@@ -28,6 +28,17 @@ await build({
   outfile: 'site/play/play.js',
   legalComments: 'none',
 });
+// the kernel alone, small: the home page's story runs on it (site/js/home.js)
+await build({
+  entryPoints: ['src/core/kernel/api.ts'],
+  bundle: true,
+  format: 'esm',
+  target: 'es2022',
+  platform: 'browser',
+  minify: true,
+  outfile: 'site/js/kernel.js',
+  legalComments: 'none',
+});
 mkdirSync('site/data', { recursive: true });
 copyFileSync('examples/toaru-index.canon.json', 'site/data/toaru-index.canon.json');
 copyFileSync('examples/demo/demo.canon.json', 'site/data/demo.canon.json');
@@ -44,4 +55,6 @@ copyFileSync('style.css', 'site/css/engine.css');
 // the kernel's reference (site/api/): the kernel itself, for the examples the page runs and for download
 mkdirSync('site/api/kernel', { recursive: true });
 for (const f of ['dist/canon-kernel.mjs', 'dist/canon-kernel.js', 'dist/canon-kernel.d.ts', 'dist/canon-kernel.d.mts', 'dist/canon-kernel-cli.mjs', 'schemas/kernel/world.schema.json', 'schemas/kernel/entry.schema.json']) copyFileSync(f, `site/api/kernel/${f.split('/').pop()}`);
+// the pages written as content (site/content/): Technology and Documentation
+await import('./build-pages.mjs');
 console.log('built site/js/engine-demo.js, site/play/play.js, site/css/engine.css, site/data/ (example packs), site/api/kernel/');

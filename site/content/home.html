@@ -1,0 +1,168 @@
+<!-- The first spread: what is told on paper, what is kept in the world field. -->
+<section class="spread" id="top">
+  <div class="p">
+    <div class="lead">
+    <h1 class="h-told" data-i18n="hero.told"></h1>
+    <p class="hero-sub" data-i18n="hero.sub"></p>
+    <div class="hero-cta">
+      <a class="btn primary" href="play/" id="cta-play"><span data-i18n="hero.play"></span>{{ARROW}}</a>
+      <a class="btn" href="docs/#sillytavern" data-i18n="hero.st"></a>
+      <a class="btn quiet" href="technology/hosts-and-integration/" data-i18n="hero.build"></a>
+    </div>
+    </div>
+    <div class="told" id="told" aria-live="polite">
+      <div class="told-head"><span data-i18n="told.head"></span><span id="beat-n"></span></div>
+      <p class="beat" id="beat"></p>
+      <div class="told-nav"><button class="btn" type="button" id="next"><span></span>{{ARROW}}</button><div class="dots" id="dots"></div></div>
+      <p class="told-note" data-i18n="told.note"></p>
+    </div>
+  </div>
+  <div class="w" id="hero-w">
+    <div class="lead">
+    <p class="h-kept" data-i18n="hero.kept"></p>
+    <p class="kept-sub" data-i18n="hero.kept.sub"></p>
+    </div>
+    <div class="kept">
+      <div class="kept-head"><span data-i18n="kept.head"></span><span id="clock"></span></div>
+      <div class="kept-grid">
+        <div><div class="rec-title" data-i18n="kept.new"></div><ul class="recs" id="recs"></ul></div>
+        <div><div class="rec-title" data-i18n="kept.knows"></div><table class="know" id="know"></table></div>
+        <div><div class="rec-title" data-i18n="kept.come"></div><ul class="recs" id="come"></ul></div>
+      </div>
+      <p class="kept-foot" data-i18n="kept.foot"></p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="why">
+  <div class="sec-head"><h2 data-i18n="why.h"></h2><p data-i18n="why.p"></p></div>
+  <div class="pairs">
+    <div class="pair"><div class="p pairs-head" data-i18n="why.left"></div><div class="w pairs-head" data-i18n="why.right"></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.1.p"></p></div><div class="w"><h3 data-i18n="why.1.h"></h3><p data-i18n="why.1.d"></p><a href="technology/history-and-state/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.2.p"></p></div><div class="w"><h3 data-i18n="why.2.h"></h3><p data-i18n="why.2.d"></p><a href="technology/knowledge-and-minds/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.3.p"></p></div><div class="w"><h3 data-i18n="why.3.h"></h3><p data-i18n="why.3.d"></p><a href="technology/knowledge-and-minds/#minds" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.4.p"></p></div><div class="w"><h3 data-i18n="why.4.h"></h3><p data-i18n="why.4.d"></p><a href="technology/time-and-retrieval/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.5.p"></p></div><div class="w"><h3 data-i18n="why.5.h"></h3><p data-i18n="why.5.d"></p><a href="technology/setting-graph/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.6.p"></p></div><div class="w"><h3 data-i18n="why.6.h"></h3><p data-i18n="why.6.d"></p><a href="technology/turn-pipeline/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.7.p"></p></div><div class="w"><h3 data-i18n="why.7.h"></h3><p data-i18n="why.7.d"></p><a href="technology/edits-and-recovery/" data-i18n="why.more"></a></div></div>
+  </div>
+  <p class="why-note" data-i18n="why.note"></p>
+</section>
+
+<section class="sec" id="ask">
+  <div class="sec-head"><h2 data-i18n="ask.h"></h2><p data-i18n="ask.p"></p></div>
+  <div class="ask">
+    <div class="p">
+      <div class="ask-group"><h3 data-i18n="ask.change"></h3><p data-i18n="ask.change.p"></p>
+        <div class="switches">
+          <label class="switch"><input type="checkbox" id="s-talks"><div><b data-i18n="ask.s1.b"></b><span data-i18n="ask.s1.d"></span></div></label>
+          <label class="switch"><input type="checkbox" id="s-river"><div><b data-i18n="ask.s2.b"></b><span data-i18n="ask.s2.d"></span></div></label>
+        </div></div>
+      <div class="ask-group"><h3 data-i18n="ask.who"></h3><p data-i18n="ask.who.p"></p>
+        <div class="seg" id="viewer" role="group"><button type="button" data-who="maren"></button><button type="button" data-who="voss"></button><button type="button" data-who="tobin"></button></div></div>
+    </div>
+    <div class="w"><div class="answer" id="answer" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<section class="sec wide" id="chronicle">
+  <div class="sec-head"><h2 data-i18n="canon.h"></h2><p data-i18n="canon.p"></p></div>
+  <dl class="defs">
+    <div><dt class="hard">HARD</dt><dd data-i18n="canon.hard"></dd></div>
+    <div><dt class="soft">SOFT</dt><dd data-i18n="canon.soft"></dd></div>
+    <div><dt class="free">FREE</dt><dd data-i18n="canon.free"></dd></div>
+    <div><dt class="actual">ACTUAL</dt><dd data-i18n="canon.actual"></dd></div>
+  </dl>
+  <div class="window world-scope">
+    <div class="window-bar"><span data-i18n="canon.bar"></span><a href="technology/canon-and-convergence/" data-i18n="canon.more"></a></div>
+    <div class="chron">
+      <div class="chron-bar"><span class="chron-label" data-i18n="chron.time"></span><div class="demo-controls" id="demo-controls"></div></div>
+      <div class="engine-demo" id="engine-demo"><div class="demo-loading" data-i18n="chron.loading"></div></div>
+      <div class="chron-hint" data-i18n="chron.hint"></div>
+      <div class="chron-data" data-i18n="chron.data"></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec wide" id="setting">
+  <div class="sec-head"><h2 data-i18n="set.h"></h2><p data-i18n="set.p"></p></div>
+  <div class="window world-scope">
+    <div class="window-bar"><span data-i18n="set.bar"></span><a href="technology/setting-graph/" data-i18n="set.more"></a></div>
+    <div class="sg" id="sg">
+      <div class="sg-bar">
+        <div class="sg-tabs"><button data-mode="around" class="on" data-i18n="sg.mode.around"></button><button data-mode="say" data-i18n="sg.mode.say"></button></div>
+        <div class="sg-packs"><button data-pack="toaru" class="on" data-i18n="sg.pack.toaru"></button><button data-pack="fgo" data-i18n="sg.pack.fgo"></button></div>
+      </div>
+      <div class="sg-body">
+        <div class="sg-stage">
+          <canvas></canvas>
+          <div class="sg-msg busy" data-i18n="sg.loading"></div>
+          <div class="sg-legend">
+            <span class="lg-start" data-i18n="sg.lg.start"></span>
+            <span class="lg-whole" data-i18n="sg.lg.whole"></span>
+            <span class="lg-gist" data-i18n="sg.lg.gist"></span>
+            <span class="lg-inward" data-i18n="sg.lg.inward"></span>
+            <span class="lg-cut" data-i18n="sg.lg.cut"></span>
+          </div>
+        </div>
+        <aside class="sg-side">
+          <div class="sg-in" data-for="around">
+            <input class="sg-q" type="search" autocomplete="off" data-i18n-ph="sg.search">
+            <div class="sg-hits"></div>
+            <div class="sg-chips sg-picks"></div>
+          </div>
+          <div class="sg-in" data-for="say" hidden>
+            <textarea class="sg-text" rows="2" data-i18n-ph="sg.write"></textarea>
+            <div class="sg-echo"></div>
+            <div class="sg-chips sg-says"></div>
+          </div>
+          <div class="sg-budget">
+            <label><span data-i18n="sg.budget"></span><output></output></label>
+            <input type="range" min="200" max="4000" step="100" value="2500" aria-label="budget">
+            <div class="sg-meter"><i></i></div>
+            <div class="sg-count"></div>
+          </div>
+          <div class="sg-detail"></div>
+          <details class="sg-raw" hidden><summary data-i18n="sg.raw"></summary><pre></pre></details>
+        </aside>
+      </div>
+      <div class="chron-hint" data-i18n="sg.hint"></div>
+      <div class="chron-data" data-i18n="sg.data"></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec wide" id="minds">
+  <div class="sec-head"><h2 data-i18n="minds.h"></h2><p data-i18n="minds.p"></p></div>
+  <div class="window world-scope">
+    <div class="window-bar"><span data-i18n="minds.bar"></span><a href="technology/knowledge-and-minds/#minds" data-i18n="minds.more"></a></div>
+    <div class="mind-deck" id="mind-deck"></div>
+  </div>
+</section>
+
+<section class="sec" id="ways">
+  <div class="sec-head"><h2 data-i18n="ways.h"></h2><p data-i18n="ways.p"></p></div>
+  <div class="ways">
+    <div class="way"><h3 data-i18n="ways.play.h"></h3><p class="for" data-i18n="ways.play.for"></p>
+      <ul><li data-i18n="ways.play.1"></li><li data-i18n="ways.play.2"></li><li data-i18n="ways.play.3"></li></ul>
+      <a class="btn primary" href="play/" data-i18n="ways.play.go"></a><a class="also" href="docs/#play" data-i18n="ways.play.also"></a></div>
+    <div class="way"><h3 data-i18n="ways.st.h"></h3><p class="for" data-i18n="ways.st.for"></p>
+      <ul><li data-i18n="ways.st.1"></li><li data-i18n="ways.st.2"></li><li data-i18n="ways.st.3"></li></ul>
+      <a class="btn" href="docs/#sillytavern" data-i18n="ways.st.go"></a><a class="also" href="{{REPO}}/blob/main/docs/USER_GUIDE_ZH.md" data-i18n="ways.st.also"></a></div>
+    <div class="way"><h3 data-i18n="ways.build.h"></h3><p class="for" data-i18n="ways.build.for"></p>
+      <ul><li data-i18n="ways.build.1"></li><li data-i18n="ways.build.2"></li><li data-i18n="ways.build.3"></li></ul>
+      <a class="btn" href="api/" id="cta-api" data-i18n="ways.build.go"></a><a class="also" href="technology/hosts-and-integration/" data-i18n="ways.build.also"></a></div>
+  </div>
+</section>
+
+<section class="sec" id="technology">
+  <div class="sec-head"><h2 data-i18n="tech.h"></h2><p data-i18n="tech.p"></p></div>
+  <div class="layers">
+    <div class="layer host"><b><span data-i18n="tech.hosts"></span><small>src/hosts</small></b><div data-i18n="tech.hosts.d"></div></div>
+    <div class="layer"><b><span data-i18n="tech.runtime"></span><small>src/core/runtime, game</small></b><div data-i18n="tech.runtime.d"></div></div>
+    <div class="layer"><b><span data-i18n="tech.kernel"></span><small>dist/canon-kernel.mjs</small></b><div data-i18n="tech.kernel.d"></div></div>
+    <p class="layers-note" data-i18n="tech.note"></p>
+  </div>
+  <p class="limits" data-i18n="limits"></p>
+  <a class="btn" style="margin-top:28px" href="technology/"><span data-i18n="tech.all"></span>{{ARROW}}</a>
+</section>

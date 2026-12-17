@@ -1,12 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6d6"/><stop offset=".35" stop-color="#ffc65c"/><stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient>
-    <linearGradient id="l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#33e6ff" stop-opacity=".15"/><stop offset="1" stop-color="#33e6ff"/></linearGradient>
-  </defs>
-  <circle cx="32" cy="32" r="29" fill="none" stroke="#33e6ff" stroke-opacity=".35" stroke-width="1.5"/>
-  <circle cx="32" cy="32" r="29" fill="none" stroke="#ffc65c" stroke-width="2" stroke-dasharray="14 168" stroke-linecap="round" transform="rotate(-90 32 32)"/>
-  <path d="M5 18 C 20 18, 22 30, 32 32 M5 32 C 18 32, 22 34, 32 32 M5 46 C 20 46, 22 34, 32 32" fill="none" stroke="url(#l)" stroke-width="2" stroke-linecap="round"/>
-  <path d="M32 32 C 42 30, 46 22, 59 22 M32 32 C 44 33, 48 40, 59 42" fill="none" stroke="#33e6ff" stroke-opacity=".5" stroke-width="1.5" stroke-linecap="round"/>
-  <circle cx="32" cy="32" r="12" fill="url(#g)"/>
-  <path d="M32 22 L34.2 29.8 L42 32 L34.2 34.2 L32 42 L29.8 34.2 L22 32 L29.8 29.8 Z" fill="#fff3cf"/>
+  <rect x="2" y="2" width="60" height="60" rx="11" fill="#0a0f1e"/>
+  <path d="M13 2h21v60H13A11 11 0 0 1 2 51V13A11 11 0 0 1 13 2z" fill="#f2f4f7"/>
+  <g stroke="#0c1222" stroke-width="4.5" stroke-linecap="round"><path d="M11 19h15M11 32h11M11 45h15"/></g>
+  <path d="M47 19v26" stroke="#56d6e2" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="47" cy="19" r="5" fill="#f1b84c"/><circle cx="47" cy="32" r="5" fill="#56d6e2"/><circle cx="47" cy="45" r="5" fill="#56d6e2"/>
 </svg>

@@ -357,10 +357,11 @@ function render() { renderChat(); renderTop(); renderStatus(); document.body.cla
 function renderTop() {
   const inGame = !!host.game && !!$('#chat');
   $('#top').innerHTML = `
-    <a class="brand" href="../"><img src="../assets/mark.svg" alt=""><span>CANON<b>ENGINE</b></span><i>${L('brand')}</i></a>
+    <a class="brand" href="../"><img src="../assets/mark.svg" alt=""><span class="wm"><span class="c">Canon</span><b>Engine</b></span><i>${L('brand')}</i></a>
     <div class="gtitle">${inGame ? esc(host.game!.title) : ''}</div>
     <nav>
       ${inGame ? `<button class="btn ghost" id="tl">${L('timeline')}</button><button class="btn ghost" id="insp">${L('inspector')}</button><button class="btn ghost" id="home">${L('games')}</button>` : ''}
+      ${inGame ? '' : `<a class="btn ghost" href="../docs/#play">${lang === 'zh' ? '文档' : 'Docs'}</a><a class="btn ghost" href="../technology/">${lang === 'zh' ? '技术' : 'Technology'}</a>`}
       <button class="btn ghost" id="set">${L('settings')}</button>
       <button class="btn ghost" id="lang">${lang === 'zh' ? 'EN' : '中文'}</button>
     </nav>`;

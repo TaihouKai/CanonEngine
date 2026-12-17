@@ -1,0 +1,34 @@
+<h2>Time belongs to the story</h2>
+<p>A model has no sense of how long a scene took. Left to itself it will let an afternoon last for forty replies and then mention next week. The engine keeps a clock, and only the story moves it: an entry of type <code>time</code>, or an event at a later tick. It never runs backwards, and it never runs with the wall clock. Nothing happens in a CanonEngine world while nobody is playing.</p>
+<p>What a tick means is the world's <strong>calendar</strong>. By default a tick is a minute, sixty make an hour and 1,440 a day, optionally tied to a calendar date for day zero. A world may count otherwise, a day of ten watches or turns with no days at all, and everything that writes a time for a reader or reads one from a text goes by that calendar. When a text is read, the time it implies is taken with the words that show it ("next morning", "two days on") and may be a range when the text is vague; the engine keeps the range and does not invent precision.</p>
+<h3>Places with their own time</h3>
+<p>Some stories have a place where time runs apart: a dream, a sealed domain, another world reached through a gate. A world can declare such <strong>frames</strong>, each with its own clock and a link to the main one, and a scene inside a frame is timed locally while the main clock keeps its own count.</p>
+<h2>What is still to come</h2>
+<p>A world in which only the present exists is one where nobody ever comes back for revenge. Three kinds of entry look forward:</p>
+<ul>
+<li>A <strong>grudge</strong>: one person holds something against another, for named events, and means to act from a certain time.</li>
+<li>A <strong>consequence</strong>: something that will happen, by someone or by itself (a poison takes effect, a term runs out), to someone, from one time and not after another. It can say who learns of its causes when it happens.</li>
+<li>A <strong>marker</strong>: a turning point the world is waiting on (a trial, a coronation). Values can last until it; relations can change from it.</li>
+</ul>
+<p><code>query.due(state, { to, at })</code> answers what has come due for someone at a time. This is what "the world moves while you are away" rests on: when the story jumps a month, the host asks what fell due in that month and settles it.</p>
+<div class="note limit"><b>What settling means</b>The kernel says <em>what</em> is due. Deciding how it went is a step for a model (or a rule in the runtime, for canon events whose preconditions decide it). The engine does not simulate a world in real time; it settles what story time has passed over, when story time passes.</div>
+<h2>Finding the history a scene needs</h2>
+<p>A long game has thousands of records and a context that holds a few dozen. Choosing by recency loses the old thing that matters; choosing by textual similarity finds what sounds alike. The engine chooses by three relations a program can compute:</p>
+<figure><div class="fig"><div class="flow">
+  <div class="node code"><b>Mentioned</b><span>People, things and events the text refers to, resolved by name, alias, the phrases an event is known by, and a lexical search (words and CJK bigrams).</span></div><div class="arrow">+</div>
+  <div class="node code"><b>Causal</b><span>The records that set the current facts of everyone in the scene, and what caused those, transitively.</span></div><div class="arrow">+</div>
+  <div class="node code"><b>Scene</b><span>What holds here now: current facts with since-when, what is explicitly unknown, what contains this place.</span></div><div class="arrow">→</div>
+  <div class="node hold"><b>Context packet</b><span>Record content, not snippets: account, actors, outcome, causes, who knows.</span></div>
+</div></div><figcaption>Retrieval in the runtime (<code>retrieve()</code>); the kernel's <code>query.recall</code> offers the same by <code>about</code>, <code>text</code> and <code>events</code>.</figcaption></figure>
+<p>The same retrieval runs twice a turn: before the reply is written, over the player's message, and after, over the whole draft, with a deterministic floor: every known name and event phrase that appears in the draft gets a lookup. A reply that mentions an old event is therefore always checked against that event's record, whether or not the model thought to look.</p>
+<p><code>recall</code> takes a <code>viewer</code>. With one, it returns only what that person knows of. The narrator writing a character's line is handed what the character could draw on, not what is true.</p>
+<h2>The budget</h2>
+<p>Required parts of the packet (matched history, scene constraints, obligations) are never silently cut. When everything does not fit, a compact form that keeps every fact is tried; if that does not fit either, the turn stops with a capacity error. Optional parts are dropped first. A reply written against half a world, with nobody told, is the failure this rules out.</p>
+<h2>Why no embeddings</h2>
+<p>Search of history is lexical plus a model mapping phrases onto a catalogue of events. Vector similarity is good at paraphrase and poor at exactly the cases that matter here: it brings back what is related but not applicable, and misses what applies but is phrased far away. It would be useful as a coarse first filter for worlds too large to list, and is not needed at the sizes tested (up to about 1,900 events). This is a judgement from the design, not a measurement.</p>
+<h2>Limits</h2>
+<ul>
+<li>How long a reply's scene lasted is a model's estimate unless the text states it.</li>
+<li>An event nobody linked to its cause will not be found by cause, only by mention.</li>
+<li>Lexical search depends on the words; an oblique reference with no name and no recorded phrase is left to the model's mapping.</li>
+</ul>

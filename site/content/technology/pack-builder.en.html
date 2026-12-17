@@ -1,0 +1,28 @@
+<h2>The problem</h2>
+<p>An engine that keeps a world needs the world as data. For an original setting that can be a dozen people and a page of rules, written in an afternoon. For an existing work with years of story it is another scale: the example chronicle of one light-novel series has 1,804 events, 1,548 entities, 75 arcs, and for the people who matter a nature, a way of thinking, relations in stages and forms of address. Nobody writes that by hand, and a model asked to "make a timeline of this series" from memory produces something fluent and wrong.</p>
+<h2>The same division of labour, offline</h2>
+<p><code>canon-pack-builder</code> (in <code>tools/pack-builder</code>, Python, standard library only) applies the engine's own rule to making its data: <strong>code does everything mechanical; a model is asked only what needs reading; a person verifies.</strong></p>
+<figure><div class="fig"><div class="flow col">
+  <div class="node code"><b>Fetch and parse (code, free)</b><span>Sources through an adapter: game scripts from a data API, or wiki arc and timeline pages. Who is present, dates, a skeleton timeline.</span></div>
+  <div class="node model"><b>Summarise (model, the main cost)</b><span>Each chapter or scene into a structured summary with fixed labels: cause, motive, course, result, effect. Nothing may be dropped to fit a label; a new label is proposed instead.</span></div>
+  <div class="node model"><b>Judge, in small steps (model, cents each)</b><span>Weights per chapter; what an event leaves behind in the world; how long each state lasts; who was really dead; an organization's members at the start; natures, minds, relations, forms of address; the setting graph.</span></div>
+  <div class="node hold"><b>Review (a person)</b><span>Proposals wait in files. Verified data is the golden source; a later run may only propose against it.</span></div>
+  <div class="node code"><b>Build and check (code, free)</b><span>Order the timeline, assemble, run the engine's lint and the builder's quality checks, write a report.</span></div>
+</div></div><figcaption>Every model step is resumable, cached per item, and prices itself first (<code>estimate</code>).</figcaption></figure>
+<h2>Honest precision</h2>
+<p>Three rules of the pack format exist because guessed data poisons everything above it:</p>
+<ul>
+<li><strong>Every event says how exactly its time is known.</strong> A stated hour is a range; "that evening" is a part of a day; a date alone is a day. The engine settles an event when its window closes, so a window narrower than the source supports makes things happen at times nobody wrote.</li>
+<li><strong>Every effect says how long it lasts:</strong> until something changes it, for a number of minutes, or until a named event ends. An injury with no end is a character limping through three hundred chapters.</li>
+<li><strong>Every doubtful item carries a review mark</strong> until a person has read it.</li>
+</ul>
+<h2>What the checks catch</h2>
+<p>The engine's lint validates a pack against the schema and its semantics (references that resolve, windows in order, preconditions that can be met). The builder's own checks encode every class of mistake found while making the example packs, and run on the whole pack at each build: a passing state that lasts three weeks, a member who joined before the organization appeared, members of something already dissolved, two entities under one name, several people merged into one entity, and so on. The standard for calling a pack done is <strong>zero lint errors, zero warnings, zero check problems</strong>, and then reading it through the engine, because a pack can be valid and still play wrong.</p>
+<h2>Setting and story are separate packs</h2>
+<p>What magecraft is belongs to no one story set in that world. So a setting is a pack of its own (a graph, no people, no events), a story's part names the setting it is built on, and the two are composed into the one file a game starts from. The setting pack alone is playable: an original story in a known world, starting on any day. Precedents in it are written by hand; the builder only proposes them.</p>
+<h2>What this does not claim</h2>
+<ul>
+<li><strong>The packs are derived works made by a model from community sources</strong> and corrected by hand. They are fan-made data under the terms of their sources (see <a href="https://github.com/TaihouKai/SillyTavern-CanonEngine/blob/main/examples/README.md">examples/README.md</a>), not official material, and they contain errors nobody has found yet.</li>
+<li><strong>A new work needs an adapter</strong> for its sources, and a person willing to review. Two adapters exist. The pipeline is not a button.</li>
+<li><strong>You do not need the builder.</strong> A pack is JSON with a published schema and an authoring guide; small worlds are written by hand, and the kernel needs no pack at all.</li>
+</ul>

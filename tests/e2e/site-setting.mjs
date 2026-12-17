@@ -41,8 +41,7 @@ try {
   const landed = await page.evaluate(() => Math.round(document.querySelector('#setting').getBoundingClientRect().top));
   await page.locator('#sg').scrollIntoViewIfNeeded();
   await page.waitForSelector('#sg .sg-d-name', { timeout: 60000 });
-  const nav = await page.$$eval('header.nav a[href="#setting"]', (a) => a.map((x) => x.textContent.trim()));
-  check('SG01 the menu has the section, and a link straight to it draws a graph', nav.length === 1 && !!nav[0] && Math.abs(landed) < 120 && await page.isHidden('#sg .sg-msg'), `${nav.join()} · section top ${landed}`);
+  check('SG01 a link straight to the section lands on it and draws a graph', Math.abs(landed) < 120 && await page.isHidden('#sg .sg-msg'), `section top ${landed}`);
   const first = await counts();
   const chip = await text('#sg .sg-picks button.on');
   check('SG02 it starts from the first person offered, within the budget', !!chip && first.nodes > 3 && first.chars > 0 && first.chars <= first.budget && first.budget === 2500, `${chip}: ${first.s}`);

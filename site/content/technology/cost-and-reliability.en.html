@@ -1,0 +1,47 @@
+<h2>What a turn costs</h2>
+<p>A plain chat turn is one request. A managed CanonEngine turn is several, and this page is here so that nobody finds that out after installing.</p>
+<table><thead><tr><th>Request</th><th>When</th></tr></thead><tbody>
+<tr><td>Read the player's message</td><td>every turn</td></tr>
+<tr><td>What of the setting the message means; its small checks</td><td>when the world has a setting graph</td></tr>
+<tr><td>The story draft</td><td>every turn (your narrator model)</td></tr>
+<tr><td>Discovery over the draft</td><td>every turn</td></tr>
+<tr><td>Review of the draft</td><td>every turn; the largest analysis request</td></tr>
+<tr><td>Forms of address</td><td>when the draft has people addressing each other</td></tr>
+<tr><td>A thinking character's move</td><td>when one is in the scene</td></tr>
+<tr><td>A fight's ruling</td><td>when there is a fight</td></tr>
+<tr><td>Plan, offscreen settlement, impact assessment</td><td>when something triggers them</td></tr>
+<tr><td>Repair + discovery + review again</td><td>when a draft is rejected; at most twice</td></tr>
+</tbody></table>
+<p>That comes to roughly <strong>four to eight model calls for an ordinary turn</strong>. Measured live with a fast, inexpensive model for both narration and analysis, thinking off for analysis: <strong>45 to 60 seconds and about six US cents a turn</strong>. With thinking left on for the same requests, the same turn took 300 seconds, one review alone 146. The engine's context adds roughly 3,000 to 20,000 tokens to the narrator's prompt depending on the size of the world and how much has happened; a large pack wants a model context of at least 64k.</p>
+<p>The first turn of a new game on a large pack costs more: the player's persona and any lorebook are read against the world once (dozens of small requests), and the answers are kept per pack so a second game does not pay again.</p>
+<h2>What was done about it</h2>
+<ul>
+<li><strong>Two connections.</strong> Analysis needs careful JSON, not literary quality, and runs on a cheap fast model whatever writes the story.</li>
+<li><strong>Requests side by side.</strong> Steps that do not wait for each other go out together, up to four at once.</li>
+<li><strong>Prompt layout for the provider's cache.</strong> Stable parts first; see <a href="../program-and-model/">What the program decides</a>.</li>
+<li><strong>No model where code can decide.</strong> Replaying an unchanged conversation, settling an undisturbed event, binding a pack: zero calls.</li>
+<li><strong>Triggers, not schedules.</strong> Planning and assessment run when something changed.</li>
+</ul>
+<p>What was deliberately not done: cutting what the narrator, the reviewer or a thinking character is told in order to save tokens. A cheaper turn that knows less of the world is the failure the engine exists to prevent. Savings come from waste, not from context.</p>
+<h2>How it is tested</h2>
+<ul>
+<li><strong>Unit tests</strong> run the core in-process with a fake host and scripted model answers: the reducer, replay, the gate, retrieval, the planner's validation, pack lint, every kernel step's checks.</li>
+<li><strong>The reference is executable.</strong> Every example on the Kernel API page is run by the test suite against the built file; a contract test fixes a request with its expected answer and the exported names.</li>
+<li><strong>End-to-end tests</strong> drive a real, unmodified SillyTavern in a browser against a mock model server and inspect the outgoing requests; others drive Play and this site's demos.</li>
+<li><strong>Live sessions</strong> with real models on packs of 200 to 3,700 events, in wide matrices (different personas, sides, states, lost fights) before a feature is called done.</li>
+</ul>
+<p>The scripted suites prove the controller, the checks and the persistence. <strong>They do not prove any model's judgement.</strong> Live tests do that only for the models and situations tried.</p>
+<h2>What can still go wrong</h2>
+<table><thead><tr><th>Failure</th><th>What bounds it</th><th>What does not</th></tr></thead><tbody>
+<tr><td>A text is misread into a wrong but plausible entry</td><td>It needs a real quote, valid ids and a consistent state; the player can see and correct it</td><td>Nothing detects it automatically</td></tr>
+<tr><td>The reviewer misses a contradiction</td><td>The deterministic floor of lookups; the gate's rules</td><td>Contradictions no rule states</td></tr>
+<tr><td>A model returns malformed output</td><td>Schema normalisation, cut-answer continuation, one retry with the problems named</td><td>A model that cannot produce the structure at all</td></tr>
+<tr><td>A setting reading comes back empty</td><td>What the names find is kept</td><td>What was only meant, that turn</td></tr>
+<tr><td>A draft keeps failing</td><td>Two repairs, then the turn stops with the reason</td><td>The player's time</td></tr>
+<tr><td>The context does not fit</td><td>Compact form, then an explicit capacity error</td><td>A model with too small a context</td></tr>
+<tr><td>A crash mid-commit</td><td>Journal and verified save</td><td>Two devices writing one conversation</td></tr>
+</tbody></table>
+<h2>Model dependence</h2>
+<p>The engine has been run with a handful of fast open-weight and commercial models through OpenAI-compatible APIs, mostly on Chinese-language worlds. Prompts and limits were tuned there. A stronger model generally reviews better; a model that thinks by default needs its thinking turned off for the steps built that way, or turns become minutes long. Other providers and languages should work and are not measured.</p>
+<h2>In one sentence</h2>
+<p>CanonEngine trades latency and tokens for a world that holds, and where it relies on a model's judgement it says so.</p>

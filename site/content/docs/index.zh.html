@@ -1,0 +1,60 @@
+<header><h1>文档</h1><p class="lede">怎么玩、怎么安装、怎么集成、怎么开发。想知道 CanonEngine 为什么这样设计，请读<a href="../technology/">技术专题</a>。</p></header>
+<div class="quick w">
+  <div><h2>试玩，三步</h2><ol><li>打开 <a href="../play/">CanonEngine Play</a>。</li><li>在设置里填入任意 OpenAI 兼容接口的地址、模型和密钥。</li><li>新游戏：选一个世界、一天和你的角色。</li></ol></div>
+  <div><h2>SillyTavern，三步</h2><ol><li><em>扩展 → 安装扩展</em>：<code>https://github.com/TaihouKai/SillyTavern-CanonEngine</code>，分支填 <code>release</code>。</li><li>刷新。打开 <em>Canon Engine</em> 抽屉，选择分析连接。</li><li>在使用主持人角色卡的聊天里运行设置向导，导入一个 <code>.canon.json</code> 历史包。</li></ol></div>
+  <div><h2>内核，三行</h2><ol><li><code>import { createWorld, reduce, query } from './canon-kernel.mjs'</code></li><li><code>const s = reduce(createWorld(def), ledger)</code></li><li><code>query.knowsOf(s, who, event)</code>，其余见<a href="../api/">参考手册</a>。</li></ol></div>
+</div>
+
+<h2 id="play">试玩</h2>
+<p>什么都不用装。只需要自备一个模型的 API 密钥。</p>
+<div class="doc-grid">
+  <a href="../play/"><b>CanonEngine Play</b><span>选一个世界（示例编年史、只有设定没有剧情的世界，或你自己的文件）、一天和一个角色；接上任意 OpenAI 兼容的模型。密钥和存档都留在浏览器里。</span></a>
+  <a href="{{REPO}}/blob/main/docs/USER_GUIDE_ZH.md"><b>中文玩家指南</b><span>游玩时会看到什么：状态栏、时间线窗口、检查面板，回合停下时该怎么办。</span></a>
+</div>
+
+<h2 id="sillytavern">SillyTavern</h2>
+<p>CanonEngine 作为 SillyTavern 1.19+ 的扩展。输入框、角色卡、预设都照旧。</p>
+<div class="doc-grid">
+  <a href="{{REPO}}/blob/main/docs/USER_GUIDE_ZH.md"><b>中文玩家指南</b><span>从安装到游玩的中文说明。</span></a>
+  <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#install"><b>安装与更新（英文）</b><span>从 <code>release</code> 分支安装；各分支和标签的含义；更新与卸载。</span></a>
+  <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#first-time-setup-for-a-chat"><b>首次设置（英文）</b><span>给聊天绑定历史包、起始时间、你的人设、分析连接。</span></a>
+  <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#playing"><b>游玩（英文）</b><span>原作怎样处理、世界中的玩家、时间线窗口、编辑与冲突、出错与恢复。</span></a>
+  <a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#cost-and-latency"><b>成本、上下文与局限（英文）</b><span>上下文大小、高级设置、一个回合的开销、已知局限。</span></a>
+  <a href="{{REPO}}/blob/main/COMPATIBILITY.md"><b>兼容性（英文）</b><span>测试过的 SillyTavern 和 Horae 版本，以及用到了它们的什么。</span></a>
+</div>
+
+<h2 id="build">基于引擎开发</h2>
+<p>先决定<a href="../technology/hosts-and-integration/">你要的是哪一层</a>：把内核放进自己的程序，还是为整个运行时写一个宿主。</p>
+<div class="doc-grid">
+  <a href="../api/"><b>内核 API 参考</b><span>每个函数、类型和推理步骤，各有一个能在页面里直接运行的示例。中英双语。</span></a>
+  <a href="../api/#first"><b>内核快速上手</b><span>十来行代码：一个世界、一本账、状态和第一次查询。</span></a>
+  <a href="{{REPO}}/blob/main/examples/minimal-host/story.mjs"><b>最小宿主示例</b><span>一个完整的小程序：原创世界、两个玩家角色、没有历史包，不联网也能跑。</span></a>
+  <a href="{{REPO}}/blob/main/docs/DEVELOPING.md"><b>开发说明（英文）</b><span>仓库结构、构建、各套测试、校验历史包。</span></a>
+</div>
+
+<h2 id="packs">世界与历史包</h2>
+<div class="doc-grid">
+  <a href="{{REPO}}/blob/main/docs/HISTORY_PACK_AUTHORING_GUIDE.md"><b>历史包编写指南（英文）</b><span>格式：事件、窗口与分量、效果、实体、关系、设定图。</span></a>
+  <a href="{{REPO}}/blob/main/tools/pack-builder/README.md"><b>canon-pack-builder</b><span>从一部作品的资料生成历史包：命令、花费、核对文件。</span></a>
+  <a href="{{REPO}}/blob/main/examples/README.md"><b>示例历史包（英文）</b><span>仓库里的编年史和设定包，它们的来源和条款。</span></a>
+</div>
+
+<h2 id="records">工程记录</h2>
+<p>在引擎开发过程中写下的，保持原样。比技术专题更细，解释更少。</p>
+<div class="doc-grid">
+  <a href="{{REPO}}/blob/main/docs/GENERAL_ENGINE_DESIGN_ZH.md"><b>通用引擎设计</b><span>内核是怎样从游戏层和宿主里分离出来的。</span></a>
+  <a href="{{REPO}}/blob/main/docs/SETTING_GRAPH_PLAN_ZH.md"><b>设定图规划</b><span>设定图的规划和实施记录。</span></a>
+  <a href="{{REPO}}/blob/main/docs/ARCHITECTURE.md"><b>架构（英文）</b><span>分层、模块、一次操作的逐步过程、检索、关卡、规划、恢复。</span></a>
+  <a href="{{REPO}}/blob/main/docs/WORLD_STATE_CONTEXT_CONTRACT.md"><b>世界状态上下文契约（英文）</b><span>上下文包必须包含什么、绝不能裁掉什么。</span></a>
+  <a href="{{REPO}}/blob/main/docs/TEST_REPORT.md"><b>测试（英文）</b><span>验收矩阵和运行结果。</span></a>
+  <a href="{{REPO}}/blob/main/CHANGELOG.md"><b>更新记录（英文）</b><span>每个版本，以及实测了什么。</span></a>
+</div>
+
+<h2 id="trouble">出问题的时候</h2>
+<ul class="plain">
+  <li><b>回合报错停下。</b>提示里写了是哪一步、为什么；没有任何未经检查的内容被发布。见<a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#errors-and-recovery">出错与恢复</a>。</li>
+  <li><b>一个回合要好几分钟。</b>多半是分析模型在每次作答前都先思考。分析请用关掉思考的快模型。见<a href="../technology/cost-and-reliability/">成本与延迟</a>。</li>
+  <li><b>“上下文容量”错误。</b>模型的上下文对这个世界来说太小。见<a href="{{REPO}}/blob/main/docs/SILLYTAVERN.md#context-size">上下文大小</a>。</li>
+  <li><b>某条记录不对。</b>打开检查面板改掉它，或者编辑它出自的那条消息；世界会重建。</li>
+  <li><b>历史包被拒绝。</b><code>node dist/canon-lint.mjs your.canon.json</code> 会说明哪里有问题。</li>
+</ul>

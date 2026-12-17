@@ -1,0 +1,33 @@
+<h2>The problem</h2>
+<p>Ask what "memory" means in a long roleplay and there are two usual answers. One is the conversation itself, as much of it as fits. The other is retrieval: cut the conversation into pieces, embed them, and fetch the pieces that resemble the current message.</p>
+<p>Both keep <em>what was said</em>. Neither keeps <em>what is the case</em>. A conversation in which a letter changes hands three times does not contain the sentence "the letter is now with the captain"; it contains three scenes, and whoever needs to know must read all three in order and not lose track. Retrieval finds text that looks like the question, which is a different thing from text that answers it: the scene where the letter was first hidden resembles "where is the letter" far more than the passing line, two hundred turns later, where someone pockets it.</p>
+<h2>A ledger of entries</h2>
+<p>CanonEngine keeps a ledger. What happened is written down once, as structured entries, at the story time it happened:</p>
+<figure><div class="fig"><div class="ledger-fig">
+  <div><span class="t">D1 18:00</span><span class="k">event</span><span>Ilse pulls Tobin out of the river · actors: Ilse · known to: Tobin</span></div>
+  <div><span class="t"></span><span class="k">fact</span><span>Tobin · owes_life_to → Ilse</span></div>
+  <div><span class="t">D1 22:00</span><span class="k">event</span><span>Ilse tells Maren who she is · known to: Maren</span></div>
+  <div><span class="t"></span><span class="k">relation</span><span>Ilse · Maren: she is hiding a deserter, and has chosen to · because: that event</span></div>
+  <div><span class="t">D2 10:00</span><span class="k">event</span><span>Voss questions the inn · public</span></div>
+  <div><span class="t"></span><span class="k">consequence</span><span>The garrison searches the inn · by: Voss · comes: D4 · because: the questioning</span></div>
+</div></div><figcaption>Six entries. Each says when, and most say why (<code>because</code>, <code>causes</code>) and who knows.</figcaption></figure>
+<p>An <strong>event</strong> has a title, an account in a few sentences, who did it and to whom, where, the earlier events it came of, the words it may later be called by, and who knows of it. A <strong>fact</strong> is a value of a predicate for an entity (<code>holder</code>, <code>condition</code>, <code>members</code>), and predicates are typed by the world: a reference to an entity, a string, a set that things join and leave. Other entries say that someone learned of an event, that a person holds something against another and when they will act, that something will happen at a time, that two people now stand differently with each other.</p>
+<h2>State is computed</h2>
+<p><code>reduce(world, ledger)</code> walks the entries in order and returns the state at the end. Nothing else holds state. There is no "current location" field that could disagree with the history, because the current location <em>is</em> the last entry that set it and has not ended.</p>
+<p>Facts carry their validity. A value holds from the entry that set it until something ends it: a later value, a stated duration, the end of an event, a marker of the world being settled. So a question has a time:</p>
+<pre><code>query.fact(s, 'letter', 'holder')          <span class="c">// { known: true, value: 'voss', since: 14400, event: 'handover' }</span>
+query.fact(s, 'letter', 'holder', 2000)    <span class="c">// who had it on day 2</span>
+query.history(s, 'letter', 'holder')       <span class="c">// every holder, with the entry that made each</span></code></pre>
+<p>The answer names the entry it rests on. A fact nobody recorded is <code>known: false</code>, which is different from false: the engine tells a narrator that it does not know where the letter is, not that it is nowhere.</p>
+<h2>Sources and causes</h2>
+<p>Two links make the ledger more than a list. An entry made from a text keeps a quote of the words that show it, and the check that accepts it requires the quote to be in the text. An event names the earlier events it came of. From the second link comes the <em>causal closure</em>: given what is true about the people in a scene, the engine can collect the records that established those values and, transitively, what caused them. That is how something from three hundred turns ago comes back when it matters and stays out when it does not; <a href="../time-and-retrieval/">the next page</a> describes the retrieval.</p>
+<h2>Why not let the model summarise?</h2>
+<p>Rolling summaries are the cheap alternative, and they fail in a specific way: a summary is rewritten every time, by a model, from the previous summary. Each pass can drop a detail or soften a fact, and no pass can be checked against anything. A ledger entry is written once, from the text that shows it, and never rewritten. When it is wrong it is wrong in one place, with a quote beside it, and the player can see it and correct it.</p>
+<h2>Guarantees and limits</h2>
+<ul>
+<li><strong>Deterministic:</strong> the same world and ledger give the same state, on any machine. Removing an entry and reducing again gives exactly the world in which it never happened.</li>
+<li><strong>Explainable:</strong> every value points to the entry that set it, and every entry from a text to its quote.</li>
+<li><strong>Not guaranteed:</strong> that the ledger is a correct reading of the story. Turning prose into entries is a model's judgement. The checks reject entries that are malformed, unsupported by a quote, or impossible given the state; they cannot reject a plausible misreading.</li>
+<li><strong>Cost:</strong> every text that should leave a trace has to be read by a model once. That is one of the calls in every turn.</li>
+<li><strong>Scope:</strong> the ledger holds what the world's predicates can say. A nuance no predicate covers survives only in an event's account, as prose.</li>
+</ul>

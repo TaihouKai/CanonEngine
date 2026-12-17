@@ -1,0 +1,42 @@
+<h2>The problem</h2>
+<p>CanonEngine began as an extension for one roleplay frontend, built to play inside one existing work. Every part of it knew that there was a player, a game master, a chat with messages in it, an original story with events that had to happen. That is a fine shape for a product and a bad shape for an engine: nothing in it could be used by a game with two players, a tool with no chat, or a world nobody had written a history for.</p>
+<p>The restructuring that produced the kernel asked one question of every line: <em>does this need to know who is using it?</em> What did not went into the kernel. What did stayed above it.</p>
+<h2>Four things, and nothing else</h2>
+<figure><div class="fig"><div class="flow">
+  <div class="node"><b>World</b><span>Who and what exists, which kinds of fact are kept, the calendar, the setting.</span><code>createWorld(def)</code></div><div class="arrow">→</div>
+  <div class="node"><b>Entries</b><span>What happened, in order: events, facts, who learned what, what is to come.</span><code>ledger: Entry[]</code></div><div class="arrow">→</div>
+  <div class="node code"><b>State</b><span>Everything true at the end of the ledger, computed.</span><code>reduce(world, ledger)</code></div><div class="arrow">→</div>
+  <div class="node code"><b>Answers</b><span>What is true, who knows, what is due, what matters here.</span><code>query.*(state, …)</code></div>
+</div></div><figcaption>The kernel's whole data flow. The host owns the ledger; the kernel never stores it.</figcaption></figure>
+<p>A <strong>world</strong> is a definition: its entities (people, places, objects, organizations), the predicates facts may use, its calendar, its setting graph, the relations people start with. An <strong>entry</strong> is one thing written into the ledger: an event, a change of facts, time passing, someone learning of something, a grudge, a consequence that will come, a relation changing, a confrontation. <strong>State</strong> is what <code>reduce</code> makes of a world and a ledger. A <strong>query</strong> reads state and answers a question.</p>
+<pre><code><span class="c">// the whole public surface, in use</span>
+<span class="k">import</span> { createWorld, reduce, query } <span class="k">from</span> './canon-kernel.mjs';
+
+<span class="k">const</span> world = createWorld({ id: 'ford', entities: [ … ], predicates: [ … ] });
+<span class="k">const</span> ledger = [
+  { type: 'event', at: 1080, id: 'rescue', title: 'Ilse pulls Tobin out of the river',
+    actors: ['you'], affected: ['tobin'], knownTo: ['tobin'] },
+];
+<span class="k">const</span> s = reduce(world, ledger);
+query.knowsOf(s, 'voss', 'rescue');   <span class="c">// false</span></code></pre>
+<p>That example is what the <a href="../../">home page</a> runs. The numbers are ticks; what a tick is belongs to the world's calendar.</p>
+<h2>What the kernel may not know</h2>
+<table><thead><tr><th>Not in the kernel</th><th>Why</th><th>Where it lives</th></tr></thead><tbody>
+<tr><td>A player, a game master</td><td>A world has people. Which of them a human controls, and how many, is the application's business.</td><td>runtime</td></tr>
+<tr><td>A chat, messages, swipes</td><td>A ledger is appended to. Where the text came from is the host's.</td><td>runtime, host</td></tr>
+<tr><td>An original story</td><td>Events that must happen are one kind of game, not a property of worlds.</td><td><code>src/core/game</code></td></tr>
+<tr><td>A model, a network, a clock</td><td>The kernel is pure functions. It builds requests and checks answers; someone else sends them.</td><td>host</td></tr>
+<tr><td>Storage</td><td>State is recomputed from the ledger. There is nothing to migrate and nothing to corrupt.</td><td>host</td></tr>
+<tr><td>Fixed numbers of its own</td><td>How many setting entries a turn may name is a product decision; the kernel takes it as an argument.</td><td>caller</td></tr>
+</tbody></table>
+<p>The boundary is not a convention. <code>scripts/check-boundary.mjs</code> runs with every build and every test run, and fails when the kernel imports anything above it or touches a host global. A contract test keeps a fixed request with its expected answer and the list of exported names; changing either without raising the interface version fails too. The kernel is also run, in the tests, as a plain script in an environment with no host objects at all.</p>
+<h2>Reasoning without calling a model</h2>
+<p>Some of what a world needs cannot be computed: reading an event out of a paragraph, deciding what a cautious person makes of a threat. The kernel offers these as <strong>steps</strong>, and a step is two pure functions with the model call in between, made by the host. <code>prepare</code> builds the request; <code>accept</code> checks the answer against the state and returns entries to append. The kernel never trusts the answer and never sees the network. <a href="../program-and-model/">What the program decides, what the model is asked</a> goes through this in detail.</p>
+<h2>What this buys, and what it costs</h2>
+<ul>
+<li><strong>It runs anywhere JavaScript runs.</strong> One file, no dependencies: Node, a browser, an embedded V8 or QuickJS, and through the command-line build, any language that can pipe JSON.</li>
+<li><strong>It is testable to the last line.</strong> Same world and ledger, same state. Every example in the reference is executed by the test suite against the built file.</li>
+<li><strong>The host carries more.</strong> It keeps the ledger, calls the model, decides what to retry and what to log. There is no "just add a chat" mode; that is what the runtime and the two existing hosts are for.</li>
+<li><strong>It recomputes.</strong> State is rebuilt from the ledger on each <code>reduce</code>. For ledgers of a few thousand entries this is milliseconds; a host with much longer histories would want to keep the state between appends, which the kernel allows but does not do for you.</li>
+</ul>
+<div class="note limit"><b>What the kernel is not</b>Importing the kernel does not give you a turn pipeline, convergence on an original story, or the inspector. Those are the runtime, and the runtime needs a host. See <a href="../hosts-and-integration/">Hosts, and which layer to integrate</a>.</div>

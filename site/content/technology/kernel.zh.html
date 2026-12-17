@@ -1,0 +1,42 @@
+<h2>问题</h2>
+<p>CanonEngine 最初是某个角色扮演前端的一个扩展，用来在一部已有的作品里游玩。它的每个部分都知道：有一个玩家，有一个主持人，有一份由消息组成的聊天记录，有一部原作，原作里有必须发生的事件。作为产品，这个形状没问题；作为引擎，这个形状很糟：两个玩家的游戏、没有聊天界面的工具、没人写过历史的世界，都用不了它的任何一部分。</p>
+<p>后来的重构对每一行代码只问一个问题：<em>它需要知道是谁在用它吗？</em>不需要的，进了内核；需要的，留在内核之上。</p>
+<h2>四样东西，再没有别的</h2>
+<figure><div class="fig"><div class="flow">
+  <div class="node"><b>世界</b><span>有哪些人和物，记哪些种类的事实，历法，设定。</span><code>createWorld(def)</code></div><div class="arrow">→</div>
+  <div class="node"><b>条目</b><span>按顺序记下发生的事：事件、事实、谁得知了什么、将要发生什么。</span><code>ledger: Entry[]</code></div><div class="arrow">→</div>
+  <div class="node code"><b>状态</b><span>账本末尾时一切为真的事，算出来的。</span><code>reduce(world, ledger)</code></div><div class="arrow">→</div>
+  <div class="node code"><b>回答</b><span>什么是真的、谁知道、什么到期了、此刻什么要紧。</span><code>query.*(state, …)</code></div>
+</div></div><figcaption>内核的全部数据流。账本归宿主保管，内核从不存它。</figcaption></figure>
+<p><strong>世界</strong>是一份定义：实体（人物、地点、物品、组织）、事实可以使用的谓词、历法、设定图、人物开局时的关系。<strong>条目</strong>是写进账本的一件事：一个事件、一次事实变化、时间流逝、某人得知某事、一桩仇怨、一个将要到来的后果、一段关系的改变、一场对抗。<strong>状态</strong>是 <code>reduce</code> 对世界和账本算出的结果。<strong>查询</strong>读取状态，回答一个问题。</p>
+<pre><code><span class="c">// 全部公开接口的用法</span>
+<span class="k">import</span> { createWorld, reduce, query } <span class="k">from</span> './canon-kernel.mjs';
+
+<span class="k">const</span> world = createWorld({ id: 'ford', entities: [ … ], predicates: [ … ] });
+<span class="k">const</span> ledger = [
+  { type: 'event', at: 1080, id: 'rescue', title: '林渡把小满从河里救起',
+    actors: ['you'], affected: ['tobin'], knownTo: ['tobin'] },
+];
+<span class="k">const</span> s = reduce(world, ledger);
+query.knowsOf(s, 'voss', 'rescue');   <span class="c">// false</span></code></pre>
+<p><a href="../../">首页</a>上运行的就是这个例子。数字是刻度；一个刻度是多长，由世界的历法决定。</p>
+<h2>内核不可以知道的事</h2>
+<table><thead><tr><th>不在内核里</th><th>原因</th><th>它在哪里</th></tr></thead><tbody>
+<tr><td>玩家、主持人</td><td>世界里有人。其中哪几个由真人控制、有几个，是应用的事。</td><td>运行时</td></tr>
+<tr><td>聊天、消息、swipe</td><td>账本只管追加。文字从哪来是宿主的事。</td><td>运行时、宿主</td></tr>
+<tr><td>原作</td><td>“必须发生的事件”是一种玩法，不是世界的属性。</td><td><code>src/core/game</code></td></tr>
+<tr><td>模型、网络、时钟</td><td>内核全是纯函数。它生成请求、检查回答，发送由别人来做。</td><td>宿主</td></tr>
+<tr><td>存储</td><td>状态由账本重新算出。没有东西需要迁移，也没有东西会损坏。</td><td>宿主</td></tr>
+<tr><td>自己写死的数字</td><td>一个回合最多点到几条设定，是产品决定；内核把它当参数接收。</td><td>调用方</td></tr>
+</tbody></table>
+<p>这条边界不是口头约定。<code>scripts/check-boundary.mjs</code> 在每次构建和每次测试前运行，只要内核引入了它之上的任何东西，或者碰了宿主的全局对象，就直接失败。契约测试固定了一个请求和它应得的回答，以及导出名字的清单；改了其中任何一样却没有提高接口版本，同样失败。测试里还会把内核当作一段普通脚本，放在一个完全没有宿主对象的环境里运行。</p>
+<h2>不调用模型的推理</h2>
+<p>世界需要的东西里，有一部分算不出来：从一段文字里读出事件，判断一个谨慎的人会怎么看待一次威胁。内核把这些做成<strong>步骤</strong>：一个步骤是两个纯函数，中间那次模型调用由宿主来做。<code>prepare</code> 生成请求；<code>accept</code> 对照状态检查回答，返回可以追加的条目。内核从不相信回答，也从不接触网络。详见<a href="../program-and-model/">程序决定什么，模型被问什么</a>。</p>
+<h2>换来了什么，付出了什么</h2>
+<ul>
+<li><strong>能跑 JavaScript 的地方都能跑。</strong>一个文件，没有依赖：Node、浏览器、嵌入式的 V8 或 QuickJS；通过命令行版本，任何能收发 JSON 的语言都可以用。</li>
+<li><strong>每一行都可测。</strong>同样的世界和账本，得到同样的状态。参考手册里的每个示例都由测试对着构建产物执行。</li>
+<li><strong>宿主要做的事更多。</strong>账本它存，模型它调，重试什么、记录什么它定。没有“接上聊天就能用”的模式，那是运行时和现有两个宿主的工作。</li>
+<li><strong>每次都重算。</strong>每次 <code>reduce</code> 都从账本重建状态。几千条的账本是毫秒级的事；历史长得多的宿主会想在追加之间保留状态，内核允许，但不替你做。</li>
+</ul>
+<div class="note limit"><b>内核不是什么</b>引入内核并不会得到回合流程、对原作的收束或检查面板。那些属于运行时，而运行时需要一个宿主。见<a href="../hosts-and-integration/">宿主，以及该接入哪一层</a>。</div>

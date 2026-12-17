@@ -1,0 +1,42 @@
+<h2>The problem</h2>
+<p>You want to play inside a story that already exists: arrive in its world three weeks before the event everyone remembers, and take part. Two things are wanted at once, and they pull apart. The world should <em>be</em> that story: its people where they should be, its great events arriving on time. And the player should matter: able to save someone, miss something, change what happens.</p>
+<p>A model with a lorebook delivers neither reliably. It forgets what was due, or railroads the player toward it, or lets a single choice quietly dissolve the plot so that by week two the famous event simply never comes.</p>
+<h2>A timeline with weights</h2>
+<p>A history pack describes the original course as events. Each has a time window (as precise as the sources allow, and honest about it), the conditions it presupposes, its outcome as changes of fact, its causes, who knows of it, and a weight:</p>
+<table><thead><tr><th>Weight</th><th>Meaning</th><th>When the player interferes</th></tr></thead><tbody>
+<tr><td><strong>HARD</strong></td><td>An anchor. It happens.</td><td>The road to it may change entirely; its required outcome may not.</td></tr>
+<tr><td><strong>SOFT</strong></td><td>The default course.</td><td>Happens as written unless the story changes it; then it is judged from what actually happened.</td></tr>
+<tr><td><strong>FREE</strong></td><td>Background.</td><td>Kept while nothing touches it; gives way the moment something does.</td></tr>
+</tbody></table>
+<p>Beside the pack there is the game's own history, <strong>ACTUAL</strong>: what really happened in this playthrough. The four are different types in the code and are never mixed: unfulfilled canon is never presented to the narrator as history, and a plan is never a fact. The world at any moment is the reducer's result over the pack's baseline and the actual ledger.</p>
+<p>The <a href="../../#chronicle">demo on the home page</a> is this machinery running on a chronicle of 1,804 events, 214 of them HARD.</p>
+<h2>What happens to events nobody saw</h2>
+<p>Most of a world's events happen away from the player. When story time passes an event's window:</p>
+<ul>
+<li>Preconditions true, and the player's game involved none of its people recently: it is recorded as written. <strong>No model call.</strong></li>
+<li>The game did involve its people: a model judges it from that play. As written, differently, or not at all.</li>
+<li>A prerequisite happened differently: its conditions become unknown, and the model judges with the actual account of that prerequisite.</li>
+<li>Preconditions false: omitted, with the reason. A HARD event is never omitted.</li>
+</ul>
+<p>SOFT and FREE events are never steered toward. The narrator is told where other characters stand in the next day of story (what they know, want and are doing) explicitly as circumstances, with an instruction not to push the player at them.</p>
+<h2>Convergence</h2>
+<p>A HARD event has a required outcome and a deadline. The player's actions can remove the original road to it: the person who should have delivered the message is in a cell; the building it happened in burned down. The event is still owed.</p>
+<figure><div class="fig"><div class="flow">
+  <div class="node code"><b>Detect</b><span>Code: a protected anchor's prerequisite changed truth value; a plan step expired; an assessment after the turn says the change is not local.</span></div><div class="arrow">→</div>
+  <div class="node model"><b>Plan</b><span>A planner proposes steps from the world as it actually stands, for the next two anchors.</span></div><div class="arrow">→</div>
+  <div class="node code"><b>Validate</b><span>No anchor dropped, renamed, rescheduled or weakened; no alternate world; nothing that needs the player's consent; times within bounds.</span></div><div class="arrow">→</div>
+  <div class="node hold"><b>Enforce</b><span>The gate holds the anchor at its checkpoint whether or not a plan exists.</span></div>
+</div></div><figcaption>A plan is an intention handed to the narrator. It never changes a fact; only what is depicted and accepted does.</figcaption></figure>
+<p>Ordinary plans use ordinary means: someone else carries the message. Only when validated ordinary proposals have failed, or code diagnoses a change so large that an anchor depends on something that no longer exists, is <strong>forced convergence</strong> authorised, and the planner may reach for extraordinary means. That escalation is decided in code, not by the model's mood.</p>
+<p>The planner is given the player's situation and their stated decisions, and the starting positions of the non-anchor events of the next day, so that its steps do not have anyone act on knowledge they would not yet have. A player may mark events they care about; the planner may then add chances for them to be present. Those are offers, never obligations.</p>
+<h2>The trade</h2>
+<p>This design is a position on an old question, and it is worth stating plainly. <strong>The player's freedom is complete over the road and limited at the anchors.</strong> You can save the person who dies in chapter three if the author of the pack did not mark that death HARD; if they did, you can change everything about how it comes, who is there and what it costs, and it still comes. A pack with many anchors is a tighter story; one with none is an open world with a default history. That is the pack author's choice, and the weights are visible to the player.</p>
+<h2>Without a story</h2>
+<p>None of this is required. A pack with no events has no timeline: the same engine runs an original world with a setting and people, and everything on this page is simply idle. The canon timeline is a layer above the kernel (<code>src/core/game</code>), which is why the kernel has no notion of an anchor.</p>
+<h2>Limits</h2>
+<ul>
+<li>A believable road is a model's invention, validated for structure, not for elegance. Forced convergence can read as forced.</li>
+<li>Offscreen judgement of an event the player disturbed is a model's judgement.</li>
+<li>The quality of everything here is bounded by the pack: wrong windows or missing preconditions produce wrong settlements. See <a href="../pack-builder/">Producing a world's data</a>.</li>
+<li>Planning costs requests, but only when something triggered it.</li>
+</ul>
