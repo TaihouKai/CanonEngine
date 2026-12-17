@@ -2,7 +2,7 @@
 
 <h1 align="center">CanonEngine</h1>
 
-<p align="center"><b>AI writes the story. CanonEngine keeps the world.</b></p>
+<p align="center"><b>AI writes the story. CanonEngine runs the world.</b></p>
 
 <p align="center">
 <a href="https://taihoukai.github.io/CanonEngine/">Website</a> ·
@@ -13,7 +13,7 @@
 <a href="README_ZH.md">中文</a>
 </p>
 
-CanonEngine is a **narrative world engine**. A language model can tell a story; it cannot be trusted to remember one. CanonEngine keeps what happened, what is true, who knows what and what is still to come as records a program owns. The model reads them before it writes, and what it writes is checked against them before you see it.
+CanonEngine is a **narrative world engine**. A language model can tell a story; it cannot be trusted with a world. In CanonEngine the world belongs to a program: what happened, what is true, who knows what and what is still to come. It is more than a memory. The model reads the world before it writes; what it writes is sent back if the world does not allow it; and when story time passes, what was due happens whether or not anyone wrote it.
 
 It runs as a page in your browser, as a SillyTavern extension, or as a library inside a program of your own.
 

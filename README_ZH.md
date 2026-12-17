@@ -2,7 +2,7 @@
 
 <h1 align="center">CanonEngine</h1>
 
-<p align="center"><b>AI 负责讲故事，CanonEngine 负责记住世界。</b></p>
+<p align="center"><b>AI 执笔故事，CanonEngine 执掌世界。</b></p>
 
 <p align="center">
 <a href="https://taihoukai.github.io/CanonEngine/">网站</a> ·
@@ -13,7 +13,7 @@
 <a href="README.md">English</a>
 </p>
 
-CanonEngine 是一个**叙事世界引擎**。语言模型很会讲故事，却靠不住它替你记住故事。发生过什么、什么是真的、谁知道什么、还有什么没到来，CanonEngine 把这些记成由程序保管的记录。模型动笔之前先读记录，写出来的东西对着记录核过，你才会看到。
+CanonEngine 是一个**叙事世界引擎**。语言模型很会讲故事，却管不住一个世界。在 CanonEngine 里，世界归程序管：发生过什么、什么是真的、谁知道什么、还有什么没到来。它不只是一份记忆：模型动笔之前先读世界；写出来的东西世界不允许，就退回重写；故事里时间过去了，该发生的事不管有没有人写，都会发生。
 
 它可以是浏览器里的一个网页，可以是 SillyTavern 的一个扩展，也可以是你自己程序里的一个库。
 

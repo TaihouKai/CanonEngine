@@ -2,7 +2,7 @@
   "name": "canonengine",
   "version": "1.73.4",
   "private": true,
-  "description": "CanonEngine: a narrative world engine. AI writes the story; CanonEngine keeps the world. Runs as a web page, a SillyTavern extension, or a kernel in your own program.",
+  "description": "CanonEngine: a narrative world engine. AI writes the story; CanonEngine runs the world. Runs as a web page, a SillyTavern extension, or a kernel in your own program.",
   "license": "MIT",
   "homepage": "https://taihoukai.github.io/CanonEngine/",
   "repository": { "type": "git", "url": "https://github.com/TaihouKai/CanonEngine.git" },

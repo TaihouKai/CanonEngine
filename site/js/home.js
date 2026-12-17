@@ -21,6 +21,7 @@ function recorded(e) {
   if (e.type === 'relation') return [[t('rec.relation'), `${esc(S.names[e.people[0]])} · ${esc(S.names[e.people[1]])}: ${esc(e.bond)}`]];
   if (e.type === 'consequence') return [[t('rec.consequence'), `${esc(e.what)} (${t('kept.from', { t: when(e.comes) })})`]];
   if (e.type === 'time') return [[t('rec.time'), when(e.at)]];
+  if (e.type === 'learn') return [[t('rec.learn'), `${e.who.map((w) => esc(S.names[w])).join(', ')}: ${esc(S.short[e.event] || S.titles[e.event])}`]];
   return [];
 }
 function drawStory(fresh) {
@@ -34,15 +35,20 @@ function drawStory(fresh) {
   const ledger = [...S.start, ...S.beats.slice(0, beat + 1).flatMap((b) => b.entries)];
   const s = K.reduce(K.createWorld(S.world), ledger);
   $('clock').textContent = when(K.query.now(s));
+  // a draft line is sent back when the kernel says its speaker does not know what the line needs them to know
+  const d = S.beats[beat].draft, back = !!d && !K.query.knowsOf(s, d.who, d.event);
+  $('back-wrap').hidden = !back;
+  $('back').innerHTML = back ? `<li class="${fresh ? 'new' : ''}"><s>${esc(d.text)}</s><span class="why">${esc(d.why)}</span><code>query.knowsOf(s, '${d.who}', '${d.event}') → false</code></li>` : '';
   const rows = S.beats[beat].entries.flatMap(recorded);
   $('recs').innerHTML = rows.map(([k, v]) => `<li class="${fresh ? 'new' : ''}"><span class="k">${k}</span><span>${v}</span></li>`).join('') || `<li><span class="none">${t('kept.none')}</span></li>`;
   const secrets = S.secrets.filter((id) => K.query.event(s, id));
   $('know').innerHTML = secrets.length
-    ? `<thead><tr><th></th>${secrets.map((id) => `<th scope="col">${esc(S.titles[id])}</th>`).join('')}</tr></thead><tbody>${S.people.map((p) => `<tr><th scope="row">${esc(S.names[p])}</th>${secrets.map((id) => { const y = K.query.knowsOf(s, p, id); return `<td class="${y ? 'y' : 'n'}">${t(y ? 'kept.yes' : 'kept.no')}</td>`; }).join('')}</tr>`).join('')}</tbody>`
+    ? `<thead><tr><th></th>${secrets.map((id) => `<th scope="col">${esc(S.short[id])}</th>`).join('')}</tr></thead><tbody>${S.people.map((p) => `<tr><th scope="row">${esc(S.names[p])}</th>${secrets.map((id) => { const y = K.query.knowsOf(s, p, id); return `<td class="${y ? 'y' : 'n'}">${t(y ? 'kept.yes' : 'kept.no')}</td>`; }).join('')}</tr>`).join('')}</tbody>`
     : `<tbody><tr><td class="n">${t('kept.none')}</td></tr></tbody>`;
   const due = new Set(K.query.due(s, {}).map((c) => c.id));
   const coming = K.query.consequences(s);
   $('come').innerHTML = coming.map((c) => `<li><span class="k">${due.has(c.id) ? t('kept.due') : t('kept.from', { t: when(c.comes) })}</span><span>${esc(c.what)}</span></li>`).join('') || `<li><span class="none">${t('kept.nothing')}</span></li>`;
+  $('due-note').hidden = !coming.some((c) => due.has(c.id));
 }
 $('dots').innerHTML = S.beats.map((_, i) => `<button type="button" aria-label="${i + 1}"></button>`).join('');
 $('dots').addEventListener('click', (e) => { const i = [...$('dots').children].indexOf(e.target.closest('button')); if (i >= 0) { beat = i; drawStory(true); } });
@@ -53,7 +59,7 @@ function drawAsk(changed) {
   for (const b of document.querySelectorAll('#viewer button')) { b.textContent = S.names[b.dataset.who]; b.setAttribute('aria-pressed', String(b.dataset.who === ask.viewer)); }
   if (!K) return;
   const all = S.beats.flatMap((b) => b.entries).filter((e) => !(ask.noRiver && e.id === 'rescue'));
-  const ledger = [...S.start, ...all, ...(ask.talks ? [TALKS] : [])].sort((a, b) => a.at - b.at);
+  const ledger = [...S.start, ...all, ...(ask.talks ? TALKS : [])].sort((a, b) => a.at - b.at);
   const s = K.reduce(K.createWorld(S.world), ledger);
   const who = S.names[ask.viewer];
   const got = K.query.recall(s, { about: ['you'], viewer: ask.viewer });
@@ -61,9 +67,9 @@ function drawAsk(changed) {
   const facts = fact('you', 'wanted_by', 'ask.fact.wanted') + fact('tobin', 'owes_life_to', 'ask.fact.debt');
   const due = K.query.due(s, {});
   const before = new Set([...$('answer').querySelectorAll('li')].map((li) => li.textContent));
-  const knows = S.people.map((p) => { const y = K.query.knowsOf(s, p, 'confession'); return `<li>${esc(S.names[p])}<small${y ? ' class="y"' : ''}>${t(y ? 'kept.yes' : 'kept.no')}</small></li>`; }).join('');
+  const knows = S.people.map((p) => { const y = K.query.knowsOf(s, p, 'desertion'); return `<li>${esc(S.names[p])}<small${y ? ' class="y"' : ''}>${t(y ? 'kept.yes' : 'kept.no')}</small></li>`; }).join('');
   $('answer').innerHTML = `
-    <div><h4>${t('ask.a0')}</h4><div class="q">K.query.<b>knowsOf</b>(s, person, 'confession')</div>
+    <div><h4>${t('ask.a0')}</h4><div class="q">K.query.<b>knowsOf</b>(s, person, 'desertion')</div>
       <ul class="who-knows" style="margin-top:6px">${knows}</ul></div>
     <div><h4>${esc(t('ask.a1', { who }))}</h4><div class="q">K.query.<b>recall</b>(s, { about: ['you'], viewer: '${ask.viewer}' })</div>
       <ul style="margin-top:6px">${got.map((r) => `<li>${esc(r.title)}<small>${when(r.at.from)}</small></li>`).join('') || `<li class="none">${esc(t('ask.none', { who }))}</li>`}</ul></div>

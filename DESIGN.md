@@ -1,6 +1,6 @@
 ---
 name: CanonEngine
-description: A narrative world engine. AI writes the story; CanonEngine keeps the world.
+description: A narrative world engine. AI writes the story; CanonEngine runs the world.
 colors:
   paper: "#f2f4f7"
   paper-2: "#e6eaf0"
@@ -85,7 +85,7 @@ components:
 
 ## Overview
 
-The brand is one sentence in two halves: **AI writes the story. CanonEngine keeps the world.** The design makes that sentence visible everywhere, as two materials that meet at a seam.
+The brand is one sentence in two halves: **AI writes the story. CanonEngine runs the world.** (Chinese: AI 执笔故事。CanonEngine 执掌世界。) The design makes that sentence visible everywhere, as two materials that meet at a seam.
 
 - **Paper** (cool white, ink text) is where things are *told*: a story's prose, an explanation, a guide.
 - **The world field** (deep blue-black) is where things are *kept*: records, state, the engine's own panels, code, diagrams of what the program does.

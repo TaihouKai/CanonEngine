@@ -148,6 +148,17 @@ html[lang^='zh'] .beat { font-size: 21px; line-height: 1.85; }
 .know td.n { color: var(--world-muted); }
 .know td.flip { animation: flip 0.9s var(--ease); }
 @keyframes flip { from { background: color-mix(in srgb, var(--kept) 35%, transparent); } }
+.does { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 6px; font-size: 16.5px; line-height: 1.45; color: var(--world-muted); }
+.does b { font-weight: 700; color: var(--world-text); }
+.does .keep b { color: var(--kept); } .does .back b { color: var(--holds); }
+.recs.back li { display: block; padding: 10px 12px; background: color-mix(in srgb, var(--holds) 10%, var(--world-2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--holds) 55%, transparent); }
+.recs.back s { display: block; font: 400 16.5px/1.5 var(--story); color: var(--world-muted); text-decoration-color: var(--holds); text-decoration-thickness: 1.5px; }
+html[lang^='zh'] .recs.back s { line-height: 1.7; }
+.recs.back .why { display: block; margin-top: 5px; font: 500 14.5px/1.5 var(--engine); color: var(--world-text); }
+.recs.back code { display: block; margin-top: 5px; font-size: 12px; color: var(--world-muted); }
+.due-note { margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: var(--holds); }
+.pair .w .tag { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: var(--world-text); }
+.pair .w .tag.keep { color: var(--kept); } .pair .w .tag.back { color: var(--holds); }
 .kept-foot { margin-top: 16px; font-size: 13px; color: var(--world-muted); }
 .kept-foot code { color: var(--world-text); font-size: 12.5px; }
 

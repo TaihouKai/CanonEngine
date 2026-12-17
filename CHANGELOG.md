@@ -10,6 +10,14 @@ No change to how the engine works; what the models are sent is the same, request
 
 ## Website and documentation — 2026-12-17
 
+Later the same day, after a first-time reader took the home page for "an engine that turns a story into records":
+
+- **The sentence is "AI writes the story. CanonEngine runs the world."** (Chinese: AI 执笔故事。CanonEngine 执掌世界。) It was "keeps" / "记住", which read as memory only.
+- **The first screen shows the world acting, not only recording.** Beside what each beat records, the example now shows a line a model might have written being sent back (the kernel is asked whether its speaker knows what the line needs: `query.knowsOf`), and, a month on, something that came due with nobody writing it. Three words name what the engine does (remembers, sends back, moves) and tag the rows of the table below.
+- **History packs are introduced, not assumed.** The canon timeline section now starts from "a world does not have to start empty": a history pack is a world as a file, with a past and a future already in it.
+- "Change what happened": the first switch shows in whatever head you are in (who knows who Ilse is), and only the lines a change altered light up.
+- The home page keeps everything inside the page measure, and the three running demos share one band. The social preview image is made from `scripts/og/og.html`.
+
 No change to the engine or the kernel (the built extension is byte for byte the same as 1.73.3).
 
 - **CanonEngine is presented as what it has become: a narrative world engine**, with SillyTavern as one of the places it runs. "AI writes the story. CanonEngine keeps the world." The name is written as one word in public text; the extension's own drawer and windows still say "Canon Engine".

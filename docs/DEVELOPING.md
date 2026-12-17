@@ -40,3 +40,7 @@ node dist/canon-lint.mjs path/to/pack.canon.json   # validate a pack (structure 
 ```
 
 Stop the ST test server, the mock server and any browser after a run. See `docs/ARCHITECTURE.md`, `docs/RUNTIME_SCHEMAS.md`, `COMPATIBILITY.md` and `docs/TEST_REPORT.md`.
+
+## The social preview image
+
+`site/assets/og.png` is a 1200×630 screenshot of `scripts/og/og.html` (open the file in a browser window of that size, or use any headless screenshot tool). After changing it, upload it again by hand as the repository's social preview on GitHub (Settings → General → Social preview): there is no API for that.

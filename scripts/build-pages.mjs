@@ -56,7 +56,7 @@ ${body}
   <footer class="foot">
     <div class="foot-in">
       <div><a class="brand" href="${root || './'}"><img src="${root}assets/mark.svg" alt="" width="26" height="26"><span class="wordmark"><i>Canon</i><b>Engine</b></span></a>
-        <p>${both('A narrative world engine. AI writes the story; CanonEngine keeps the world.', '叙事世界引擎。AI 负责讲故事，CanonEngine 负责记住世界。')}</p></div>
+        <p>${both('A narrative world engine. AI writes the story; CanonEngine runs the world.', '叙事世界引擎。AI 执笔故事，CanonEngine 执掌世界。')}</p></div>
       <div><h4>${both('Use it', '使用')}</h4><ul>
         <li><a href="${root}play/">CanonEngine Play</a></li>
         <li><a href="${REPO}/blob/main/docs/SILLYTAVERN.md">${both('SillyTavern guide', 'SillyTavern 指南')}</a></li>
@@ -86,7 +86,7 @@ const lang2 = (base) => `<div data-l="en" lang="en">${read(`${base}.en.html`)}</
 out('site/index.html', page({
   here: 'product', path: '',
   title: 'CanonEngine — a narrative world engine',
-  description: 'AI writes the story. CanonEngine keeps the world: what happened, what is true, who knows what and what is still to come, kept by a program and checked on every turn.',
+  description: 'AI writes the story. CanonEngine runs the world: what happened, what is true, who knows what and what is still to come, kept by a program and checked on every turn.',
   head: '  <link rel="stylesheet" href="css/engine.css">\n  <link rel="stylesheet" href="css/world.css">\n  <link rel="modulepreload" href="js/kernel.js">\n',
   body: read(`${C}/home.html`).replaceAll('{{ARROW}}', ARROW).replaceAll('{{REPO}}', REPO),
   script: '<script type="module" src="js/home.js"></script>',

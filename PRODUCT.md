@@ -123,7 +123,7 @@ Decided by the owner (2026-12-17):
 
 - Name: **CanonEngine**, one word. "Canon" is why it was made and its most distinctive ability; "Engine" is what
   it is now. The web host is **CanonEngine Play**.
-- Lines that carry the idea: "AI writes the story. CanonEngine keeps the world." — and, for the canon timeline in
+- Lines that carry the idea: "AI writes the story. CanonEngine runs the world." (Chinese: "AI 执笔故事。CanonEngine 执掌世界。" It was "keeps" / "记住" until 2026-12-17: a first-time reader took that for a better story summary. The engine does not only record: it sends back what the world does not allow, and it moves on its own.) — and, for the canon timeline in
   particular, "Rewrite the story. The anchors hold." Existing lines worth keeping: "Minds, not just voices.",
   "You are not a spectator."
 - Voice: specific and plain. What a player gets, in the player's words; what the engine does, exactly. No

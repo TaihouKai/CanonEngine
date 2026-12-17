@@ -21,13 +21,15 @@
     <div class="lead">
     <p class="h-kept" data-i18n="hero.kept"></p>
     <p class="kept-sub" data-i18n="hero.kept.sub"></p>
+    <ul class="does"><li class="keep" data-i18n="do.keep"></li><li class="back" data-i18n="do.back"></li><li class="move" data-i18n="do.move"></li></ul>
     </div>
     <div class="kept">
       <div class="kept-head"><span data-i18n="kept.head"></span><span id="clock"></span></div>
       <div class="kept-grid">
+        <div id="back-wrap" hidden><div class="rec-title" data-i18n="kept.back"></div><ul class="recs back" id="back"></ul></div>
         <div><div class="rec-title" data-i18n="kept.new"></div><ul class="recs" id="recs"></ul></div>
         <div><div class="rec-title" data-i18n="kept.knows"></div><table class="know" id="know"></table></div>
-        <div><div class="rec-title" data-i18n="kept.come"></div><ul class="recs" id="come"></ul></div>
+        <div><div class="rec-title" data-i18n="kept.come"></div><ul class="recs" id="come"></ul><p class="due-note" id="due-note" hidden data-i18n="kept.due.note"></p></div>
       </div>
       <p class="kept-foot" data-i18n="kept.foot"></p>
     </div>
@@ -38,13 +40,13 @@
   <div class="sec-head"><h2 data-i18n="why.h"></h2><p data-i18n="why.p"></p></div>
   <div class="pairs">
     <div class="pair"><div class="p pairs-head" data-i18n="why.left"></div><div class="w pairs-head" data-i18n="why.right"></div></div>
-    <div class="pair"><div class="p"><p data-i18n="why.1.p"></p></div><div class="w"><h3 data-i18n="why.1.h"></h3><p data-i18n="why.1.d"></p><a href="technology/history-and-state/" data-i18n="why.more"></a></div></div>
-    <div class="pair"><div class="p"><p data-i18n="why.2.p"></p></div><div class="w"><h3 data-i18n="why.2.h"></h3><p data-i18n="why.2.d"></p><a href="technology/knowledge-and-minds/" data-i18n="why.more"></a></div></div>
-    <div class="pair"><div class="p"><p data-i18n="why.3.p"></p></div><div class="w"><h3 data-i18n="why.3.h"></h3><p data-i18n="why.3.d"></p><a href="technology/knowledge-and-minds/#minds" data-i18n="why.more"></a></div></div>
-    <div class="pair"><div class="p"><p data-i18n="why.4.p"></p></div><div class="w"><h3 data-i18n="why.4.h"></h3><p data-i18n="why.4.d"></p><a href="technology/time-and-retrieval/" data-i18n="why.more"></a></div></div>
-    <div class="pair"><div class="p"><p data-i18n="why.5.p"></p></div><div class="w"><h3 data-i18n="why.5.h"></h3><p data-i18n="why.5.d"></p><a href="technology/setting-graph/" data-i18n="why.more"></a></div></div>
-    <div class="pair"><div class="p"><p data-i18n="why.6.p"></p></div><div class="w"><h3 data-i18n="why.6.h"></h3><p data-i18n="why.6.d"></p><a href="technology/turn-pipeline/" data-i18n="why.more"></a></div></div>
-    <div class="pair"><div class="p"><p data-i18n="why.7.p"></p></div><div class="w"><h3 data-i18n="why.7.h"></h3><p data-i18n="why.7.d"></p><a href="technology/edits-and-recovery/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.1.p"></p></div><div class="w"><span class="tag keep" data-i18n="tag.keep"></span><h3 data-i18n="why.1.h"></h3><p data-i18n="why.1.d"></p><a href="technology/history-and-state/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.7.p"></p></div><div class="w"><span class="tag keep" data-i18n="tag.keep"></span><h3 data-i18n="why.7.h"></h3><p data-i18n="why.7.d"></p><a href="technology/edits-and-recovery/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.2.p"></p></div><div class="w"><span class="tag back" data-i18n="tag.back"></span><h3 data-i18n="why.2.h"></h3><p data-i18n="why.2.d"></p><a href="technology/knowledge-and-minds/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.6.p"></p></div><div class="w"><span class="tag back" data-i18n="tag.back"></span><h3 data-i18n="why.6.h"></h3><p data-i18n="why.6.d"></p><a href="technology/turn-pipeline/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.5.p"></p></div><div class="w"><span class="tag back" data-i18n="tag.back"></span><h3 data-i18n="why.5.h"></h3><p data-i18n="why.5.d"></p><a href="technology/setting-graph/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.4.p"></p></div><div class="w"><span class="tag move" data-i18n="tag.move"></span><h3 data-i18n="why.4.h"></h3><p data-i18n="why.4.d"></p><a href="technology/time-and-retrieval/" data-i18n="why.more"></a></div></div>
+    <div class="pair"><div class="p"><p data-i18n="why.3.p"></p></div><div class="w"><span class="tag move" data-i18n="tag.move"></span><h3 data-i18n="why.3.h"></h3><p data-i18n="why.3.d"></p><a href="technology/knowledge-and-minds/#minds" data-i18n="why.more"></a></div></div>
   </div>
   <p class="why-note" data-i18n="why.note"></p>
 </section>
