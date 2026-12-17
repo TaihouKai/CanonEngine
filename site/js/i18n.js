@@ -24,7 +24,7 @@ const HOME = {
     'day': 'Day {d}',
 
     'game.h': 'Not a chat window. The same engine, under a game.',
-    'game.p': 'The town from the story above, as a small game. Walk around, take a loaf, save the boy or don’t. The game decides who saw what and writes it down; what people say, and what comes of it, is what the kernel answers. No model and no server: it all runs in your browser.',
+    'game.p': 'The town from the story above, as a small game. Walk around, take a loaf, save the boy or don’t: the game decides who saw what and writes it down, and what people say and what comes of it is what the kernel answers. Or say anything you like to someone: a model answers for them from only what they know, and the kernel checks what it wrote before it goes into the ledger. The model runs here are recorded ones; to play live, give your own key. No server of ours either way.',
     'game.label': 'A small game: walk with the arrow keys, talk with Space',
     'why.h': 'A good storyteller is not a world.',
     'why.p': 'Better prompts, longer context, richer cards and lorebooks all help a model tell a story. None of them puts anything in charge of the place the story happens in. These are the moments a long game breaks, and what changes when something is.',
@@ -121,7 +121,7 @@ const HOME = {
     'day': '第 {d} 天',
 
     'game.h': '不只是聊天窗口：同一个引擎，接在一个游戏底下。',
-    'game.p': '上面那个故事里的小镇，做成了一个小游戏。四处走走，拿个烧饼，救那个孩子或者不救。谁看见了什么由游戏判断，再写进账本；人们说什么、会引出什么后果，是内核算出来的。没有模型，也没有服务器，全在你的浏览器里运行。',
+    'game.p': '上面那个故事里的小镇，做成了一个小游戏。四处走走，拿个烧饼，救那个孩子或者不救：谁看见了什么由游戏判断，再写进账本；人们说什么、会引出什么后果，是内核算出来的。也可以对谁说任何话：模型只凭这个人知道的事替他回答，它写出的东西要过内核的检查才进账本。这里放的是录下来的真实运行；想实时玩，填你自己的 key。都不经过我们的服务器。',
     'game.label': '一个小游戏：方向键走动，空格键说话',
     'why.h': '会讲故事，不等于有一个世界。',
     'why.p': '更好的提示词、更长的上下文、更细的角色卡和世界书，都能让模型把故事讲得更好。可它们都没法让谁来管住故事发生的那个世界。下面是长篇游玩最常崩的几处，以及世界有人执掌之后的变化。',

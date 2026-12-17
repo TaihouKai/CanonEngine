@@ -1,7 +1,11 @@
-// A small 2D game on the CanonEngine kernel, with no model anywhere: the same town as the story at the top of the home
-// page, as a game. The game is the host. It decides who sees what (by distance: the engine has no space), writes
-// what happened into the ledger, and asks the kernel what follows: who knows what, what has come due, and whether a
-// line may be said. Every rule of the town below is the game's own data; the engine is only called.
+// A small 2D game on the CanonEngine kernel: the same town as the story at the top of the home page, as a game. The
+// game is the host. It decides who sees what (by distance: the engine has no space), writes what happened into the
+// ledger, and asks the kernel what follows: who knows what, what has come due, and whether a line may be said. Every
+// rule of the town below is the game's own data; the engine is only called.
+// What you say to someone in your own words goes to a model (ford-free.js): a run recorded in advance, or the
+// visitor's own connection. The model thinks for that person from what the kernel says they know, and what it
+// writes reaches the ledger only through the kernel's checks.
+import { PROVIDERS, complete, loadConnection, saveConnection, signature, writeRequest } from './ford-free.js';
 
 const T = 32, COLS = 30, ROWS = 17, SIGHT = 5;
 const DAY = 1440, START = 8 * 60;
@@ -63,16 +67,30 @@ const TEXT = {
       head: 'The world, as the game wrote it', written: 'Written by the game', knows: 'Who knows what', come: 'Still to come', held: 'Held back at the last word',
       none: 'Nothing yet.', nothing: 'Nothing is waiting.', yes: 'knows', no: '—', due: 'due', from: 'from {t}', unaware: 'not ready: {who} does not know why',
       needs: 'needs', is: 'yes', isnt: 'no', day: 'Day {d}',
-      foot: 'No model is used here. The game writes the entries; who knows what, what comes due, which lines may be said and which choices are open are the kernel’s answers (query.knowsOf, query.due, query.check, choose.offer).',
+      foot: 'Walking, the bread and the river use no model: the game writes the entries, and who knows what, what comes due, which lines may be said and which choices are open are the kernel’s answers (query.knowsOf, query.due, query.check, choose.offer). What you say to someone goes to a model: it is given only what that person knows (deliberate), and what it writes goes into the ledger only through the kernel’s checks (read, foresee).',
       arrested: 'Captain Voss takes you in.', left: 'You leave Harrow Ford.', endknow: 'What the town knows of you',
       endnone: 'Nobody knows anything about you.', seen: 'Seen by {who}', unseen: 'Nobody saw.',
       knowsC: '{who} knows of {what}', notC: 'not: {c}', happenedC: '{what} has happened',
     },
-    kind: { event: 'event', facts: 'fact', learn: 'learns', consequence: 'to come', over: 'settled', relation: 'relation', time: 'time' },
+    kind: { event: 'event', facts: 'fact', learn: 'learns', consequence: 'to come', over: 'settled', relation: 'relation', time: 'time', knows: 'knows', grudge: 'grudge' },
+    free: {
+      said: '{you} says to {who}: “{line}”', you: '{you}: “{line}”',
+      bg: 'Harrow Ford is a small town on a river. Maren keeps the inn; Captain Voss commands the garrison and keeps order in the town; Hester bakes bread and sells it from a stall in the street; Tobin is a boy of the town. Ilse came in by the west road this morning, and nobody in town has seen her before.',
+      rules: 'Harrow Ford is a small town on a river. Maren keeps the inn; Captain Voss commands the garrison, which is hunting a deserter; Ilse is a woman who came to town today; Hester sells bread in the street; Tobin is a boy of the town. Word travels fast in a small town, but only through the mouths of those who know. Only small things that come within a day: word passed on, questions asked, someone reported, help given.',
+      // the game's own word to the kernel's steps (prompt.add): in this town, who Ilse is is an event of the ledger
+      readAdd: ['In this game who Ilse really is, is the event "desertion": whoever in the text is told, or works out, that she is the deserter learns of that event (learned, event "desertion"); this is not a knows entry.'],
+      foreseeAdd: ['Passing on who Ilse really is, is passing on the event "desertion": it is then in because.'],
+      ph: 'Say something to {who}…', go: 'Say', tries: 'Recorded with a real model. Pick a line:', none: 'No recorded run fits this moment (a recording is shown only where the model would be asked the same thing).',
+      own: 'Use my own API key and say anything', live: 'Live · {model}', change: 'change', replay: 'Replay of a real run: the model’s answers were recorded; the kernel’s checks run now.',
+      steps: { think: '{who} thinks it over, knowing only what {who} knows (deliberate)', write: 'the answer is written from that', read: 'the kernel reads the exchange and checks it (read)', foresee: 'what will come of it (foresee)' },
+      head: 'What the model did this turn', kept: 'Kept back by {who}', dropped: 'Not taken by the kernel', allIn: 'Everything the model read was taken.', failed: 'The request failed: {msg}',
+      keys: { title: 'Play live with your own key', prov: 'Provider', url: 'Base URL', model: 'Model', key: 'API key', remember: 'Remember in this browser', go: 'Play live', back: 'Back to the replays',
+        note: 'Your key stays in your browser. Requests go from your browser straight to the provider you pick, never through a server of ours. Each line you say makes about four requests.' },
+    },
   },
   zh: {
     names: { you: '林渡', maren: '秦娘', voss: '魏校尉', tobin: '小满', hester: '何婶', inn: '客栈', garrison: '守备所', stall: '烧饼摊', river: '河', oven: '烧饼铺' },
-    desc: { you: '一个改名换姓赶路的逃兵。', maren: '客栈的老板娘。', voss: '守备队的头领。', tobin: '一个总待在不该待的地方的孩子。', hester: '镇上做烧饼卖烧饼的。' },
+    desc: { you: '一个改名换姓赶路的女逃兵。', maren: '客栈的老板娘。', voss: '守备队的头领。', tobin: '一个总待在不该待的地方的孩子。', hester: '镇上做烧饼卖烧饼的。' },
     labels: { inn: '客栈', garrison: '守备所', stall: '烧饼', oven: '烧饼铺', weir: '堰' },
     ev: {
       desertion: ['林渡就是守备队在抓的逃兵', '林渡从凯尔的守备队逃了出来，改名换姓赶路。'],
@@ -126,12 +144,25 @@ const TEXT = {
       head: '游戏写下的世界', written: '游戏写进账本的', knows: '谁知道什么', come: '还没到来的事', held: '最后一句话之前被拦下的',
       none: '还没有。', nothing: '没有等着发生的事。', yes: '知道', no: '—', due: '到期', from: '{t} 起', unaware: '还不会发生：{who}不知道起因',
       needs: '需要', is: '是', isnt: '否', day: '第 {d} 天',
-      foot: '这里没有用任何模型。条目由游戏写进账本；谁知道什么、什么时候到期、哪句话能说、哪些选项可选，都是内核的回答（query.knowsOf、query.due、query.check、choose.offer）。',
+      foot: '走动、烧饼、河边这些不用模型：条目由游戏写进账本，谁知道什么、什么时候到期、哪句话能说、哪些选项可选，都是内核的回答（query.knowsOf、query.due、query.check、choose.offer）。你对人说的话交给模型：模型只拿到这个人知道的事（deliberate），它写出的东西要过内核的检查才进账本（read、foresee）。',
       arrested: '魏校尉把你押走了。', left: '你离开了渡口镇。', endknow: '镇上的人知道你什么',
       endnone: '没有人知道你的任何事。', seen: '看见的人：{who}', unseen: '没有人看见。',
       knowsC: '{who}知道「{what}」', notC: '不是：{c}', happenedC: '「{what}」已经发生',
     },
-    kind: { event: '事件', facts: '事实', learn: '得知', consequence: '将要发生', over: '已了结', relation: '关系', time: '时间' },
+    kind: { event: '事件', facts: '事实', learn: '得知', consequence: '将要发生', over: '已了结', relation: '关系', time: '时间', knows: '知道', grudge: '记恨' },
+    free: {
+      said: '{you}对{who}说：“{line}”', you: '{you}：“{line}”',
+      bg: '渡口镇是河边的一个小镇。秦娘开着客栈；魏校尉管着守备所，也管镇上的治安；何婶做烧饼，在街边摆摊卖；小满是镇上的孩子。林渡是个外乡女子，今天早上从西边的路走进镇子，镇上谁也没见过她。',
+      rules: '渡口镇是河边的一个小镇。秦娘开着客栈；魏校尉管着守备所，守备队正在追捕一个逃兵；林渡是今天刚到的外乡女子；何婶在街边卖烧饼；小满是镇上的孩子。小镇不大，话传得快，但只经知情的人的嘴传。只写一天之内会发生的小事：传话、打听、告发、帮忙。',
+      readAdd: ['在这个游戏里，林渡的真实身份就是事件 "desertion"：文字里谁被告知、或者自己看出她就是那个逃兵，谁就得知了这个事件（learned，event 为 "desertion"），不要写成 knows。'],
+      foreseeAdd: ['把林渡的真实身份传出去，就是把事件 "desertion" 传出去：这时它要写进 because。'],
+      ph: '对{who}说点什么……', go: '说', tries: '用真模型录下的对局，点一句试试：', none: '这个局面没有录下的对局（只有模型会被问到同一个问题时，才放录像）。',
+      own: '用我自己的 API key，想说什么说什么', live: '实时 · {model}', change: '换', replay: '真实运行的回放：模型的回答是录下来的，内核的检查是现在现跑的。',
+      steps: { think: '{who}在想，只凭{who}知道的事（deliberate）', write: '照这个心思写出回答', read: '内核读这段对话并检查（read）', foresee: '推演会引出什么（foresee）' },
+      head: '模型这一轮', kept: '{who}没说出口的', dropped: '内核没收下的', allIn: '模型读出的都收下了。', failed: '请求失败：{msg}',
+      keys: { title: '用你自己的 key 实时玩', prov: '服务商', url: 'Base URL', model: '模型', key: 'API key', remember: '在这个浏览器里记住', go: '开始实时玩', back: '回到回放',
+        note: 'key 只留在你的浏览器里，请求从你的浏览器直接发给你选的服务商，不经过我们的服务器。每说一句大约发 4 个请求。' },
+    },
   },
 };
 
@@ -210,7 +241,12 @@ export function startGame(root, K, getLang) {
   let view = COLS, camX = 0;
   const fit = () => { const w = canvas.parentElement.clientWidth; view = w && w < 620 ? 13 : COLS; if (canvas.width !== view * T) canvas.width = view * T; };
 
-  let world, entries, s, clock, you, npcs, flags, lastHeld, ended, fresh, dialog, walking;
+  let world, entries, s, clock, you, npcs, flags, lastHeld, ended, fresh, dialog, walking, lastTurn, gen = 0, keysOpen = false, told = {}, lastWords = null;
+  // free talk: the recorded runs (loaded with the game), the visitor's connection, and what was asked live
+  let replays = null, conn = loadConnection();
+  const liveLog = [], used = new Set();
+  root.__fordLog = liveLog;
+  import('./ford-replays.js').then((m) => { replays = m.default; if (dialog && !dialog.busy) open(dialog); }).catch(() => { replays = { en: [], zh: [] }; });
   const when = (tick) => { const d = Math.floor(tick / DAY) + 1, m = tick % DAY; return `${tr(L.ui.day, { d })} · ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
   function reset() {
@@ -226,7 +262,7 @@ export function startGame(root, K, getLang) {
     };
     for (const n of Object.values(npcs)) { n.dx = n.x; n.dy = n.y; n.inside = false; }
     flags = { fell: false, room: false, done: new Set() };
-    lastHeld = []; ended = null; fresh = new Set(entries.map((_, i) => i)); dialog = null; walking = null;
+    lastHeld = []; ended = null; fresh = new Set(entries.map((_, i) => i)); dialog = null; walking = null; lastTurn = null; gen++; used.clear(); told = {}; lastWords = null;
     s = K.reduce(world, entries);
     draw(); panel();
   }
@@ -402,13 +438,27 @@ export function startGame(root, K, getLang) {
           schedule('arrest', { by: ['voss'], to: ['you'], because: ['betrayal'], hostile: true, comes: clock + 30 });
         } else if (knows('maren', 'desertion')) write({ type: 'event', id: 'covered', title: L.ev.covered[0], account: L.ev.covered[1], actors: ['maren'], affected: ['voss'], places: ['inn'], causes: ['questioning', 'confession'], knownTo: ['voss'] });
       } else if (c.id === 'arrest') { write({ type: 'event', id: 'arrest', title: L.ev.arrest[0], account: L.ev.arrest[1], actors: ['voss'], affected: ['you'], causes: c.because, knownTo: 'public' }, over); end('arrested'); }
-      else write(over);
+      else stage(c, over);
     }
+  }
+  // What a model foresaw is staged the same way for every one: it happens, those who do it and those it informs know
+  // of it, and those it informs learn of its causes. The garrison taking you in is the end of the game only when
+  // Voss knows who you are.
+  const person = (x) => x === 'you' || PEOPLE.includes(x);
+  // What was told in an event is passed on with it: whoever hears of Ilse telling Maren who she is, hears who she is
+  // (told: the events someone learned of in an exchange, by the exchange's events; the game's own record).
+  function stage(c, over) {
+    const ev = `${c.id}-done`, passed = [...new Set(c.because.flatMap((b) => [b, ...(told[b] || [])]))];
+    told[ev] = passed;
+    write({ type: 'event', id: ev, title: c.what, actors: c.by, affected: c.to.filter(person), causes: c.because, knownTo: [...new Set([...c.by, ...c.informs, ...c.to.filter(person)])] },
+      ...passed.flatMap((b) => { const who = c.informs.filter((w) => !knows(w, b)); return who.length ? [{ type: 'learn', who, event: b }] : []; }), over);
+    note(c.what);
+    if (c.hostile && c.to.includes('you') && c.by.includes('voss') && knows('voss', 'desertion')) end('arrested');
   }
   function end(how) {
     if (ended) return;
     if (how === 'left') write({ type: 'event', id: 'leave', title: L.ev.leave[0], account: L.ev.leave[1], actors: ['you'], knownTo: witnesses() });
-    ended = how; dialog = null; walking = null;
+    ended = how; dialog = null; walking = null; $('.fg-dialog').hidden = true;
     showEnd();
   }
 
@@ -423,24 +473,29 @@ export function startGame(root, K, getLang) {
   }
   function interact() {
     if (ended) return;
+    lastWords = null;
     const n = nearbyThing();
     if (!n) return;
     if (n.who) {
       const line = say(n.who);
       advance(2);
       if (ended) return;
-      const choices = offered(CHOICES[n.who]);
-      if (n.who === 'hester' && you.y >= 8 && you.y <= 10 && you.x >= 13 && you.x <= 16) choices.push(...offered(CHOICES.stall));
-      if (n.who === 'maren' && near(...RECTS.inn.door)) choices.push(...offered(CHOICES.door));   // she keeps the door
-      open({ who: n.who, text: line, choices });
+      open({ who: n.who, text: line, choices: choicesWith(n.who) });
     } else {
       const text = n.what === 'stall' ? (npcs.hester.inside ? '' : say('hester')) : n.what === 'door' ? L.lines.door : L.lines.west;
       open({ who: n.what === 'stall' && !npcs.hester.inside ? 'hester' : null, text, choices: offered(CHOICES[n.what]) });
     }
     panel();
   }
+  function choicesWith(who) {
+    const choices = offered(CHOICES[who]);
+    if (who === 'hester' && you.y >= 8 && you.y <= 10 && you.x >= 13 && you.x <= 16) choices.push(...offered(CHOICES.stall));
+    if (who === 'maren' && near(...RECTS.inn.door)) choices.push(...offered(CHOICES.door));   // she keeps the door
+    return choices;
+  }
   function moveBy(dx, dy) {
-    if (ended || dialog) return;
+    if (ended || dialog || keysOpen) return;
+    lastWords = null;
     const nx = you.x + dx, ny = you.y + dy;
     if (blocked(nx, ny) || PEOPLE.some((id) => visible(id) && npcs[id].x === nx && npcs[id].y === ny)) return;
     you.x = nx; you.y = ny;
@@ -459,7 +514,7 @@ export function startGame(root, K, getLang) {
     }
   }
   function walkTo(x, y) {
-    if (ended || dialog) return;
+    if (ended || dialog || keysOpen) return;
     const goal = PEOPLE.find((id) => visible(id) && npcs[id].x === x && npcs[id].y === y);
     let dest = [x, y];
     if (blocked(x, y) || goal) {
@@ -490,19 +545,136 @@ export function startGame(root, K, getLang) {
     dialog = d;
     const box = $('.fg-dialog');
     box.hidden = false;
-    box.innerHTML = `${d.who ? `<b>${esc(L.names[d.who])}</b>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}
-      <div class="fg-choices">${d.choices.map((c, i) => `<button type="button" data-i="${i}">${esc(L.opt[c.key])}</button>`).join('')}${d.forced ? '' : `<button type="button" class="bye" data-i="-1">${esc(L.opt.bye)}</button>`}</div>`;
-    box.querySelector('button')?.focus({ preventScroll: true });
+    const F = L.free, talk = d.who && PEOPLE.includes(d.who) && !d.forced && !ended;
+    const steps = d.busy ? `<ol class="fg-steps">${d.busy.map((k, i) => `<li class="${i < d.busy.length - 1 ? 'done' : 'now'}">${esc(tr(F.steps[k], { who: L.names[d.who] }))}</li>`).join('')}</ol>` : '';
+    box.innerHTML = `${d.who ? `<b>${esc(L.names[d.who])}</b>` : ''}${d.said ? `<p class="fg-said">${esc(tr(F.you, { you: L.names.you, line: d.said }))}</p>` : ''}${d.text ? `<p>${esc(d.text)}</p>` : ''}${d.error ? `<p class="fg-err">${esc(tr(F.failed, { msg: d.error }))}</p>` : ''}
+      ${d.busy ? steps : `<div class="fg-choices">${d.choices.map((c, i) => `<button type="button" data-i="${i}">${esc(L.opt[c.key])}</button>`).join('')}${d.forced ? '' : `<button type="button" class="bye" data-i="-1">${esc(L.opt.bye)}</button>`}</div>${talk ? freeArea(d.who) : ''}`}`;
+    if (!d.busy && !d.keep) (box.querySelector('.fg-say input') || box.querySelector('button'))?.focus({ preventScroll: true });
   }
-  function close() { dialog = null; $('.fg-dialog').hidden = true; root.querySelector('.fg-play').focus({ preventScroll: true }); }
+  function close() { if (dialog?.busy) return; dialog = null; $('.fg-dialog').hidden = true; root.querySelector('.fg-play').focus({ preventScroll: true }); }
   $('.fg-dialog').addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (!b || !dialog) return;
+    if (!b || !dialog || dialog.busy) return;
+    if (b.dataset.t !== undefined) { const rec = tries(dialog.who)[Number(b.dataset.t)]; if (rec) freeTurn(dialog.who, rec.line, rec); return; }
+    if (b.dataset.k === 'keys') { openKeys(); return; }
+    if (b.type === 'submit') return;
     const c = dialog.choices[Number(b.dataset.i)];
     close();
     if (c) { c.then(); if (!ended && dialog === null) { panel(); } }
     panel();
   });
+  $('.fg-dialog').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const line = e.target.querySelector('input')?.value.trim();
+    if (line && dialog && !dialog.busy && conn) freeTurn(dialog.who, line.slice(0, 200), null);
+  });
+
+  // ---- free talk ----
+  const said = (who, line) => tr(L.free.said, { you: L.names.you, who: L.names[who], line });
+  const thinkStep = (who, line) => K.deliberate.prepare(s, { people: [who], leave: ['you'], text: said(who, line), background: L.free.bg });
+  /** The recorded runs that fit this moment: the model would be asked the very same thing about this person. */
+  function tries(who) {
+    const all = (replays?.[L === TEXT.zh ? 'zh' : 'en'] || []).filter((r) => r.who === who && !used.has(r.id));
+    return all.filter((r) => signature(thinkStep(who, r.line)) === r.sig);
+  }
+  function freeArea(who) {
+    const F = L.free;
+    if (conn) return `<form class="fg-say"><input type="text" maxlength="200" autocomplete="off" placeholder="${esc(tr(F.ph, { who: L.names[who] }))}"><button type="submit" class="btn">${esc(F.go)}</button></form>
+      <p class="fg-mode">${esc(tr(F.live, { model: conn.model }))} · <button type="button" class="fg-link" data-k="keys">${esc(F.change)}</button></p>`;
+    const ts = tries(who);
+    return `<div class="fg-tries"><p class="fg-mode">${esc(ts.length ? F.tries : F.none)}</p>${ts.map((r, i) => `<button type="button" class="fg-try" data-t="${i}">“${esc(r.line)}”</button>`).join('')}</div>
+      <p class="fg-mode"><button type="button" class="fg-link" data-k="keys">${esc(F.own)}</button></p>`;
+  }
+  /** One exchange: the model thinks for the person from what the kernel lists they know (deliberate), the answer is
+   *  written from that mind, the kernel reads the exchange into entries and checks them (read), and says what may
+   *  come of it (foresee). The game decides who heard it: those in sight. rec: a recorded run to replay. */
+  async function freeTurn(who, line, rec) {
+    const my = gen, busy = [], base = { who, said: line, choices: [], keep: true };
+    const id = rec ? rec.id : `l${Math.random().toString(36).slice(2, 8)}`;
+    const calls = rec ? rec.calls.slice() : [], log = { id, who, line, sig: '', calls: [] };
+    const show = (k) => { busy.push(k); open({ ...base, busy }); };
+    const ask = async (kind, messages, maxTokens) => {
+      if (rec) { await new Promise((ok) => setTimeout(ok, 450)); const c = calls.shift(); if (!c || c.kind !== kind) throw new Error('recording does not fit'); return c; }
+      const t0 = Date.now(), out = await complete(conn, messages, maxTokens);
+      log.calls.push({ kind, text: out.text, cut: out.cut, ms: Date.now() - t0 });
+      return out;
+    };
+    const run = async (kind, step, accept) => {
+      let a = await ask(kind, step.messages, step.maxTokens), r = accept(step, a.text, { cut: a.cut });
+      if (!r.ok && r.retry) { a = await ask(kind, r.retry, step.maxTokens); r = accept(step, a.text, { cut: a.cut }); }
+      return r;
+    };
+    try {
+      show('think');
+      const think = thinkStep(who, line);
+      log.sig = signature(think);
+      const d = await run('deliberate', think, (st, t, o) => K.deliberate.accept(s, st, t, o));
+      if (my !== gen) return;
+      if (!d.ok) throw new Error(d.problems.join('; '));
+      const mind = d.minds.find((m) => m.who === who) || d.minds[0];
+      show('write');
+      const reply = (await ask('write', writeRequest(L === TEXT.zh ? 'zh' : 'en', L.names, who, said(who, line), mind), 600)).text.trim().replace(/^\s*<think>[\s\S]*?<\/think>\s*/i, '');
+      if (my !== gen) return;
+      show('read');
+      const readStep = K.read.prepare(s, { text: `${said(who, line)}\n${reply}`, at: clock, idPrefix: id, prompt: { add: L.free.readAdd } });
+      const r = await run('read', readStep, (st, t, o) => K.read.accept(s, st, t, o));
+      if (my !== gen) return;
+      const dropped = r.ok ? [...r.notes, ...r.contradictions.map((c) => `${c.quote}: ≠ ${JSON.stringify(c.actual)}`)] : r.problems;
+      const heard = [...new Set(['you', who, ...witnesses()])];
+      const written = r.ok ? r.entries.map((e) => (e.type === 'event' ? { ...e, knownTo: heard } : e)) : [];
+      write(...written);
+      const events = written.filter((e) => e.type === 'event').map((e) => e.id);
+      const learnt = [...new Set(written.filter((e) => e.type === 'learn').map((e) => e.event))];
+      for (const ev of events) told[ev] = learnt;
+      if (events.length) {
+        show('foresee');
+        const f = await run('foresee', K.foresee.prepare(s, { events, idPrefix: `${id}f`, background: L.free.rules, limit: 2, leave: ['you'], prompt: { add: L.free.foreseeAdd } }), (st, t, o) => K.foresee.accept(s, st, t, o));
+        if (my !== gen) return;
+        if (f.ok) { write(...f.entries); dropped.push(...f.notes); } else dropped.push(...f.problems);
+      }
+      if (rec) used.add(rec.id); else liveLog.push(log);
+      lastHeld = [];
+      lastTurn = { who, kept: (mind?.reads || []).filter((x) => x.surface === 'keep').map((x) => x.what), dropped, replay: !!rec };
+      lastWords = { who, said: line, reply };   // shown on the end screen if this exchange ends the game
+      advance(3);
+      if (!ended && who === 'voss' && knows('voss', 'desertion')) end('arrested');
+      if (ended) return;
+      open({ who, said: line, text: reply, choices: choicesWith(who) });
+    } catch (err) {
+      if (my !== gen) return;
+      open({ ...base, keep: false, error: String(err?.message || err).slice(0, 240), choices: choicesWith(who) });
+    }
+    panel();
+  }
+
+  // ---- the visitor's own connection ----
+  function openKeys() {
+    keysOpen = true;
+    const K2 = L.free.keys, box = $('.fg-keys'), c = conn || { provider: 'deepseek', ...PROVIDERS[0] };
+    box.hidden = false;
+    box.innerHTML = `<form><b>${esc(K2.title)}</b>
+      <label><span>${esc(K2.prov)}</span><select name="provider">${PROVIDERS.map((p) => `<option value="${p.id}"${p.id === c.provider ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label>
+      <label><span>${esc(K2.url)}</span><input name="baseUrl" type="url" required value="${esc(c.baseUrl)}"></label>
+      <label><span>${esc(K2.model)}</span><input name="model" required value="${esc(c.model)}"></label>
+      <label><span>${esc(K2.key)}</span><input name="apiKey" type="password" autocomplete="off" required value="${esc(c.apiKey || '')}"></label>
+      <label class="fg-chk"><input name="remember" type="checkbox"${localStorage.getItem('canon-ford-connection') ? ' checked' : ''}> ${esc(K2.remember)}</label>
+      <p class="fg-mode">${esc(K2.note)}</p>
+      <div class="fg-choices"><button type="submit">${esc(K2.go)}</button><button type="button" class="bye" data-k="back">${esc(K2.back)}</button></div></form>`;
+    const f = box.querySelector('form');
+    f.provider.addEventListener('change', () => { const p = PROVIDERS.find((x) => x.id === f.provider.value); f.baseUrl.value = p.baseUrl; f.model.value = p.model; });
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      conn = { provider: f.provider.value, baseUrl: f.baseUrl.value.trim(), model: f.model.value.trim(), apiKey: f.apiKey.value.trim() };
+      saveConnection(conn, f.remember.checked);
+      closeKeys();
+    });
+    box.querySelector('[data-k="back"]').addEventListener('click', () => { conn = null; saveConnection(null); closeKeys(); });
+    (f.apiKey.value ? f.querySelector('button') : f.apiKey).focus({ preventScroll: true });
+  }
+  function closeKeys() {
+    keysOpen = false; $('.fg-keys').hidden = true;
+    if (dialog && !dialog.busy) open({ ...dialog, keep: false }); else root.querySelector('.fg-play').focus({ preventScroll: true });
+  }
   let noteTimer = 0;
   function note(text) { const el = $('.fg-note'); el.textContent = text; el.hidden = false; clearTimeout(noteTimer); noteTimer = setTimeout(() => { el.hidden = true; }, 2600); }
   function showEnd() {
@@ -512,7 +684,8 @@ export function startGame(root, K, getLang) {
       const ks = ['desertion', 'theft', 'rescue', 'walked'].filter((ev) => knows(id, ev));
       if (ks.length) lines.push(`<li><b>${esc(L.names[id])}</b>: ${ks.map((k) => esc(L.short[k])).join(', ')}</li>`);
     }
-    box.innerHTML = `<p class="fg-end-h">${esc(ended === 'arrested' ? L.ui.arrested : L.ui.left)}</p><p>${esc(L.ui.endknow)}</p><ul>${lines.join('') || `<li>${esc(L.ui.endnone)}</li>`}</ul><button type="button" class="btn">${esc(L.ui.again)}</button>`;
+    const words = lastWords ? `<p class="fg-said">${esc(tr(L.free.you, { you: L.names.you, line: lastWords.said }))}</p><p class="fg-last">${esc(lastWords.reply)}</p>` : '';
+    box.innerHTML = `${words}<p class="fg-end-h">${esc(ended === 'arrested' ? L.ui.arrested : L.ui.left)}</p><p>${esc(L.ui.endknow)}</p><ul>${lines.join('') || `<li>${esc(L.ui.endnone)}</li>`}</ul><button type="button" class="btn">${esc(L.ui.again)}</button>`;
     box.hidden = false;
     box.querySelector('button').onclick = () => { box.hidden = true; reset(); root.querySelector('.fg-play').focus({ preventScroll: true }); };
     panel();
@@ -522,9 +695,11 @@ export function startGame(root, K, getLang) {
   const play = $('.fg-play');
   play.addEventListener('keydown', (e) => {
     const k = e.key;
+    if (k === 'Escape' && keysOpen) { closeKeys(); e.preventDefault(); return; }
+    if (e.target.closest('input, select, textarea') || keysOpen) return;
     const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0] }[k];
     if (dialog && /^[1-9]$/.test(k)) { root.querySelectorAll('.fg-choices button')[Number(k) - 1]?.click(); e.preventDefault(); return; }
-    if (dialog && k === 'Escape' && !dialog.forced) { close(); e.preventDefault(); return; }
+    if (dialog && k === 'Escape' && !dialog.forced && !dialog.busy) { close(); e.preventDefault(); return; }
     if (dir) { e.preventDefault(); walking = null; moveBy(...dir); }
     else if ((k === ' ' || k === 'Enter' || k === 'e' || k === 'E') && !dialog && e.target === play) { e.preventDefault(); interact(); }
   });
@@ -536,7 +711,7 @@ export function startGame(root, K, getLang) {
     walkTo(x, y);
   });
   $('.fg-start').addEventListener('click', () => { $('.fg-start').hidden = true; play.focus({ preventScroll: true }); });
-  $('.fg-again').addEventListener('click', () => { $('.fg-end').hidden = true; close(); reset(); });
+  $('.fg-again').addEventListener('click', () => { $('.fg-end').hidden = true; dialog = null; $('.fg-dialog').hidden = true; reset(); });
 
   // ---- drawing: a map on paper, people as tokens ----
   function draw() {
@@ -618,30 +793,52 @@ export function startGame(root, K, getLang) {
     const k = L.kind;
     if (e.type === 'event') return [k.event, e.title + (e.changes || []).map((c) => ' · ' + tr(L.pred[c.predicate] || '', { a: L.names[c.entity], b: L.names[c.set] || c.set })).join('')];
     if (e.type === 'facts') return [k.facts, e.changes.map((c) => tr(L.pred[c.predicate] || '{a}: {p}', { a: L.names[c.entity], b: L.names[c.set] || c.set, p: c.predicate })).join(', ')];
-    if (e.type === 'learn') return [k.learn, `${e.who.map((w) => L.names[w]).join(', ')} ← ${L.short[e.event] || e.event}`];
-    if (e.type === 'consequence') return e.over ? [k.over, L.c[e.id] || e.id] : [k.consequence, `${e.what} (${tr(L.ui.from, { t: when(e.comes) })})`];
-    if (e.type === 'relation') return [k.relation, e.ended ? `${L.names[e.people[0]]} · ${L.names[e.people[1]]}: ×` : `${L.names[e.people[0]]} · ${L.names[e.people[1]]}: ${e.bond}`];
+    if (e.type === 'learn') return [k.learn, `${e.who.map((w) => L.names[w]).join(', ')} ← ${L.short[e.event] || K.query.event(s, e.event)?.title || e.event}`];
+    if (e.type === 'knows') return [k.knows, `${L.names[e.knower] || e.knower} ← ${e.about || ''}`];
+    if (e.type === 'grudge') return [k.grudge, `${L.names[e.holder] || e.holder} → ${L.names[e.target] || e.target}${e.why ? `: ${e.why}` : ''}`];
+    if (e.type === 'consequence') return e.over ? [k.over, L.c[e.id] || entries.find((x) => x.type === 'consequence' && x.id === e.id && x.what)?.what || e.id] : [k.consequence, `${e.what} (${tr(L.ui.from, { t: when(e.comes) })})`];
+    if (e.type === 'relation') return [k.relation, `${L.names[e.people[0]]} · ${L.names[e.people[1]]}: ${e.ended ? '×' : e.bond || (e.views || []).map((v) => v.sees).filter(Boolean).join('; ')}`];
     return null;
   }
   function panel() {
     $('.fg-clock').textContent = when(clock);
-    const shown = entries.map((e, i) => [e, i]).filter(([e]) => e.type !== 'time').slice(-5).reverse();
+    // what a model foresaw shows once it happens as the event it became, not also as settled
+    const staged = (e) => e.type === 'consequence' && e.over && entries.some((x) => x.id === `${e.id}-done`);
+    const shown = entries.map((e, i) => [e, i]).filter(([e]) => e.type !== 'time' && !staged(e)).slice(-5).reverse();
     $('.fg-recs').innerHTML = shown.map(([e, i]) => { const r = entryRow(e); return r ? `<li class="${fresh.has(i) ? 'new' : ''}"><span class="k">${esc(r[0])}</span><span>${esc(r[1])}</span></li>` : ''; }).join('');
     fresh.clear();
     const evs = ['desertion', 'theft', 'rescue', 'walked'].filter(happened);
     $('.fg-know').innerHTML = `<thead><tr><th></th>${evs.map((e) => `<th scope="col">${esc(L.short[e])}</th>`).join('')}</tr></thead><tbody>${PEOPLE.map((p) => `<tr><th scope="row">${esc(L.names[p])}</th>${evs.map((e) => { const y = knows(p, e); return `<td class="${y ? 'y' : 'n'}">${y ? esc(L.ui.yes) : L.ui.no}</td>`; }).join('')}</tr>`).join('')}</tbody>`;
     const coming = K.query.consequences(s, { at: clock });
     $('.fg-come').innerHTML = coming.map((c) => `<li><span class="k">${c.comes <= clock ? esc(L.ui.due) : esc(tr(L.ui.from, { t: when(c.comes) }))}</span><span>${esc(c.what)}${c.unaware.length ? `<small>${esc(tr(L.ui.unaware, { who: c.unaware.map((w) => L.names[w]).join(', ') }))}</small>` : ''}</span></li>`).join('') || `<li><span class="none">${esc(L.ui.nothing)}</span></li>`;
+    const m = $('.fg-model');
+    m.hidden = !lastTurn; $('.fg-model-h').hidden = !lastTurn; $('.fg-model-h').textContent = L.free.head;
+    if (lastTurn) {
+      const F = L.free, nm = L.names[lastTurn.who];
+      m.innerHTML = `${lastTurn.replay ? `<p class="fg-mode">${esc(F.replay)}</p>` : ''}${lastTurn.kept.length ? `<div class="rec-sub">${esc(tr(F.kept, { who: nm }))}</div><ul class="recs">${lastTurn.kept.map((t) => `<li><span>${esc(t)}</span></li>`).join('')}</ul>` : ''}
+        <div class="rec-sub">${esc(F.dropped)}</div><ul class="recs back">${lastTurn.dropped.map((t) => `<li><span class="why">${esc(plain(t))}</span></li>`).join('') || `<li><span class="none">${esc(F.allIn)}</span></li>`}</ul>`;
+    }
     $('.fg-held').innerHTML = lastHeld.map((h) => `<li><s>${esc(h.text)}</s><span class="why">${esc(L.names[h.who])} · ${esc(L.ui.needs)}: ${h.parts.map((p) => `${esc(p.text)} → <b class="${p.ok ? 'ok' : 'no'}">${esc(p.ok ? L.ui.is : L.ui.isnt)}</b>`).join('; ')}</span></li>`).join('') || `<li><span class="none">${esc(L.ui.none)}</span></li>`;
   }
 
+  // the kernel's notes name people and events by id, in English: put the names in, and the common ones in Chinese
+  function plain(t) {
+    let out = t.replace(/[A-Za-z][\w.-]*\w/g, (w) => (L.names[w] && (w === 'you' || PEOPLE.includes(w) || RECTS[w] || w === 'stall' || w === 'river') ? L.names[w] : K.query.event(s, w) ? `“${K.query.event(s, w).title}”` : w));
+    if (L === TEXT.zh) {
+      out = out.replace(/ left out: /g, ' 没收下：').replace(/(\S+) has no reason to know of (“[^”]*”)/g, '$1没有理由知道$2')
+        .replace(/what (\S+) does is decided by someone else \(leave\)/g, '$1做什么由玩家决定').replace(/it is expected already/g, '已经在预期中')
+        .replace(/ is nobody known, left out/g, ' 不是认得的人，去掉了').replace(/ is no known event, left out/g, ' 不是认得的事件，去掉了')
+        .replace(/^settled: (.+) is nothing expected, left out$/, '了结：$1 不是预期中的事，去掉了');
+    }
+    return out.replace(/"“/g, '“').replace(/”"/g, '”');
+  }
   function setLang(l) {
     const next = TEXT[l] || TEXT.en;
     if (next === L) return;
     L = next;
     for (const el of root.querySelectorAll('[data-fg]')) el.textContent = L.ui[el.dataset.fg];
     // the world's names and titles are in the language it was made in: a new language starts the town again
-    $('.fg-end').hidden = true; close(); reset();
+    $('.fg-end').hidden = true; dialog = null; $('.fg-dialog').hidden = true; keysOpen = false; $('.fg-keys').hidden = true; reset();
   }
   for (const el of root.querySelectorAll('[data-fg]')) el.textContent = L.ui[el.dataset.fg];
   reset();

@@ -70,7 +70,7 @@ query.knowsOf(s, 'man', 'rescue');   // true
 query.knowsOf(s, 'wei', 'rescue');   // false
 ```
 
-一个完整的小宿主（两个玩家角色，没有历史包）：`node examples/minimal-host/story.mjs`。游戏也可以是宿主：[首页](https://taihoukai.github.io/CanonEngine/#game)上有一个 2D 小镇，镇上的人只说 `query.check` 认定他们知道的事。它只有[一个文件](site/js/ford-game.js)，只用内核。
+一个完整的小宿主（两个玩家角色，没有历史包）：`node examples/minimal-host/story.mjs`。游戏也可以是宿主：[首页](https://taihoukai.github.io/CanonEngine/#game)上有一个 2D 小镇，镇上的人写好的台词，只说 `query.check` 认定他们知道的事（[ford-game.js](site/js/ford-game.js)，只用内核）。也可以对他们说任何话：模型只凭内核认定这个人知道的事替他回答（`deliberate`），这段对话要经过 `read` 和 `foresee` 才进账本（[ford-free.js](site/js/ford-free.js)）。默认放录下的真实运行，也可以填自己的 key 实时玩。
 
 ## 里面有什么
 

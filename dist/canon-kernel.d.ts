@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.10.0";
+export declare const API_VERSION = "0.11.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1351,6 +1351,9 @@ export interface ForeseeInput {
 	limit?: number;
 	/** The host's own word on what it wants thought of (a genre, a tone, what to leave alone). */
 	guidance?: string;
+	/** People whose words and choices someone else decides (a player's character): no consequence has them do anything.
+	 *  One that would is left out; what happens to them is still thought of. */
+	leave?: Id[];
 	/** The world as the host describes it, beyond what the ledger holds: the setting, its customs and powers, who
 	 *  stands behind whom, what is usual there. The whole of it or the part that matters here; given to the model as
 	 *  it is. Consequences are thought of within it. */

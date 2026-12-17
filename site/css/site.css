@@ -241,9 +241,41 @@ html[lang^='zh'] .fg-dialog p { line-height: 1.7; }
 .fg-choices button { font: 600 14px var(--engine); padding: 7px 12px; border-radius: 6px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; }
 .fg-choices button:hover, .fg-choices button:focus-visible { background: var(--holds); }
 .fg-choices button.bye { border-color: var(--rule); color: var(--ink-3); }
+.fg-dialog { max-height: calc(100% - 24px); overflow-y: auto; }
+.fg-dialog .fg-said { color: var(--ink-3); font-size: 15px; }
+.fg-dialog .fg-err { font: 500 14px/1.5 var(--engine); color: #a3341f; }
+.fg-steps { margin: 8px 0 2px; padding: 0; list-style: none; font-size: 14px; display: grid; gap: 4px; }
+.fg-steps li { padding-left: 22px; position: relative; color: var(--ink-3); }
+.fg-steps li::before { content: '✓'; position: absolute; left: 4px; color: #0a6577; font-weight: 700; }
+.fg-steps li.now { color: var(--ink); font-weight: 600; }
+.fg-steps li.now::before { content: ''; left: 3px; top: 0.45em; width: 9px; height: 9px; border-radius: 50%; border: 2px solid #f1b84c; border-right-color: transparent; animation: fg-spin 0.8s linear infinite; }
+@keyframes fg-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fg-steps li.now::before { animation: none; } }
+.fg-say { display: flex; gap: 8px; margin-top: 12px; }
+.fg-say input { flex: 1; min-width: 0; font: 400 15px var(--engine); padding: 8px 10px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); }
+.fg-say .btn { padding: 8px 16px; font-size: 14px; }
+.fg-tries { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fg-tries .fg-mode { flex-basis: 100%; margin: 0; }
+.fg-try { font: 400 14px/1.4 var(--story); text-align: left; padding: 6px 10px; border-radius: 6px; border: 1.5px dashed #0a6577; background: #f2fbfc; color: var(--ink); cursor: pointer; }
+.fg-try:hover, .fg-try:focus-visible { background: #dff4f6; border-style: solid; }
+.fg-dialog .fg-mode, .fg-keys .fg-mode { font: 400 13px/1.5 var(--engine); color: var(--ink-3); margin-top: 8px; }
+.fg-link { font: 600 13px var(--engine); background: none; border: 0; padding: 0; color: #0a6577; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.fg-keys { position: absolute; inset: 0; background: rgba(12, 18, 34, 0.38); display: grid; place-items: center; padding: 12px; overflow: auto; }
+.fg-keys form { width: min(440px, 100%); background: var(--paper); border: 1.5px solid var(--ink); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; }
+.fg-keys b { font-size: 16px; }
+.fg-keys label { display: grid; grid-template-columns: 6.5em 1fr; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-2); }
+.fg-keys input:not([type='checkbox']), .fg-keys select { font: 400 14px var(--engine); padding: 6px 8px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); min-width: 0; }
+.fg-keys label.fg-chk { display: flex; gap: 6px; }
+.fg-world .rec-sub { font-size: 12px; color: var(--world-muted); margin: 6px 0 2px; }
+.fg-model .fg-mode { font-size: 12.5px; color: var(--world-muted); margin: 2px 0 4px; }
+.fg-world .fg-model .recs li { grid-template-columns: 1fr; font-weight: 400; }
+.fg-model .why, .fg-model .none { color: var(--world-muted); font: 400 12.5px/1.5 var(--engine); }
+.fg-model li:has(.none) { background: var(--world-2); box-shadow: none; border-color: transparent; }
 .fg-note { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 6px; }
 .fg-end { position: absolute; inset: 0; background: rgba(242, 244, 247, 0.96); padding: 28px; overflow: auto; }
 .fg-end .fg-end-h { font: 600 24px/1.3 var(--story); }
+.fg-end .fg-said { color: var(--ink-3); font-size: 15px; }
+.fg-end .fg-last { font: 400 17px/1.6 var(--story); margin: 2px 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
 .fg-end ul { margin: 10px 0 18px; padding-left: 18px; }
 .fg-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13.5px; color: var(--ink-3); }
 .fg-bar button { font: 600 13.5px var(--engine); border: 1px solid var(--rule); background: none; border-radius: 6px; padding: 5px 10px; cursor: pointer; color: var(--ink-2); }
@@ -439,7 +471,7 @@ html[lang^='zh'] .hub h1 { letter-spacing: 0; }
   .spread > .p, .spread > .w { display: block; grid-row: auto; padding-left: 28px; padding-right: 28px; }
   .spread > .p { padding-top: 36px; padding-bottom: 32px; }
   .spread > .w { padding-top: 36px; }
-  .spread > .w .told { background: var(--paper); color: var(--ink); margin: 28px -28px 0; padding: 18px 28px 22px; border-top: 0; }
+  .spread > .w .told { background: var(--paper); color: var(--ink); margin: 28px -22px 0; padding: 18px 22px 22px;   /* the bleed matches the panel's padding below (22px) */ border-top: 0; }
   .spread > .w .kept { margin-top: 0; border-top: 0; padding-top: 20px; }
   .hero-sub, .kept-sub { font-size: 17px; margin-top: 14px; }
   .answer .q { white-space: pre-wrap; overflow-wrap: anywhere; }

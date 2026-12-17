@@ -321,6 +321,24 @@ describe('reasoning: what comes of what happened', () => {
     expect(() => foresee.prepare(reduce(w(), []))).toThrow(/no event to think from/);
   });
 
+  it('FS7 leave: what a played person does is not foreseen for them; what happens to them is', () => {
+    const s = reduce(w(), led);
+    const plain = foresee.prepare(s, { idPrefix: 'f7' });
+    const step = foresee.prepare(s, { idPrefix: 'f7', leave: ['kol'] });
+    expect(step.messages[0].content).toContain('- leave: what the people in leave do is decided by someone else');
+    expect(plain.messages[0].content).not.toContain('- leave:');
+    expect(JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('{'))).leave).toEqual(['Kol [kol]']);
+    expect(JSON.parse(plain.messages[1].content.slice(plain.messages[1].content.indexOf('{')))).not.toHaveProperty('leave');
+    const r = foresee.accept(s, step, answer({ consequences: [
+      { what: 'Kol flees the village', because: ['poison'], by: ['kol'], to: [] },
+      { what: 'Ida tells the reeve who fouled the well', because: ['poison'], by: ['ida'], to: ['kol'], hostile: true },
+    ] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.entries.map((e) => (e as { what: string }).what)).toEqual(['Ida tells the reeve who fouled the well']);
+    expect(r.notes).toEqual(['"Kol flees the village" left out: what kol does is decided by someone else (leave)']);
+    expect(() => foresee.prepare(s, { leave: ['nobody'] })).toThrow(/unknown entity "nobody"/);
+  });
+
   it('FS2 an answer becomes consequence entries: something nobody does, something someone who knows does', () => {
     const s = reduce(w(), led);
     const step = foresee.prepare(s, { idPrefix: 'f2' });

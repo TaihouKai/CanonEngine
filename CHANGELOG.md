@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.76.0 — 2026-12-18
+
+Kernel interface 0.11.0. The extension's requests are unchanged.
+
+- **The home page game takes your own words.** Walking, the bread and the river still use no model. What you say to someone now goes to a model, and the kernel decides what reaches the ledger:
+  - the model thinks for that person from only what the kernel says they know (`deliberate`);
+  - the game writes the answer from that mind;
+  - the kernel reads the exchange and checks it (`read`), then says what may come of it (`foresee`).
+  The game decides who heard it (those in sight). Tell Maren who you are and she knows it, and the lines she may say change with it. Tell Voss and the game ends.
+- **Two sources for the model's answers.** By default the game replays runs recorded with a real model (DeepSeek V4.1 flash), and the kernel's checks run live on them. A recording is offered only where the model would be asked the same thing again, clock times aside. With their own key, a visitor plays live: DeepSeek, OpenRouter, Venice or any OpenAI-compatible API, called straight from the browser. The key stays in the browser, for the session unless the visitor asks for longer.
+- **The game words two steps its own way through `prompt.add`.** In this town, who Ilse is is an event of the ledger, so the game tells `read` that being told it is learning that event, and tells `foresee` that passing it on names that event as a cause.
+- **What was told is passed on with it.** The game keeps a record of which events someone learned of in each exchange. When a consequence informs someone of an exchange, they learn what was told in it as well. So once Maren tells Voss of your confession, Voss knows who you are. The model had been asked to name the event itself, and in the first runs it did not.
+- **The end screen shows the exchange that ended the game**, when it was one.
+- **`foresee` takes `leave`.** Played characters are decided by someone else: a consequence that has one of them do something is left out with a note. Without `leave` the request is as before. Why: the game's first live runs foresaw what the player would do next.
+- Home page on a phone: the story panel no longer sticks out 6 px to the right; its bleed now matches the panel's padding.
+- New end-to-end test `tests/e2e/home-game.mjs`. It covers the start layer, a scripted line, replays in both languages, the visitor's connection (against a local stand-in provider), a refused request, the arrest, word passing on (Maren tells Voss), and a phone's width.
+
 ## 1.75.0 — 2026-12-17
 
 Kernel interface 0.10.0. The extension sends the models the same requests as before.
