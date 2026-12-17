@@ -4,13 +4,13 @@
 // of it other than this one (scripts/check-boundary.mjs), so this list is what the kernel owes the code above it:
 // a name is added here on purpose, and one nothing uses any more is taken out.
 export * from './api';
-export { DELIBERATION_TEXT, MIND_FIELDS, deliberateSystem, mindOf } from './reasoning';
+export { DELIBERATION_TEXT, MIND_FIELDS, mindOf } from './reasoning';
 export { relationChanges, relationsRule } from './relating';
 export { lastsRule } from './lasting';
 export { checkClaim, claimsRule } from './claims';
 export { whoIsNew } from './newcomers';
 export { setDifference } from './reducer';
-export { cleanUntil, judgeTask, judgeTurn, type JudgeKeys, type JudgeOut, type RulingCore, type RulingExchange, type StatedOutcome } from './judging';
+export { cleanUntil, judgeTurn, type JudgeKeys, type JudgeOut, type RulingCore, type RulingExchange, type StatedOutcome } from './judging';
 export { applyCombat, settingNodes, emptyCombatState, fightNow, heldBy, holderOf, knowsNode, linksOf, statusesOf, styleOf, tiesOf, walkSetting, PRECEDENTS_EACH,
   type CombatState, type ComingHolder, type LinkNow, type Replayed, type StatusNow, type Style, type Walk, type WalkedNode } from './confrontation';
 export { PERCEIVE_KINDS, UNKNOWN } from './types';
@@ -37,6 +37,6 @@ export { grudgeId, grudgesNow } from './consequences';
 export type { Grudge } from './consequences';
 export { WorldIndex } from './world-query';
 export type { EntityStateView, HistoryRecordView, RelationBody } from './world-query';
-export { type FillOut, FILL_TASK, fillTurn } from './filling';
-export { type IdentifyOut, identifyTask, identifyTurn, thingCandidates, whoCandidates } from './identifying';
-export { type HolderOut, type MeantOut, type TouchOut, HOLDER_ROOM, HOLDER_TASK, MEANT_ROOM, MEANT_TASK, TOUCH_WORDS, holderKnown, holderTurns, holderVerdict, joinTouched, meantTurns, settleHolders, settleMeant, touchPassages, touchRoom, touchTask, touchTurn } from './setting-touch';
+export { type FillOut, fillTurn } from './filling';
+export { type IdentifyOut, identifyTurn, thingCandidates, whoCandidates } from './identifying';
+export { type HolderOut, type MeantOut, type TouchOut, HOLDER_ROOM, MEANT_ROOM, holderKnown, holderTurns, holderVerdict, joinTouched, meantTurns, settleHolders, settleMeant, touchPassages, touchRoom, touchTurn } from './setting-touch';

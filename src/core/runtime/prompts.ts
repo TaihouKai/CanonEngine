@@ -1,6 +1,6 @@
 // Internal task instructions and the scoped GM integration instruction (GM_INTEGRATION_RULES §2).
 
-import { claimsRule, deliberateSystem, lastsRule, relationsRule, timeRule } from '../kernel';
+import { claimsRule, lastsRule, prompts, relationsRule, timeRule } from '../kernel';
 import { voiceRule } from './voice';
 import { SETTING_HOLDER_TASK, SETTING_MEANT_TASK, SETTING_TOUCH_TASK } from '../setting/prompts';
 import { COMBAT_FILL_TASK, COMBAT_TASK, COMBAT_WHO_TASK, EVAL_COMBAT, EXTRACT_FIGHT } from '../combat/prompts';
@@ -209,10 +209,10 @@ SHAPE: {"abilities":[{"name":"","gist":"","text":"","parts":[{"part":"effect","t
 
   // User: smart characters only sounded clever and said what anyone would say; the GM writes every person in one pass
   // with the same effort. Here the people who think before they act get a pass of their own, before the reply.
-  mind: deliberateSystem({ language: 'the language of the context',
-    task: `The game master is about to write the next reply of a story. For each person in people (all of them think before they act), work out what THEY make of this moment and what they do in that reply — as that person would think it, not as you would. Inputs: people (name, description, mind: their 思考方式, nature: their 常态), context (the game master's engine context for this turn: the world, the scene, who knows what), last_reply (the end of the previous reply), player_message (what the player character just said and did), player_character.`,
+  mind: prompts.deliberate({ words: { language: 'the language of the context' }, parts: {
+    task: `TASK: The game master is about to write the next reply of a story. For each person in people (all of them think before they act), work out what THEY make of this moment and what they do in that reply — as that person would think it, not as you would. Inputs: people (name, description, mind: their 思考方式, nature: their 常态), context (the game master's engine context for this turn: the world, the scene, who knows what), last_reply (the end of the previous reply), player_message (what the player character just said and did), player_character.`,
     knowledge: `- Knowledge: only what the context says they know, plus what they see and hear in this scene, plus what their own power reaches as their nature and POWERS THAT PERCEIVE allow. Nothing else — not the player character's secrets otherwise, nor what the context gives as known only to others.
-- No story: never the original plot or events to come; never decide anything for the player character (their words, choices, feelings).` }),
+- No story: never the original plot or events to come; never decide anything for the player character (their words, choices, feelings).` } }).text,
 
   affiliations: `${COMMON}
 TASK: The player's Persona (persona) describes the player character at the start of a game. organizations lists every organization or group of this world the Persona names or may put them in (ref, name, aliases, what it is, its members as the world has them, and read: how an earlier reading took it, or null). For EACH one say how the Persona places the player character in it at the start of the game, from everything the Persona says — lines marked 本局设定 or "world change" (this game's changes of the world) included: they state facts of this game as much as any other line.

@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.9.0";
+export declare const API_VERSION = "0.10.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1145,6 +1145,38 @@ export interface CheckAnswer {
 	ok: boolean;
 	parts: CheckPart[];
 }
+/** One part of what a step tells the model. fixed: a step's prepare does not let it change. */
+export interface PromptPart {
+	id: string;
+	text: string;
+	fixed?: true;
+}
+/** A step's prompt: its words, its parts in order, and the text they make (the parts joined by line breaks; an
+ *  empty part is left out). */
+export interface Prompt<W = Record<string, string>> {
+	words: W;
+	parts: PromptPart[];
+	text: string;
+}
+/** How a caller changes a step's prompt. words: its own for some of the step's words; parts: a text in place of a
+ *  part, by id, or null (or '') to leave it out; add: sentences of its own, each a line, after the step's own rules
+ *  (before the shape of the answer where the prompt ends with it). */
+export interface PromptOptions<W = Record<string, string>> {
+	words?: Partial<W>;
+	parts?: Record<string, string | null>;
+	add?: string[];
+}
+interface IdentifyWords {
+	Msg: string;
+	msg: string;
+	sources: string;
+	madeUp: string;
+	playedToo: string;
+}
+interface TouchWords {
+	Msg: string;
+	msg: string;
+}
 interface RulingExchange {
 	actor: Id;
 	text: string;
@@ -1199,6 +1231,24 @@ export interface RulingCore {
 		precedent?: true;
 	}[];
 }
+interface JudgeWords {
+	writer: string;
+	prose: string;
+	sources: string;
+	ownSource: string;
+	messageIs: string;
+	liveJoin: string;
+	steps: string;
+	before: string;
+	anOutcome: string;
+	kMessage: string;
+	kOutcomes: string;
+	kFixed: string;
+	msg: string;
+	Played: string;
+	played: string;
+	author: string;
+}
 export interface Message {
 	role: "system" | "user" | "assistant";
 	content: string;
@@ -1229,6 +1279,10 @@ interface Answered {
 	cut?: boolean;
 }
 export interface ReadInput {
+	/** The wording of the request, changed: see `prompts`. */
+	prompt?: PromptOptions<{
+		language: string;
+	}>;
 	/** The text to read: narration, a message, a report. */
 	text: string;
 	/** Who wrote or said it, when that matters (an entity id), and what kind of text it is. */
@@ -1282,6 +1336,10 @@ export declare const read: {
 	accept(s: State, step: Step, answer: string, how?: Answered): ReadResult;
 };
 export interface ForeseeInput {
+	/** The wording of the request, changed: see `prompts`. */
+	prompt?: PromptOptions<{
+		language: string;
+	}>;
 	/** The events to think from (ids). Default: the latest five. */
 	events?: string[];
 	/** What one tick is in this world, in words: how the model counts time. */
@@ -1328,8 +1386,10 @@ export interface DeliberateInput {
 	known?: boolean;
 	/** Anything else the model should have: the scene, the world, who is where. */
 	background?: string;
-	/** Rules of the caller's own, added to the step's (one sentence each). */
-	rules?: string[];
+	/** The wording of the request, changed: see `prompts` (rules of your own: `add`). */
+	prompt?: PromptOptions<{
+		language: string;
+	}>;
 	language?: string;
 }
 /** One person's read of the moment. reads: what they notice or conclude (what), from what (basis), how sure, and how
@@ -1378,7 +1438,10 @@ export interface ChooseInput {
 	known?: boolean;
 	/** Anything else the model should have: the scene, the game's state in words. */
 	background?: string;
-	rules?: string[];
+	/** The wording of the request, changed: see `prompts` (rules of your own: `add`). */
+	prompt?: PromptOptions<{
+		language: string;
+	}>;
 	language?: string;
 }
 /** The options open to someone (their needs hold) and those held back, with the parts that failed. */
@@ -1408,6 +1471,8 @@ export declare const choose: {
 	accept(_s: State, step: Step, answer: string, how?: Answered): ChooseResult;
 };
 export interface JudgeInput {
+	/** The wording of the request, changed: see `prompts`. */
+	prompt?: PromptOptions<JudgePromptWords>;
 	/** What is given as done this turn, in words: by whoever plays the played ones, or by whoever starts the turn. */
 	message: string;
 	/** Those in the confrontation whose acts the message gives (someone plays them): they do nothing it does not
@@ -1475,6 +1540,10 @@ export declare const judge: {
 	accept(s: State, step: Step, answer: string, how?: Answered): JudgeResult;
 };
 export interface FillInput {
+	/** The wording of the request, changed: see `prompts`. */
+	prompt?: PromptOptions<{
+		language: string;
+	}>;
 	/** Whom to fill in (default: those in the confrontation under way). Only those who lack something are asked about. */
 	who?: Id[];
 	/** Those someone plays: how they act in a confrontation is their player's, so no way of acting is filled in for them. */
@@ -1502,6 +1571,8 @@ export declare const fill: {
 	accept(s: State, step: Step, answer: string, how?: Answered): FillResult;
 };
 export interface IdentifyInput {
+	/** The wording of the request, changed: see `prompts`. */
+	prompt?: PromptOptions<IdentifyPromptWords>;
 	/** The text that brings them in. */
 	text: string;
 	/** Those it shows without a name the world knows: how it calls them, a line about them, and its words about them. */
@@ -1553,6 +1624,13 @@ export declare const identify: {
 	accept(s: State, step: Step, answer: string, how?: Answered): IdentifyResult;
 };
 export interface TouchInput {
+	/** The wording of the request, changed: see `prompts`. */
+	prompt?: PromptOptions<TouchWords>;
+	/** The wording of the checks the reading carries (`prompts.holder`, `prompts.meant`). */
+	checkPrompts?: {
+		holder?: PromptOptions<Record<string, never>>;
+		meant?: PromptOptions<Record<string, never>>;
+	};
 	/** The text read. */
 	text: string;
 	/** Those whose own things the text may show (the scene): what belongs to them is offered too. */
@@ -1602,6 +1680,49 @@ export declare const touch: {
 	 *  a spirit's skill of hiding its presence). An ability is left out only when every check of it says so; one whose
 	 *  check has no usable answer (null for none) stays, with a note. */
 	settle(s: State, reading: TouchResult, answers: (string | null)[], how?: (Answered | undefined)[]): TouchResult;
+};
+export type JudgePromptWords = JudgeWords & {
+	language: string;
+};
+export type IdentifyPromptWords = IdentifyWords & {
+	language: string;
+};
+/** What each reasoning step tells the model, as parts you can read and change. prompts.<step>(options?) gives the
+ *  step's words, its parts in order and the text they make; give the same options as `prompt` in the step's input
+ *  and its request is written that way (touch's checks: `checkPrompts`). In a step's prepare the parts and words its
+ *  input and answer depend on are fixed (marked `fixed`; the language comes from the input). Here, alone, anything
+ *  may change: a host that sends requests of its own takes the text with its own words. */
+export declare const prompts: {
+	read: (o?: PromptOptions<{
+		language: string;
+	}>) => Prompt<{
+		language: string;
+	}>;
+	foresee: (o?: PromptOptions<{
+		language: string;
+	}>) => Prompt<{
+		language: string;
+	}>;
+	deliberate: (o?: PromptOptions<{
+		language: string;
+	}>) => Prompt<{
+		language: string;
+	}>;
+	choose: (o?: PromptOptions<{
+		language: string;
+	}>) => Prompt<{
+		language: string;
+	}>;
+	judge: (o?: PromptOptions<JudgePromptWords>) => Prompt<JudgePromptWords>;
+	fill: (o?: PromptOptions<{
+		language: string;
+	}>) => Prompt<{
+		language: string;
+	}>;
+	identify: (o?: PromptOptions<IdentifyPromptWords>) => Prompt<IdentifyPromptWords>;
+	touch: (o?: PromptOptions<TouchWords>) => Prompt<TouchWords>;
+	holder: (o?: PromptOptions<Record<string, never>>) => Prompt<Record<string, never>>;
+	meant: (o?: PromptOptions<Record<string, never>>) => Prompt<Record<string, never>>;
 };
 
 export {};

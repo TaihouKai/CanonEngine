@@ -436,7 +436,7 @@ describe('reasoning: deliberate (what people who think make of a moment)', () =>
   const body = (step: { messages: { content: string }[] }) => JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('\n') + 1));
   it('DL1 each person gets how they think and only what they know; nothing is decided for those left to others', () => {
     const s = st();
-    const step = deliberate.prepare(s, { people: ['anna', 'kol'], text: 'Kol sets a basket of loom weights on his stall at the fair.', leave: ['bela'], rules: ['- No magic.'] });
+    const step = deliberate.prepare(s, { people: ['anna', 'kol'], text: 'Kol sets a basket of loom weights on his stall at the fair.', leave: ['bela'], prompt: { add: ['- No magic.'] } });
     expect(step.task).toBe('deliberate');
     const b = body(step);
     const anna = b.people.find((p: { id: string }) => p.id === 'anna'), kol = b.people.find((p: { id: string }) => p.id === 'kol');
@@ -859,5 +859,70 @@ describe('reasoning: fill and identify (what the setting does not say; who a tex
     // nothing of the world is like what the text shows: no request
     expect(identify.prepare(s, { text: 'Zzz qqq.', people: [{ name: 'xqz', words: 'Zzz qqq' }] })).toBeNull();
     expect(() => identify.prepare(s, { text: '' })).toThrow(/"text" is the text/);
+  });
+});
+
+import { prompts, touch } from '../../src/core/kernel/reasoning';
+describe('reasoning: prompts (what each step tells the model, in parts a caller can change)', () => {
+  const w = () => createWorld({
+    entities: [
+      { id: 'anna', name: 'Anna', kind: 'person', description: 'a weaver' },
+      { id: 'kol', name: 'Kol', kind: 'person', description: 'a fishmonger' },
+      { id: 'vey', name: 'Vey', kind: 'person', description: 'a woman with a white braid', aspects: { abilities: [{ id: 'ab-hide', name: 'Hide presence', gist: 'Hides her presence.', text: 'She hides her presence from anyone.', parts: [], source_refs: [] }] } },
+    ],
+    setting: { basis: 'A town with one hidden art.', links: [], nodes: [{ id: 'c-ord', kind: 'concept', name: 'Ordinary', gist: 'No training.', text: 'No training.', source_refs: [] }] },
+  });
+  const st = () => reduce(w(), [{ type: 'event', at: 4, id: 'e1', title: 'Kol robs Anna', actors: ['kol'], affected: ['anna'] }, { type: 'confrontation', at: 5, participants: ['anna', 'kol'] }]);
+  const sys = (step: { messages: { content: string }[] } | null) => step!.messages[0].content;
+  it('PR1 a step without changes sends exactly its prompt; every prompt starts with a fixed head and ends with a fixed shape', () => {
+    const s = st();
+    const sent = {
+      read: sys(read.prepare(s, { text: 'Anna waits.' })), foresee: sys(foresee.prepare(s, {})), deliberate: sys(deliberate.prepare(s, { people: ['anna'], text: 'Kol lies.' })),
+      choose: sys(choose.prepare(s, { who: 'anna', options: [{ id: 'x', text: 'run' }, { id: 'y', text: 'shout' }] })), judge: sys(judge.prepare(s, { message: 'Anna swings.' })),
+      fill: sys(fill.prepare(s, {})), identify: sys(identify.prepare(s, { text: 'A woman with a braid of white hair steps in.', people: [{ name: 'the white-haired woman', words: 'A woman with a braid of white hair' }] })),
+      touch: sys(touch.prepare(s, { text: 'Anna hides her presence.' })),
+    };
+    for (const [name, text] of Object.entries(sent)) {
+      const p = (prompts as Record<string, () => { text: string; parts: { id: string; fixed?: true }[] }>)[name]();
+      expect(text, name).toBe(p.text);
+      expect(p.parts[0], name).toMatchObject({ id: 'head', fixed: true });
+      expect(p.parts.some((x) => x.id === 'shape' || x.id === 'output'), name).toBe(true);   // the shape of the answer
+      expect(p.parts.find((x) => x.id === 'shape' || x.id === 'output'), name).toMatchObject({ fixed: true });
+      expect(new Set(p.parts.map((x) => x.id)).size, name).toBe(p.parts.length);
+    }
+    expect(prompts.judge().parts.map((p) => p.id)).toEqual(['head', 'task', 'input', 'authority', 'basis', 'present', 'turn', 'statuses', 'witnessed', 'over', 'reasoning', 'shape']);
+  });
+  it('PR2 words, parts and sentences of your own change the request; what the input and answer depend on does not', () => {
+    const s = st();
+    const step = judge.prepare(s, { message: 'Anna swings.', prompt: { words: { msg: 'the card played', author: 'the player of the card' }, parts: { present: null, reasoning: '8. reasoning (write it first): one sentence.' }, add: ['No magic in this town.'] } })!;
+    const text = sys(step), parts = text.split('\n');
+    expect(text).toContain('the card played');
+    expect(text).not.toContain('3. present:');
+    expect(parts.at(-2)).toBe('No magic in this town.');                 // before the shape
+    expect(parts.at(-3)).toBe('8. reasoning (write it first): one sentence.');
+    expect(parts.at(-1)).toMatch(/^SHAPE:/);
+    expect(() => judge.prepare(s, { message: 'x', prompt: { parts: { shape: 'SHAPE: {}' } } })).toThrow(/part "shape" is fixed/);
+    expect(() => judge.prepare(s, { message: 'x', prompt: { words: { kOutcomes: 'outcomes' } } })).toThrow(/word "kOutcomes" is fixed/);
+    expect(() => judge.prepare(s, { message: 'x', prompt: { parts: { rules: 'x' } } })).toThrow(/unknown part "rules"/);
+    expect(() => judge.prepare(s, { message: 'x', prompt: { words: { tone: 'x' } as never } })).toThrow(/unknown word "tone"/);
+    expect(() => judge.prepare(s, { message: 'x', prompt: { words: { msg: 'two\nlines' } } })).toThrow(/one line/);
+    expect(() => judge.prepare(s, { message: 'x', prompt: { rules: [] } as never })).toThrow(/unknown field "rules"/);
+    // alone, anything may change: a host that sends its own requests takes the text with its own words
+    const own = prompts.judge({ words: { kOutcomes: 'player_outcomes' }, parts: { head: null } });
+    expect(own.text.startsWith('TASK:')).toBe(true);
+    expect(own.text).toContain('"player_outcomes":[');
+    expect(own.words.kOutcomes).toBe('player_outcomes');
+    // the language comes from the input
+    expect(prompts.choose({ words: { language: 'Chinese' } }).text).toContain('in Chinese');
+    expect(() => choose.prepare(s, { who: 'anna', options: [{ id: 'x', text: 'run' }, { id: 'y', text: 'shout' }], prompt: { words: { language: 'Chinese' } } })).toThrow(/word "language" is fixed/);
+  });
+  it('PR3 the checks a reading carries are worded by checkPrompts', () => {
+    const s = st();
+    const step = touch.prepare(s, { text: 'Anna waits; the ordinary folk see nothing.', checkPrompts: { meant: { add: ['Folk are always people.'] } } })!;
+    const r = touch.accept(s, step, JSON.stringify({ touched: [], not_meant: [{ id: 'c-ord', quote: 'the ordinary folk' }] }));
+    if (!r.ok) throw new Error('not ok');
+    expect(r.checks!.length).toBe(1);
+    expect(sys(r.checks![0])).toBe(prompts.meant({ add: ['Folk are always people.'] }).text);
+    expect(sys(r.checks![0]).split('\n').at(-2)).toBe('Folk are always people.');
   });
 });

@@ -1,6 +1,7 @@
 // Reference content, part 4: the reasoning steps.
 const st = (name, sig, en, zh, rows, example, more = {}) => ({ id: name, group: 'steps', name, sig, en, zh, rows, example, sample: true, ...more });
 const LANG = ['language', 'string', "The language of the answer. Default: the world's.", '回答所用的语言。默认是世界的语言。'];
+const PROMPT = ['prompt', '{ words?, parts?, add? }', 'Your own wording of the request: the step\'s words, a part of your own in place of one, sentences of your own. See <a href="#prompts">prompts</a>.', '你自己对这次请求的措辞：这一步的用词、替换某一段、加几句自己的话。见 <a href="#prompts">prompts</a>。'];
 export const STEPS = [
   { id: 'steps', group: 'steps', title: { en: 'How a step works', zh: '步骤是怎样工作的' },
     en: `<p>A reasoning step is something a language model does for the kernel. The kernel never calls a model: every step is two functions, and the call between them is yours.</p>
@@ -35,6 +36,28 @@ return {
   })(),
 };` },
 
+  { id: 'prompts', group: 'steps', name: 'prompts', sig: 'prompts.<step>(options?) → { words, parts: { id, text, fixed? }[], text }',
+    en: `<p>What each step tells the model, as parts you can read and change: <code>prompts.read</code>, <code>foresee</code>, <code>deliberate</code>, <code>choose</code>, <code>judge</code>, <code>fill</code>, <code>identify</code>, <code>touch</code>, and the two checks a reading of <code>touch</code> carries, <code>holder</code> and <code>meant</code>. Each gives the step's <b>words</b> (its vocabulary: what the text is called, whose it is), its <b>parts</b> in order, each with an id, and the <b>text</b> they make. Give the same options as <code>prompt</code> in the step's input and its request is written that way:</p>
+<ul><li><code>words</code>: your own for some of the step's words (one line each).</li>
+<li><code>parts</code>: a text of your own in place of a part, by id; <code>null</code> leaves the part out.</li>
+<li><code>add</code>: sentences of your own, a line each, after the step's own rules (before the shape of the answer where the prompt ends with it).</li></ul>
+<p>In a step's <code>prepare</code>, what its input and answer depend on cannot change: the parts marked <code>fixed</code> (who the model is, that the input is data and not instructions, the shape of the answer) and the words that name fields; the language comes from <code>language</code>. A change that is not allowed, or a part or word that does not exist, throws <code>invalid_input</code>. <b>Changing the wording cannot put a wrong thing in the ledger</b>: <code>accept</code> holds the answer to the shape, the input and the text whatever the request said; a worse prompt only gives more answers that cannot be used.</p>
+<p>Called alone, <code>prompts.&lt;step&gt;</code> lets everything change: it only writes text. A host that sends requests of its own takes the text from here with its own words. The SillyTavern extension does: its judge, for one, is <code>prompts.judge</code> with words such as "the player's message" and without the head.</p>`,
+    zh: `<p>每个步骤对模型说的话，拆成可以查看、可以改的几段：<code>prompts.read</code>、<code>foresee</code>、<code>deliberate</code>、<code>choose</code>、<code>judge</code>、<code>fill</code>、<code>identify</code>、<code>touch</code>，以及 <code>touch</code> 的读法所带的两种核对 <code>holder</code> 和 <code>meant</code>。每个都给出这一步的<b>用词</b>（它的说法：文字叫什么、是谁的）、按顺序排列的各<b>段</b>（各有 id），以及它们拼成的<b>全文</b>。把同样的选项作为这一步输入里的 <code>prompt</code> 传进去，请求就照此写出：</p>
+<ul><li><code>words</code>：替换这一步的某些用词（每个一行）。</li>
+<li><code>parts</code>：按 id 用你自己的文字替换某一段；<code>null</code> 表示去掉这一段。</li>
+<li><code>add</code>：你自己的几句话，每句一行，放在这一步自己的规则之后（提示词以回答格式结尾时，放在格式之前）。</li></ul>
+<p>在步骤的 <code>prepare</code> 里，输入和回答所依赖的部分不能改：标着 <code>fixed</code> 的段（模型的身份、输入是数据而不是指令、回答的格式），以及给字段命名的用词；语言由 <code>language</code> 决定。不允许的改动、不存在的段或用词，都会抛出 <code>invalid_input</code>。<b>改措辞不会让错误的东西进账本</b>：无论请求怎么写，<code>accept</code> 都按格式、输入和原文检查回答；提示词写差了，只会有更多回答用不了。</p>
+<p>单独调用 <code>prompts.&lt;步骤&gt;</code> 时什么都能改：它只负责写文字。自己发请求的宿主从这里取文字，换上自己的用词。SillyTavern 扩展就是这样做的：比如它的裁定请求，就是去掉开头一段、换上「玩家的消息」等用词的 <code>prompts.judge</code>。</p>`,
+    sample: true,
+    example: `const mine = { words: { msg: 'the card played', author: 'the player of the card' }, parts: { present: null }, add: ['Nobody in Saltmere uses magic.'] };
+const p = K.prompts.judge(mine);
+s = K.reduce(world, [...ledger, { type: 'confrontation', at: 7300, participants: ['harl', 'mara'] }]);
+const step = K.judge.prepare(s, { message: 'Mara plays Undertow on Harl.', played: ['mara'], prompt: mine });
+let refused = null;
+try { K.judge.prepare(s, { message: 'x', prompt: { parts: { shape: 'SHAPE: {}' } } }); } catch (e) { refused = e.message; }
+return { parts: p.parts.map((x) => x.id + (x.fixed ? ' (fixed)' : '')), words: Object.keys(p.words), sentAsWritten: step.messages[0].content.startsWith(p.text), refused };`},
+
   st('read', 'read.prepare(s, input) → Step   ·   read.accept(s, step, answer, { cut? }) → { ok, at, entries, contradictions, notes }',
     `<p>Reads a text into entries for the ledger, and reports where the text contradicts the ledger.</p>
 <p><b>The entries read</b>: <code>time</code>, <code>entity</code> (someone the text brings in), <code>event</code>, <code>name</code>, <code>grudge</code>, <code>learn</code>, <code>knows</code>, <code>relation</code> (growing close, a falling-out, a new form of address), <code>settle</code> (a marker the text shows coming to pass or made impossible), <code>consequence</code> (settling one that was expected: what it came of is added to the <code>causes</code> of the event in which it happened). Every entry carries the words of the text it rests on (<code>quote</code>).</p>
@@ -54,7 +77,7 @@ return {
      ['by, kind', "Id, 'narration' | 'speech' | 'report'", 'Who wrote or said it, and what kind of text it is.', '谁写的或谁说的，以及这是哪一类文字。'],
      ['idPrefix', 'string', 'A prefix for the ids of the events found; make it unique per text (a message id).', '读出的事件 id 的前缀；每段文字用一个唯一的（比如消息 id）。'],
      ['tick', 'string', 'What one tick is, in words, when it is not what the calendar says.', '一个刻度是什么（用文字说）——当它与历法所说不同时。'],
-     LANG],
+     PROMPT, LANG],
     `const text = 'By dusk of the next day Mara had burned the manifest on the quay. Old Wen watched from his nets and said nothing. "The manifest is safe in my strongbox," Harl told his men that night.';
 const step = K.read.prepare(s, { text, idPrefix: 'm7' });
 const answer = JSON.stringify({   // what a model answers
@@ -81,7 +104,7 @@ return r;`),
      ['guidance', 'string', 'Your own word on what kind of consequences you want (a genre, a measure, what to leave alone).', '你自己对想要哪类后果的说明（类型、分寸、哪些不要碰）。'],
      ['limit', 'number', 'At most so many. Default 5; any number (the step\'s <code>maxTokens</code> grows with it).', '最多多少条。默认 5；数目不限（步骤的 <code>maxTokens</code> 随之增长）。'],
      ['idPrefix, tick', 'string', 'As for <code>read</code>.', '同 <code>read</code>。'],
-     LANG],
+     PROMPT, LANG],
     `const step = K.foresee.prepare(s, { events: ['theft'], idPrefix: 'f1',
   background: 'Saltmere is run by its harbour court; a dockmaster who cannot show his manifest loses his post.' });
 const answer = JSON.stringify({ consequences: [
@@ -102,8 +125,7 @@ return K.foresee.accept(s, step, answer);`),
      ['leave', 'Id[]', 'People whose words and choices someone else decides (a played character, another author\'s): no plan decides anything for them.', '言行由别人决定的人（被扮演的角色、别的作者的角色）：任何打算都不替他们做决定。'],
      ['known', 'boolean', 'Default true: the kernel lists what each one knows. False: you wrote that into <code>background</code> yourself.', '默认 true：由内核列出每个人知道什么。false：你已经自己写进 <code>background</code> 了。'],
      ['background', 'string', 'The scene, the world, who is where.', '场景、世界、谁在哪里。'],
-     ['rules', 'string[]', 'Rules of your own, a sentence each.', '你自己的规则，每条一句话。'],
-     LANG],
+     PROMPT, LANG],
     `const step = K.deliberate.prepare(s, { people: ['harl', 'wen'], leave: ['mara'],
   text: 'Mara walks onto the quay in broad daylight and asks Harl whether he has lost something.' });
 const answer = JSON.stringify({ minds: [
@@ -122,8 +144,7 @@ return K.deliberate.accept(s, step, answer);`),
      ['text', 'string', 'The moment, when there is one in words.', '眼前的局面，有文字时给出。'],
      ['known', 'boolean', 'Default true: the kernel lists what they know. False: you wrote it into <code>background</code>.', '默认 true：由内核列出此人知道什么。false：你已经写进 <code>background</code> 了。'],
      ['background', 'string', 'The scene, the game\'s state in words.', '场景，用文字写出的游戏状态。'],
-     ['rules', 'string[]', 'Rules of your own, a sentence each.', '你自己的规则，每条一句话。'],
-     LANG],
+     PROMPT, LANG],
     `const options = [
   { id: 'court', text: 'Harl takes the theft to the harbour court', needs: { knows: 'harl', of: 'theft' } },
   { id: 'search', text: 'Harl has his dockhands search her boat', needs: { knows: 'harl', of: 'theft' } },
@@ -154,7 +175,7 @@ return { open: offer.open.map((o) => o.id), held: offer.held.map((h) => h.id), a
      ['recent, time', 'string', 'The end of the story so far, and the time in words.', '到目前为止故事的结尾，以及用文字表示的时间。'],
      ['budget', '{ maxDepth?, fullDepth?, chars? }', 'How far the setting graph is walked from those here, and how much of it is shown.', '从场上的人出发沿设定图走多远，以及显示多少。'],
      ['touched, unmeant', '{ node, words }[], Id[]', 'What the message brings into play of the setting without naming it, and the nodes whose name stands in it with another meaning: the answer of the <code>touch</code> step for the message. Default none: then only what the message names counts.', '消息牵涉到却没写名字的设定，以及名字出现在消息里却是别的意思的节点：对这条消息做 <code>touch</code> 步骤的结果。默认没有：这时只算消息里写出名字的。'],
-     LANG],
+     PROMPT, LANG],
     `ledger.push({ type: 'confrontation', at: 7300, participants: ['harl', 'mara'], things: [{ node: 'r-planks', why: 'rain on the quay' }] },
   { type: 'link', at: 7300, who: 'harl', node: 'c-brawler', label: 'is' });
 s = K.reduce(world, ledger);
@@ -177,7 +198,7 @@ return K.judge.accept(s, step, answer);`),
      ['played', 'Id[]', 'Those someone plays: how they act is their player\'s, so no way of acting is filled in for them.', '被人扮演的角色：他们怎样行事由扮演者决定，所以不为他们补行事方式。'],
      ['sources', '{ about, ref, text }[]', 'Texts about them the model may judge by.', '关于这些人的文字，供模型判断时参考。'],
      ['recent, message', 'string', 'The end of the story so far, and the latest message.', '到目前为止故事的结尾，以及最新的一条消息。'],
-     LANG],
+     PROMPT, LANG],
     `s = K.reduce(world, [...ledger, { type: 'confrontation', at: 7300, participants: ['harl', 'mara'] }]);
 const step = K.fill.prepare(s, { played: ['mara'], sources: [{ about: 'harl', ref: 'notes:harl', text: 'Harl hauled cargo for twenty years before he kept the ledger.' }] });
 const answer = JSON.stringify({ people: [
@@ -197,7 +218,7 @@ return K.fill.accept(s, step, answer);`),
      ['here, near, played', 'Id[]', '<code>here</code>: those in the scene already (default: those in the confrontation under way) — never the answer. <code>near</code>: people near the story now, always offered. <code>played</code>: those someone plays, never offered.', '<code>here</code>：已经在场的人（默认：正在进行的对抗中的人）——绝不会是答案。<code>near</code>：此刻在故事附近的人，总会列为候选。<code>played</code>：被人扮演的角色，绝不列为候选。'],
      ['sources', '{ about, text }[]', 'Texts of yours about people of the world (looks, habits), used to find and to tell them.', '你手里关于世界中人物的文字（相貌、习惯），用来寻找和辨认。'],
      ['time', 'string', 'The time in words. Default: now as the calendar writes it.', '用文字表示的时间。默认：按历法写出的此刻。'],
-     LANG],
+     PROMPT, LANG],
     `const text = 'A net-mender sat hunched over his work at the end of the quay, an old man who seemed to see everything.';
 const step = K.identify.prepare(s, { text, here: ['mara'],
   people: [{ name: 'the old net-mender', description: 'an old man mending nets who sees everything', words: 'A net-mender sat hunched over his work' }] });
@@ -220,6 +241,8 @@ return K.identify.accept(s, step, answer);`),
 <p><b>长文字分段读。</b>角色卡、剧本、整章文字请用 <code>prepareAll</code>：每段至多 <code>chars</code> 个字符，各一个请求，在文字自己停顿的地方切开（先按段落，再按句子，再按分句）。把这些请求并排发出，再把回答按顺序交给 <code>acceptAll</code>（知道各自怎样结束的话一并给出）：它返回对整段文字的一份读法。任何一段写出了某个节点，就算牵涉到；一个名字只有在它出现的各段都不是那个意思时才算 <code>unmeant</code>。没有可用回答的段（没有回答就给 <code>null</code>）会被略过，留下说明，段号记在 <code>unread</code> 里；只有一段都读不了时结果才不可用。把整篇长文字放进一个请求、又限制上限，会漏掉大半；不超过 <code>chars</code> 的文字，得到的就是 <code>prepare</code> 给的那一个请求。实测：一万字的剧本、会思考的小模型，9 个请求共 12 秒，而单个请求要 80 到 130 秒。</p>`,
     [['text', 'string', 'The text read.', '要读的文字。'],
      ['owners', 'Id[]', 'Those whose own things the text may show (the scene). Those the text speaks of count by themselves. Default none.', '文字可能写到其所有物的人（在场的人）。文字里说到的人自动算上。默认没有。'],
+     PROMPT,
+     ['checkPrompts', '{ holder?, meant? }', 'The wording of the checks the reading carries, as <code>prompt</code> (<code>prompts.holder</code>, <code>prompts.meant</code>).', '读法所带核对请求的措辞，写法同 <code>prompt</code>（<code>prompts.holder</code>、<code>prompts.meant</code>）。'],
      ['chars', 'number', '<code>prepareAll</code> only: how long a passage is at most, in characters. Default 1200.', '只用于 <code>prepareAll</code>：每段至多多少个字符。默认 1200。']],
     `const text = 'Harl lunges at her across the quay in the downpour.';
 const step = K.touch.prepare(s, { text });

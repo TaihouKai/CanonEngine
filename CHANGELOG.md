@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.75.0 — 2026-12-17
+
+Kernel interface 0.10.0. The extension sends the models the same requests as before.
+
+- **Every reasoning step's request can be worded by the caller.** New `prompts`: each step's prompt as its words (its vocabulary: what the text is called, whose it is), its parts in order with ids, and the text they make. A step's input takes the same options as `prompt`: other words, a part of your own in place of one (or none), sentences of your own after the step's rules. `touch` also takes `checkPrompts` for its two checks. What a step's input and answer depend on stays fixed in `prepare`: the opening part (who the model is, that the input is data and not instructions), the shape of the answer, the words that name fields, and the language. Changing the wording cannot put a wrong thing in the ledger, because `accept` checks the answer the same way whatever the request said.
+- **The SillyTavern extension uses the same entry.** Its judge, its identification of newcomers to a fight, its filling in, its reading of the setting and its two checks, and its "minds" pass are `prompts.<step>` with the extension's own words and parts. Before, the extension called internal builders to get these texts. The requests are byte for byte what they were.
+- **Breaking:** `deliberate` and `choose` no longer take `rules`. Give them as `prompt: { add: [...] }`; they now stand after the step's own rules instead of between them.
+- What the kernel's own steps send without a `prompt` is unchanged, checked request by request for every step on three calendars and two languages.
+
 ## 1.74.0 — 2026-12-17
 
 Kernel interface 0.9.0. The extension sends the models the same requests as before.

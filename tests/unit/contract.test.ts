@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.9.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.10.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -20,7 +20,8 @@ describe('the public interface holds', () => {
   });
 
   it('CT2 the exported names are these', () => {
-    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'query', 'read', 'reduce', 'touch']);
+    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'prompts', 'query', 'read', 'reduce', 'touch']);
+    expect(Object.keys(api.prompts).sort()).toEqual(['choose', 'deliberate', 'fill', 'foresee', 'holder', 'identify', 'judge', 'meant', 'read', 'touch']);
     expect(Object.keys(api.query).sort()).toEqual(['check', 'confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.foresee).sort()).toEqual(['accept', 'prepare']);
@@ -30,7 +31,7 @@ describe('the public interface holds', () => {
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.touch).sort()).toEqual(['accept', 'acceptAll', 'prepare', 'prepareAll', 'settle']);
-    expect(api.API_VERSION).toMatch(/^0[.]9[.]\d+$/);   // the fixture is contract-0.9: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]10[.]\d+$/);   // the fixture is contract-0.10: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {
@@ -66,7 +67,7 @@ describe('the kernel runs in a bare engine', () => {
     const out = runInContext(`(function (req) { var K = CanonKernel, s = K.reduce(K.createWorld(req.world), req.entries);
       var step = K.read.prepare(s, { text: 'Old Wen sat down on 石头.', idPrefix: 'm' });
       var r = K.read.accept(s, step, JSON.stringify({ events: [{ title: 'Wen sits', quote: 'Old Wen sat down', actors: ['wen'] }], new_entities: [{ ref: 'n1', name: '石头', kind: 'object' }] }));
-      return JSON.stringify({ api: K.API_VERSION, answers: req.ask.map(function (q) { var at = q.op.split('.'); return (at[1] ? K[at[0]][at[1]] : K.query[q.op]).apply(null, [s].concat(q.args)); }), read: r.ok && r.entries.length });
+      return JSON.stringify({ api: K.API_VERSION, answers: req.ask.map(function (q) { var at = q.op.split('.'); return at[0] === 'prompts' ? K.prompts[at[1]].apply(null, q.args) : (at[1] ? K[at[0]][at[1]] : K.query[q.op]).apply(null, [s].concat(q.args)); }), read: r.ok && r.entries.length });
     })(${JSON.stringify(golden.request)})`, ctx);
     expect(JSON.parse(out)).toEqual({ api: api.API_VERSION, answers: golden.answer.answers, read: 2 });
   }, 120000);

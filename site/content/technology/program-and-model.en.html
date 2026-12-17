@@ -40,6 +40,6 @@
 <ul>
 <li><strong>Guaranteed:</strong> nothing a model returns enters the ledger without passing <code>accept</code>. An entry cannot cite text that is not there, refer to something that does not exist, or break the type of a fact.</li>
 <li><strong>Not guaranteed:</strong> that an accepted answer is right. A plausible misreading with a real quote passes. Checks bound errors; they do not make a reading certain.</li>
-<li><strong>Model dependence:</strong> the prompts were tuned on fast, inexpensive models, the ones a player can afford to call several times a turn. Another model may need another setting of thinking, and may be better or worse at a given step. The steps are tested with written answers, which proves the checks and not any model.</li>
+<li><strong>Model dependence:</strong> the prompts were tuned on fast, inexpensive models, the ones a player can afford to call several times a turn. Another model may need another setting of thinking, and may be better or worse at a given step. The steps are tested with written answers, which proves the checks and not any model. Where a model needs other wording, a caller can change it: each step's prompt comes in named parts and words (<a href="../../api/#prompts"><code>prompts</code></a>), and the checks hold whatever the request says.</li>
 <li><strong>Cost:</strong> more requests than a single-prompt design. See <a href="../cost-and-reliability/">Cost, latency and what can go wrong</a>.</li>
 </ul>
