@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.78.0 — 2026-12-18
+
+Kernel interface 0.13.0. The extension's requests are unchanged.
+
+- **Engine: `foresee` takes `fixed`.** These are the same lines as `read`'s and `judge`'s: what must not come about. The model is told that no consequence brings one about. It does not always hold to that: in the home page game it twice foresaw "Captain Voss bleeds out and dies" with the line in front of it. A consequence is a sentence, with no facts for code to check, so a host that stages one as it stands should read that sentence with `read`'s `fixed` first. The reference says so. Without `fixed`, the request is as before.
+- **The home page game: what you do is an attempt.** Beside Say there is Do. The writer is told to carry the act out as she means it, so a cut throat kills; it is not told what the town needs. That is the world's to keep:
+  - The town has one fixed event: on the fourth day the garrison searches the inn, and it needs Captain Voss and Maren alive. The world panel shows it under "Still to come".
+  - A draft in which one of them dies is found by the kernel's `read` with `fixed` (`broken`) and sent back. The second draft falls short by a cause outside her: a corporal comes round the corner, a dockhand swings a coil of rope. The panel shows the struck-out draft, why, and the code's answer.
+  - A consequence foreseen for them is read the same way, and one that would end their life is left out.
+  - Hester is needed by nothing fixed. The same act kills her, the ledger says she is dead, and the town goes on without her: no bread, no talk, and the dead are gray on the map.
+  There are no scripted choices: what you type is what you try. The recorded runs now hold five acts per language beside the eight things said, all from real runs on DeepSeek V4.1 flash.
+- **The home page story: a fifth beat.** That night you wait for Voss below the weir with a knife; the boy comes running and calls your name, and the blade opens his coat, not his throat. The draft in which he drowns is computed as sent back in the page: the kernel's `read`, given the draft and the story's fixed event, reports it `broken`.
+- Home page game fixes: a grudge that came due was settled as if it were a consequence, and the kernel refused the entry; "the the garrison" in the notes.
+
 ## 1.77.0 — 2026-12-18
 
 Kernel interface 0.12.0.

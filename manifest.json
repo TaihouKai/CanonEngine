@@ -6,7 +6,7 @@
     "js": "dist/index.js",
     "css": "style.css",
     "author": "CanonEngine contributors",
-    "version": "1.77.0",
+    "version": "1.78.0",
     "homePage": "https://github.com/TaihouKai/CanonEngine",
     "auto_update": false,
     "generate_interceptor": "canonEngineGenerateInterceptor"

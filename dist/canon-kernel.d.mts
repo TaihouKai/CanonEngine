@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.12.0";
+export declare const API_VERSION = "0.13.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1380,6 +1380,18 @@ export interface ForeseeInput {
 	 *  stands behind whom, what is usual there. The whole of it or the part that matters here; given to the model as
 	 *  it is. Consequences are thought of within it. */
 	background?: string;
+	/** What must not come about (the same lines as read's and judge's `fixed`): something later brings it about, or
+	 *  needs it not to (someone alive for it). The model is told that no consequence brings one about. It does not
+	 *  always hold to it, and a consequence is a sentence with no facts for code to check: a host that stages one as it
+	 *  stands reads that sentence with read's `fixed` first. Told only when given. */
+	fixed?: {
+		ref: string;
+		entity: Id;
+		predicate: Id;
+		op?: "set" | "add" | "remove";
+		value?: FactValue;
+		only_by: string;
+	}[];
 }
 export type ForeseeResult = 
 /** entries: consequence entries, ready to append, each one after the entity entries of those it brings in.

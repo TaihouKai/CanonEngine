@@ -260,6 +260,10 @@ html[lang^='zh'] .fg-dialog p { line-height: 1.7; }
 .fg-tries .fg-mode { flex-basis: 100%; margin: 0; }
 .fg-try { font: 400 14px/1.4 var(--story); text-align: left; padding: 6px 10px; border-radius: 6px; border: 1.5px dashed #0a6577; background: #f2fbfc; color: var(--ink); cursor: pointer; }
 .fg-try:hover, .fg-try:focus-visible { background: #dff4f6; border-style: solid; }
+.fg-try.do { font-style: italic; }
+.fg-try.do b { font: 700 12px/1 var(--engine); font-style: normal; text-transform: uppercase; letter-spacing: .04em; padding: 2px 5px; margin-right: 4px; border-radius: 3px; background: var(--ink); color: #fff; vertical-align: 1px; }
+.recs li.fixed { box-shadow: inset 3px 0 0 var(--holds); padding-left: 10px; }
+.recs li.fixed small { display: block; margin-top: 2px; color: var(--world-muted); font-size: 12.5px; }
 .fg-dialog .fg-mode, .fg-keys .fg-mode { font: 400 13px/1.5 var(--engine); color: var(--ink-3); margin-top: 8px; }
 .fg-link { font: 600 13px var(--engine); background: none; border: 0; padding: 0; color: #0a6577; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .fg-keys { position: absolute; inset: 0; background: rgba(12, 18, 34, 0.38); display: grid; place-items: center; padding: 12px; overflow: auto; }

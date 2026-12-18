@@ -36,10 +36,18 @@ function drawStory(fresh) {
   const ledger = [...S.start, ...S.beats.slice(0, beat + 1).flatMap((b) => b.entries)];
   const s = K.reduce(K.createWorld(S.world), ledger);
   $('clock').textContent = when(K.query.now(s));
-  // a draft line is sent back when the kernel says its speaker does not know what the line needs them to know
-  const d = S.beats[beat].draft, back = !!d && !K.query.knowsOf(s, d.who, d.event);
+  // a draft line is sent back when the kernel says its speaker does not know what the line needs them to know; a draft
+  // of what the player does, when the kernel's read finds it brings about what must not come about (fixed → broken)
+  const d = S.beats[beat].draft;
+  let back = false, code = '';
+  if (d?.fixed) {
+    const before = K.reduce(K.createWorld(S.world), [...S.start, ...S.beats.slice(0, beat).flatMap((b) => b.entries)]);
+    const r = K.read.accept(before, K.read.prepare(before, { text: d.text, at: d.at, idPrefix: 'draft', fixed: d.fixed }), JSON.stringify(d.reading));
+    const b = r.ok && r.broken?.[0];
+    back = !!b; code = b ? `read(s, { text, fixed }) → broken: ${b.entity}.${b.predicate} = false` : '';
+  } else if (d) { back = !K.query.knowsOf(s, d.who, d.event); code = `query.knowsOf(s, '${d.who}', '${d.event}') → false`; }
   $('back-wrap').hidden = !back;
-  $('back').innerHTML = back ? `<li class="${fresh ? 'new' : ''}"><s>${esc(d.text)}</s><span class="why">${esc(d.why)}</span><code>query.knowsOf(s, '${d.who}', '${d.event}') → false</code></li>` : '';
+  $('back').innerHTML = back ? `<li class="${fresh ? 'new' : ''}"><s>${esc(d.text)}</s><span class="why">${esc(d.why)}</span><code>${esc(code)}</code></li>` : '';
   const rows = S.beats[beat].entries.flatMap(recorded);
   $('recs').innerHTML = rows.map(([k, v]) => `<li class="${fresh ? 'new' : ''}"><span class="k">${k}</span><span>${v}</span></li>`).join('') || `<li><span class="none">${t('kept.none')}</span></li>`;
   const secrets = S.secrets.filter((id) => K.query.event(s, id));

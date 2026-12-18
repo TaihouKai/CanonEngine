@@ -98,6 +98,17 @@ describe('reasoning: read', () => {
     expect(read.accept(dead, read.prepare(dead, { text, idPrefix: 'm9', fixed }), kill)).toMatchObject({ ok: true, broken: [] });
   });
 
+  it('RD26 foresee takes fixed: the model is told what must not come about, only when it is given', () => {
+    const s = reduce(world(), base);
+    const fixed = [{ ref: 'hearing', entity: 'anna', predicate: 'alive', value: false, only_by: 'nothing before the hearing, which needs her alive' }];
+    const plain = foresee.prepare(s, { idPrefix: 'f9' }), told = foresee.prepare(s, { idPrefix: 'f9', fixed });
+    expect(foresee.prepare(s, { idPrefix: 'f9', fixed: [] }).messages).toEqual(plain.messages);
+    expect(plain.messages[0].content).not.toMatch(/must_not/);
+    expect(told.messages[0].content).toMatch(/- must_not: what must not come about/);
+    expect(JSON.parse(told.messages[1].content.slice(told.messages[1].content.indexOf('{'))).must_not).toEqual([`${s.world.entities.get('anna')!.name} [anna]: alive = false | only by: nothing before the hearing, which needs her alive`]);
+    expect(() => foresee.prepare(s, { fixed: [{ ...fixed[0], entity: 'nobody' }] })).toThrow(/unknown entity "nobody"/);
+  });
+
   it('RD5 an answer that is not of the shape asked gives the messages for another try', () => {
     const s = reduce(world(), base);
     const step = read.prepare(s, { text: TEXT });
