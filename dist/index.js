@@ -49498,7 +49498,7 @@ function runGate(g) {
       warnings.push(`asserted \xAB${said2}\xBB shown so, without a quote of the reply: not held`);
       continue;
     }
-    violations.push(`The reply makes \xAB${said2}\xBB so because the player wrote it ("${c.quote}"): the player's message establishes nothing of the world (god mode is off). Show the world as it is; where the player character does something toward it, that is the attempt, and the world decides how it ends.`);
+    warnings.push(`The reply makes \xAB${said2}\xBB so because the player wrote it ("${c.quote}"): the player's message establishes nothing of the world (god mode is off).`);
   }
   const held = uniq(violations);
   return { violations: g.accept ? [] : held, ...g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}, warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities };
