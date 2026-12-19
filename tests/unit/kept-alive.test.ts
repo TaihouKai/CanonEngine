@@ -133,11 +133,13 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     expect(x.engine.notices.some((n) => /上帝模式关闭/.test(n.text))).toBe(false);
   });
 
-  it('KA8 on: what the message asserts is a fact, and nobody is told otherwise', async () => {
+  it('KA8 on: what the message asserts is a fact, and the GM is told so (its preset leaves it to the engine)', async () => {
     const x = await setup(true);
     await says(x, 'The harbor is gone.', 'The harbor is gone', gone, 'KA8');
     expect(factAt(x.engine.current!.replay.state, 'harbor', 'exists', { tick: tick(2, 8, 0) }).value).toBe(false);
-    expect(x.model.tasks('draft')[0].input.engineContext || '').not.toContain("THE PLAYER'S WORDS ARE ATTEMPTS");
+    const ctx = x.model.tasks('draft')[0].input.engineContext || '';
+    expect(ctx).toContain("THE PLAYER'S WORDS ARE FACTS");
+    expect(ctx).not.toContain("THE PLAYER'S WORDS ARE ATTEMPTS");
     expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.messages![0].content).not.toMatch(/THE PLAYER'S WORDS ARE ATTEMPTS/);
     expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.input.player_asserted).toBeUndefined();
     expect(x.engine.notices.some((n) => /上帝模式关闭/.test(n.text))).toBe(false);

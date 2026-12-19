@@ -21,7 +21,7 @@ import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
 import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_ATTEMPTS_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
-import { attemptsSection, buildPacket, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
+import { attemptsSection, buildPacket, GOD_WORDS, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type GateInput, type GateResult } from './gate';
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { settleRelations } from './relate';
@@ -2045,10 +2045,10 @@ export class CanonEngine {
           dangers: { on: this.settings.dangers !== false, level: this.settings.dangerLevel || 'medium' }, seed: c.sessionId,
         }) : null;
         (packetArgs as { hostile?: string }).hostile = hostile ? hostileSection(rIndex, hostile, { name: prof!.profile.personaName || rIndex.entityName(prof!.profile.playerId), looks: [prof!.profile.publicIdentity, prof!.profile.summary].filter(Boolean).join('; ').slice(0, 400) }) : undefined;
-        // 上帝模式 off: the player's words are attempts, and of the people in this scene, whom the world keeps alive for a
-        // fixed event (not in a time leap: its canon is staged already)
-        (packetArgs as { kept?: string }).kept = !c.godMode ? attemptsSection(rIndex, leapTo ? [] : uniq([...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants,
-          ...(fresh ? rIndex.scanEntities(this.ooc(userEntry!.text).story).map((m) => m.id) : [])]), cp, c.binding.originDate, rIndex.playerIds, userInterp?.notTaken || []) : undefined;
+        // What the player's words are: 上帝模式 on, facts; off, attempts, and of the people in this scene, whom the world
+        // keeps alive for a fixed event (not in a time leap: its canon is staged already)
+        (packetArgs as { words?: string }).words = c.godMode ? GOD_WORDS : attemptsSection(rIndex, leapTo ? [] : uniq([...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants,
+          ...(fresh ? rIndex.scanEntities(this.ooc(userEntry!.text).story).map((m) => m.id) : [])]), cp, c.binding.originDate, rIndex.playerIds, userInterp?.notTaken || []);
         let packet = buildPacket(packetArgs);
         // 角色盘算: the people here who think before they act get this reply's moves worked out first (in a judged
         // fight the ruling has the fighters' moves)

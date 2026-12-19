@@ -208,8 +208,9 @@ export interface PacketInput {
   /** 主动敌对: someone with a grudge, or a danger of where the player is, comes for them in this reply (GM only;
    *  hostility/turn.ts). */
   hostile?: string;
-  /** 上帝模式 off: the player's words are attempts, and whom the world keeps alive here for a fixed event later (GM only; attemptsSection). */
-  kept?: string;
+  /** What the player's message is, in either 上帝模式 (GM only): on, GOD_WORDS; off, attemptsSection (their words are
+   *  attempts, and whom the world keeps alive here for a fixed event later). The GM's preset leaves this to the engine. */
+  words?: string;
   /** NSFW 模式: the world holds back in this reply (GM only; nsfw/index.ts). */
   privateScene?: string;
   /** 本局设定 when the host cannot take the rewritten lorebook entries in its own lore scan (GM only). */
@@ -583,7 +584,7 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   if (retrieval.ambiguous.length) required.push('AMBIGUOUS REFERENCES (do not guess; keep ambiguity in narration):\n' + retrieval.ambiguous.map((a) => '- ' + a).join('\n'));
   if (inp.requiredContacts && !inp.review) required.push(inp.requiredContacts);
   if (inp.hostile && !inp.review) required.push(inp.hostile);
-  if (inp.kept && !inp.review) required.push(inp.kept);
+  if (inp.words && !inp.review) required.push(inp.words);
   if (inp.privateScene && !inp.review) required.push(inp.privateScene);
   if (inp.worldLore && !inp.review) required.push(inp.worldLore);
   if (inp.reaction && !inp.review) required.push(inp.reaction);
@@ -639,6 +640,10 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   const facts = [hist.join('\n'), states.join('\n')].filter(Boolean).join('\n');
   return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };
 }
+
+/** 上帝模式 on — the player's message writes the story (GM only): what it states is so (extractUser records it). Said
+ *  in this mode too, so the GM's own instructions need not decide it (the preset leaves it to the engine). */
+export const GOD_WORDS = `THE PLAYER'S WORDS ARE FACTS (the player writes the story). What the player's message states about their character, the world, other people or what happens is so: write it as having happened and go on from there. Where it only says the character tries something, the world decides how that ends. Nobody in the story knows of this: just write what happens.`;
 
 /** 上帝模式 off — the player's acts are attempts (GM only): the player's message is their character's words, thoughts
  *  and tries, and establishes nothing of the world (extractUser does not record what it asserts; the review is told the

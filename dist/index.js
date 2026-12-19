@@ -48613,7 +48613,7 @@ function buildPacket(inp, compact = false) {
   if (retrieval.ambiguous.length) required.push("AMBIGUOUS REFERENCES (do not guess; keep ambiguity in narration):\n" + retrieval.ambiguous.map((a) => "- " + a).join("\n"));
   if (inp.requiredContacts && !inp.review) required.push(inp.requiredContacts);
   if (inp.hostile && !inp.review) required.push(inp.hostile);
-  if (inp.kept && !inp.review) required.push(inp.kept);
+  if (inp.words && !inp.review) required.push(inp.words);
   if (inp.privateScene && !inp.review) required.push(inp.privateScene);
   if (inp.worldLore && !inp.review) required.push(inp.worldLore);
   if (inp.reaction && !inp.review) required.push(inp.reaction);
@@ -48661,6 +48661,7 @@ function buildPacket(inp, compact = false) {
   const facts = [hist.join("\n"), states.join("\n")].filter(Boolean).join("\n");
   return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };
 }
+var GOD_WORDS = `THE PLAYER'S WORDS ARE FACTS (the player writes the story). What the player's message states about their character, the world, other people or what happens is so: write it as having happened and go on from there. Where it only says the character tries something, the world decides how that ends. Nobody in the story knows of this: just write what happens.`;
 function attemptsSection(index, who, tick, origin, except, stated = []) {
   const here = new Set(who);
   const kept = keptAlive(index.pack, index.state, tick, except).filter((k) => here.has(k.who));
@@ -52587,12 +52588,12 @@ var CanonEngine = class {
           seed: c.sessionId
         }) : null;
         packetArgs.hostile = hostile ? hostileSection(rIndex, hostile, { name: prof.profile.personaName || rIndex.entityName(prof.profile.playerId), looks: [prof.profile.publicIdentity, prof.profile.summary].filter(Boolean).join("; ").slice(0, 400) }) : void 0;
-        packetArgs.kept = !c.godMode ? attemptsSection(rIndex, leapTo ? [] : uniq([
+        packetArgs.words = c.godMode ? GOD_WORDS : attemptsSection(rIndex, leapTo ? [] : uniq([
           ...prevGmInterp?.present || [],
           ...sceneSeeds,
           ...fightNow(rIndex.state).participants,
           ...fresh ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : []
-        ]), cp, c.binding.originDate, rIndex.playerIds, userInterp?.notTaken || []) : void 0;
+        ]), cp, c.binding.originDate, rIndex.playerIds, userInterp?.notTaken || []);
         let packet = buildPacket(packetArgs);
         if (fresh && !leapTo && !continuing && !ruling && this.settings.mindPlans !== false) {
           const involved = uniq([...userInterp?.sceneEntities || [], ...userRefs.filter((r) => r.candidates?.length === 1).map((r) => r.candidates[0])]);
