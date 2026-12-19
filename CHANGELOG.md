@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.79.0 — 2026-12-20
+
+Kernel interface 0.13.0, unchanged. Everything here is the extension's own.
+
+- **With god mode off, the player's message establishes nothing of the world.** It is what the player character says, thinks and tries. "I stabbed him dead" is an attempt, and "it is snowing, knee-deep" does not come true because it was written; you can write that your character casts a spell to clear the sky, not that the sky is clear. Before, a statement like that was recorded as a fact before the GM wrote a word, so it went around the world keeping people alive for a fixed event. Now:
+  - what the message asserts is not recorded, and the player is told so in a notice;
+  - the GM is told the rule and shown this message's assertions;
+  - the reviewer says of each assertion whether the reply makes it so, whether the character's own act brings it about, and whether it was so before the message. The code decides, and sends back a reply that makes one so for no other reason. (Asked to judge it directly, the reviewer got it backwards: it sent back the replies that did *not* take the assertion as so.)
+  The same holds for what the message says of the player character: who the character is goes in the Persona. Out-of-character instructions, the author's note and the Persona are the player as the game's author, and are outside this.
+- **With god mode on, the GM is told that the player's words are facts.** So the GM's own instructions no longer need to decide it, in either mode. If your GM preset says that what the user states is an established fact, take that line out; the engine says it when god mode is on.
+- A line that the GM's own prompt asks for word for word is no longer sent back. A preset that has every reply open with a fixed line got that line called "meta text" by the reviewer, and once a turn failed on it three times over.
+- The reviewer no longer takes a reply that does not hold what the player's message stated as contradicting history.
+- Tried in a real game on DeepSeek with the Index pack: stated snow, a stated storm, a stabbing, a stated sisterhood and a self-description that the Persona already gives. The first draft still writes the stated weather about half the time; it is sent back, and the second draft shows the summer as it is (a dream of snow, the sprinklers outside sounding like rain). Kamijou has never heard of his "sister". The stabbing goes into the pillow. Snow given as an OOC instruction, and snow with god mode on, are snow.
+
 ## 1.78.0 — 2026-12-18
 
 Kernel interface 0.13.0. The extension's requests are unchanged.
