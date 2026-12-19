@@ -56,7 +56,9 @@ export interface DraftRequest {
 }
 
 /** What the provider reported for the latest draft (all optional: not every API returns them). */
-export interface DraftInfo { finish?: string; outputTokens?: number; reasoningTokens?: number; maxTokens?: number }
+/** framing: the reply's opening lines that the host's prompt itself spells out word for word (the user's format,
+ *  e.g. a preset that has every reply begin with a fixed line): not the GM's fault, never sent back. */
+export interface DraftInfo { finish?: string; outputTokens?: number; reasoningTokens?: number; maxTokens?: number; framing?: string[] }
 
 /** Tokens the provider reported for the engine's own requests (drafts and analysis calls) since the last reset.
  *  unreported = calls whose response carried no usage. */

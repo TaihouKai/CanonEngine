@@ -45450,7 +45450,7 @@ TASK: Final review of a candidate GM reply (or of a retained transcript message 
    canon_events_now lists the canonical (non-HARD) events whose time window is open around this scene. If the reply depicts one of them happening \u2014 even with other participants (e.g. the player tagging along) or a different course \u2014 record that occurrence with its pack_event_id and a disposition. Decide the result only when the event has CONCLUDED in this reply (its outcome happened, or it can no longer happen as written): "occurred" if its original result holds, "diverged" if the result is different. While it is still under way \u2014 the fight has started, the attack is in progress, nobody has won yet \u2014 use "ongoing": the result is not settled, and the event is judged in the reply where it ends. Never use "diverged" only because the result is not shown yet. An entry with in_progress lists the beats already shown; continue it ("ongoing" again, or "occurred"/"diverged" when it ends). Never file such an event as an ordinary scene beat. A canonical event that already has its result (its window passed) cannot happen again: what the reply shows of it later \u2014 the fight still going, its aftermath \u2014 is its after story: record it with that pack_event_id and disposition "ongoing".
 4. hard_checks for each due HARD contract: fulfilled only if the text actually depicts the required content (named actors/winner) at the right time; not_due if the reply ends before it; missing/contradicted otherwise.
    Caricature (code "character_caricature", blocking): a character of the story acting as a caricature of themselves in a way a reader would notice \u2014 calling themselves by a title or nickname others use for them (\u672C\u5973\u738B for a girl others call \u5973\u738B), using authority they do not have over the player character (an officer demanding a statement, a signature or an account from someone with no incident behind it), or one trait taking over a whole scene against the rest of who they are. Quote it. Ordinary quirks, banter and a character's known manner of speech are not caricature.
-   HARD conformance belongs ONLY in hard_checks, never in violations or claim checks. A HARD description fixes the RESULT; the route it mentions (how or where it happened in the original) is not actual history, and the player's actions may change it. The player's actions from the current input are actual events of this turn: never call them unsupported, and never report them or their consequences as contradicting a HARD event.
+   HARD conformance belongs ONLY in hard_checks, never in violations or claim checks. A HARD description fixes the RESULT; the route it mentions (how or where it happened in the original) is not actual history, and the player's actions may change it. What the player's current input has their character do is never unsupported, and neither it nor its consequences ever contradict a HARD event.
    HARD outcome values describe an objective state of the world, independent of who knows about it (e.g. a person secretly hidden by one side is "hidden" even to those who hid her). When the reply depicts that state, record the transition with the exact required value.
    A HARD event that is not yet due is never a violation: ending the scene before it, or leaving it to happen offscreen without the player, is valid (the controller enforces deadlines and adjudicates offscreen events). Confinement, distance or obstacles do not contradict it \u2014 the world can still bring it about. Use "contradicted" only when the text says it will not happen or establishes a fact that rules out its required outcome itself.
    Credible cause: if the actual history/state rules out the event's usual route (a required participant is detained, guarded, far away, incapacitated...), it is fulfilled only when the text shows or clearly implies a concrete cause for how it still comes about (who or what, by what means). Otherwise give status "missing" and a violation whose detail begins with "HARD realized without a credible cause:". An unexplained vanishing, a glitch or "some invisible force" is not a cause unless it is the established ability of a specific character.
@@ -45712,7 +45712,7 @@ function gmRulesFor(v, leap2 = false) {
 var READ_FOR_NOTE = `READ FOR ONE OF SEVERAL: this Persona text describes several characters the player plays. This reading is for the one named in read_for alone: "the player" and "the player character" in the rules above mean that one. The other characters of the text are people that one knows (list them among the relationships, as the text has them), not themselves. Leave also_controls empty.`;
 var MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, ALWAYS say which, by their id \u2014 these items have one more field than SHAPE shows: player_knowers: [{...,"player":"<id of the one it is known about>"}], grudges: [{...,"target":"<id of the one it is held against>"}], grudges_ended: [{...,"target":"<id>"}]. A grudge is against the one who did the thing, not against the others who were there. attackers: everyone who comes at ANY of the player characters, not only the lead. message_speaks_for (when given): the host says which of them the player's message is written for; for the others that message has nothing \u2014 no act, word or decision of theirs is authorized by it, whatever it seems to say of them.`;
 var EVAL_CHANCE_NOTE = `9. CHANCE EVENTS (chance_events_with_companion: canon events that come without warning to someone who is with the player). When the reply shows one of them \u2014 even with its people unnamed or described only by looks, a little before its listed time, or in another place \u2014 record it as an occurrence with that pack_event_id (disposition occurred, diverged or ongoing as shown). Live: a foreign girl asking \u4F50\u5929 how to use her new phone was \u7D22\u7EEE\u7279's encounter, recorded as an unrelated beat.`;
-var EVAL_ATTEMPTS_NOTE = `11. THE PLAYER'S WORDS ARE ATTEMPTS: player_action_scope is what the player character says, thinks, feels and tries, however it is worded; the world decides how it ends. What it says the character's acts bring about ("I stab him dead", "she believes me"), and anything it states of the world or of other people ("it is sunny now", "he is my brother"), is so only as far as the reply shows it: transitions, statuses, grudges, relations, knowledge and occurrences come from the reply, never from player_action_scope alone. The player character's own words, feelings toward others and forms of address are still theirs to give. A reply in which such an act falls short, or a stated state of the world does not hold, is no violation of the player's agency. player_asserted, when given, lists what the message asserted, numbered (n). For each, return in "asserted_checks" what the reply shows \u2014 never a violation for it, the code decides: shown_so = true only when the reply shows the world or the person as it says (it snows; he is dead; he knows she is his sister); false when the reply shows otherwise, leaves it open, or only has someone say, claim or believe it. by_attempt (when shown_so): true when it is what the player character's own act in this reply brings about (the knife goes in and he dies), false when the world simply is so. already (when shown_so): true when it was so before this message \u2014 the player character's Persona, the world's facts or the story so far say so \u2014 false when nothing before the message did. quote: the reply's words that show it so, else null.`;
+var EVAL_ATTEMPTS_NOTE = `11. THE PLAYER'S WORDS ARE ATTEMPTS: player_action_scope is what the player character says, thinks, feels and tries, however it is worded; the world decides how it ends. What it says the character's acts bring about ("I stab him dead", "she believes me"), and anything it states of the world or of other people ("it is sunny now", "he is my brother"), is so only as far as the reply shows it: transitions, statuses, grudges, relations, knowledge and occurrences come from the reply, never from player_action_scope alone. The player character's own words, feelings toward others and forms of address are still theirs to give. A reply in which such an act falls short, or a stated state of the world does not hold, is no violation: neither of the player's agency nor a contradiction \u2014 the message is no record of the world. player_asserted, when given, lists what the message asserted, numbered (n). For each, return in "asserted_checks" what the reply shows \u2014 never a violation for it, the code decides: shown_so = true only when the reply shows the world or the person as it says (it snows; he is dead; he knows she is his sister); false when the reply shows otherwise, leaves it open, or only has someone say, claim or believe it. by_attempt (when shown_so): true when it is what the player character's own act in this reply brings about (the knife goes in and he dies), false when the world simply is so. already (when shown_so): true when it was so before this message \u2014 the player character's Persona, the world's facts or the story so far say so \u2014 false when nothing before the message did. quote: the reply's words that show it so, else null.`;
 var EVAL_LEAP_NOTE = `10. TIME LEAP (time_leap): this reply is a time skip the player asked for, from the current time to time_leap.to; the GM writes the player character's life in it (their words, decisions and actions are allowed, gm_may_write lists every kind) but never against player_action_scope. The canon events of the leap are already settled (staged_offscreen): do not record them again (no occurrence with their pack_event_id) and report a violation only when the reply contradicts one. Record the player character's own life in the leap as a few occurrences at their times (origin "player"), and the landing scene as usual; scene_end is where the reply lands, at or after time_leap.to. Summarized years are not unsupported claims: what the reply tells of the leap is new history.`;
 var EXTRACT_GROUPS_NOTE = `Also return "scene_groups": when the message moves the scene (the player goes somewhere, a new scene starts, time skips to another situation), the ids from recognition_groups whose people are present or very likely present where the scene will be \u2014 named or as background (the students of a school at a school-wide event, colleagues at the workplace, a crowd at a big public event they would attend); [] when none; null when the message does not move the scene.`;
 var EVAL_GROUPS_NOTE = `8. RECOGNITION (recognition_groups: groups and people who know about the player, from the Persona \u2014 level "public" recognize the player's public standing on sight; "identity"/"secrets" know more). Return "scene_groups": the ids of those whose people are present in the scene at the END of the reply, named or as background (their uniforms, a crowd of them, someone the text says is one of them). Report a blocking violation (code "recognition") when someone the reply shows as one of them plainly acts as if they did not know what their group knows \u2014 asks who the player is, does not know the player's well-known rank or name, treats them as a stranger \u2014 unless the text gives a reason (they cannot see the player, a disguise, deliberate pretence). Not showing recognition is fine; only a shown ignorance counts. People not in these groups know only the public identity \u2014 knowing a secret stays the unsupported case above.`;
@@ -49181,6 +49181,10 @@ function runGate(g) {
       warnings.push(`reviewer violation without valid evidence ignored: ${v.detail}`);
       continue;
     }
+    if (v.quote && g.framing?.some((f) => quoteInText(v.quote, f))) {
+      warnings.push(`reviewer violation on a line the GM's prompt itself asks for ignored: ${v.detail.slice(0, 160)} ("${v.quote}")`);
+      continue;
+    }
     if (/engagement[_ ]pressure/i.test(v.code) && !g.bindingDecisions) {
       warnings.push(`touches a decision the player left as a wish (not enforced): ${v.detail.slice(0, 200)}${v.quote ? ` ("${v.quote}")` : ""}`);
       continue;
@@ -50745,6 +50749,8 @@ var CanonEngine = class {
   /** Per-step durations of the running operation, and the summary of the last finished one. */
   stepTimes = [];
   rejects = [];
+  /** The latest draft's opening lines its own prompt spells out (DraftInfo.framing: the user's format), for its review. */
+  framing = [];
   lastTimings = null;
   lastReply = null;
   timeStep(step, p) {
@@ -52048,7 +52054,7 @@ var CanonEngine = class {
     });
     const due = pendingHard(pack2, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
-    const asserted = (a.userEntry && !this.campaign()?.godMode ? interpretationsFor(this.campaign().interpretations, baseKey(a.userEntry)).find((x) => x.role === "user")?.notTaken : void 0) || [];
+    const asserted = this.assertedIn(a.userEntry);
     const evalPrompt = [PROMPTS.evaluate, pack2.frames.frames.size ? EVAL_FRAMES_NOTE : "", groups.length ? EVAL_GROUPS_NOTE : "", EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : "", this.campaign()?.godMode ? "" : EVAL_ATTEMPTS_NOTE, index.playerIds.length > 1 ? MANY_PCS_NOTE : ""].filter(Boolean).join("\n");
     const evalInput = {
       mode: a.mode,
@@ -52158,7 +52164,8 @@ var CanonEngine = class {
       names,
       accept: !!a.accept,
       attempts: !this.campaign()?.godMode,
-      asserted
+      asserted,
+      framing: a.mode === "draft" ? this.framing : []
     });
     gate.warnings.push(...told.warnings);
     gate.timeBound = settled.bound;
@@ -52623,11 +52630,13 @@ var CanonEngine = class {
         trace.prompts.push({ kind: "engine_context", text: engineContext });
         const firstDraft = () => this.timeStep("draft", this.withTimeout(this.host.model.generateDraft({ engineContext, loreNames, lengthNote: continuing ? "" : this.lengthNote(!!leapTo), instruction: continuing ? CONTINUE_INSTRUCTION : "", excludeLastAssistant: excludeLast, signal: abort.signal }), this.settings.draftTimeoutMs, abort.signal, this.draftTimeoutMessage()));
         let draft = await firstDraft();
+        this.framing = this.host.model.lastDraftInfo?.()?.framing || [];
         this.checkFences(fences, excludeLast);
         if (!continuing && !draft.trim()) {
           const info2 = this.host.model.lastDraftInfo?.() || null;
           this.rejects.push(`draft: empty reply resent once${info2 ? ` (finish ${info2.finish ?? "?"}, ${info2.outputTokens ?? "?"} output tokens, ${info2.reasoningTokens ?? 0} reasoning)` : ""}`);
           draft = await firstDraft();
+          this.framing = this.host.model.lastDraftInfo?.()?.framing || [];
           this.checkFences(fences, excludeLast);
         }
         let candidate = continuing ? joinContinuation(continuedEntry.text, draft) : draft;
@@ -52718,7 +52727,9 @@ var CanonEngine = class {
               playerIds: stagedIndex.playerIds,
               names: review.names,
               accept: !!turn?.accept,
-              attempts: !c.godMode
+              attempts: !c.godMode,
+              asserted: this.assertedIn(lastIsUser || op !== "continue" ? userEntry : null),
+              framing: this.framing
             });
             this.checkFences(fences, excludeLast);
           }
@@ -52778,6 +52789,7 @@ Why the drafts were rejected: ${violations.slice(0, 4).join(" | ")}`;
           draft = await this.timeStep("repair", this.withTimeout(this.host.model.generateDraft({ engineContext: repairCtx, loreNames: uniq([...loreNames, ...this.loreNames(index, retrieval, plan2)]).slice(0, 16), lengthNote: continuing ? "" : this.lengthNote(!!leapTo), instruction: (continuing ? CONTINUE_INSTRUCTION + "\n" : "") + repairInstruction + (continuing ? `
 Existing part of the reply (keep it unchanged; output only the continuation):
 ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.signal }), this.settings.draftTimeoutMs, abort.signal, this.draftTimeoutMessage()));
+          this.framing = this.host.model.lastDraftInfo?.()?.framing || [];
           this.checkFences(fences, excludeLast);
           candidate = continuing ? joinContinuation(continuedEntry.text, draft) : draft;
         }
@@ -54384,6 +54396,10 @@ ${lines.join("\n")}`;
   }
   /** 上帝模式: the player's acts are what happens (on), or attempts whose end the world decides (off, the default):
    *  then whom a fixed event still needs alive is not killed, whatever is tried (game/schedule.ts keptAlive). */
+  /** 上帝模式 off: what the player's message asserted, not taken as so (Interpretation.notTaken), for its review. */
+  assertedIn(userEntry) {
+    return (userEntry && !this.campaign()?.godMode ? interpretationsFor(this.campaign().interpretations, baseKey(userEntry)).find((x) => x.role === "user")?.notTaken : void 0) || [];
+  }
   godMode() {
     return !!this.campaign()?.godMode;
   }
@@ -59182,6 +59198,8 @@ var StModel = class {
           text = stripped;
         }
         gen.lastDraftReasoning = [(apiReasoning ? await apiReasoning : "") || parsed, viaTool?.reasoning || ""].filter(Boolean).join("\n\n");
+        const framing = framingLines(text, gen.draft?.token === token ? gen.draft.captured : null, (c.chat || []).map((m) => String(m?.mes || "")));
+        if (framing.length) gen.lastDraftInfo = { ...gen.lastDraftInfo || {}, framing };
         return text;
       } finally {
         if (window.fetch === tap) window.fetch = origFetch;
@@ -59198,6 +59216,19 @@ var StModel = class {
     });
   }
 };
+function framingLines(text, prompt, chat) {
+  if (!prompt) return [];
+  const said = chat.map((t2) => t2.trim()).filter((t2) => t2.length >= 8).map((t2) => t2.slice(0, 200));
+  const rules = prompt.map((m) => typeof m?.content === "string" ? m.content : "").filter((p) => p && !p.includes("[CANON ENGINE CONTEXT") && !said.some((t2) => p.includes(t2)));
+  const out = [];
+  for (const line2 of text.split("\n")) {
+    const l = line2.trim();
+    if (!l) continue;
+    if (l.length > 200 || !rules.some((p) => p.includes(l))) break;
+    out.push(l);
+  }
+  return out;
+}
 function promptReadyFirst(eventData) {
   if (eventData?.dryRun) return;
   if (gen.draft && Array.isArray(eventData?.chat)) gen.draft.before = new Set(eventData.chat);

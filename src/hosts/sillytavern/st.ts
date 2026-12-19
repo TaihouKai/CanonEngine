@@ -878,6 +878,10 @@ export class StModel implements ModelPort {
         const stripped = typeof rmod.removeReasoningFromString === 'function' ? String(rmod.removeReasoningFromString(text)) : text;
         if (stripped !== text) { parsed = String(rmod.parseReasoningFromString?.(text)?.reasoning || ''); text = stripped; }
         gen.lastDraftReasoning = [(apiReasoning ? await apiReasoning : '') || parsed, viaTool?.reasoning || ''].filter(Boolean).join('\n\n');
+        // the reply's opening lines that the prompt's own instructions spell out word for word (live: the user's preset
+        // has every reply begin with a fixed line, and the reviewer sent it back as meta text): the user's format
+        const framing = framingLines(text, gen.draft?.token === token ? gen.draft.captured : null, (c.chat || []).map((m: any) => String(m?.mes || '')));
+        if (framing.length) gen.lastDraftInfo = { ...(gen.lastDraftInfo || {}), framing };
         return text;
       } finally {
         if (window.fetch === (tap as typeof fetch)) window.fetch = origFetch;
@@ -893,6 +897,22 @@ export class StModel implements ModelPort {
       }
     });
   }
+}
+
+/** The reply's first lines, as long as each is written word for word in the prompt's instructions — the prompt messages
+ *  that are neither the engine's context nor the chat's own messages (a preset's "begin every reply with …"). */
+export function framingLines(text: string, prompt: readonly any[] | null, chat: readonly string[]): string[] {
+  if (!prompt) return [];
+  const said = chat.map((t) => t.trim()).filter((t) => t.length >= 8).map((t) => t.slice(0, 200));
+  const rules = prompt.map((m) => (typeof m?.content === 'string' ? m.content : '')).filter((p) => p && !p.includes('[CANON ENGINE CONTEXT') && !said.some((t) => p.includes(t)));
+  const out: string[] = [];
+  for (const line of text.split('\n')) {
+    const l = line.trim();
+    if (!l) continue;
+    if (l.length > 200 || !rules.some((p) => p.includes(l))) break;
+    out.push(l);
+  }
+  return out;
 }
 
 // -------------------------------------------------------------------------------------------------

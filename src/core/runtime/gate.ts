@@ -139,6 +139,8 @@ export interface GateInput {
   /** 上帝模式 off: what the player's message asserted (not recorded): a reply that shows one so, not as what the
    *  player character's own act brings about, is sent back (the reviewer says what the reply shows; the code decides). */
   asserted?: string[];
+  /** The reply's opening lines that the GM's own prompt spells out word for word (DraftInfo.framing): the user's format. */
+  framing?: string[];
 }
 
 export interface GateResult {
@@ -677,6 +679,8 @@ export function runGate(g: GateInput): GateResult {
     // instruction rather than a story scene (live finding) — is a note, not an editorial conflict.
     if (g.mode === 'retained' && ev.decision === 'retain') { warnings.push(`reviewer note on a retained message: ${v.detail.slice(0, 160)}`); continue; }
     if (v.quote && !quoteInText(v.quote, text)) { warnings.push(`reviewer violation without valid evidence ignored: ${v.detail}`); continue; }
+    // a line the GM's own instructions spell out (the user's format: DraftInfo.framing) is no fault of the reply
+    if (v.quote && g.framing?.some((f) => quoteInText(v.quote!, f))) { warnings.push(`reviewer violation on a line the GM's prompt itself asks for ignored: ${v.detail.slice(0, 160)} ("${v.quote}")`); continue; }
     // Pulling the player toward something they declined is its own problem, never "restating a HARD event"
     // (it may name one): it bypasses the HARD-noise filter below.
     if (/engagement[_ ]pressure/i.test(v.code) && !g.bindingDecisions) { warnings.push(`touches a decision the player left as a wish (not enforced): ${v.detail.slice(0, 200)}${v.quote ? ` ("${v.quote}")` : ''}`); continue; }

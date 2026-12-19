@@ -159,6 +159,27 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     expect(x.host.chat.at(-1)!.text).toContain('KA9b');
   });
 
+  it('KA10 a reviewer violation on the opening line the GM\'s own prompt asks for is not sent back (live: a preset has every reply begin with a fixed line)', async () => {
+    const x = await setup();
+    x.host.addUser('I look out to sea.');
+    (x.model as any).lastDraftInfo = () => ({ framing: ['好的，这是你需求的最终输出：'] });
+    x.model.draft('好的，这是你需求的最终输出：\n\nThe sea is grey this morning. [KA10]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA10'), { scene_end: at(2, 7, 20), violations: [{ code: 'meta_text', quote: '好的，这是你需求的最终输出：', detail: 'an out-of-story line before the narration', blocking: true }] });
+    expect(await x.engine.runOperation('normal')).toBe(true);
+    expect(x.engine.lastTrace!.attempts[0].violations).toEqual([]);
+    expect(x.host.chat.at(-1)!.text).toContain('KA10');
+  });
+
+  it('KA10b framingLines: the reply\'s first lines spelled out in the prompt\'s instructions, not in the chat or the engine context', async () => {
+    const { framingLines } = await import('../../src/hosts/sillytavern/st');
+    const prompt = [{ role: 'system', content: 'You are the GM.' }, { role: 'user', content: '内部思考结束后：\n- 最先必须输出：`好的，这是你需求的最终输出：`' }, { role: 'assistant', content: '好的，这是你需求的最终输出：\n\nEarlier reply, an old line here.' }, { role: 'system', content: '[CANON ENGINE CONTEXT]\nThe sea is grey this morning.' }];
+    const chat = ['好的，这是你需求的最终输出：\n\nEarlier reply, an old line here.'];
+    expect(framingLines('好的，这是你需求的最终输出：\n\nThe sea is grey this morning.', prompt, chat)).toEqual(['好的，这是你需求的最终输出：']);
+    expect(framingLines('Earlier reply, an old line here.\nMore.', prompt, chat)).toEqual([]);
+    expect(framingLines('The sea is grey this morning.', prompt, chat)).toEqual([]);
+    expect(framingLines('好的，这是你需求的最终输出：', null, chat)).toEqual([]);
+  });
+
   it('KA9b off: what was so before the message (the Persona, the world, the story) is not held against a reply that shows it, nor what the act brings about', async () => {
     const x = await setup();
     x.host.addUser('The harbor is gone.');

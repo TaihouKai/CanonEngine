@@ -317,6 +317,8 @@ export class CanonEngine {
   /** Per-step durations of the running operation, and the summary of the last finished one. */
   private stepTimes: { step: string; ms: number; retry?: boolean }[] = [];
   private rejects: string[] = [];
+  /** The latest draft's opening lines its own prompt spells out (DraftInfo.framing: the user's format), for its review. */
+  private framing: string[] = [];
   lastTimings: { op: string; totalMs: number; steps: { step: string; ms: number; count: number; retries: number }[]; ok: boolean; reply?: ReplyStats | null; repairs?: string[][]; rejects?: string[]; fixes?: string[]; tokens?: import('./model').TokenUsage | null; memo?: number; memoStale?: string[] } | null = null;
   private lastReply: ReplyStats | null = null;
   private timeStep<T>(step: string, p: Promise<T>): Promise<T> {
@@ -1553,7 +1555,7 @@ export class CanonEngine {
     const due = pendingHard(pack, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
     // 上帝模式 off: what the player's message asserted, not made so by being written (EVAL_ATTEMPTS_NOTE, gate)
-    const asserted = (a.userEntry && !this.campaign()?.godMode ? interpretationsFor(this.campaign()!.interpretations, baseKey(a.userEntry)).find((x) => x.role === 'user')?.notTaken : undefined) || [];
+    const asserted = this.assertedIn(a.userEntry);
     const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', this.campaign()?.godMode ? '' : EVAL_ATTEMPTS_NOTE, index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
     const evalInput = {
       mode: a.mode,
@@ -1622,7 +1624,7 @@ export class CanonEngine {
       playerId: prof?.profile.playerId || null, playerIds: index.playerIds, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
       combat: combatReview(pack, { leap: !!a.leapTo, draft: a.mode === 'draft', ruling: a.ruling ?? null, failed: !!a.combatFailed }),
       hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept,
-      attempts: !this.campaign()?.godMode, asserted,
+      attempts: !this.campaign()?.godMode, asserted, framing: a.mode === 'draft' ? this.framing : [],
     });
     gate.warnings.push(...told.warnings);
     gate.timeBound = settled.bound;
@@ -2067,12 +2069,14 @@ export class CanonEngine {
         trace.prompts.push({ kind: 'engine_context', text: engineContext });
         const firstDraft = () => this.timeStep('draft', this.withTimeout(this.host.model.generateDraft({ engineContext, loreNames, lengthNote: continuing ? '' : this.lengthNote(!!leapTo), instruction: continuing ? CONTINUE_INSTRUCTION : '', excludeLastAssistant: excludeLast, signal: abort.signal }), this.settings.draftTimeoutMs, abort.signal, this.draftTimeoutMessage()));
         let draft = await firstDraft();
+        this.framing = this.host.model.lastDraftInfo?.()?.framing || [];
         this.checkFences(fences, excludeLast);
         // An empty draft is usually a one-off (live: DeepSeek returned ~3.9k output tokens and no text): ask once more.
         if (!continuing && !draft.trim()) {
           const info = this.host.model.lastDraftInfo?.() || null;
           this.rejects.push(`draft: empty reply resent once${info ? ` (finish ${info.finish ?? '?'}, ${info.outputTokens ?? '?'} output tokens, ${info.reasoningTokens ?? 0} reasoning)` : ''}`);
           draft = await firstDraft();
+          this.framing = this.host.model.lastDraftInfo?.()?.framing || [];
           this.checkFences(fences, excludeLast);
         }
         let candidate = continuing ? joinContinuation(continuedEntry!.text, draft) : draft;
@@ -2143,7 +2147,7 @@ export class CanonEngine {
               evaluation: review.evaluation, retrieval: review.retrieval, claims: review.claims, plan, clockTick: clock, stagedHard, mode: 'draft', forced: planInfo.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: (() => { const e = engagementView(stagedIndex.state, pack), t = stagedIndex.state.clock.lo; return e.binding(t).length + e.answers(t).length; })(), hasOoc: this.ooc(userEntry?.text).ooc.length > 0, playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered, required, chanceCompanions: chance, chanceBlocking: attempt === 0, leap: !!leapTo,
               combat: combatReview(pack, { leap: !!leapTo, draft: true, ruling, failed: combatFailed }),
               hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds }, playerIds: stagedIndex.playerIds, names: review.names, accept: !!turn?.accept,
-              attempts: !c.godMode,
+              attempts: !c.godMode, asserted: this.assertedIn(lastIsUser || op !== 'continue' ? userEntry : null), framing: this.framing,
             });
             this.checkFences(fences, excludeLast);
           }
@@ -2193,6 +2197,7 @@ export class CanonEngine {
           }
           const repairInstruction = hardStuck ? HARD_LAST_RESORT_INSTRUCTION(violations.slice(0, 8), hardReqs, facts.slice(0, 6000), route) : REPAIR_INSTRUCTION(violations.slice(0, 8), facts.slice(0, 6000));
           draft = await this.timeStep('repair', this.withTimeout(this.host.model.generateDraft({ engineContext: repairCtx, loreNames: uniq([...loreNames, ...this.loreNames(index, retrieval, plan)]).slice(0, 16), lengthNote: continuing ? '' : this.lengthNote(!!leapTo), instruction: (continuing ? CONTINUE_INSTRUCTION + '\n' : '') + repairInstruction + (continuing ? `\nExisting part of the reply (keep it unchanged; output only the continuation):\n${continuedEntry!.text}` : ''), excludeLastAssistant: excludeLast, signal: abort.signal }), this.settings.draftTimeoutMs, abort.signal, this.draftTimeoutMessage()));
+          this.framing = this.host.model.lastDraftInfo?.()?.framing || [];
           this.checkFences(fences, excludeLast);
           candidate = continuing ? joinContinuation(continuedEntry!.text, draft) : draft;
         }
@@ -3709,6 +3714,11 @@ export class CanonEngine {
 
   /** 上帝模式: the player's acts are what happens (on), or attempts whose end the world decides (off, the default):
    *  then whom a fixed event still needs alive is not killed, whatever is tried (game/schedule.ts keptAlive). */
+  /** 上帝模式 off: what the player's message asserted, not taken as so (Interpretation.notTaken), for its review. */
+  private assertedIn(userEntry: SourceEntry | null): string[] {
+    return (userEntry && !this.campaign()?.godMode ? interpretationsFor(this.campaign()!.interpretations, baseKey(userEntry)).find((x) => x.role === 'user')?.notTaken : undefined) || [];
+  }
+
   godMode(): boolean {
     return !!this.campaign()?.godMode;
   }
