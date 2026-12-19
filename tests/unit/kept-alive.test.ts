@@ -180,6 +180,32 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     expect(framingLines('好的，这是你需求的最终输出：', null, chat)).toEqual([]);
   });
 
+  it('KA11 off: an act of the character read as an assertion is at worst an attempt; the world its act sees is still held', async () => {
+    const x = await setup();
+    x.host.addUser('I sit on the pier listening to the rain. I watch the harbor burn.');
+    x.model.on('extract_user', (i) => String(i.message).includes('I sit on the pier'), { statements: [
+      { kind: 'asserted_fact', quote: 'I sit on the pier listening to the rain', summary: 'sits; it rains', entities: [], facts: [], event_id: null, time: null, ambiguous: false },
+      { kind: 'asserted_fact', quote: 'the harbor burn', summary: 'the harbor burns', entities: [], facts: [], event_id: null, time: null, ambiguous: false }] });
+    x.model.draft('She sits on the pier and listens to the rain. [KA11a]');
+    const acts = [{ quote: 'She sits on the pier and listens to the rain', authorized_by_quote: 'I sit on the pier listening to the rain', category: 'actions' }];
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA11a'), { scene_end: at(2, 7, 20), player_actions: acts, asserted_checks: [{ n: 1, shown_so: true, by_attempt: false, already: false, quote: 'She sits on the pier and listens to the rain' }] });
+    expect(await x.engine.runOperation('normal')).toBe(true);
+    expect(x.engine.lastTrace!.attempts[0].violations).toEqual([]);
+    expect(x.host.chat.at(-1)!.text).toContain('KA11a');
+    // the burning harbor, seen by her act, is the world: sent back
+    const y = await setup();
+    y.host.addUser('I sit on the pier listening to the rain. I watch the harbor burn.');
+    y.model.on('extract_user', (i) => String(i.message).includes('I sit on the pier'), { statements: [
+      { kind: 'attempted_action', quote: 'I sit on the pier listening to the', summary: 'sits', entities: [], facts: [], event_id: null, time: null, ambiguous: false },
+      { kind: 'asserted_fact', quote: 'the harbor burn', summary: 'the harbor burns', entities: [], facts: [], event_id: null, time: null, ambiguous: false }] });
+    y.model.draft('She sits on the pier and listens to the rain. She watches the harbor burn. [KA11b]', 'She sits on the pier and listens to the rain; the harbor lies quiet. [KA11c]');
+    y.model.on('evaluate', (i) => String(i.candidate).includes('KA11b'), { scene_end: at(2, 7, 20), player_actions: [...acts, { quote: 'She watches the harbor burn', authorized_by_quote: 'I watch the harbor burn', category: 'actions' }], asserted_checks: [{ n: 1, shown_so: true, by_attempt: false, already: false, quote: 'She watches the harbor burn' }] });
+    y.model.on('evaluate', (i) => String(i.candidate).includes('KA11c'), { scene_end: at(2, 7, 20), player_actions: acts });
+    expect(await y.engine.runOperation('normal')).toBe(true);
+    expect(y.engine.lastTrace!.attempts[0].violations.join(' ')).toMatch(/The reply makes «the harbor burn» so/);
+    expect(y.host.chat.at(-1)!.text).toContain('KA11c');
+  });
+
   it('KA9b off: what was so before the message (the Persona, the world, the story) is not held against a reply that shows it, nor what the act brings about', async () => {
     const x = await setup();
     x.host.addUser('The harbor is gone.');

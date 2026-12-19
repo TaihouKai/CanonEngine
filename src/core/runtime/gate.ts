@@ -930,6 +930,11 @@ export function runGate(g: GateInput): GateResult {
     // (already: it was so before this message — the Persona, the world's facts, the story so far — and the reply only shows it)
     if (!said || c.shown_so !== true || c.by_attempt === true || c.already === true) continue;
     if (!hasQuote(c.quote)) { warnings.push(`asserted «${said}» shown so, without a quote of the reply: not held`); continue; }
+    // what the reply shows is the player character's own act, authorized by words inside this very statement (an act
+    // read as an assertion is at worst an attempt: live, "我坐在床上听着雨声发呆" was sent back as making the sitting so).
+    // Not when the statement is only a part of the act's words ("满城的雪" of "我看着满城的雪"): that is the world it sees.
+    const own = playerActions.find((p) => p.authorizedBy && (quoteInText(c.quote!, p.quote) || quoteInText(p.quote, c.quote!)) && quoteInText(p.authorizedBy.quote, said));
+    if (own) { warnings.push(`asserted «${said}» shown as the player character's own act ("${own.quote}"): an attempt, not held`); continue; }
     // statements of the player character's own are no different (user, 2026-12-19: who the character is goes in the Persona)
     violations.push(`The reply makes «${said}» so because the player's message said it ("${c.quote}"), but the player's message establishes nothing of the world: it is what their character says, thinks and tries. Write the world as it was before the message — what the character does toward it is an attempt, and what they only state is not so (they may still say or believe it).`);
   }
