@@ -36,7 +36,7 @@ Nothing else is written. Unrelated metadata and other extensions' fields are pre
 | `pendingTransaction` | Commit journal (§6) |
 | `recoveryState` | `ok` / `conflict` (editorial, with message id/index and reason) / `error` (with error kind) / `unsaved` (persistence failure) |
 | `uiPreferences` | `inspectorOpen`, `spoilers` |
-| `godMode` | 上帝模式: `true`, the player's acts are what happens; absent or `false` (default), they are attempts — whom a pending HARD event needs alive is not killed |
+| `godMode` | 上帝模式: `true`, the player's acts are what happens; absent or `false` (default), they are attempts — whom a pending HARD event needs alive (its outcomes' people and its essential cast) is not killed, and what it is about is not ended |
 | `configRevisions` | Audit of binding/config changes (bind, enable/disable, branch, rename, pack update, force complete) |
 | `manualRecords` | Records the player added by hand (*强制完成*): `{ afterMessageId, record, at }`, replayed after that message (at the end if it is gone) |
 | `focusEvents` | Event ids the player marked *关注*; pruned when the event is settled or its window has passed |

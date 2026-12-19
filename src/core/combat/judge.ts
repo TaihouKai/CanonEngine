@@ -97,12 +97,14 @@ export async function judgeFight(a: {
     // what the story fixes for later: an outcome of a near HARD event happens only by that event (live: Alice cut the
     // 能力下降 two days before the raid that destroys it; the ruling had it cut, the reply check refused every reply
     // that showed it, and the turn failed). (an event whose window is open may be this very fight: its outcomes come as it does)
-    fixed: [
-      ...nearHard(pendingHard(L, index.state), index.state.clock.hi).filter((x) => x.lo > index.state.clock.hi).flatMap((c) => c.event.outcomes.map((o) => ({ ref: `canon:${c.event.id}`, outcome: o, onlyBy: c.event.title }))),
-      // (上帝模式 off) a life the story needs later: an attempt on it falls short, as the judge is told of anything fixed
-      ...(a.attempts ? keptAlive(L, index.state, index.state.clock.hi, [...pcOf.keys()]).filter((k) => k.lo > index.state.clock.hi || k.hi > index.state.clock.hi)
-        .map((k) => ({ ref: `canon:${k.event.id}`, outcome: { entity_id: k.who, predicate: 'alive', value: false }, onlyBy: `nothing before "${k.event.title}", which needs ${name(k.who)} alive` })) : []),
-    ],
+    fixed: (() => {
+      const near = nearHard(pendingHard(L, index.state), index.state.clock.hi).filter((x) => x.lo > index.state.clock.hi).flatMap((c) => c.event.outcomes.map((o) => ({ ref: `canon:${c.event.id}`, outcome: o, onlyBy: c.event.title })));
+      // (上帝模式 off) a life the story needs later: an attempt on it falls short, as the judge is told of anything fixed —
+      // unless a near HARD event's own outcome is that death already (it says so)
+      const dies = new Set(near.filter((f) => f.outcome.predicate === 'alive' && f.outcome.value === false).map((f) => f.outcome.entity_id));
+      return [...near, ...(a.attempts ? keptAlive(L, index.state, index.state.clock.hi, [...pcOf.keys()]).filter((k) => (k.lo > index.state.clock.hi || k.hi > index.state.clock.hi) && !dies.has(k.who))
+        .map((k) => ({ ref: `canon:${k.event.id}`, outcome: { entity_id: k.who, predicate: 'alive', value: false }, onlyBy: `nothing before "${k.event.title}", which needs ${name(k.who)} alive` })) : [])];
+    })(),
     coming: comingHolders(L, index.state), when: (id) => eventTime(L, id),
     settings: a.settings, keys: KEYS,
   });

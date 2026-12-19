@@ -7,7 +7,7 @@ import type { CanonStatusView } from '../game/game-index';
 import type { PackEvent } from '../game/types';
 import type { LoadedPack } from '../game/pack';
 import { GameIndex } from '../game/game-index';
-import { causeOf, keptAlive, pendingHard, upcomingRoute } from '../game/schedule';
+import { causeOf, kept as keptBy, type Kept, pendingHard, upcomingRoute } from '../game/schedule';
 import { summaryLines } from '../game/summary';
 import { evalCondition, triLabel } from '../game/ledger';
 import type { CoverageEntry, PlanRevision } from './types';
@@ -652,10 +652,14 @@ export const GOD_WORDS = `THE PLAYER'S WORDS ARE FACTS (the player writes the st
  *  out-of-character instructions are apart from it: those are the player speaking as the game's author. */
 export function attemptsSection(index: GameIndex, who: readonly Id[], tick: number, origin: { y: number; m: number; d: number } | null, except: readonly Id[], stated: readonly string[] = []): string {
   const here = new Set(who);
-  const kept = keptAlive(index.pack, index.state, tick, except).filter((k) => here.has(k.who));
+  const all = keptBy(index.pack, index.state, tick, except).filter((k) => here.has(k.who));
+  const kept = all.filter((k) => k.as === 'alive'), things = all.filter((k) => k.as === 'being');
   const words = `THE PLAYER'S WORDS ARE ATTEMPTS (the world decides how they end). The player's message is what their character says, thinks, feels and tries — nothing more, however it is worded. It establishes nothing about the world or anyone else. An outcome it states ("I stab him dead", "she believes me", "the guard lets me through") is what the character tries for: they do it with all they have, and how it ends is decided by what is there — whom they are up against, what each can do, what happens around them. A state of the world it states with nothing the character does to bring it about ("it is sunny now", "the door is open", "he is my brother") is not so, unless it already is. This holds over any convention that the player's statements are facts. The player's out-of-character instructions are not part of the message and are not limited by this. Nobody in the story knows of it: just write what happens.` + (stated.length
     // (live: told only the rule, the GM wrote a July morning under knee-deep snow because the message said so)
     ? `\nIn this message: ${stated.map((q) => `«${q}»`).join(' ')}. None of it is so because it was written. Where the character does something toward it, that is the attempt and the world decides how it ends; where they do nothing toward it, the world is as it was — show it as it is.` : '');
-  if (!kept.length) return words;
-  return `${words}\n\nTHE WORLD KEEPS THEM ALIVE. These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here — the player character included — it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. The cause is outside the player character — the world, someone else, the target's own body or luck: what the player wrote their character doing, the character does with all they have, and never changes their mind, hesitates or lets go of their own accord. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:\n` + kept.map((k) => `- ${index.entityName(k.who)} [${k.who}]: until "${k.event.title}" (${formatTick(k.lo, origin)})`).join('\n');
+  const until = (k: Kept) => `- ${index.entityName(k.who)} [${k.who}]: until "${k.event.title}" (${formatTick(k.lo, origin)})`;
+  const alive = !kept.length ? '' : `\n\nTHE WORLD KEEPS THEM ALIVE. These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here — the player character included — it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. The cause is outside the player character — the world, someone else, the target's own body or luck: what the player wrote their character doing, the character does with all they have, and never changes their mind, hesitates or lets go of their own accord. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:\n` + kept.map(until).join('\n');
+  // (things: objects, organizations, places a fixed event later is about — schedule.ts neededBy)
+  const being = !things.length ? '' : `\n\nTHE WORLD KEEPS THESE IN BEING. A fixed event later is about them, and they are there for it. Whatever anyone attempts against them here — the player character included — it falls short of ending them by a concrete cause in the scene that fits: a thing is not destroyed or lost beyond reach, an organization does not break up, a place still stands; harm short of that can happen. What the player wrote their character doing, the character does with all they have. Nobody in the story knows of this:\n` + things.map(until).join('\n');
+  return words + alive + being;
 }

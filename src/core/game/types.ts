@@ -31,7 +31,9 @@ export interface PackEvent {
    *  impact it could not express): the pack lint refuses a pack while any event carries one. */
   review?: string;
 }
-export interface CastMember { entity_id: Id; at: PackTime; role: string }
+/** essential: the event cannot happen without this person — they bring its result about (who strikes, takes,
+ *  decides). Not a witness or companion. The world keeps an essential person alive until the event (schedule.ts neededBy). */
+export interface CastMember { entity_id: Id; at: PackTime; role: string; essential?: boolean }
 export interface PackEdge { id: Id; from: Id; to: Id; relation: 'enables' | 'motivates' | 'precedes' | 'related'; basis: string; source_refs: Id[]; note: string }
 export interface PackArc { id: Id; title: string; summary: string; event_ids: Id[] }
 export interface CanonPack {

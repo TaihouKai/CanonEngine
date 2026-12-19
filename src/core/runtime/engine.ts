@@ -8,7 +8,7 @@ import { effectTarget, effectToDelta } from '../game/effects';
 import { sceneRoot } from './scenes';
 import { loadPinnedPack, validatePack, validatePackText, type LoadedPack, type LintIssue } from '../game/pack';
 import { renderSummary, type EventSummary } from '../game/summary';
-import { buildBootstrap, causeOf, eventsOfNow, isDue, pendingHard, forcedCompletion, linkedCompletion, focusedLive } from '../game/schedule';
+import { buildBootstrap, causeOf, eventsOfNow, isDue, kept, pendingHard, forcedCompletion, linkedCompletion, focusedLive, type Kept } from '../game/schedule';
 import { loreOverrideMap, overlayPack, searchTerms, termsFor, textHash, worldBatches, worldItems, worldResults, type WorldAddition, type WorldChange, type WorldCheckOut, type WorldOverride, type WorldSettings } from './worldset';
 import { GameIndex } from '../game/game-index';
 import type { WorldState } from '../game/ledger';
@@ -1556,6 +1556,7 @@ export class CanonEngine {
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
     // 上帝模式 off: what the player's message asserted, not made so by being written (EVAL_ATTEMPTS_NOTE, gate)
     const asserted = this.assertedIn(a.userEntry);
+    const keptThings = this.keptThingsIn(index, a.text, a.userEntry);
     const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', this.campaign()?.godMode ? '' : EVAL_ATTEMPTS_NOTE, index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
     const evalInput = {
       mode: a.mode,
@@ -1563,6 +1564,7 @@ export class CanonEngine {
       player_action_scope: a.userEntry ? this.ooc(a.userEntry.text).story : '',
       // 上帝模式 off: what the player's message asserted, not made so by being written (EVAL_ATTEMPTS_NOTE)
       ...(asserted.length ? { player_asserted: asserted.map((said, i) => ({ n: i + 1, said })) } : {}),
+      ...(keptThings.length ? { kept_in_being: keptThings.map((k, i) => ({ n: i + 1, name: index.entityName(k.who), id: k.who, until: k.event.title })) } : {}),
       ...(a.userEntry && this.ooc(a.userEntry.text).ooc.length ? { player_ooc_instructions: this.ooc(a.userEntry.text).ooc } : {}),
       current_time: { label: formatTick(tick, this.campaign()?.binding.originDate || null), day: Math.floor(tick / 1440), minute: tick % 1440 },
       ...(a.mode !== 'retained' ? this.horaeTimeHint() : {}),
@@ -1624,7 +1626,7 @@ export class CanonEngine {
       playerId: prof?.profile.playerId || null, playerIds: index.playerIds, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
       combat: combatReview(pack, { leap: !!a.leapTo, draft: a.mode === 'draft', ruling: a.ruling ?? null, failed: !!a.combatFailed }),
       hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept,
-      attempts: !this.campaign()?.godMode, asserted, framing: a.mode === 'draft' ? this.framing : [],
+      attempts: !this.campaign()?.godMode, asserted, keptThings, framing: a.mode === 'draft' ? this.framing : [],
     });
     gate.warnings.push(...told.warnings);
     gate.timeBound = settled.bound;
@@ -2092,6 +2094,9 @@ export class CanonEngine {
         // Validate / repair loop (finite)
         let accepted: { review: ReviewResult; adj: Awaited<ReturnType<typeof adjudicateInterval>> | null } | null = null;
         let lastViolations: string[] = [];
+        // Every draft is written afresh from the context: a repair that sees only the last draft's problems can
+        // bring back what an earlier repair fixed (live: the stated rain removed by repair 1, back in repair 2).
+        const sentBack: string[] = [];
         let lastResort = false; // one extra, harsher repair when HARD problems survive the normal repairs
         // 设定 (setting/touch.ts): what each candidate reply itself brings into play of the setting, read beside its review
         const replyReads = new Map<string, Promise<TouchRead | null>>();
@@ -2147,7 +2152,7 @@ export class CanonEngine {
               evaluation: review.evaluation, retrieval: review.retrieval, claims: review.claims, plan, clockTick: clock, stagedHard, mode: 'draft', forced: planInfo.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: (() => { const e = engagementView(stagedIndex.state, pack), t = stagedIndex.state.clock.lo; return e.binding(t).length + e.answers(t).length; })(), hasOoc: this.ooc(userEntry?.text).ooc.length > 0, playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered, required, chanceCompanions: chance, chanceBlocking: attempt === 0, leap: !!leapTo,
               combat: combatReview(pack, { leap: !!leapTo, draft: true, ruling, failed: combatFailed }),
               hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds }, playerIds: stagedIndex.playerIds, names: review.names, accept: !!turn?.accept,
-              attempts: !c.godMode, asserted: this.assertedIn(lastIsUser || op !== 'continue' ? userEntry : null), framing: this.framing,
+              attempts: !c.godMode, asserted: this.assertedIn(lastIsUser || op !== 'continue' ? userEntry : null), keptThings: this.keptThingsIn(stagedIndex, candidate, lastIsUser || op !== 'continue' ? userEntry : null), framing: this.framing,
             });
             this.checkFences(fences, excludeLast);
           }
@@ -2156,6 +2161,8 @@ export class CanonEngine {
             ...(this.settings.debug ? { draft: candidate, warnings: review.gate.warnings.slice(0, 20) } : {}) });
           if (!violations.length && review.manifest?.complete) { accepted = { review, adj }; break; }
           lastViolations = violations;
+          const earlier = sentBack.filter((v) => !violations.includes(v)).slice(-8);
+          for (const v of violations) if (!sentBack.includes(v)) sentBack.push(v);
           const hardStuck = !lastResort && attempt === this.settings.maxRepairs && violations.some((v) => /\bHARD\b/.test(v));
           if (attempt >= this.settings.maxRepairs && !hardStuck) break;
           if (hardStuck) lastResort = true;
@@ -2195,7 +2202,7 @@ export class CanonEngine {
               .map((s) => `${formatTick(s.earliest)}–${formatTick(s.latest)} ${s.actors.map((a) => index.entityName(a)).join(', ')}: ${s.action} (${s.means})`).slice(0, 6);
             packet = buildPacket(packetArgs);
           }
-          const repairInstruction = hardStuck ? HARD_LAST_RESORT_INSTRUCTION(violations.slice(0, 8), hardReqs, facts.slice(0, 6000), route) : REPAIR_INSTRUCTION(violations.slice(0, 8), facts.slice(0, 6000));
+          const repairInstruction = hardStuck ? HARD_LAST_RESORT_INSTRUCTION(violations.slice(0, 8), hardReqs, facts.slice(0, 6000), route, earlier) : REPAIR_INSTRUCTION(violations.slice(0, 8), facts.slice(0, 6000), earlier);
           draft = await this.timeStep('repair', this.withTimeout(this.host.model.generateDraft({ engineContext: repairCtx, loreNames: uniq([...loreNames, ...this.loreNames(index, retrieval, plan)]).slice(0, 16), lengthNote: continuing ? '' : this.lengthNote(!!leapTo), instruction: (continuing ? CONTINUE_INSTRUCTION + '\n' : '') + repairInstruction + (continuing ? `\nExisting part of the reply (keep it unchanged; output only the continuation):\n${continuedEntry!.text}` : ''), excludeLastAssistant: excludeLast, signal: abort.signal }), this.settings.draftTimeoutMs, abort.signal, this.draftTimeoutMessage()));
           this.framing = this.host.model.lastDraftInfo?.()?.framing || [];
           this.checkFences(fences, excludeLast);
@@ -3714,6 +3721,14 @@ export class CanonEngine {
 
   /** 上帝模式: the player's acts are what happens (on), or attempts whose end the world decides (off, the default):
    *  then whom a fixed event still needs alive is not killed, whatever is tried (game/schedule.ts keptAlive). */
+  /** 上帝模式 off: things a fixed event later is about (schedule.ts kept), named in this reply or the player's message:
+   *  the reviewer says of each whether the reply ends it, the gate decides. */
+  private keptThingsIn(index: GameIndex, text: string, userEntry: SourceEntry | null): Kept[] {
+    if (this.campaign()?.godMode) return [];
+    const named = new Set([...index.scanEntities(text), ...index.scanEntities(userEntry?.text || '')].map((m) => m.id));
+    return kept(index.pack, index.state, index.state.clock.hi, index.playerIds).filter((k) => k.as === 'being' && named.has(k.who)).slice(0, 20);
+  }
+
   /** 上帝模式 off: what the player's message asserted, not taken as so (Interpretation.notTaken), for its review. */
   private assertedIn(userEntry: SourceEntry | null): string[] {
     return (userEntry && !this.campaign()?.godMode ? interpretationsFor(this.campaign()!.interpretations, baseKey(userEntry)).find((x) => x.role === 'user')?.notTaken : undefined) || [];

@@ -307,6 +307,8 @@ describe('what the story fixes for later', () => {
       expect(i.canon_fixed).toEqual([
         { ref: 'canon:conflict-begins', who: 'hook | Cargo hook', what: 'holder becomes Mira', only_by: ev.title },
         { ref: 'canon:conflict-begins', who: 'council | The Council', what: 'alive becomes false', only_by: ev.title },
+        // (上帝模式 off) the one the hook goes to is needed alive for it; the Council's death is the event's own outcome already
+        { ref: 'canon:conflict-begins', who: 'mira | Mira', what: 'alive becomes false', only_by: `nothing before "${ev.title}", which needs Mira alive` },
       ]);
       return { reasoning: 'x', player_outcomes: [{ quote: 'shoot the gunman dead', stands: false, basis: [{ ref: 'canon:conflict-begins' }], why: 'he lives to see the conflict' }],
         exchanges: [{ actor: 'council', text: 'The shot misses; he drops the hook and Mira catches it.', basis: [{ ref: 'canon:conflict-begins' }] }], statuses: [], over: false,
@@ -327,6 +329,7 @@ describe('what the story fixes for later', () => {
       const raw = harbor();
       const ends = raw.events.find((e) => e.id === 'conflict-ends')!;
       ends.entity_ids.push('mira');
+      ends.cast = [{ entity_id: 'mira', at: ends.when.earliest!, role: 'signs the truce', essential: true }];   // (the event cannot happen without her)
       const y = makeEngine();
       (y.host as any).persona = () => ({ name: 'Ash', description: PERSONA });
       y.model.on('profile', null, PROFILE);

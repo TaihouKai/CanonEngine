@@ -1,7 +1,7 @@
 {
  "schema_version": "3.0.0",
  "pack_id": "fgo-chronicle",
- "pack_version": "1.7.0",
+ "pack_version": "1.8.0",
  "title": "Fate/Grand Order 编年史（主线）",
  "language": "zh-CN",
  "description": "FGO 主线剧情的编年史。事件按迦勒底一侧经历的时间排列；特异点、异闻带等地的当地年代写在每个事件的时间说明里。由 canon-pack-builder 依据 Atlas Academy 提供的国服剧情脚本与从者资料制作，逐章人工核对；年份按日服惯例。",
@@ -58325,7 +58325,8 @@
       "day": 0,
       "minute": 1410
      },
-     "role": "宣告人类灭亡的敌人"
+     "role": "宣告人类灭亡的敌人",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -58563,7 +58564,8 @@
       "day": 1,
       "minute": 550
      },
-     "role": "迦勒底指挥官"
+     "role": "迦勒底指挥官",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -60501,7 +60503,8 @@
       "day": 9,
       "minute": 770
      },
-     "role": "提出目标并接受结盟"
+     "role": "提出目标并接受结盟",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -69237,7 +69240,8 @@
       "day": 13,
       "minute": 815
      },
-     "role": "决战者，送别吉尔"
+     "role": "决战者，送别吉尔",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -69245,7 +69249,8 @@
       "day": 13,
       "minute": 815
      },
-     "role": "出阵的从者"
+     "role": "出阵的从者",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -77880,7 +77885,8 @@
       "day": 52,
       "minute": 740
      },
-     "role": "回收圣杯"
+     "role": "回收圣杯",
+     "essential": true
     }
    ],
    "frame_id": "frame.w102"
@@ -87653,7 +87659,8 @@
       "day": 86,
       "minute": 605
      },
-     "role": "被击破的魔神"
+     "role": "被击破的魔神",
+     "essential": true
     }
    ],
    "frame_id": "frame.w103"
@@ -95958,7 +95965,8 @@
       "day": 137,
       "minute": 1080
      },
-     "role": "接受托付的御主"
+     "role": "接受托付的御主",
+     "essential": true
     }
    ],
    "frame_id": "frame.w104"
@@ -105535,7 +105543,8 @@
       "day": 251,
       "minute": 660
      },
-     "role": "揭穿病因、逼爱迪生承认的护士"
+     "role": "揭穿病因、逼爱迪生承认的护士",
+     "essential": true
     },
     {
      "entity_id": "karna",
@@ -105575,7 +105584,8 @@
       "day": 251,
       "minute": 660
      },
-     "role": "御主，接受爱迪生的契约"
+     "role": "御主，接受爱迪生的契约",
+     "essential": true
     }
    ],
    "frame_id": "frame.w105"
@@ -110533,7 +110543,8 @@
       "day": 256,
       "minute": 935
      },
-     "role": "消灭魔神的从者"
+     "role": "消灭魔神的从者",
+     "essential": true
     },
     {
      "entity_id": "hapas",
@@ -110541,7 +110552,8 @@
       "day": 256,
       "minute": 935
      },
-     "role": "被消灭的魔神"
+     "role": "被消灭的魔神",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -113476,7 +113488,8 @@
       "day": 359,
       "minute": 1150
      },
-     "role": "揭示真相并流放一行的法老"
+     "role": "揭示真相并流放一行的法老",
+     "essential": true
     },
     {
      "entity_id": "nitocris",
@@ -138903,7 +138916,8 @@
       "day": 505,
       "minute": 570
      },
-     "role": "杀死列奥尼达并宣布进军"
+     "role": "杀死列奥尼达并宣布进军",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -160248,7 +160262,8 @@
       "day": 519,
       "minute": 1225
      },
-     "role": "发动第三宝具的BeastⅠ"
+     "role": "发动第三宝具的BeastⅠ",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -161404,7 +161419,8 @@
       "day": 519,
       "minute": 1320
      },
-     "role": "击败盖提亚并撤离的御主"
+     "role": "击败盖提亚并撤离的御主",
+     "essential": true
     }
    ]
   },
@@ -162149,7 +162165,8 @@
       "day": 573,
       "minute": 840
      },
-     "role": "指挥解析与转移的技术顾问"
+     "role": "指挥解析与转移的技术顾问",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -167904,7 +167921,8 @@
       "day": 576,
       "minute": 570
      },
-     "role": "侦探、变装者"
+     "role": "侦探、变装者",
+     "essential": true
     }
    ],
    "frame_id": "frame.w201"
@@ -172734,7 +172752,8 @@
       "day": 577,
       "minute": 1105
      },
-     "role": "击碎陨石的弓兵"
+     "role": "击碎陨石的弓兵",
+     "essential": true
     },
     {
      "entity_id": "artoria-pendragon-alter",
@@ -172742,7 +172761,8 @@
       "day": 577,
       "minute": 1105
      },
-     "role": "扫除碎片的剑士"
+     "role": "扫除碎片的剑士",
+     "essential": true
     }
    ],
    "frame_id": "frame.w201"
@@ -183528,7 +183548,8 @@
       "day": 701,
       "minute": 830
      },
-     "role": "讲述往事的凶手"
+     "role": "讲述往事的凶手",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -185930,7 +185951,8 @@
       "day": 701,
       "minute": 993
      },
-     "role": "被击碎的魔神柱"
+     "role": "被击碎的魔神柱",
+     "essential": true
     },
     {
      "entity_id": "leonardo-da-vinci",
@@ -188602,7 +188624,8 @@
       "day": 807,
       "minute": 945
      },
-     "role": "改造胤舜"
+     "role": "改造胤舜",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -189581,7 +189604,8 @@
       "day": 808,
       "minute": 245
      },
-     "role": "送别胤舜的剑士"
+     "role": "送别胤舜的剑士",
+     "essential": true
     },
     {
      "entity_id": "hozon-in-inshun",
@@ -211270,7 +211294,8 @@
       "day": 856,
       "minute": 1200
      },
-     "role": "现身的魔神柱"
+     "role": "现身的魔神柱",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -213467,7 +213492,8 @@
       "day": 858,
       "minute": 690
      },
-     "role": "启程者"
+     "role": "启程者",
+     "essential": true
     },
     {
      "entity_id": "abigail-williams",
@@ -213483,7 +213509,8 @@
       "day": 858,
       "minute": 690
      },
-     "role": "道别并引导灵子转移"
+     "role": "道别并引导灵子转移",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -213491,7 +213518,8 @@
       "day": 858,
       "minute": 690
      },
-     "role": "道别并灵子转移"
+     "role": "道别并灵子转移",
+     "essential": true
     },
     {
      "entity_id": "circe",
@@ -217372,7 +217400,8 @@
       "day": 885,
       "minute": 1185
      },
-     "role": "御主身边的亚从者"
+     "role": "御主身边的亚从者",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -217396,7 +217425,8 @@
       "day": 885,
       "minute": 1185
      },
-     "role": "刺杀达·芬奇的敌方从者"
+     "role": "刺杀达·芬奇的敌方从者",
+     "essential": true
     },
     {
      "entity_id": "gordolf-musik",
@@ -217831,7 +217861,8 @@
       "day": 885,
       "minute": 1220
      },
-     "role": "决策虚数潜航的侦探"
+     "role": "决策虚数潜航的侦探",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -217839,7 +217870,8 @@
       "day": 885,
       "minute": 1220
      },
-     "role": "崩溃自责的亚从者"
+     "role": "崩溃自责的亚从者",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -217855,7 +217887,8 @@
       "day": 885,
       "minute": 1220
      },
-     "role": "反对冒险的新所长"
+     "role": "反对冒险的新所长",
+     "essential": true
     },
     {
      "entity_id": "muniel",
@@ -220430,7 +220463,8 @@
       "day": 977,
       "minute": 540
      },
-     "role": "召唤者"
+     "role": "召唤者",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -234777,7 +234811,8 @@
       "day": 998,
       "minute": 615
      },
-     "role": "迦勒底盾兵，上升护卫"
+     "role": "迦勒底盾兵，上升护卫",
+     "essential": true
     },
     {
      "entity_id": "beowulf",
@@ -235706,7 +235741,8 @@
       "day": 999,
       "minute": 915
      },
-     "role": "自称拉斯普京，带走卡多克"
+     "role": "自称拉斯普京，带走卡多克",
+     "essential": true
     },
     {
      "entity_id": "kadoc-zemlupus",
@@ -235714,7 +235750,8 @@
       "day": 999,
       "minute": 915
      },
-     "role": "被击倒并带走"
+     "role": "被击倒并带走",
+     "essential": true
     },
     {
      "entity_id": "gordolf-musik",
@@ -249142,7 +249179,8 @@
       "day": 1020,
       "minute": 1035
      },
-     "role": "被死之卢恩烧尽的御主"
+     "role": "被死之卢恩烧尽的御主",
+     "essential": true
     },
     {
      "entity_id": "sigurd",
@@ -249150,7 +249188,8 @@
       "day": 1020,
       "minute": 1035
      },
-     "role": "与布伦希尔德合力消灭苏鲁特"
+     "role": "与布伦希尔德合力消灭苏鲁特",
+     "essential": true
     },
     {
      "entity_id": "brynhildr",
@@ -249158,7 +249197,8 @@
       "day": 1020,
       "minute": 1035
      },
-     "role": "以卢恩令苏鲁特入梦并补刀"
+     "role": "以卢恩令苏鲁特入梦并补刀",
+     "essential": true
     },
     {
      "entity_id": "surtr",
@@ -252130,7 +252170,8 @@
       "day": 1036,
       "minute": 60
      },
-     "role": "下毒并现身的入侵者"
+     "role": "下毒并现身的入侵者",
+     "essential": true
     },
     {
      "entity_id": "nemo",
@@ -259871,7 +259912,8 @@
       "day": 1040,
       "minute": 570
      },
-     "role": "报告者"
+     "role": "报告者",
+     "essential": true
     },
     {
      "entity_id": "fou",
@@ -266542,7 +266584,8 @@
       "day": 1044,
       "minute": 975
      },
-     "role": "主攻从者"
+     "role": "主攻从者",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -266550,7 +266593,8 @@
       "day": 1044,
       "minute": 975
      },
-     "role": "迦勒底御主"
+     "role": "迦勒底御主",
+     "essential": true
     },
     {
      "entity_id": "qin-shi-huang",
@@ -266558,7 +266602,8 @@
       "day": 1044,
       "minute": 975
      },
-     "role": "支援者"
+     "role": "支援者",
+     "essential": true
     },
     {
      "entity_id": "hinako-akuta",
@@ -272995,7 +273040,8 @@
       "day": 1101,
       "minute": 835
      },
-     "role": "挥下终结之剑的神"
+     "role": "挥下终结之剑的神",
+     "essential": true
     },
     {
      "entity_id": "sherlock-holmes",
@@ -273395,7 +273441,8 @@
       "day": 1101,
       "minute": 900
      },
-     "role": "隐匿者"
+     "role": "隐匿者",
+     "essential": true
     },
     {
      "entity_id": "sherlock-holmes",
@@ -285382,7 +285429,8 @@
       "day": 1112,
       "minute": 1195
      },
-     "role": "敌方御主"
+     "role": "敌方御主",
+     "essential": true
     },
     {
      "entity_id": "ashwatthama",
@@ -285398,7 +285446,8 @@
       "day": 1112,
       "minute": 1195
      },
-     "role": "下令开战的御主"
+     "role": "下令开战的御主",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -287971,7 +288020,8 @@
       "day": 1111,
       "minute": 900
      },
-     "role": "奥林波斯方指挥官，进攻者"
+     "role": "奥林波斯方指挥官，进攻者",
+     "essential": true
     }
    ],
    "frame_id": "frame.w305"
@@ -293409,7 +293459,8 @@
       "day": 1144,
       "minute": 1205
      },
-     "role": "托付船与神核后留下"
+     "role": "托付船与神核后留下",
+     "essential": true
     },
     {
      "entity_id": "jason",
@@ -309715,7 +309766,8 @@
       "day": 1151,
       "minute": 1310
      },
-     "role": "救援者，引路"
+     "role": "救援者，引路",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -339850,7 +339902,8 @@
       "day": 1174,
       "minute": 340
      },
-     "role": "执行封神者"
+     "role": "执行封神者",
+     "essential": true
     },
     {
      "entity_id": "limbo",
@@ -341941,7 +341994,8 @@
       "day": 1195,
       "minute": 690
      },
-     "role": "奥特瑙斯失灵后消失"
+     "role": "奥特瑙斯失灵后消失",
+     "essential": true
     },
     {
      "entity_id": "leonardo-da-vinci",
@@ -341949,7 +342003,8 @@
       "day": 1195,
       "minute": 690
      },
-     "role": "与玛修一同消失"
+     "role": "与玛修一同消失",
+     "essential": true
     },
     {
      "entity_id": "tristan",
@@ -350386,7 +350441,8 @@
       "day": 1216,
       "minute": 900
      },
-     "role": "守在博格特身边的『预言之子』"
+     "role": "守在博格特身边的『预言之子』",
+     "essential": true
     },
     {
      "entity_id": "habetrot",
@@ -382092,7 +382148,8 @@
       "day": 1250,
       "minute": 1338
      },
-     "role": "指挥启航与说明方针"
+     "role": "指挥启航与说明方针",
+     "essential": true
     },
     {
      "entity_id": "nemo-marine",
@@ -382140,7 +382197,8 @@
       "day": 1250,
       "minute": 1338
      },
-     "role": "反击后归舰"
+     "role": "反击后归舰",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -384462,7 +384520,8 @@
       "day": 1329,
       "minute": 1260
      },
-     "role": "逃走者"
+     "role": "逃走者",
+     "essential": true
     },
     {
      "entity_id": "kadoc-zemlupus",
@@ -384470,7 +384529,8 @@
       "day": 1329,
       "minute": 1260
      },
-     "role": "逃走者"
+     "role": "逃走者",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -384478,7 +384538,8 @@
       "day": 1329,
       "minute": 1260
      },
-     "role": "逃走者"
+     "role": "逃走者",
+     "essential": true
     }
    ],
    "frame_id": "frame.w310"
@@ -387340,7 +387401,8 @@
       "day": 1336,
       "minute": 600
      },
-     "role": "揭幕的随从"
+     "role": "揭幕的随从",
+     "essential": true
     },
     {
      "entity_id": "sherlock-holmes",
@@ -387348,7 +387410,8 @@
       "day": 1336,
       "minute": 600
      },
-     "role": "揭穿者"
+     "role": "揭穿者",
+     "essential": true
     },
     {
      "entity_id": "roland",
@@ -402441,7 +402504,8 @@
       "day": 1354,
       "minute": 480
      },
-     "role": "自称此名的神秘男子，提供情报"
+     "role": "自称此名的神秘男子，提供情报",
+     "essential": true
     }
    ]
   },
@@ -425913,7 +425977,8 @@
       "day": 1374,
       "minute": 1220
      },
-     "role": "以自身心脏消灭ORT"
+     "role": "以自身心脏消灭ORT",
+     "essential": true
     }
    ]
   },
@@ -427015,7 +427080,8 @@
       "day": 1377,
       "minute": 600
      },
-     "role": "报告解析结果的技术顾问"
+     "role": "报告解析结果的技术顾问",
+     "essential": true
     },
     {
      "entity_id": "gordolf-musik",
@@ -427526,7 +427592,8 @@
       "day": 1377,
       "minute": 705
      },
-     "role": "现身说明壁垒成因与清算要求"
+     "role": "现身说明壁垒成因与清算要求",
+     "essential": true
     },
     {
      "entity_id": "leonardo-da-vinci",
@@ -427682,7 +427749,8 @@
       "day": 1377,
       "minute": 720
      },
-     "role": "提出搜寻扭曲点并命名作战"
+     "role": "提出搜寻扭曲点并命名作战",
+     "essential": true
     },
     {
      "entity_id": "sion-eltnam-sokaris",
@@ -430095,7 +430163,8 @@
       "day": 1419,
       "minute": 1145
      },
-     "role": "同盟御主"
+     "role": "同盟御主",
+     "essential": true
     }
    ]
   },
@@ -441547,7 +441616,8 @@
       "day": 1421,
       "minute": 430
      },
-     "role": "同时苏醒者，回避原因"
+     "role": "同时苏醒者，回避原因",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -441555,7 +441625,8 @@
       "day": 1421,
       "minute": 430
      },
-     "role": "苏醒的御主"
+     "role": "苏醒的御主",
+     "essential": true
     }
    ]
   },
@@ -456720,7 +456791,8 @@
       "day": 1464,
       "minute": 175
      },
-     "role": "施放净化之炎的复仇者"
+     "role": "施放净化之炎的复仇者",
+     "essential": true
     },
     {
      "entity_id": "cagliostro",
@@ -457998,7 +458070,8 @@
       "day": 1474,
       "minute": 470
      },
-     "role": "揭露月面真相"
+     "role": "揭露月面真相",
+     "essential": true
     },
     {
      "entity_id": "bb-dubai",
@@ -477427,7 +477500,8 @@
       "day": 1491,
       "minute": 1400
      },
-     "role": "击碎月之晕后坠落的御主"
+     "role": "击碎月之晕后坠落的御主",
+     "essential": true
     }
    ]
   },
@@ -479531,7 +479605,8 @@
       "day": 1544,
       "minute": 810
      },
-     "role": "审判长"
+     "role": "审判长",
+     "essential": true
     },
     {
      "entity_id": "kirei-kotomine",
@@ -479539,7 +479614,8 @@
       "day": 1544,
       "minute": 810
      },
-     "role": "原告代理人"
+     "role": "原告代理人",
+     "essential": true
     },
     {
      "entity_id": "fujimaru-ritsuka",
@@ -479555,7 +479631,8 @@
       "day": 1544,
       "minute": 810
      },
-     "role": "被告"
+     "role": "被告",
+     "essential": true
     },
     {
      "entity_id": "kadoc-zemlupus",
@@ -479563,7 +479640,8 @@
       "day": 1544,
       "minute": 810
      },
-     "role": "被告"
+     "role": "被告",
+     "essential": true
     }
    ]
   },
@@ -501568,7 +501646,8 @@
       "day": 1596,
       "minute": 855
      },
-     "role": "接受挑战并获胜"
+     "role": "接受挑战并获胜",
+     "essential": true
     },
     {
      "entity_id": "mash-kyrielight",
@@ -501576,7 +501655,8 @@
       "day": 1596,
       "minute": 855
      },
-     "role": "陪同并参与战斗"
+     "role": "陪同并参与战斗",
+     "essential": true
     }
    ]
   },

@@ -1,7 +1,7 @@
 {
  "schema_version": "3.0.0",
  "pack_id": "toaru-index-chronicle",
- "pack_version": "7.5.0",
+ "pack_version": "7.6.0",
  "title": "魔法禁书目录 编年史（旧约·新约·创约及外传）",
  "language": "zh-CN",
  "description": "《魔法禁书目录》系列（含超电磁炮、一方通行、未元物质、心理掌握、暗部少女共栖、幽幻姐妹等外传）的历史事件包。2.0 起由 canon-pack-builder 依据魔禁维基（灰机wiki）的篇章、时间线与考据页，以及英文 Toaru Wiki（fandom）的篇章页与人物经历逐篇细化；日期依考据页。HARD为主线关键节点，SOFT为可被玩家改变的重要事件（如角色死亡），FREE为背景与日常。恋爱关系一律不强制。",
@@ -66250,7 +66250,8 @@
       "day": -40742,
       "minute": 600
      },
-     "role": "被附身者"
+     "role": "被附身者",
+     "essential": true
     },
     {
      "entity_id": "coronzon",
@@ -66266,7 +66267,8 @@
       "day": -40742,
       "minute": 600
      },
-     "role": "赶走恶魔的学徒"
+     "role": "赶走恶魔的学徒",
+     "essential": true
     }
    ]
   },
@@ -71683,7 +71685,8 @@
       "day": -385,
       "minute": 1380
      },
-     "role": "「ITEM」首领，决定带走绢旗"
+     "role": "「ITEM」首领，决定带走绢旗",
+     "essential": true
     },
     {
      "entity_id": "takitsubo-rikou",
@@ -77131,7 +77134,8 @@
       "day": -354,
       "minute": 480
      },
-     "role": "L.S.S.首领、生物黑客"
+     "role": "L.S.S.首领、生物黑客",
+     "essential": true
     },
     {
      "entity_id": "mitsuari-ayu",
@@ -79057,7 +79061,8 @@
       "day": -353,
       "minute": 590
      },
-     "role": "击倒者"
+     "role": "击倒者",
+     "essential": true
     },
     {
      "entity_id": "original-sample",
@@ -81216,7 +81221,8 @@
       "day": -349,
       "minute": 1140
      },
-     "role": "伪装成食蜂操祈的诱饵"
+     "role": "伪装成食蜂操祈的诱饵",
+     "essential": true
     }
    ]
   },
@@ -82235,7 +82241,8 @@
       "day": -347,
       "minute": 0
      },
-     "role": "ITEM首领"
+     "role": "ITEM首领",
+     "essential": true
     },
     {
      "entity_id": "takitsubo-rikou",
@@ -84854,7 +84861,8 @@
       "day": -323,
       "minute": 30
      },
-     "role": "「ITEM」首领"
+     "role": "「ITEM」首领",
+     "essential": true
     },
     {
      "entity_id": "takitsubo-rikou",
@@ -85410,7 +85418,8 @@
       "day": -313,
       "minute": 240
      },
-     "role": "执行绑架与灭口的「干部」"
+     "role": "执行绑架与灭口的「干部」",
+     "essential": true
     }
    ]
   },
@@ -87774,7 +87783,8 @@
       "day": -312,
       "minute": 671
      },
-     "role": "枪杀者"
+     "role": "枪杀者",
+     "essential": true
     },
     {
      "entity_id": "mujinayama",
@@ -87782,7 +87792,8 @@
       "day": -312,
       "minute": 671
      },
-     "role": "被枪杀者"
+     "role": "被枪杀者",
+     "essential": true
     },
     {
      "entity_id": "mugino-shizuri",
@@ -96910,7 +96921,8 @@
       "day": 84,
       "minute": 1080
      },
-     "role": "ITEM成员"
+     "role": "ITEM成员",
+     "essential": true
     }
    ]
   },
@@ -104899,7 +104911,8 @@
       "day": 21,
       "minute": 600
      },
-     "role": "苏醒的学生"
+     "role": "苏醒的学生",
+     "essential": true
     },
     {
      "entity_id": "misaka-mikoto",
@@ -106014,7 +106027,8 @@
       "day": 16,
       "minute": 930
      },
-     "role": "救援者"
+     "role": "救援者",
+     "essential": true
     },
     {
      "entity_id": "hebitani-tsuguo",
@@ -106578,7 +106592,8 @@
       "day": 17,
       "minute": 1020
      },
-     "role": "攻入据点者"
+     "role": "攻入据点者",
+     "essential": true
     },
     {
      "entity_id": "misaka-mikoto",
@@ -106586,7 +106601,8 @@
       "day": 17,
       "minute": 1020
      },
-     "role": "摧毁能力下降者"
+     "role": "摧毁能力下降者",
+     "essential": true
     },
     {
      "entity_id": "shirai-kuroko",
@@ -108882,7 +108898,8 @@
       "day": 20,
       "minute": 1180
      },
-     "role": "斩臂者"
+     "role": "斩臂者",
+     "essential": true
     },
     {
      "entity_id": "stiyl-magnus",
@@ -109012,7 +109029,8 @@
       "day": 20,
       "minute": 1200
      },
-     "role": "虚张声势者"
+     "role": "虚张声势者",
+     "essential": true
     },
     {
      "entity_id": "aureolus-izzard",
@@ -109127,7 +109145,8 @@
       "day": 21,
       "minute": 600
      },
-     "role": "伤者"
+     "role": "伤者",
+     "essential": true
     },
     {
      "entity_id": "heaven-canceller",
@@ -109135,7 +109154,8 @@
       "day": 21,
       "minute": 600
      },
-     "role": "治疗者"
+     "role": "治疗者",
+     "essential": true
     },
     {
      "entity_id": "stiyl-magnus",
@@ -109616,7 +109636,8 @@
       "day": 27,
       "minute": 1200
      },
-     "role": "实验执行者、杀人者"
+     "role": "实验执行者、杀人者",
+     "essential": true
     },
     {
      "entity_id": "misaka-mikoto",
@@ -111841,7 +111862,8 @@
       "day": 33,
       "minute": 1270
      },
-     "role": "胜者"
+     "role": "胜者",
+     "essential": true
     },
     {
      "entity_id": "accelerator",
@@ -113645,7 +113667,8 @@
       "day": 40,
       "minute": 540
      },
-     "role": "医生"
+     "role": "医生",
+     "essential": true
     },
     {
      "entity_id": "misaka-mikoto",
@@ -115293,7 +115316,8 @@
       "day": 42,
       "minute": 180
      },
-     "role": "拦截者"
+     "role": "拦截者",
+     "essential": true
     },
     {
      "entity_id": "shirai-kuroko",
@@ -115325,7 +115349,8 @@
       "day": 42,
       "minute": 180
      },
-     "role": "输入情感者"
+     "role": "输入情感者",
+     "essential": true
     }
    ]
   },
@@ -115714,7 +115739,8 @@
       "day": 39,
       "minute": 60
      },
-     "role": "施术者（无意）"
+     "role": "施术者（无意）",
+     "essential": true
     },
     {
      "entity_id": "gabriel",
@@ -115730,7 +115756,8 @@
       "day": 39,
       "minute": 60
      },
-     "role": "被借用的身体"
+     "role": "被借用的身体",
+     "essential": true
     }
    ]
   },
@@ -119254,7 +119281,8 @@
       "day": 43,
       "minute": 1212
      },
-     "role": "开枪者"
+     "role": "开枪者",
+     "essential": true
     },
     {
      "entity_id": "last-order",
@@ -122934,7 +122962,8 @@
       "day": 44,
       "minute": 1045
      },
-     "role": "救援者"
+     "role": "救援者",
+     "essential": true
     },
     {
      "entity_id": "index",
@@ -122950,7 +122979,8 @@
       "day": 44,
       "minute": 1045
      },
-     "role": "终结者"
+     "role": "终结者",
+     "essential": true
     }
    ]
   },
@@ -123271,7 +123301,8 @@
       "day": 44,
       "minute": 1110
      },
-     "role": "告别者"
+     "role": "告别者",
+     "essential": true
     },
     {
      "entity_id": "index",
@@ -124102,7 +124133,8 @@
       "day": 45,
       "minute": 1320
      },
-     "role": "指挥者"
+     "role": "指挥者",
+     "essential": true
     },
     {
      "entity_id": "yuzuriha-ringo",
@@ -124298,7 +124330,8 @@
       "day": 46,
       "minute": 270
      },
-     "role": "杀害者"
+     "role": "杀害者",
+     "essential": true
     },
     {
      "entity_id": "kihara-souji",
@@ -124988,7 +125021,8 @@
       "day": 47,
       "minute": 1260
      },
-     "role": "抓捕者"
+     "role": "抓捕者",
+     "essential": true
     }
    ]
   },
@@ -125903,7 +125937,8 @@
       "day": 49,
       "minute": 510
      },
-     "role": "击落太阳之蛇者"
+     "role": "击落太阳之蛇者",
+     "essential": true
     },
     {
      "entity_id": "xochitl",
@@ -125919,7 +125954,8 @@
       "day": 49,
       "minute": 510
      },
-     "role": "被救者"
+     "role": "被救者",
+     "essential": true
     },
     {
      "entity_id": "tochtli",
@@ -126196,7 +126232,8 @@
       "day": 13,
       "minute": 600
      },
-     "role": "蛭魅之兄、研究员"
+     "role": "蛭魅之兄、研究员",
+     "essential": true
     },
     {
      "entity_id": "hishigata-hirumi",
@@ -126212,7 +126249,8 @@
       "day": 13,
       "minute": 600
      },
-     "role": "罗森塔尔第四代当主，灵魂寄于梼杌"
+     "role": "罗森塔尔第四代当主，灵魂寄于梼杌",
+     "essential": true
     }
    ]
   },
@@ -127119,7 +127157,8 @@
       "day": 45,
       "minute": 1260
      },
-     "role": "阻止者"
+     "role": "阻止者",
+     "essential": true
     },
     {
      "entity_id": "hishigata-mikihiko",
@@ -128614,7 +128653,8 @@
       "day": 52,
       "minute": 30
      },
-     "role": "说明真相者"
+     "role": "说明真相者",
+     "essential": true
     },
     {
      "entity_id": "kamijou-touma",
@@ -129971,7 +130011,8 @@
       "day": 52,
       "minute": 230
      },
-     "role": "被击倒者"
+     "role": "被击倒者",
+     "essential": true
     }
    ]
   },
@@ -131232,7 +131273,8 @@
       "day": 53,
       "minute": 0
      },
-     "role": "赶来击倒瓦瑟等人"
+     "role": "赶来击倒瓦瑟等人",
+     "essential": true
     }
    ]
   },
@@ -131790,7 +131832,8 @@
       "day": 53,
       "minute": 330
      },
-     "role": "宣布接纳并赠十字架"
+     "role": "宣布接纳并赠十字架",
+     "essential": true
     }
    ]
   },
@@ -132369,7 +132412,8 @@
       "day": 53,
       "minute": 1080
      },
-     "role": "登船者，击败全餐"
+     "role": "登船者，击败全餐",
+     "essential": true
     },
     {
      "entity_id": "himegi-matsuri",
@@ -133850,7 +133894,8 @@
       "day": 57,
       "minute": 1290
      },
-     "role": "救援者"
+     "role": "救援者",
+     "essential": true
     },
     {
      "entity_id": "misaka-mikoto",
@@ -133979,7 +134024,8 @@
       "day": 57,
       "minute": 1320
      },
-     "role": "学园都市最强能力者"
+     "role": "学园都市最强能力者",
+     "essential": true
     },
     {
      "entity_id": "musujime-awaki",
@@ -136379,7 +136425,8 @@
       "day": 61,
       "minute": 1220
      },
-     "role": "相认者"
+     "role": "相认者",
+     "essential": true
     },
     {
      "entity_id": "kamijou-touma",
@@ -140539,7 +140586,8 @@
       "day": 63,
       "minute": 420
      },
-     "role": "抹去记忆者"
+     "role": "抹去记忆者",
+     "essential": true
     },
     {
      "entity_id": "keitz-nokleben",
@@ -140579,7 +140627,8 @@
       "day": 63,
       "minute": 420
      },
-     "role": "被遗忘者"
+     "role": "被遗忘者",
+     "essential": true
     },
     {
      "entity_id": "kongou-mitsuko",
@@ -143042,7 +143091,8 @@
       "day": 63,
       "minute": 930
      },
-     "role": "被解除防护的妹妹"
+     "role": "被解除防护的妹妹",
+     "essential": true
     },
     {
      "entity_id": "misaka-mikoto",
@@ -146379,7 +146429,8 @@
       "day": 71,
       "minute": 450
      },
-     "role": "救援者"
+     "role": "救援者",
+     "essential": true
     },
     {
      "entity_id": "agnese-sanctis",
@@ -146534,7 +146585,8 @@
       "day": 71,
       "minute": 480
      },
-     "role": "阻止自爆者"
+     "role": "阻止自爆者",
+     "essential": true
     },
     {
      "entity_id": "biagio-busoni",
@@ -146901,7 +146953,8 @@
       "day": 71,
       "minute": 570
      },
-     "role": "神之右席成员"
+     "role": "神之右席成员",
+     "essential": true
     },
     {
      "entity_id": "matthai-rees",
@@ -146909,7 +146962,8 @@
       "day": 71,
       "minute": 570
      },
-     "role": "罗马正教教皇"
+     "role": "罗马正教教皇",
+     "essential": true
     }
    ]
   },
@@ -148981,7 +149035,8 @@
       "day": 78,
       "minute": 880
      },
-     "role": "诱饵"
+     "role": "诱饵",
+     "essential": true
     },
     {
      "entity_id": "yumiya-rakko",
@@ -149256,7 +149311,8 @@
       "day": 78,
       "minute": 1200
      },
-     "role": "SCHOOL首领"
+     "role": "SCHOOL首领",
+     "essential": true
     },
     {
      "entity_id": "yumiya-rakko",
@@ -151051,7 +151107,8 @@
       "day": 85,
       "minute": 1360
      },
-     "role": "击毁者"
+     "role": "击毁者",
+     "essential": true
     },
     {
      "entity_id": "doppelganger",
@@ -151075,7 +151132,8 @@
       "day": 85,
       "minute": 1360
      },
-     "role": "抓住所长者"
+     "role": "抓住所长者",
+     "essential": true
     },
     {
      "entity_id": "iizumi-rize",
@@ -152838,7 +152896,8 @@
       "day": 78,
       "minute": 900
      },
-     "role": "救援者"
+     "role": "救援者",
+     "essential": true
     },
     {
      "entity_id": "shokuhou-misaki",
@@ -152846,7 +152905,8 @@
       "day": 78,
       "minute": 900
      },
-     "role": "支援者"
+     "role": "支援者",
+     "essential": true
     }
    ]
   },
@@ -156799,7 +156859,8 @@
       "day": 74,
       "minute": 8
      },
-     "role": "安慰者"
+     "role": "安慰者",
+     "essential": true
     }
    ]
   },
@@ -158821,7 +158882,8 @@
       "day": 85,
       "minute": 1138
      },
-     "role": "刻意引发能力失控者"
+     "role": "刻意引发能力失控者",
+     "essential": true
     },
     {
      "entity_id": "iori-mashiro",
@@ -160388,7 +160450,8 @@
       "day": 87,
       "minute": 840
      },
-     "role": "合力进入精神世界者"
+     "role": "合力进入精神世界者",
+     "essential": true
     },
     {
      "entity_id": "kokuchou-mayui",
@@ -162319,7 +162382,8 @@
       "day": 76,
       "minute": 1430
      },
-     "role": "伤者"
+     "role": "伤者",
+     "essential": true
     }
    ]
   },
@@ -165987,7 +166051,8 @@
       "day": 81,
       "minute": 50
      },
-     "role": "摧毁C文书"
+     "role": "摧毁C文书",
+     "essential": true
     },
     {
      "entity_id": "terra-of-the-left",
@@ -166219,7 +166284,8 @@
       "day": 81,
       "minute": 600
      },
-     "role": "击杀者"
+     "role": "击杀者",
+     "essential": true
     }
    ]
   },
@@ -170467,7 +170533,8 @@
       "day": 82,
       "minute": 1070
      },
-     "role": "安抚一方通行者"
+     "role": "安抚一方通行者",
+     "essential": true
     },
     {
      "entity_id": "saigou-ryouta",
@@ -172251,7 +172318,8 @@
       "day": 87,
       "minute": 320
      },
-     "role": "以幻想杀手封住魔法"
+     "role": "以幻想杀手封住魔法",
+     "essential": true
     },
     {
      "entity_id": "itsuwa",
@@ -172259,7 +172327,8 @@
       "day": 87,
       "minute": 320
      },
-     "role": "以长枪贯穿敌人"
+     "role": "以长枪贯穿敌人",
+     "essential": true
     },
     {
      "entity_id": "tatemiya-saiji",
@@ -174134,7 +174203,8 @@
       "day": 88,
       "minute": 900
      },
-     "role": "院长"
+     "role": "院长",
+     "essential": true
     },
     {
      "entity_id": "iizuka",
@@ -174324,7 +174394,8 @@
       "day": 89,
       "minute": 45
      },
-     "role": "绑架协助者"
+     "role": "绑架协助者",
+     "essential": true
     }
    ]
   },
@@ -175201,7 +175272,8 @@
       "day": 89,
       "minute": 290
      },
-     "role": "能力制造者"
+     "role": "能力制造者",
+     "essential": true
     },
     {
      "entity_id": "misaka-mikoto",
@@ -175209,7 +175281,8 @@
       "day": 89,
       "minute": 290
      },
-     "role": "战斗者"
+     "role": "战斗者",
+     "essential": true
     },
     {
      "entity_id": "shundan-kimi",
@@ -177524,7 +177597,8 @@
       "day": 91,
       "minute": 750
      },
-     "role": "击碎卡提纳正统者"
+     "role": "击碎卡提纳正统者",
+     "essential": true
     },
     {
      "entity_id": "carissa",
@@ -180568,7 +180642,8 @@
       "day": 90,
       "minute": 1395
      },
-     "role": "「DRAGON」的真身"
+     "role": "「DRAGON」的真身",
+     "essential": true
     },
     {
      "entity_id": "accelerator",
@@ -182095,7 +182170,8 @@
       "day": 103,
       "minute": 440
      },
-     "role": "被夺去右臂者"
+     "role": "被夺去右臂者",
+     "essential": true
     }
    ]
   },
@@ -187113,7 +187189,8 @@
       "day": 109,
       "minute": 585
      },
-     "role": "请求联手"
+     "role": "请求联手",
+     "essential": true
     },
     {
      "entity_id": "accelerator",
@@ -187145,7 +187222,8 @@
       "day": 109,
       "minute": 585
      },
-     "role": "驾驶四脚驱动铠甲掳人"
+     "role": "驾驶四脚驱动铠甲掳人",
+     "essential": true
     },
     {
      "entity_id": "misaka-worst",
@@ -188329,7 +188407,8 @@
       "day": 109,
       "minute": 835
      },
-     "role": "黎明晨光首领，现身"
+     "role": "黎明晨光首领，现身",
+     "essential": true
     },
     {
      "entity_id": "accelerator",
@@ -190544,7 +190623,8 @@
       "day": 109,
       "minute": 1185
      },
-     "role": "破坏发信机者"
+     "role": "破坏发信机者",
+     "essential": true
     },
     {
      "entity_id": "hamazura-shiage",
@@ -190552,7 +190632,8 @@
       "day": 109,
       "minute": 1185
      },
-     "role": "挖掘机驾驶者"
+     "role": "挖掘机驾驶者",
+     "essential": true
     }
    ]
   },
@@ -190858,7 +190939,8 @@
       "day": 109,
       "minute": 1230
      },
-     "role": "情报提供者"
+     "role": "情报提供者",
+     "essential": true
     },
     {
      "entity_id": "accelerator",
@@ -194181,7 +194263,8 @@
       "day": 114,
       "minute": 930
      },
-     "role": "被迫投降"
+     "role": "被迫投降",
+     "essential": true
     },
     {
      "entity_id": "saronia-a-irivika",
@@ -196752,7 +196835,8 @@
       "day": 117,
       "minute": 1075
      },
-     "role": "格雷姆林首领、魔神"
+     "role": "格雷姆林首领、魔神",
+     "essential": true
     },
     {
      "entity_id": "kamijou-touma",
@@ -197110,7 +197194,8 @@
       "day": 117,
       "minute": 1180
      },
-     "role": "学园都市谈判者"
+     "role": "学园都市谈判者",
+     "essential": true
     },
     {
      "entity_id": "science-guardian-elder",
@@ -197118,7 +197203,8 @@
       "day": 117,
       "minute": 1180
      },
-     "role": "签署投降者"
+     "role": "签署投降者",
+     "essential": true
     }
    ]
   },
@@ -202201,7 +202287,8 @@
       "day": 119,
       "minute": 860
      },
-     "role": "消灭者"
+     "role": "消灭者",
+     "essential": true
     },
     {
      "entity_id": "mugino-shizuri",
@@ -204396,7 +204483,8 @@
       "day": 120,
       "minute": 420
      },
-     "role": "纵火与布局者"
+     "role": "纵火与布局者",
+     "essential": true
     },
     {
      "entity_id": "kamijou-touma",
@@ -207722,7 +207810,8 @@
       "day": 120,
       "minute": 1340
      },
-     "role": "驱逐者"
+     "role": "驱逐者",
+     "essential": true
     },
     {
      "entity_id": "yakumi-hisako",
@@ -207746,7 +207835,8 @@
       "day": 120,
       "minute": 1340
      },
-     "role": "击败者"
+     "role": "击败者",
+     "essential": true
     }
    ]
   },
@@ -211014,7 +211104,8 @@
       "day": 122,
       "minute": 900
      },
-     "role": "毁灭世界者"
+     "role": "毁灭世界者",
+     "essential": true
     }
    ]
   },
@@ -211794,7 +211885,8 @@
       "day": 122,
       "minute": 1140
      },
-     "role": "挑战魔神者"
+     "role": "挑战魔神者",
+     "essential": true
     },
     {
      "entity_id": "othinus",
@@ -217321,7 +217413,8 @@
       "day": 132,
       "minute": 240
      },
-     "role": "刺客"
+     "role": "刺客",
+     "essential": true
     },
     {
      "entity_id": "shundou-toshizou",
@@ -217433,7 +217526,8 @@
       "day": 132,
       "minute": 720
      },
-     "role": "告别者"
+     "role": "告别者",
+     "essential": true
     },
     {
      "entity_id": "kamijou-touma",
@@ -219541,7 +219635,8 @@
       "day": 135,
       "minute": 1300
      },
-     "role": "送出礼物者"
+     "role": "送出礼物者",
+     "essential": true
     },
     {
      "entity_id": "kanou-shinka",
@@ -221850,7 +221945,8 @@
       "day": 137,
       "minute": 874
      },
-     "role": "击杀僧正者"
+     "role": "击杀僧正者",
+     "essential": true
     },
     {
      "entity_id": "kihara-yuiitsu",
@@ -223015,7 +223111,8 @@
       "day": 137,
       "minute": 905
      },
-     "role": "放逐者"
+     "role": "放逐者",
+     "essential": true
     },
     {
      "entity_id": "nephthys",
@@ -224761,7 +224858,8 @@
       "day": 137,
       "minute": 1380
      },
-     "role": "牺牲自己救派翠西亚"
+     "role": "牺牲自己救派翠西亚",
+     "essential": true
     },
     {
      "entity_id": "index",
@@ -227047,7 +227145,8 @@
       "day": 139,
       "minute": 1020
      },
-     "role": "被揭露的伪装者"
+     "role": "被揭露的伪装者",
+     "essential": true
     }
    ]
   },
@@ -228422,7 +228521,8 @@
       "day": 139,
       "minute": 1430
      },
-     "role": "交涉者"
+     "role": "交涉者",
+     "essential": true
     }
    ]
   },
@@ -229661,7 +229761,8 @@
       "day": 142,
       "minute": 1050
      },
-     "role": "袭击指挥者"
+     "role": "袭击指挥者",
+     "essential": true
     },
     {
      "entity_id": "shokuhou-misaki",
@@ -232124,7 +232225,8 @@
       "day": 143,
       "minute": 810
      },
-     "role": "说服者"
+     "role": "说服者",
+     "essential": true
     },
     {
      "entity_id": "toyama-luca",
@@ -233589,7 +233691,8 @@
       "day": 144,
       "minute": 1380
      },
-     "role": "施术者"
+     "role": "施术者",
+     "essential": true
     },
     {
      "entity_id": "karasuma-fran",
@@ -233597,7 +233700,8 @@
       "day": 144,
       "minute": 1380
      },
-     "role": "施术者"
+     "role": "施术者",
+     "essential": true
     },
     {
      "entity_id": "patricia-birdway",
@@ -233605,7 +233709,8 @@
       "day": 144,
       "minute": 1380
      },
-     "role": "连接媒介"
+     "role": "连接媒介",
+     "essential": true
     },
     {
      "entity_id": "kamisato-kakeru",
@@ -235118,7 +235223,8 @@
       "day": 145,
       "minute": 590
      },
-     "role": "胜利者"
+     "role": "胜利者",
+     "essential": true
     },
     {
      "entity_id": "aleister-crowley",
@@ -237162,7 +237268,8 @@
       "day": 146,
       "minute": 210
      },
-     "role": "分歧者"
+     "role": "分歧者",
+     "essential": true
     },
     {
      "entity_id": "hamazura-shiage",
@@ -237170,7 +237277,8 @@
       "day": 146,
       "minute": 210
      },
-     "role": "分歧者"
+     "role": "分歧者",
+     "essential": true
     }
    ]
   },
@@ -239698,7 +239806,8 @@
       "day": 147,
       "minute": 1150
      },
-     "role": "决战者"
+     "role": "决战者",
+     "essential": true
     },
     {
      "entity_id": "samuel-mathers",
@@ -241008,7 +241117,8 @@
       "day": 148,
       "minute": 260
      },
-     "role": "施术者"
+     "role": "施术者",
+     "essential": true
     },
     {
      "entity_id": "qliphah-puzzle-545",
@@ -242566,7 +242676,8 @@
       "day": 155,
       "minute": 1170
      },
-     "role": "真上条，决战冒牌货"
+     "role": "真上条，决战冒牌货",
+     "essential": true
     },
     {
      "entity_id": "accelerator",
@@ -242590,7 +242701,8 @@
       "day": 155,
       "minute": 1170
      },
-     "role": "击败神裂火织"
+     "role": "击败神裂火织",
+     "essential": true
     },
     {
      "entity_id": "kanzaki-kaori",
@@ -243029,7 +243141,8 @@
       "day": 157,
       "minute": 600
      },
-     "role": "自荐出任新大主教"
+     "role": "自荐出任新大主教",
+     "essential": true
     },
     {
      "entity_id": "elizard",
@@ -243037,7 +243150,8 @@
       "day": 157,
       "minute": 600
      },
-     "role": "接受提议并警告"
+     "role": "接受提议并警告",
+     "essential": true
     },
     {
      "entity_id": "villian",
@@ -244933,7 +245047,8 @@
       "day": 158,
       "minute": 1199
      },
-     "role": "击倒者"
+     "role": "击倒者",
+     "essential": true
     },
     {
      "entity_id": "nemoto-norito",
@@ -244949,7 +245064,8 @@
       "day": 158,
       "minute": 1199
      },
-     "role": "辅助者"
+     "role": "辅助者",
+     "essential": true
     },
     {
      "entity_id": "index",
@@ -245189,7 +245305,8 @@
       "day": 158,
       "minute": 1260
      },
-     "role": "喂下病毒的蔷薇十字魔法师"
+     "role": "喂下病毒的蔷薇十字魔法师",
+     "essential": true
     },
     {
      "entity_id": "kamijou-touma",
@@ -245197,7 +245314,8 @@
       "day": 158,
       "minute": 1260
      },
-     "role": "被感染者"
+     "role": "被感染者",
+     "essential": true
     },
     {
      "entity_id": "index",
@@ -246985,7 +247103,8 @@
       "day": 159,
       "minute": 1055
      },
-     "role": "击败者"
+     "role": "击败者",
+     "essential": true
     },
     {
      "entity_id": "st-germain",
@@ -246993,7 +247112,8 @@
       "day": 159,
       "minute": 1055
      },
-     "role": "协作者"
+     "role": "协作者",
+     "essential": true
     },
     {
      "entity_id": "anna-sprengel",
@@ -247097,7 +247217,8 @@
       "day": 159,
       "minute": 1090
      },
-     "role": "宿主"
+     "role": "宿主",
+     "essential": true
     },
     {
      "entity_id": "st-germain",
@@ -250256,7 +250377,8 @@
       "day": 159,
       "minute": 1215
      },
-     "role": "警备员"
+     "role": "警备员",
+     "essential": true
     },
     {
      "entity_id": "rakuoka-houfu",
@@ -253657,7 +253779,8 @@
       "day": 161,
       "minute": 720
      },
-     "role": "击败「黄化」"
+     "role": "击败「黄化」",
+     "essential": true
     },
     {
      "entity_id": "daris",
@@ -253665,7 +253788,8 @@
       "day": 161,
       "minute": 720
      },
-     "role": "被击败者"
+     "role": "被击败者",
+     "essential": true
     },
     {
      "entity_id": "stiyl-magnus",
@@ -254168,7 +254292,8 @@
       "day": 161,
       "minute": 720
      },
-     "role": "行凶者"
+     "role": "行凶者",
+     "essential": true
     },
     {
      "entity_id": "kihara-noukan",
@@ -256585,7 +256710,8 @@
       "day": 163,
       "minute": 1238
      },
-     "role": "抓捕者"
+     "role": "抓捕者",
+     "essential": true
     },
     {
      "entity_id": "hanatsuyu-yoen",
@@ -256593,7 +256719,8 @@
       "day": 163,
       "minute": 1238
      },
-     "role": "被救出者"
+     "role": "被救出者",
+     "essential": true
     },
     {
      "entity_id": "tessou-tsuzuri",
@@ -256722,7 +256849,8 @@
       "day": 163,
       "minute": 1258
      },
-     "role": "接走爱丽丝的人"
+     "role": "接走爱丽丝的人",
+     "essential": true
     },
     {
      "entity_id": "alice-anotherbible",
@@ -257126,7 +257254,8 @@
       "day": 165,
       "minute": 540
      },
-     "role": "被杀者"
+     "role": "被杀者",
+     "essential": true
     }
    ]
   },
@@ -257742,7 +257871,8 @@
       "day": 165,
       "minute": 1200
      },
-     "role": "术式被看穿者"
+     "role": "术式被看穿者",
+     "essential": true
     }
    ]
   },
@@ -260149,7 +260279,8 @@
       "day": 170,
       "minute": 1290
      },
-     "role": "决战者"
+     "role": "决战者",
+     "essential": true
     },
     {
      "entity_id": "aleister-crowley",
@@ -260157,7 +260288,8 @@
       "day": 170,
       "minute": 1290
      },
-     "role": "决战者"
+     "role": "决战者",
+     "essential": true
     },
     {
      "entity_id": "crc",
@@ -260181,7 +260313,8 @@
       "day": 170,
       "minute": 1290
      },
-     "role": "救治者"
+     "role": "救治者",
+     "essential": true
     },
     {
      "entity_id": "anna-sprengel",
@@ -260189,7 +260322,8 @@
       "day": 170,
       "minute": 1290
      },
-     "role": "被救治者"
+     "role": "被救治者",
+     "essential": true
     },
     {
      "entity_id": "good-old-mary",
@@ -265153,7 +265287,8 @@
       "day": 174,
       "minute": 240
      },
-     "role": "决战者"
+     "role": "决战者",
+     "essential": true
     },
     {
      "entity_id": "coronzon",

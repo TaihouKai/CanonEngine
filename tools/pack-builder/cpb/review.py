@@ -32,7 +32,7 @@ def path(project):
     return os.path.splitext(project.path)[0] + '.review.json'
 
 
-SECTIONS = ('times', 'ends', 'impacts', 'warnings', 'duplicates', 'events', 'entities', 'minds', 'start', 'added_events', 'apart')
+SECTIONS = ('times', 'ends', 'impacts', 'warnings', 'duplicates', 'events', 'entities', 'minds', 'start', 'added_events', 'apart', 'essential')
 
 
 def load(project):

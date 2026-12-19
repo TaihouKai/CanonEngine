@@ -58,21 +58,50 @@ export function pendingHard(pack: LoadedPack, state: WorldState): Candidate[] {
     .map((t) => ({ event: pack.events.get(t.id)!, lo: t.lo, hi: t.hi }));
 }
 
-/** Who the story still needs alive: each person of a HARD event still to come (its people, entity_ids), with the
- *  first such event; someone whose death is that event's own outcome is needed until it too. Not those already dead
- *  (the event is then the forced route's matter) and not `except` (the player character). With the player's acts
- *  taken as attempts (上帝模式 off), an attempt on their life falls short. */
-export function keptAlive(pack: LoadedPack, state: WorldState, tick: number, except: readonly Id[] = []): { who: Id; event: PackEvent; lo: number; hi: number }[] {
-  const out = new Map<Id, { who: Id; event: PackEvent; lo: number; hi: number }>();
+/** What a HARD event cannot happen without — its necessary preconditions, never its route (user 2026-12-19: the rain,
+ *  the place, who else is there are not fixed; the world finds another way). Read from the pack, no model:
+ *  - everyone and everything its outcomes are about: the subject of each outcome, and an entity given as its value
+ *    (a death, a change of hands, someone learning something — the one handed the flash drive too);
+ *  - the people of its cast the pack marks essential (the one who brings the result about: who strikes, takes, decides).
+ *  Witnesses, companions and people only there are not needed. Things are objects, organizations and places. */
+export function neededBy(pack: LoadedPack, ev: PackEvent): { people: Id[]; things: Id[] } {
+  const ids: Id[] = [];
+  for (const o of ev.outcomes) {
+    ids.push(o.entity_id);
+    const vt = pack.predicates.get(o.predicate)?.value_type;
+    if (vt === 'entity_ref' && typeof o.value === 'string') ids.push(o.value);
+    if (vt === 'entity_set' && Array.isArray(o.value)) ids.push(...o.value.filter((v): v is string => typeof v === 'string'));
+  }
+  for (const c of ev.cast || []) if (c.essential) ids.push(c.entity_id);
+  const kind = (i: Id) => pack.entities.get(i)?.kind;
+  const uniqIds = [...new Set(ids)];
+  return { people: uniqIds.filter((i) => kind(i) === 'person'), things: uniqIds.filter((i) => ['object', 'organization', 'place'].includes(kind(i) || '')) };
+}
+
+export interface Kept { who: Id; event: PackEvent; lo: number; hi: number; as: 'alive' | 'being' }
+
+/** What the story still needs, until the first HARD event still to come that needs it (neededBy): people alive,
+ *  things in being. Not people already dead (the event is then the forced route's matter) and not `except` (the
+ *  player character). With the player's acts taken as attempts (上帝模式 off), whatever is attempted against them
+ *  falls short. */
+export function kept(pack: LoadedPack, state: WorldState, tick: number, except: readonly Id[] = []): Kept[] {
+  const out = new Map<Id, Kept>();
   for (const c of pendingHard(pack, state).sort((a, b) => a.lo - b.lo || a.hi - b.hi)) {
-    for (const who of c.event.entity_ids) {
-      if (out.has(who) || except.includes(who) || pack.entities.get(who)?.kind !== 'person') continue;
+    const { people, things } = neededBy(pack, c.event);
+    for (const who of people) {
+      if (out.has(who) || except.includes(who)) continue;
       const alive = factAt(state, who, 'alive', { tick });
       if (alive.known && alive.value === false) continue;
-      out.set(who, { who, event: c.event, lo: c.lo, hi: c.hi });
+      out.set(who, { who, event: c.event, lo: c.lo, hi: c.hi, as: 'alive' });
     }
+    for (const who of things) if (!out.has(who)) out.set(who, { who, event: c.event, lo: c.lo, hi: c.hi, as: 'being' });
   }
   return [...out.values()];
+}
+
+/** The people of kept(): whom the story still needs alive. */
+export function keptAlive(pack: LoadedPack, state: WorldState, tick: number, except: readonly Id[] = []): Kept[] {
+  return kept(pack, state, tick, except).filter((k) => k.as === 'alive');
 }
 
 export function effectsToDeltas(effects: Effect[]): FactDelta[] {

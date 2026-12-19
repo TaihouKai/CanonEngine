@@ -973,6 +973,10 @@
               "role": {
                 "type": "string",
                 "minLength": 1
+              },
+              "essential": {
+                "type": "boolean",
+                "description": "The event cannot happen without this person: they bring its result about (who strikes, takes, decides). Not a witness or companion. Only for HARD events; the people its outcomes name are needed anyway."
               }
             },
             "required": [

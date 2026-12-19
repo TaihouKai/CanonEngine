@@ -4,7 +4,7 @@ import sys
 
 import os
 
-from . import adapters, address, assemble, corrections, deaths, dedupe, ends, impacts, llm, mind, nature, relations, report, review, skeleton, start, steps, setting, settingpack
+from . import adapters, address, assemble, corrections, deaths, dedupe, ends, essential, impacts, llm, mind, nature, relations, report, review, skeleton, start, steps, setting, settingpack
 from . import prompts as P
 from .config import Project, load_global
 from .util import ROOT, log, read_json, write_json
@@ -72,7 +72,7 @@ def main(argv=None):
         except (AttributeError, ValueError):
             pass
     ap = argparse.ArgumentParser(prog='python -m cpb', description='Build a Canon Engine history pack from a story source.')
-    ap.add_argument('command', choices=['fetch', 'corpus', 'scan', 'estimate', 'summarize', 'dedupe', 'chapters', 'entities', 'build', 'nature', 'mind', 'relations', 'golden', 'address', 'ends', 'impacts', 'start', 'deaths', 'setting', 'release', 'run', 'status'])
+    ap.add_argument('command', choices=['fetch', 'corpus', 'scan', 'estimate', 'summarize', 'dedupe', 'chapters', 'entities', 'build', 'nature', 'mind', 'relations', 'golden', 'address', 'essential', 'ends', 'impacts', 'start', 'deaths', 'setting', 'release', 'run', 'status'])
     ap.add_argument('-p', '--project', default='fgo-cn', help='project name under projects/ or a path to a project file')
     ap.add_argument('--config', help='global config file (default: config.json)')
     ap.add_argument('--chapters', help='only these chapter ids, comma separated (e.g. w100,w101)')
@@ -242,6 +242,24 @@ def main(argv=None):
             with open(path, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(address.review_text(project, pk))
             log(f'address: proposals to read — {path}; then address --apply')
+    if cmd == 'essential':
+        # who each HARD event cannot happen without, proposed by the model; a person reads out/essential-review.txt and
+        # writes the decisions into projects/<name>.review.json ("essential"); the build marks the cast
+        pk = read_json(args.pack or project.p('out', project.get('pack', {}).get('file') or f'{project.get("pack", {}).get("pack_id", project.name)}.canon.json'))
+        if not pk:
+            log('essential: no built pack (build first, or give --pack)')
+            return 2
+        cl = client(gcfg, project, args)
+        try:
+            essential.generate(project, cl, pk)
+        except llm.BudgetExceeded as e:
+            log(str(e))
+            log('run the same command again to continue (finished results are kept)')
+            return 2
+        path = project.p('out', 'essential-review.txt')
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(essential.review_text(project, pk))
+        log(f'essential: proposals to read — {path}')
     if cmd == 'nature':
         # 常态 for the people of a built pack, written into it (a separate command: it needs the built pack's events)
         src_path = args.pack or project.p('out', project.get('pack', {}).get('file') or f'{project.get("pack", {}).get("pack_id", project.name)}.canon.json')
@@ -343,6 +361,7 @@ def main(argv=None):
         # a person's fixes of what the generated 常态, 思考方式 and 关系 got wrong, and the wordings fixed everywhere
         pk = read_json(path)
         miss = corrections.apply_people(pk, rv) + corrections.apply(pk, {'texts': rv.get('texts') or []}, people=True)
+        miss += essential.attach(pk, rv)   # who each HARD event cannot happen without, as a person decided
         if golden is not None:   # the verified relations, last: no fix or wording runs over them
             n, gmiss = relations.attach_golden(pk, golden, {m: k for k, ms in also.items() for m in ms})
             miss += gmiss

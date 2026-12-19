@@ -716,6 +716,20 @@
       ],
       "maxLength": 200
     },
+    "kept_checks": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "properties": {
+          "n": { "type": "integer" },
+          "ended": { "type": "boolean" },
+          "quote": { "type": ["string", "null"], "maxLength": 400 }
+        },
+        "required": ["n", "ended"],
+        "additionalProperties": false
+      }
+    },
     "asserted_checks": {
       "type": "array",
       "maxItems": 20,

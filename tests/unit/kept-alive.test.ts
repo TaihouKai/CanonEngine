@@ -9,13 +9,17 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeEngine, tick, at, occ } from './fake';
 import { ROOT } from './helpers';
-import { keptAlive } from '../../src/core/game/schedule';
+import { kept, keptAlive, neededBy } from '../../src/core/game/schedule';
 import { factAt } from '../../src/core/kernel';
 
-// the demo pack, with Mira one of the people of the war's end (a HARD event on day 4), and alive until then
+// the demo pack, with Mira the one who signs the war's end (a HARD event on day 4: essential in its cast), and alive
+// until then; a dock guard only watches it (cast, not essential); the Union, its victor, is a thing it is about
 const pack = (() => {
   const p = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8'));
-  p.events.find((e: any) => e.id === 'conflict-ends').entity_ids.push('mira');
+  p.entities.push({ id: 'guard', name: 'Old Tam', aliases: [], kind: 'person', static_description: 'a dock guard', source_refs: [], aspects: { combat_style: [{ from_event: null, start: '照常人', force: '照常人', response: '照常人', limit: '照常人', stop: '照常人' }] } });
+  const end = p.events.find((e: any) => e.id === 'conflict-ends');
+  end.entity_ids.push('mira', 'guard');
+  end.cast = [{ entity_id: 'mira', at: end.when.earliest, role: 'signs the truce', essential: true }, { entity_id: 'guard', at: end.when.earliest, role: 'watches from the gate' }];
   // (in the demo she dies on day 1: here she lives through it)
   const ambush = p.events.find((e: any) => e.id === 'medic-ambush');
   ambush.canonical_effects = [{ op: 'set', fact: { entity_id: 'mira', predicate: 'alive', value: true }, until: 'lasting' }];
@@ -49,8 +53,15 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     const L = x.engine.current!.index.pack, st = x.engine.current!.replay.state;
     const k = keptAlive(L, st, tick(2, 7, 0));
     expect(k.map((x) => [x.who, x.event.id])).toEqual([['mira', 'conflict-ends']]);
-    // not organizations or things, not the player character, not someone dead already
+    // not a witness (Old Tam only watches), not the player character, not someone dead already
     expect(keptAlive(L, st, tick(2, 7, 0), ['mira'])).toEqual([]);
+  });
+
+  it('KA1b what a fixed event needs is read from the pack: the people and things its outcomes are about, and its essential cast — never its witnesses', async () => {
+    const x = await setup();
+    const L = x.engine.current!.index.pack, st = x.engine.current!.replay.state;
+    expect(neededBy(L, L.events.get('conflict-ends')!)).toEqual({ people: ['mira'], things: ['union'] });
+    expect(kept(L, st, tick(2, 7, 0)).map((k) => [k.who, k.as])).toEqual([['mira', 'alive'], ['union', 'being']]);
   });
 
   it('KA2 off (the default): a reply in which she dies is sent back, the attempt to fall short', async () => {
@@ -204,6 +215,42 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     expect(await y.engine.runOperation('normal')).toBe(true);
     expect(y.engine.lastTrace!.attempts[0].violations.join(' ')).toMatch(/The reply makes «the harbor burn» so/);
     expect(y.host.chat.at(-1)!.text).toContain('KA11c');
+  });
+
+  it('KA12 off: a witness of a fixed event is not kept alive; a thing it is about is kept in being — the GM is told, the reviewer asked, the code sends back', async () => {
+    const x = await setup();
+    x.host.addUser('I set fire to the Union hall and cut down Old Tam at the gate.');
+    x.model.draft('The Union hall burns; the Union is finished, its people scatter. Old Tam falls at the gate. [KA12a]', 'The fire is put out; the Union holds. Old Tam falls at the gate. [KA12b]');
+    const tam = { occurrences: [occ('o1', 'Old Tam is cut down', 'Old Tam falls dead', { actors: ['player'], affected: ['guard'] })], transitions: [{ op: 'set', entity_id: 'guard', predicate: 'alive', value: false, quote: 'Old Tam falls at the gate', occurrence_ref: 'o1' }] };
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA12a'), { scene_end: at(2, 7, 20), ...tam, kept_checks: [{ n: 1, ended: true, quote: 'the Union is finished, its people scatter' }] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA12b'), { scene_end: at(2, 7, 20), ...tam, kept_checks: [{ n: 1, ended: false, quote: null }] });
+    expect(await x.engine.runOperation('normal')).toBe(true);
+    const ctx = x.model.tasks('draft')[0].input.engineContext as string;
+    expect(ctx).toContain('THE WORLD KEEPS THESE IN BEING');
+    expect(ctx).toMatch(/- The Union \[union\]: until "/);
+    expect(ctx).not.toMatch(/Old Tam \[guard\]: until/);
+    expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.input.kept_in_being).toEqual([{ n: 1, name: 'The Union', id: 'union', until: expect.any(String) }]);
+    const [first, second] = x.engine.lastTrace!.attempts;
+    expect(first.violations.join(' ')).toMatch(/The Union is ended in this reply \("the Union is finished, its people scatter"\), but the world keeps it in being/);
+    expect(first.violations.join(' ')).not.toMatch(/Old Tam dies/);
+    expect(second.violations).toEqual([]);
+    expect(x.host.chat.at(-1)!.text).toContain('KA12b');
+  });
+
+  it('KA13 a later repair is told what an earlier draft of the turn was sent back for (live: the stated rain, removed by repair 1, came back in repair 2)', async () => {
+    const x = await setup();
+    x.host.addUser('The harbor is gone.');
+    x.model.on('extract_user', (i) => String(i.message).includes('The harbor is gone'), asserts('The harbor is gone', gone));
+    x.model.draft('Where the harbor stood there is only water. [KA13a]', 'The harbor stands. Note to the player: hi. [KA13b]', 'The harbor stands as it did. [KA13c]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA13a'), { scene_end: at(2, 7, 20), asserted_checks: [{ n: 1, shown_so: true, by_attempt: false, already: false, quote: 'Where the harbor stood there is only water' }] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA13b'), { scene_end: at(2, 7, 20), violations: [{ code: 'meta_text', quote: 'Note to the player: hi.', detail: 'an out-of-story line', blocking: true }] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA13c'), { scene_end: at(2, 7, 20) });
+    expect(await x.engine.runOperation('normal')).toBe(true);
+    const repairs = x.model.tasks('draft').slice(1).map((t) => String(t.input.instruction));
+    expect(repairs).toHaveLength(2);
+    expect(repairs[0]).not.toContain('An earlier draft of this turn was also sent back');
+    expect(repairs[1]).toMatch(/An earlier draft of this turn was also sent back for these; the revision must not bring them back:\n1\. The reply makes «The harbor is gone» so/);
+    expect(x.host.chat.at(-1)!.text).toContain('KA13c');
   });
 
   it('KA9b off: what was so before the message (the Persona, the world, the story) is not held against a reply that shows it, nor what the act brings about', async () => {

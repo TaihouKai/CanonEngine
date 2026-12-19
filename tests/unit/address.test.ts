@@ -41,7 +41,7 @@ async function turn(x: X, user: string, draft: string, n: number) {
   x.model.on('evaluate', null, { scene_end: at(1, 6, 10 * n), scene_entities: ['mira', 'tomas'] });
   return x.engine.runOperation('normal');
 }
-const last = (x: X) => String(x.host.chat.at(-1)!.mes ?? (x.host.chat.at(-1) as any).text);
+const last = (x: X) => x.host.chat.at(-1)!.text;
 const idx = (x: X) => x.engine.current!.index;
 
 describe('forms of address in a reply are put right where they stand', () => {

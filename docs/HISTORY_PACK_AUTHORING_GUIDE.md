@@ -414,7 +414,7 @@ Rules:
 | `visibility` | Initial information availability, not blanket NPC omniscience |
 | `participation` | Whether to offer a relevant in-world player opportunity |
 | `source_refs`, `author_note` | Evidence and editorial explanation |
-| `cast` (optional) | Who is at the event and from when: `{ "entity_id", "at": {day, minute}, "role" }` per person |
+| `cast` (optional) | Who is at the event and from when: `{ "entity_id", "at": {day, minute}, "role", "essential"? }` per person; `essential: true` marks a person the event's result cannot come about without (see below) |
 
 **Structured summaries.** Write `summary` as an object with one field per section. Canon keeps the fields and renders them into text where it needs text (in the order below, with the labels 背景/起因/动机/经过/结果/后续/影响/备注 for a Chinese pack, Background/Cause/Motives/… otherwise). It shows an event under way to the GM one section per line, motives one per line with the characters present first; the short cause it shows for upcoming events and in “why (original story)” is the `trigger`.
 
@@ -468,6 +468,8 @@ Example using fictional factions:
 ```
 
 This fixes the milestone and winner. It does not automatically require every original battle, the player's presence, or every original casualty. A beginning and an ending can be separately HARD, without new anchor types.
+
+**What a HARD event needs.** With god mode off (the default) the player's acts are attempts, and the world keeps in being what a HARD event still to come needs, until that event: the engine reads it from the pack and nothing else. It is the people and things the outcomes are about (their `entity_id`, and the entities an outcome's value names), and the people of the cast marked `essential`. A person it needs is not killed; a thing is not destroyed or lost beyond reach, an organization does not break up, a place still stands (harm short of that can happen). Everyone else in the cast (witnesses, companions, helpers someone else could replace, people the event happens near) can die like anyone. Mark `essential` only for whom the result itself needs: the one who strikes, hands over, decides, casts; or the one the core act is done to when the outcomes leave them out. When in doubt, leave it off: an essential person is kept alive whatever the player does. The route stays open: nothing here fixes how the event comes about. (In `tools/pack-builder`, `essential` proposes the marks and a person decides each in the review file's `essential` section; a HARD event with people to decide on and no decision is a check problem.)
 
 Outcomes are checkpoint facts, not permanent global invariants. A later explicit event may change state while preserving that the milestone occurred. If an author needs something to be true at a later important time, author that later event too. Do not interpret a day-wide occurrence interval as “this fact must be true throughout the entire day.”
 

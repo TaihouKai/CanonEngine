@@ -12,7 +12,7 @@ import type { GameIndex } from '../game/game-index';
 import { type TimeEvidence } from '../kernel';
 import { gateCombat, holderOf, type CombatEvalOut, type CombatReview } from '../combat';
 import { gateHostility, type HostilityEvalOut, type HostilityReview } from '../hostility';
-import { isDue, keptAlive, nearHard, pendingHard } from '../game/schedule';
+import { isDue, keptAlive, nearHard, pendingHard, type Kept } from '../game/schedule';
 import type { ClaimInput, Retrieval } from './context';
 import { withUntil } from './ends';
 import { opportunityBy, reached } from './integration';
@@ -44,6 +44,8 @@ export interface EvalOutput extends CombatEvalOut, HostilityEvalOut {
   /** Time frames (only asked when the pack has frames): the frame the scene is in at the reply's end, or null. */
   scene_frame?: string | null;
   /** 上帝模式 off: for each of player_asserted, whether the reply shows it so, and whether the player character's own act brings it about. */
+  /** 上帝模式 off: for each of kept_in_being, whether the reply ends it (destroyed, broken up, gone). */
+  kept_checks?: { n: number; ended: boolean; quote?: string | null }[];
   asserted_checks?: { n: number; shown_so: boolean; by_attempt?: boolean | null; already?: boolean | null; quote?: string | null }[];
   summary?: string;
   /** Narrative integration: contacts from the world that reached the player in this reply. */
@@ -139,6 +141,8 @@ export interface GateInput {
   /** 上帝模式 off: what the player's message asserted (not recorded): a reply that shows one so, not as what the
    *  player character's own act brings about, is sent back (the reviewer says what the reply shows; the code decides). */
   asserted?: string[];
+  /** 上帝模式 off: the things a fixed event later needs that the reviewer was asked about (kept_in_being, in order). */
+  keptThings?: Kept[];
   /** The reply's opening lines that the GM's own prompt spells out word for word (DraftInfo.framing): the user's format. */
   framing?: string[];
 }
@@ -922,6 +926,13 @@ export function runGate(g: GateInput): GateResult {
       const k = kept.get(who)!;
       violations.push(`${index.entityName(who)} dies in this reply, but the world keeps them alive until the fixed event "${k.event.title}" (${formatTick(k.lo)}), in which they take part: the player's act is an attempt. Write the attempt falling short by a concrete cause in the scene that fits (someone arrives or steps in, they get away or are carried off, the blow misses or is not fatal), a cause outside the player character: they do what the player wrote with all they have, never giving up of their own accord; nobody in the story knows why.`);
     }
+  }
+  // 上帝模式 off: a thing a fixed event later is about is not ended before it (the reviewer says what the reply shows)
+  if (g.attempts && g.keptThings?.length) for (const c of ev.kept_checks || []) {
+    const k = g.keptThings[c.n - 1];
+    if (!k || c.ended !== true) continue;
+    if (!hasQuote(c.quote)) { warnings.push(`kept ${k.who} shown ended, without a quote of the reply: not held`); continue; }
+    violations.push(`${index.entityName(k.who)} is ended in this reply ("${c.quote}"), but the world keeps it in being until the fixed event "${k.event.title}" (${formatTick(k.lo)}), which is about it: the player's act is an attempt. Write the attempt falling short of ending it by a concrete cause in the scene that fits; harm short of that can happen. Nobody in the story knows why.`);
   }
   // 上帝模式 off: what the player's message asserted is not so because it was written (live: the reviewer asked to
   // judge it sent back replies that did NOT take it as so; it now only says what each reply shows)

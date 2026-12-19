@@ -305,6 +305,10 @@ def run(project, pack):
     add('review', '共同事件很多却没有关系的人物对', '共同出现 15 件以上，包里没有两人的关系，已核对关系文件 rejected 里也没有「读过、不是关系」的记录（没生成，或没读）：看一眼',
         [f'{N(a)}–{N(b)}：{n} 件' for (a, b), n in pairs_without_relation(evs, E, rels, read_none)])
 
+    # who a HARD event cannot happen without (essential.py): every cast person its outcomes do not name is decided by a person
+    if hasattr(project, 'path'):
+        from . import essential, review as _rv
+        add('problem', '固定事件的必要角色未核对', '角色表里结果没提到的人，是否「没有他这件事就不成立」：读 out/essential-review.txt，写进 review 文件的 essential', essential.undecided(pack, _rv.load(project)))
     out += setting_checks(pack) + version_check(project, pack)
     return out, snaps
 
