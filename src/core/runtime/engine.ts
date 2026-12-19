@@ -1557,6 +1557,8 @@ export class CanonEngine {
       mode: a.mode,
       candidate: a.text,
       player_action_scope: a.userEntry ? this.ooc(a.userEntry.text).story : '',
+      // 上帝模式 off: what the player's message asserted, not made so by being written (EVAL_ATTEMPTS_NOTE)
+      ...((() => { const n = a.userEntry && !this.campaign()?.godMode ? interpretationsFor(this.campaign()!.interpretations, baseKey(a.userEntry)).find((x) => x.role === 'user')?.notTaken : undefined; return n?.length ? { player_asserted: n } : {}; })()),
       ...(a.userEntry && this.ooc(a.userEntry.text).ooc.length ? { player_ooc_instructions: this.ooc(a.userEntry.text).ooc } : {}),
       current_time: { label: formatTick(tick, this.campaign()?.binding.originDate || null), day: Math.floor(tick / 1440), minute: tick % 1440 },
       ...(a.mode !== 'retained' ? this.horaeTimeHint() : {}),
@@ -2044,7 +2046,7 @@ export class CanonEngine {
         // 上帝模式 off: the player's words are attempts, and of the people in this scene, whom the world keeps alive for a
         // fixed event (not in a time leap: its canon is staged already)
         (packetArgs as { kept?: string }).kept = !c.godMode ? attemptsSection(rIndex, leapTo ? [] : uniq([...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants,
-          ...(fresh ? rIndex.scanEntities(this.ooc(userEntry!.text).story).map((m) => m.id) : [])]), cp, c.binding.originDate, rIndex.playerIds) : undefined;
+          ...(fresh ? rIndex.scanEntities(this.ooc(userEntry!.text).story).map((m) => m.id) : [])]), cp, c.binding.originDate, rIndex.playerIds, userInterp?.notTaken || []) : undefined;
         let packet = buildPacket(packetArgs);
         // 角色盘算: the people here who think before they act get this reply's moves worked out first (in a judged
         // fight the ruling has the fighters' moves)

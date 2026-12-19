@@ -110,6 +110,11 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     const ctx = x.model.tasks('draft')[0].input.engineContext as string;
     expect(ctx).toContain("THE PLAYER'S WORDS ARE ATTEMPTS");
     expect(ctx).toMatch(/This holds over any convention that the player's statements are facts/);
+    // named, not only the rule (live: told only the rule, the GM wrote the snow the message stated)
+    expect(ctx).toContain('In this message: «I stabbed Mira dead». None of it is so because it was written.');
+    const review = x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!;
+    expect(review.input.player_asserted).toEqual(['I stabbed Mira dead']);
+    expect(review.messages![0].content).toMatch(/"player_assertion_taken" \(blocking\)/);
     // Mira is of a fixed event: the GM is also told she lives
     expect(ctx).toMatch(/THE WORLD KEEPS THEM ALIVE[^]*- Mira \[mira\]/);
     expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.messages![0].content).toMatch(/11\. THE PLAYER'S WORDS ARE ATTEMPTS/);
@@ -134,6 +139,7 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     expect(factAt(x.engine.current!.replay.state, 'harbor', 'exists', { tick: tick(2, 8, 0) }).value).toBe(false);
     expect(x.model.tasks('draft')[0].input.engineContext || '').not.toContain("THE PLAYER'S WORDS ARE ATTEMPTS");
     expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.messages![0].content).not.toMatch(/THE PLAYER'S WORDS ARE ATTEMPTS/);
+    expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.input.player_asserted).toBeUndefined();
     expect(x.engine.notices.some((n) => /上帝模式关闭/.test(n.text))).toBe(false);
   });
 });
