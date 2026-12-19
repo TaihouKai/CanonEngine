@@ -725,6 +725,7 @@
           "n": { "type": "integer" },
           "shown_so": { "type": "boolean" },
           "by_attempt": { "type": ["boolean", "null"] },
+          "already": { "type": ["boolean", "null"] },
           "quote": { "type": ["string", "null"], "maxLength": 400 }
         },
         "required": ["n", "shown_so"],

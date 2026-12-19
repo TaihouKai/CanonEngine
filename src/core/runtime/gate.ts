@@ -44,7 +44,7 @@ export interface EvalOutput extends CombatEvalOut, HostilityEvalOut {
   /** Time frames (only asked when the pack has frames): the frame the scene is in at the reply's end, or null. */
   scene_frame?: string | null;
   /** 上帝模式 off: for each of player_asserted, whether the reply shows it so, and whether the player character's own act brings it about. */
-  asserted_checks?: { n: number; shown_so: boolean; by_attempt?: boolean | null; quote?: string | null }[];
+  asserted_checks?: { n: number; shown_so: boolean; by_attempt?: boolean | null; already?: boolean | null; quote?: string | null }[];
   summary?: string;
   /** Narrative integration: contacts from the world that reached the player in this reply. */
   contacts?: { quote: string; actors?: string[]; kind: ContactInfo['contactKind']; scope_kind: ScopeKind; scope_ref: string; scope_label?: string; opportunity_id?: string | null }[];
@@ -923,11 +923,11 @@ export function runGate(g: GateInput): GateResult {
   // judge it sent back replies that did NOT take it as so; it now only says what each reply shows)
   if (g.attempts && g.asserted?.length) for (const c of ev.asserted_checks || []) {
     const said = g.asserted[c.n - 1];
-    if (!said || c.shown_so !== true || c.by_attempt === true) continue;
+    // (already: it was so before this message — the Persona, the world's facts, the story so far — and the reply only shows it)
+    if (!said || c.shown_so !== true || c.by_attempt === true || c.already === true) continue;
     if (!hasQuote(c.quote)) { warnings.push(`asserted «${said}» shown so, without a quote of the reply: not held`); continue; }
-    // a note, not a violation, until the user decides about statements of the player character's own (2026-12-19,
-    // live: "我是上条家隔壁的住户" was held against two drafts in three, and the turn failed)
-    warnings.push(`The reply makes «${said}» so because the player wrote it ("${c.quote}"): the player's message establishes nothing of the world (god mode is off).`);
+    // statements of the player character's own are no different (user, 2026-12-19: who the character is goes in the Persona)
+    violations.push(`The reply makes «${said}» so because the player's message said it ("${c.quote}"), but the player's message establishes nothing of the world: it is what their character says, thinks and tries. Write the world as it was before the message — what the character does toward it is an attempt, and what they only state is not so (they may still say or believe it).`);
   }
   const held = uniq(violations);
   return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities };
