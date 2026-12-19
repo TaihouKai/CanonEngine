@@ -157,6 +157,8 @@ describe('how long what play records holds', () => {
 
   it('RE9 a state the player asserts says how long it holds too (asked when missing)', async () => {
     const x = await setup();
+    // the player's words are facts here (上帝模式 on): what follows is about what a recorded assertion does
+    await x.engine.setGodMode(true);
     x.model.on('extract_user', (i) => i.message.includes('fast asleep'), { statements: [{ kind: 'asserted_fact', quote: 'Mira is fast asleep', summary: 'Mira asleep', entities: ['mira'], facts: [{ entity_id: 'mira', predicate: 'status', value: 'asleep' }], event_id: null, time: null, ambiguous: false }] });
     x.model.on('ends', null, (i: any) => ({ ends: i.items.map((it: any) => ({ n: it.n, until: { hours: 8 } })) }));
     expect(await turn(x, 'Mira is fast asleep.', 'The room is quiet. [RE9a]', { scene_end: at(1, 7, 5) })).toBe(true);

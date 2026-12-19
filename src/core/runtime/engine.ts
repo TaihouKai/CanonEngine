@@ -19,9 +19,9 @@ import { fixAddress } from './address';
 import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName } from './model';
 import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
-import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
+import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_ATTEMPTS_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
-import { buildPacket, keptSection, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
+import { attemptsSection, buildPacket, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type GateInput, type GateResult } from './gate';
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { settleRelations } from './relate';
@@ -968,13 +968,19 @@ export class CanonEngine {
       return [{ ...f, entity_id: eid, value: (p.value_type === 'entity_ref' ? ids[0]! : uniq(ids as Id[])) as never }];
     });
     // how long each fact the player asserts holds (ends.ts): only the facts that become records
-    const asserted = out.statements.filter((s) => s.kind === 'asserted_fact' && !s.ambiguous && quoteInText(s.quote, entry.text)).flatMap((s) => s.facts || [])
+    // 上帝模式 off: what the player writes in character establishes nothing of the world: an assertion is not recorded
+    // but given to the GM as what the player character tries (attemptsSection), and the player is told. Their
+    // out-of-character parts are the player as the game's author, outside this (the user's rule)
+    const attempts = !this.campaign()?.godMode;
+    const inCharacter = (s: { quote: string }) => !oocParts.some((o) => quoteInText(s.quote, o));
+    const asserted = out.statements.filter((s) => s.kind === 'asserted_fact' && !s.ambiguous && quoteInText(s.quote, entry.text) && !(attempts && inCharacter(s))).flatMap((s) => s.facts || [])
       .filter((f) => pack.predicates.get(f.predicate) && pack.predicates.get(f.predicate)!.value_type !== 'entity_set' && index.entityExists(f.entity_id));
     await this.settleEnds('extract_user', extractPrompt, extractInput, out, asserted.map((f) => ({ get: () => f.until, set: (u: Until) => { f.until = u; }, text: `${f.entity_id}.${f.predicate} = ${JSON.stringify(f.value)}` })),
       pack, index, signal, operationId, 'the player message');
     const records: RecordDraft[] = [];
     const intents: Interpretation['intents'] = [];
     const configRequests: string[] = [];
+    const notTaken: string[] = [];
     const declines: string[] = [];
     let timeJumpTo: number | undefined;
     const st: StoryTime = { lo: tick, hi: tick, precision: 'minute' };
@@ -985,7 +991,10 @@ export class CanonEngine {
       // shown to the GM as story (the GM gets it as a hidden note)
       if (s.kind === 'ooc_direction' || (['attempted_action', 'spoken_dialogue', 'hypothetical', 'belief'].includes(s.kind) && oocParts.some((o) => quoteInText(s.quote, o)))) continue;
       const src = [{ messageId: entry.messageId, variantId: entry.variantId, contentHash: entry.contentHash, spans: [{ quote: s.quote }] }];
-      if (s.kind === 'asserted_fact' && !s.ambiguous) {
+      if (s.kind === 'asserted_fact' && attempts && inCharacter(s)) {
+        if (!s.ambiguous) notTaken.push(s.quote);
+        intents.push({ quote: s.quote, summary: s.summary });
+      } else if (s.kind === 'asserted_fact' && !s.ambiguous) {
         const deltas = [];
         for (const f of s.facts || []) {
           const p = pack.predicates.get(f.predicate);
@@ -1035,7 +1044,7 @@ export class CanonEngine {
       key: baseKey(entry), messageId: entry.messageId, variantId: entry.variantId, contentHash: entry.contentHash, role: 'user', commitId: newId('cmt'),
       createdAt: this.host.now(), origin: 'extraction', records, intents, ...(leap?.target ? { leapTo: leap.target, timeJumpTo: leap.target, ...(leap.final ? { leapFinal: leap.final } : {}) } : timeJumpTo ? { timeJumpTo } : {}), stateClaims: [], playerActions: [], dependsOn: [], sceneEnd: null, flashback: false,
       sceneEntities: uniq([...(out.scene_entities || []).filter((x) => index.entityExists(x)), ...out.statements.flatMap((s) => (s.entities || []).filter((x) => index.entityExists(x)))]),
-      offscreenBasis: [], warnings, configRequests, declines, basisStateHash: undefined,
+      offscreenBasis: [], warnings, configRequests, ...(notTaken.length ? { notTaken } : {}), declines, basisStateHash: undefined,
       ...(groups.length && out.scene_groups !== undefined ? { sceneGroups: groupNames(groups, out.scene_groups) } : {}),
       ...(meant.touched.length ? { touched: meant.touched } : {}),
       ...(meant.unmeant.length ? { unmeant: meant.unmeant } : {}),
@@ -1543,7 +1552,7 @@ export class CanonEngine {
     });
     const due = pendingHard(pack, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
-    const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
+    const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', this.campaign()?.godMode ? '' : EVAL_ATTEMPTS_NOTE, index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
     const evalInput = {
       mode: a.mode,
       candidate: a.text,
@@ -1880,6 +1889,7 @@ export class CanonEngine {
         const continuedEntry = continuing ? entries[entries.length - 1] : null;
         const userInterp = userEntry ? interpretationsFor(c.interpretations, baseKey(userEntry)).find((x) => x.role === 'user') || null : null;
         if (userInterp?.configRequests?.length) for (const n of userInterp.configRequests) this.notice('warn', n);
+        if (userInterp?.notTaken?.length && lastIsUser) this.notice('info', this.tr(`上帝模式关闭：你写下的「${userInterp.notTaken.join('」「')}」不会直接成为事实，只是你的角色的尝试，结果由世界决定。`, `God mode is off: what you wrote («${userInterp.notTaken.join('» «')}») does not become a fact by itself; it is your character's attempt, and the world decides how it ends.`));
 
         // A continuation replaces the reply it continues: the joined text is examined from the state before that reply
         // (the prefix), with what its first part settled outside its text kept as it is: the events adjudicated
@@ -2031,9 +2041,10 @@ export class CanonEngine {
           dangers: { on: this.settings.dangers !== false, level: this.settings.dangerLevel || 'medium' }, seed: c.sessionId,
         }) : null;
         (packetArgs as { hostile?: string }).hostile = hostile ? hostileSection(rIndex, hostile, { name: prof!.profile.personaName || rIndex.entityName(prof!.profile.playerId), looks: [prof!.profile.publicIdentity, prof!.profile.summary].filter(Boolean).join('; ').slice(0, 400) }) : undefined;
-        // 上帝模式 off: of the people in this scene, whom the world keeps alive for a fixed event (the player's acts are attempts)
-        (packetArgs as { kept?: string }).kept = !c.godMode && !leapTo ? keptSection(rIndex, uniq([...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants,
-          ...(fresh ? rIndex.scanEntities(this.ooc(userEntry!.text).story).map((m) => m.id) : [])]), cp, c.binding.originDate, rIndex.playerIds) || undefined : undefined;
+        // 上帝模式 off: the player's words are attempts, and of the people in this scene, whom the world keeps alive for a
+        // fixed event (not in a time leap: its canon is staged already)
+        (packetArgs as { kept?: string }).kept = !c.godMode ? attemptsSection(rIndex, leapTo ? [] : uniq([...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants,
+          ...(fresh ? rIndex.scanEntities(this.ooc(userEntry!.text).story).map((m) => m.id) : [])]), cp, c.binding.originDate, rIndex.playerIds) : undefined;
         let packet = buildPacket(packetArgs);
         // 角色盘算: the people here who think before they act get this reply's moves worked out first (in a judged
         // fight the ruling has the fighters' moves)

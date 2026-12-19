@@ -76,7 +76,7 @@ Input: exact selected source text, role, current Persona identity, prior state, 
 
 Output: statements with `kind` (asserted fact / attempted action / spoken dialogue / belief / hypothetical / OOC configuration request / time proposal), subject/entity references, evidence spans, ambiguity, proposed fact/event deltas, and affected entities. Only the controller can turn a proposed delta into history. Source identity is assigned by code, not trusted from the model's response.
 
-Explicit environmental assertions from the user have the authority of the current GM input convention. Future tense or a wish does not automatically become a completed outcome. Extractor uncertainty must remain uncertainty.
+Explicit assertions from the user are facts only with god mode (上帝模式) on. Off (the default), the player's in-character message establishes nothing of the world: what it asserts — an outcome of the player character's act ("I stabbed him dead") or a state of the world ("it is sunny now") — is not recorded; the GM is told it is what the character tries, the reviewer records only what the reply shows, and the player is told. Out-of-character parts (OOC) are the player as the game's author and are outside this. Future tense or a wish does not automatically become a completed outcome. Extractor uncertainty must remain uncertainty.
 
 ### Impact assessor
 

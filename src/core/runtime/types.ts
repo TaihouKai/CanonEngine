@@ -86,6 +86,8 @@ export interface Interpretation {
   warnings: string[];
   /** Out-of-character configuration requests detected in user text (never applied automatically). */
   configRequests?: string[];
+  /** 上帝模式 off: what the player's message asserted of the world, not recorded (the GM gets it as an attempt). */
+  notTaken?: string[];
   /** Hash of the prefix state this interpretation was validated against. */
   basisStateHash?: string;
   /** What the earlier messages had told about this message's entities when it was examined (entity -> the state's

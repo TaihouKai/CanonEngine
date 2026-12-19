@@ -208,7 +208,7 @@ export interface PacketInput {
   /** 主动敌对: someone with a grudge, or a danger of where the player is, comes for them in this reply (GM only;
    *  hostility/turn.ts). */
   hostile?: string;
-  /** 上帝模式 off: the people here whom the world keeps alive for a fixed event later (GM only; keptSection). */
+  /** 上帝模式 off: the player's words are attempts, and whom the world keeps alive here for a fixed event later (GM only; attemptsSection). */
   kept?: string;
   /** NSFW 模式: the world holds back in this reply (GM only; nsfw/index.ts). */
   privateScene?: string;
@@ -640,12 +640,15 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };
 }
 
-/** 上帝模式 off — the player's acts are attempts: of the people in the scene (who), those a fixed (HARD) event still
- *  to come needs alive, for the GM to write any attempt on their life falling short. '' when none. The reply check
- *  (gate.ts) sends back a reply in which one of them dies. */
-export function keptSection(index: GameIndex, who: readonly Id[], tick: number, origin: { y: number; m: number; d: number } | null, except: readonly Id[]): string {
+/** 上帝模式 off — the player's acts are attempts (GM only): the player's message is their character's words, thoughts
+ *  and tries, and establishes nothing of the world (extractUser does not record what it asserts; the review is told the
+ *  same: EVAL_ATTEMPTS_NOTE); and of the people in the scene (who), those a fixed (HARD) event still to come needs
+ *  alive, for the GM to write any attempt on their life falling short (the reply check holds it: gate.ts). Their
+ *  out-of-character instructions are apart from it: those are the player speaking as the game's author. */
+export function attemptsSection(index: GameIndex, who: readonly Id[], tick: number, origin: { y: number; m: number; d: number } | null, except: readonly Id[]): string {
   const here = new Set(who);
   const kept = keptAlive(index.pack, index.state, tick, except).filter((k) => here.has(k.who));
-  if (!kept.length) return '';
-  return `THE WORLD KEEPS THEM ALIVE (the player's acts are attempts: what the player writes their character does is tried, and the world decides how it ends). These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here — the player character included — it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. The cause is outside the player character — the world, someone else, the target's own body or luck: what the player wrote their character doing, the character does with all they have, and never changes their mind, hesitates or lets go of their own accord. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:\n` + kept.map((k) => `- ${index.entityName(k.who)} [${k.who}]: until "${k.event.title}" (${formatTick(k.lo, origin)})`).join('\n');
+  const words = `THE PLAYER'S WORDS ARE ATTEMPTS (the world decides how they end). The player's message is what their character says, thinks, feels and tries — nothing more, however it is worded. It establishes nothing about the world or anyone else. An outcome it states ("I stab him dead", "she believes me", "the guard lets me through") is what the character tries for: they do it with all they have, and how it ends is decided by what is there — whom they are up against, what each can do, what happens around them. A state of the world it states with nothing the character does to bring it about ("it is sunny now", "the door is open", "he is my brother") is not so, unless it already is. This holds over any convention that the player's statements are facts. The player's out-of-character instructions are not part of the message and are not limited by this. Nobody in the story knows of it: just write what happens.`;
+  if (!kept.length) return words;
+  return `${words}\n\nTHE WORLD KEEPS THEM ALIVE. These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here — the player character included — it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. The cause is outside the player character — the world, someone else, the target's own body or luck: what the player wrote their character doing, the character does with all they have, and never changes their mind, hesitates or lets go of their own accord. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:\n` + kept.map((k) => `- ${index.entityName(k.who)} [${k.who}]: until "${k.event.title}" (${formatTick(k.lo, origin)})`).join('\n');
 }

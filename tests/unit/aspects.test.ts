@@ -525,6 +525,8 @@ describe('whom the words of a turn mean', () => {
     y.model.on('profile', null, PROFILE);
     y.model.on('persona_abilities', null, { abilities: [], setting: [] });
     await y.engine.bind(JSON.stringify(raw), { startTick: tick(1, 9, 30), mode: 'new' });
+    // the player's words are facts here (上帝模式 on): what follows is about what a recorded assertion does
+    await y.engine.setGodMode(true);
     await y.engine.reconcile('test');
     const pid = () => y.engine.playerProfile()!.profile.playerId;
     const msg = 'A woman swings the cargo hook at me; I tear it from her hands.';
@@ -552,6 +554,8 @@ describe('whom the words of a turn mean', () => {
     y.model.on('profile', null, PROFILE);
     y.model.on('persona_abilities', null, { abilities: [], setting: [] });
     await y.engine.bind(JSON.stringify(harbor()), { startTick: tick(1, 6, 0), mode: 'new' });
+    // the player's words are facts here (上帝模式 on): what follows is about what a recorded assertion does
+    await y.engine.setGodMode(true);
     await y.engine.reconcile('test');
     const msg = 'A stranger holds the cargo hook.';
     y.host.addUser(msg);
@@ -573,6 +577,8 @@ describe('whom the words of a turn mean', () => {
     y.model.on('profile', null, PROFILE);
     y.model.on('persona_abilities', null, { abilities: [], setting: [] });
     await y.engine.bind(JSON.stringify(raw), { startTick: tick(1, 6, 0), mode: 'new' });
+    // the player's words are facts here (上帝模式 on): what follows is about what a recorded assertion does
+    await y.engine.setGodMode(true);
     await y.engine.reconcile('test');
     const pid = () => y.engine.playerProfile()!.profile.playerId;
     const m1 = 'I hold the cargo hook.';

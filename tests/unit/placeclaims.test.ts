@@ -20,6 +20,8 @@ const withCondition = () => {
 async function setup() {
   const x = makeEngine();
   await x.engine.bind(withCondition(), { startTick: tick(1, 9, 30), mode: 'new' });
+  // the player's words are facts here (上帝模式 on): what follows is about what a recorded assertion does
+  await x.engine.setGodMode(true);
   await x.engine.reconcile('t');
   const quote = 'A blast left a crater in the Harbor';
   x.model.on('extract_user', (i) => String(i.message).includes(quote), { statements: [{ kind: 'asserted_fact', quote, summary: 'harbor damaged', entities: ['harbor'], facts: [{ entity_id: 'harbor', predicate: 'condition', value: '受损（码头被炸出一个坑）' }], event_id: null, time: null, ambiguous: false }] });

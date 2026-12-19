@@ -1,7 +1,9 @@
-// KA1–KA5: 上帝模式 (god mode). Off (the default), what the player writes their character does is an attempt and the
+// KA1–KA8: 上帝模式 (god mode). Off (the default), what the player writes their character does is an attempt and the
 // world decides how it ends: whom a fixed (HARD) event still to come needs alive is not killed, whatever is tried —
 // the GM is told so for the people in the scene, a reply in which one of them dies is sent back, and a fight's judge
-// is told the life is not to be taken. On, the player's acts are what happens (as before).
+// is told the life is not to be taken. Nor does anything the player's message asserts become a fact by itself ("I
+// stabbed her dead", "the harbor is gone"): the GM gets it as an attempt, the reviewer records only what the reply
+// shows; the player's out-of-character parts are outside this. On, the player's acts are what happens (as before).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -85,5 +87,53 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     await x.engine.setGodMode(false);
     expect(x.engine.godMode()).toBe(false);
     expect(x.engine.campaign()!.configRevisions.map((r) => r.summary).slice(-2)).toEqual(['god mode on', 'god mode off']);
+  });
+
+  // the player writes the outcome, not the attempt (live: "我把上条当麻捅死了" was read as an assertion 4 times in 4)
+  const asserts = (quote: string, facts: object[]) => ({ statements: [{ kind: 'asserted_fact', quote, summary: quote, entities: [], facts, event_id: null, time: null, ambiguous: false }] });
+  async function says(x: ReturnType<typeof makeEngine>, text: string, quote: string, facts: object[], tag: string) {
+    x.host.addUser(text);
+    x.model.on('extract_user', (i) => String(i.message).includes(quote), asserts(quote, facts));
+    x.model.draft(`Mira steps back from the blade, and the harbor lies quiet under the rain. [${tag}]`);
+    x.model.on('evaluate', (i) => String(i.candidate).includes(tag), { scene_end: at(2, 7, 20) });
+    await x.engine.runOperation('normal');
+  }
+  const dead = [{ entity_id: 'mira', predicate: 'alive', value: false, until: 'lasting' }];
+  const gone = [{ entity_id: 'harbor', predicate: 'exists', value: false, until: 'lasting' }];
+
+  it('KA6 off: what the message asserts is not a fact — not the death it states, not a state of the world; the GM and the reviewer are told, and so is the player', async () => {
+    const x = await setup();
+    await says(x, 'I stabbed Mira dead. The harbor is gone.', 'I stabbed Mira dead', dead, 'KA6');
+    const st = x.engine.current!.replay.state;
+    expect(factAt(st, 'mira', 'alive', { tick: tick(2, 8, 0) }).value).not.toBe(false);
+    expect(x.engine.notices.some((n) => n.text.includes('「I stabbed Mira dead」') && /上帝模式关闭/.test(n.text))).toBe(true);
+    const ctx = x.model.tasks('draft')[0].input.engineContext as string;
+    expect(ctx).toContain("THE PLAYER'S WORDS ARE ATTEMPTS");
+    expect(ctx).toMatch(/This holds over any convention that the player's statements are facts/);
+    // Mira is of a fixed event: the GM is also told she lives
+    expect(ctx).toMatch(/THE WORLD KEEPS THEM ALIVE[^]*- Mira \[mira\]/);
+    expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.messages![0].content).toMatch(/11\. THE PLAYER'S WORDS ARE ATTEMPTS/);
+    // a state of the world, someone nothing fixed needs: the same
+    const y = await setup();
+    await says(y, 'The harbor is gone.', 'The harbor is gone', gone, 'KA6b');
+    expect(factAt(y.engine.current!.replay.state, 'harbor', 'exists', { tick: tick(2, 8, 0) }).value).not.toBe(false);
+    expect(y.model.tasks('draft')[0].input.engineContext).not.toContain('THE WORLD KEEPS THEM ALIVE');
+    expect(y.model.tasks('draft')[0].input.engineContext).toContain("THE PLAYER'S WORDS ARE ATTEMPTS");
+  });
+
+  it('KA7 off: an out-of-character part is the player as author, outside it (the user\'s rule)', async () => {
+    const x = await setup();
+    await says(x, 'I look out to sea. (OOC: the harbor is gone)', 'the harbor is gone', gone, 'KA7');
+    expect(factAt(x.engine.current!.replay.state, 'harbor', 'exists', { tick: tick(2, 8, 0) }).value).toBe(false);
+    expect(x.engine.notices.some((n) => /上帝模式关闭/.test(n.text))).toBe(false);
+  });
+
+  it('KA8 on: what the message asserts is a fact, and nobody is told otherwise', async () => {
+    const x = await setup(true);
+    await says(x, 'The harbor is gone.', 'The harbor is gone', gone, 'KA8');
+    expect(factAt(x.engine.current!.replay.state, 'harbor', 'exists', { tick: tick(2, 8, 0) }).value).toBe(false);
+    expect(x.model.tasks('draft')[0].input.engineContext || '').not.toContain("THE PLAYER'S WORDS ARE ATTEMPTS");
+    expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.messages![0].content).not.toMatch(/THE PLAYER'S WORDS ARE ATTEMPTS/);
+    expect(x.engine.notices.some((n) => /上帝模式关闭/.test(n.text))).toBe(false);
   });
 });

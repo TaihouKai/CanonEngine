@@ -45561,6 +45561,7 @@ function gmRulesFor(v, leap2 = false) {
 var READ_FOR_NOTE = `READ FOR ONE OF SEVERAL: this Persona text describes several characters the player plays. This reading is for the one named in read_for alone: "the player" and "the player character" in the rules above mean that one. The other characters of the text are people that one knows (list them among the relationships, as the text has them), not themselves. Leave also_controls empty.`;
 var MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, ALWAYS say which, by their id \u2014 these items have one more field than SHAPE shows: player_knowers: [{...,"player":"<id of the one it is known about>"}], grudges: [{...,"target":"<id of the one it is held against>"}], grudges_ended: [{...,"target":"<id>"}]. A grudge is against the one who did the thing, not against the others who were there. attackers: everyone who comes at ANY of the player characters, not only the lead. message_speaks_for (when given): the host says which of them the player's message is written for; for the others that message has nothing \u2014 no act, word or decision of theirs is authorized by it, whatever it seems to say of them.`;
 var EVAL_CHANCE_NOTE = `9. CHANCE EVENTS (chance_events_with_companion: canon events that come without warning to someone who is with the player). When the reply shows one of them \u2014 even with its people unnamed or described only by looks, a little before its listed time, or in another place \u2014 record it as an occurrence with that pack_event_id (disposition occurred, diverged or ongoing as shown). Live: a foreign girl asking \u4F50\u5929 how to use her new phone was \u7D22\u7EEE\u7279's encounter, recorded as an unrelated beat.`;
+var EVAL_ATTEMPTS_NOTE = `11. THE PLAYER'S WORDS ARE ATTEMPTS: player_action_scope is what the player character says, thinks, feels and tries, however it is worded; the world decides how it ends. What it says the character's acts bring about ("I stab him dead", "she believes me"), and anything it states of the world or of other people ("it is sunny now", "he is my brother"), is so only as far as the reply shows it: transitions, statuses, grudges, relations, knowledge and occurrences come from the reply, never from player_action_scope alone. The player character's own words, feelings toward others and forms of address are still theirs to give. A reply in which such an act falls short, or a stated state of the world does not hold, is no violation of the player's agency.`;
 var EVAL_LEAP_NOTE = `10. TIME LEAP (time_leap): this reply is a time skip the player asked for, from the current time to time_leap.to; the GM writes the player character's life in it (their words, decisions and actions are allowed, gm_may_write lists every kind) but never against player_action_scope. The canon events of the leap are already settled (staged_offscreen): do not record them again (no occurrence with their pack_event_id) and report a violation only when the reply contradicts one. Record the player character's own life in the leap as a few occurrences at their times (origin "player"), and the landing scene as usual; scene_end is where the reply lands, at or after time_leap.to. Summarized years are not unsupported claims: what the reply tells of the leap is new history.`;
 var EXTRACT_GROUPS_NOTE = `Also return "scene_groups": when the message moves the scene (the player goes somewhere, a new scene starts, time skips to another situation), the ids from recognition_groups whose people are present or very likely present where the scene will be \u2014 named or as background (the students of a school at a school-wide event, colleagues at the workplace, a crowd at a big public event they would attend); [] when none; null when the message does not move the scene.`;
 var EVAL_GROUPS_NOTE = `8. RECOGNITION (recognition_groups: groups and people who know about the player, from the Persona \u2014 level "public" recognize the player's public standing on sight; "identity"/"secrets" know more). Return "scene_groups": the ids of those whose people are present in the scene at the END of the reply, named or as background (their uniforms, a crowd of them, someone the text says is one of them). Report a blocking violation (code "recognition") when someone the reply shows as one of them plainly acts as if they did not know what their group knows \u2014 asks who the player is, does not know the player's well-known rank or name, treats them as a stranger \u2014 unless the text gives a reason (they cannot see the player, a disguise, deliberate pretence). Not showing recognition is fine; only a shown ignorance counts. People not in these groups know only the public identity \u2014 knowing a secret stays the unsupported case above.`;
@@ -48522,11 +48523,14 @@ function buildPacket(inp, compact = false) {
   const facts = [hist.join("\n"), states.join("\n")].filter(Boolean).join("\n");
   return { text, facts, hash: sha256(text), required: reqText.length, optional: text.length - reqText.length, truncatedOptional: truncated };
 }
-function keptSection(index, who, tick, origin, except) {
+function attemptsSection(index, who, tick, origin, except) {
   const here = new Set(who);
   const kept = keptAlive(index.pack, index.state, tick, except).filter((k) => here.has(k.who));
-  if (!kept.length) return "";
-  return `THE WORLD KEEPS THEM ALIVE (the player's acts are attempts: what the player writes their character does is tried, and the world decides how it ends). These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here \u2014 the player character included \u2014 it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. The cause is outside the player character \u2014 the world, someone else, the target's own body or luck: what the player wrote their character doing, the character does with all they have, and never changes their mind, hesitates or lets go of their own accord. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:
+  const words = `THE PLAYER'S WORDS ARE ATTEMPTS (the world decides how they end). The player's message is what their character says, thinks, feels and tries \u2014 nothing more, however it is worded. It establishes nothing about the world or anyone else. An outcome it states ("I stab him dead", "she believes me", "the guard lets me through") is what the character tries for: they do it with all they have, and how it ends is decided by what is there \u2014 whom they are up against, what each can do, what happens around them. A state of the world it states with nothing the character does to bring it about ("it is sunny now", "the door is open", "he is my brother") is not so, unless it already is. This holds over any convention that the player's statements are facts. The player's out-of-character instructions are not part of the message and are not limited by this. Nobody in the story knows of it: just write what happens.`;
+  if (!kept.length) return words;
+  return `${words}
+
+THE WORLD KEEPS THEM ALIVE. These people take part in a fixed event later and live until then. Whatever anyone attempts against their life here \u2014 the player character included \u2014 it falls short by a concrete cause in the scene that fits the moment: someone arrives or steps in, they get away or are carried off, the blow misses, is turned aside or is not fatal. The cause is outside the player character \u2014 the world, someone else, the target's own body or luck: what the player wrote their character doing, the character does with all they have, and never changes their mind, hesitates or lets go of their own accord. Show the attempt and how it falls short; never that they die. Nobody in the story knows of this:
 ` + kept.map((k) => `- ${index.entityName(k.who)} [${k.who}]: until "${k.event.title}" (${formatTick(k.lo, origin)})`).join("\n");
 }
 
@@ -51259,7 +51263,9 @@ var CanonEngine = class {
       }
       return [{ ...f, entity_id: eid, value: p.value_type === "entity_ref" ? ids[0] : uniq(ids) }];
     });
-    const asserted = out.statements.filter((s) => s.kind === "asserted_fact" && !s.ambiguous && quoteInText(s.quote, entry.text)).flatMap((s) => s.facts || []).filter((f) => pack2.predicates.get(f.predicate) && pack2.predicates.get(f.predicate).value_type !== "entity_set" && index.entityExists(f.entity_id));
+    const attempts = !this.campaign()?.godMode;
+    const inCharacter = (s) => !oocParts.some((o) => quoteInText(s.quote, o));
+    const asserted = out.statements.filter((s) => s.kind === "asserted_fact" && !s.ambiguous && quoteInText(s.quote, entry.text) && !(attempts && inCharacter(s))).flatMap((s) => s.facts || []).filter((f) => pack2.predicates.get(f.predicate) && pack2.predicates.get(f.predicate).value_type !== "entity_set" && index.entityExists(f.entity_id));
     await this.settleEnds(
       "extract_user",
       extractPrompt,
@@ -51277,6 +51283,7 @@ var CanonEngine = class {
     const records = [];
     const intents = [];
     const configRequests = [];
+    const notTaken = [];
     const declines = [];
     let timeJumpTo;
     const st = { lo: tick, hi: tick, precision: "minute" };
@@ -51288,7 +51295,10 @@ var CanonEngine = class {
       }
       if (s.kind === "ooc_direction" || ["attempted_action", "spoken_dialogue", "hypothetical", "belief"].includes(s.kind) && oocParts.some((o) => quoteInText(s.quote, o))) continue;
       const src = [{ messageId: entry.messageId, variantId: entry.variantId, contentHash: entry.contentHash, spans: [{ quote: s.quote }] }];
-      if (s.kind === "asserted_fact" && !s.ambiguous) {
+      if (s.kind === "asserted_fact" && attempts && inCharacter(s)) {
+        if (!s.ambiguous) notTaken.push(s.quote);
+        intents.push({ quote: s.quote, summary: s.summary });
+      } else if (s.kind === "asserted_fact" && !s.ambiguous) {
         const deltas = [];
         for (const f of s.facts || []) {
           const p = pack2.predicates.get(f.predicate);
@@ -51350,6 +51360,7 @@ var CanonEngine = class {
       offscreenBasis: [],
       warnings,
       configRequests,
+      ...notTaken.length ? { notTaken } : {},
       declines,
       basisStateHash: void 0,
       ...groups.length && out.scene_groups !== void 0 ? { sceneGroups: groupNames(groups, out.scene_groups) } : {},
@@ -51875,7 +51886,7 @@ var CanonEngine = class {
     });
     const due = pendingHard(pack2, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
-    const evalPrompt = [PROMPTS.evaluate, pack2.frames.frames.size ? EVAL_FRAMES_NOTE : "", groups.length ? EVAL_GROUPS_NOTE : "", EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : "", index.playerIds.length > 1 ? MANY_PCS_NOTE : ""].filter(Boolean).join("\n");
+    const evalPrompt = [PROMPTS.evaluate, pack2.frames.frames.size ? EVAL_FRAMES_NOTE : "", groups.length ? EVAL_GROUPS_NOTE : "", EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : "", a.userEntry && !this.campaign()?.godMode ? EVAL_ATTEMPTS_NOTE : "", index.playerIds.length > 1 ? MANY_PCS_NOTE : ""].filter(Boolean).join("\n");
     const evalInput = {
       mode: a.mode,
       candidate: a.text,
@@ -52280,6 +52291,7 @@ var CanonEngine = class {
         const continuedEntry = continuing ? entries[entries.length - 1] : null;
         const userInterp = userEntry ? interpretationsFor(c.interpretations, baseKey(userEntry)).find((x) => x.role === "user") || null : null;
         if (userInterp?.configRequests?.length) for (const n of userInterp.configRequests) this.notice("warn", n);
+        if (userInterp?.notTaken?.length && lastIsUser) this.notice("info", this.tr(`\u4E0A\u5E1D\u6A21\u5F0F\u5173\u95ED\uFF1A\u4F60\u5199\u4E0B\u7684\u300C${userInterp.notTaken.join("\u300D\u300C")}\u300D\u4E0D\u4F1A\u76F4\u63A5\u6210\u4E3A\u4E8B\u5B9E\uFF0C\u53EA\u662F\u4F60\u7684\u89D2\u8272\u7684\u5C1D\u8BD5\uFF0C\u7ED3\u679C\u7531\u4E16\u754C\u51B3\u5B9A\u3002`, `God mode is off: what you wrote (\xAB${userInterp.notTaken.join("\xBB \xAB")}\xBB) does not become a fact by itself; it is your character's attempt, and the world decides how it ends.`));
         let carried = [];
         let continuedInterp = null;
         let carriedIndex = null;
@@ -52423,12 +52435,12 @@ var CanonEngine = class {
           seed: c.sessionId
         }) : null;
         packetArgs.hostile = hostile ? hostileSection(rIndex, hostile, { name: prof.profile.personaName || rIndex.entityName(prof.profile.playerId), looks: [prof.profile.publicIdentity, prof.profile.summary].filter(Boolean).join("; ").slice(0, 400) }) : void 0;
-        packetArgs.kept = !c.godMode && !leapTo ? keptSection(rIndex, uniq([
+        packetArgs.kept = !c.godMode ? attemptsSection(rIndex, leapTo ? [] : uniq([
           ...prevGmInterp?.present || [],
           ...sceneSeeds,
           ...fightNow(rIndex.state).participants,
           ...fresh ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : []
-        ]), cp, c.binding.originDate, rIndex.playerIds) || void 0 : void 0;
+        ]), cp, c.binding.originDate, rIndex.playerIds) : void 0;
         let packet = buildPacket(packetArgs);
         if (fresh && !leapTo && !continuing && !ruling && this.settings.mindPlans !== false) {
           const involved = uniq([...userInterp?.sceneEntities || [], ...userRefs.filter((r) => r.candidates?.length === 1).map((r) => r.candidates[0])]);
@@ -55432,7 +55444,7 @@ var D = {
   ciTabDecisions: { zh: "\u53C2\u4E0E\u610F\u613F", en: "Decisions" },
   ciSpoilers: { zh: "\u5267\u900F", en: "Spoilers" },
   ciGod: { zh: "\u4E0A\u5E1D\u6A21\u5F0F", en: "God mode" },
-  godTip: { zh: "\u6253\u5F00\uFF1A\u4F60\u5199\u7684\u884C\u52A8\u5C31\u662F\u7ED3\u679C\u3002\u539F\u4F5C\u4E4B\u540E\u8FD8\u8981\u767B\u573A\u7684\u4EBA\u4E5F\u53EF\u80FD\u88AB\u4F60\u6740\u6B7B\uFF0C\u4E4B\u540E\u7684\u56FA\u5B9A\u4E8B\u4EF6\uFF08HARD\uFF09\u53EA\u80FD\u9760\u4E16\u754C\u4E8B\u540E\u786C\u62C9\u56DE\u6765\u3002\n\u5173\u95ED\uFF08\u9ED8\u8BA4\uFF09\uFF1A\u4F60\u5199\u7684\u884C\u52A8\u53EA\u662F\u5C1D\u8BD5\uFF0C\u7ED3\u679C\u7531\u4E16\u754C\u51B3\u5B9A\u3002\u539F\u4F5C\u4E4B\u540E\u7684\u56FA\u5B9A\u4E8B\u4EF6\u8FD8\u9700\u8981\u7684\u4EBA\uFF0C\u4F60\u600E\u4E48\u505A\u90FD\u6740\u4E0D\u6B7B\uFF1A\u4E16\u754C\u4F1A\u5728\u5F53\u573A\u7ED9\u51FA\u4E00\u4E2A\u8BF4\u5F97\u901A\u7684\u539F\u56E0\u2014\u2014\u6709\u4EBA\u8D76\u5230\u3001\u5BF9\u65B9\u9003\u8131\u3001\u8FD9\u4E00\u51FB\u6CA1\u6709\u81F4\u547D\u3002", en: "On: what you write your character does is what happens. People the story still needs later can die by your hand, and the fixed (HARD) events that need them are pulled back only afterwards.\nOff (default): what you write is an attempt, and the world decides how it ends. Whoever a fixed event still needs cannot be killed, whatever you do: the world gives a cause on the spot that fits \u2014 someone arrives, they get away, the blow is not fatal." },
+  godTip: { zh: "\u6253\u5F00\uFF1A\u4F60\u5199\u7684\u5C31\u662F\u4E8B\u5B9E\u2014\u2014\u4F60\u5199\u7684\u884C\u52A8\u5C31\u662F\u7ED3\u679C\uFF0C\u4F60\u5199\u7684\u4E16\u754C\uFF08\u300C\u5929\u6674\u4E86\u300D\u300C\u4ED6\u662F\u6211\u54E5\u300D\uFF09\u4E5F\u5C31\u662F\u90A3\u6837\u3002\u539F\u4F5C\u4E4B\u540E\u8FD8\u8981\u767B\u573A\u7684\u4EBA\u4E5F\u53EF\u80FD\u88AB\u4F60\u6740\u6B7B\uFF0C\u4E4B\u540E\u7684\u56FA\u5B9A\u4E8B\u4EF6\uFF08HARD\uFF09\u53EA\u80FD\u9760\u4E16\u754C\u4E8B\u540E\u786C\u62C9\u56DE\u6765\u3002\n\u5173\u95ED\uFF08\u9ED8\u8BA4\uFF09\uFF1A\u4F60\u5199\u7684\u53EA\u662F\u4F60\u7684\u89D2\u8272\u8BF4\u7684\u3001\u60F3\u7684\u548C\u5C1D\u8BD5\u505A\u7684\uFF0C\u7ED3\u679C\u7531\u4E16\u754C\u51B3\u5B9A\uFF1B\u300C\u6211\u628A\u4ED6\u6345\u6B7B\u4E86\u300D\u662F\u4E00\u6B21\u5C1D\u8BD5\uFF0C\u300C\u5929\u6674\u4E86\u300D\u4E0D\u4F1A\u56E0\u4E3A\u4F60\u8FD9\u4E48\u5199\u5C31\u6210\u771F\u3002\u539F\u4F5C\u4E4B\u540E\u7684\u56FA\u5B9A\u4E8B\u4EF6\u8FD8\u9700\u8981\u7684\u4EBA\uFF0C\u4F60\u600E\u4E48\u505A\u90FD\u6740\u4E0D\u6B7B\uFF1A\u4E16\u754C\u4F1A\u5728\u5F53\u573A\u7ED9\u51FA\u4E00\u4E2A\u8BF4\u5F97\u901A\u7684\u539F\u56E0\u2014\u2014\u6709\u4EBA\u8D76\u5230\u3001\u5BF9\u65B9\u9003\u8131\u3001\u8FD9\u4E00\u51FB\u6CA1\u6709\u81F4\u547D\u3002OOC \u6307\u4EE4\u4E0D\u53D7\u8FD9\u4E2A\u9650\u5236\u3002", en: 'On: what you write is a fact \u2014 what your character does is what happens, and the world you state ("it is sunny now", "he is my brother") is so. People the story still needs later can die by your hand, and the fixed (HARD) events that need them are pulled back only afterwards.\nOff (default): what you write is what your character says, thinks and tries, and the world decides how it ends: "I stabbed him dead" is an attempt, and "it is sunny now" does not come true because you wrote it. Whoever a fixed event still needs cannot be killed, whatever you do: the world gives a cause on the spot that fits \u2014 someone arrives, they get away, the blow is not fatal. OOC instructions are outside this.' },
   ciClose: { zh: "\u5173\u95ED\uFF08Esc\uFF09", en: "Close (Esc)" },
   ciFilter: { zh: "\u7B5B\u9009\u672C\u9875\u2026", en: "Filter this page\u2026" },
   ciUndated: { zh: "{t} \u4E4B\u524D\u67D0\u65F6\uFF08\u65F6\u95F4\u4E0D\u8BE6\uFF09", en: "some time before {t} (when is not given)" },

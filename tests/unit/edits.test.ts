@@ -13,6 +13,8 @@ const st = (x: X) => x.engine.current!.replay.state;
 async function setup(start = tick(1, 9, 30)) {
   const x = makeEngine();
   await x.engine.bind(demo, { startTick: start, mode: 'new' });
+  // the player's words are facts here (上帝模式 on): what follows is about what a recorded assertion does
+  await x.engine.setGodMode(true);
   await x.engine.reconcile('t');
   return x;
 }

@@ -199,6 +199,8 @@ describe('W: actual history and world state', () => {
 
   it('W10 implicit contradictions: dead NPC greeting, using a missing key, a dissolved organization operating; established exceptions remain possible', async () => {
     const x = await setup();
+    // the player's words are facts here (上帝模式 on): what follows is about what a recorded assertion does
+    await x.engine.setGodMode(true);
     await turn(x, 'I watch the square.', 'A falling beam kills Mira. [D0]', { '[D0]': { occurrences: [occ('o1', 'Mira killed by a falling beam', 'kills Mira', { affected: ['mira'] })], transitions: [{ op: 'set', entity_id: 'mira', predicate: 'alive', value: false, quote: 'kills Mira', occurrence_ref: 'o1' , until: 'lasting' }] } });
     x.model.on('extract_user', (i) => i.message.includes('dissolved'), { statements: [{ kind: 'asserted_fact', quote: 'The Council was dissolved', summary: 'council dissolved', entities: ['council'], facts: [{ entity_id: 'council', predicate: 'status', value: 'dissolved' }], event_id: null, time: null, ambiguous: false }] });
     await turn(x, 'The Council was dissolved last night.', 'Noted. [D1]');
@@ -252,6 +254,8 @@ describe('W: actual history and world state', () => {
   it('W14 deleting the only source of a player- or GM-caused change rebuilds everything and exposes an incompatible suffix (both roles)', async () => {
     for (const role of ['user', 'gm'] as const) {
       const x = await setup();
+      // the player's words are facts here (上帝模式 on): what follows is about what a recorded assertion does
+      await x.engine.setGodMode(true);
       if (role === 'user') {
         x.model.on('extract_user', (i) => i.message.includes('burn'), { statements: [{ kind: 'asserted_fact', quote: 'the North District has burned', summary: 'district damaged', entities: ['north-district'], facts: [{ entity_id: 'north-district', predicate: 'condition', value: 'damaged' }], event_id: null, time: null, ambiguous: false }] });
         x.host.addUser('I hear the North District has burned.');
