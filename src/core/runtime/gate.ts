@@ -43,6 +43,8 @@ export interface EvalOutput extends CombatEvalOut, HostilityEvalOut {
   scene_groups?: string[];
   /** Time frames (only asked when the pack has frames): the frame the scene is in at the reply's end, or null. */
   scene_frame?: string | null;
+  /** 上帝模式 off: for each of player_asserted, whether the reply shows it so, and whether the player character's own act brings it about. */
+  asserted_checks?: { n: number; shown_so: boolean; by_attempt?: boolean | null; quote?: string | null }[];
   summary?: string;
   /** Narrative integration: contacts from the world that reached the player in this reply. */
   contacts?: { quote: string; actors?: string[]; kind: ContactInfo['contactKind']; scope_kind: ScopeKind; scope_ref: string; scope_label?: string; opportunity_id?: string | null }[];
@@ -134,6 +136,9 @@ export interface GateInput {
   /** The player's acts are attempts (上帝模式 off): a reply in which someone the story still needs alive dies (a
    *  HARD event's people, until it: game/schedule.ts keptAlive) is sent back, the attempt to fall short. */
   attempts?: boolean;
+  /** 上帝模式 off: what the player's message asserted (not recorded): a reply that shows one so, not as what the
+   *  player character's own act brings about, is sent back (the reviewer says what the reply shows; the code decides). */
+  asserted?: string[];
 }
 
 export interface GateResult {
@@ -913,6 +918,14 @@ export function runGate(g: GateInput): GateResult {
       const k = kept.get(who)!;
       violations.push(`${index.entityName(who)} dies in this reply, but the world keeps them alive until the fixed event "${k.event.title}" (${formatTick(k.lo)}), in which they take part: the player's act is an attempt. Write the attempt falling short by a concrete cause in the scene that fits (someone arrives or steps in, they get away or are carried off, the blow misses or is not fatal), a cause outside the player character: they do what the player wrote with all they have, never giving up of their own accord; nobody in the story knows why.`);
     }
+  }
+  // 上帝模式 off: what the player's message asserted is not so because it was written (live: the reviewer asked to
+  // judge it sent back replies that did NOT take it as so; it now only says what each reply shows)
+  if (g.attempts && g.asserted?.length) for (const c of ev.asserted_checks || []) {
+    const said = g.asserted[c.n - 1];
+    if (!said || c.shown_so !== true || c.by_attempt === true) continue;
+    if (!hasQuote(c.quote)) { warnings.push(`asserted «${said}» shown so, without a quote of the reply: not held`); continue; }
+    violations.push(`The reply makes «${said}» so because the player wrote it ("${c.quote}"): the player's message establishes nothing of the world (god mode is off). Show the world as it is; where the player character does something toward it, that is the attempt, and the world decides how it ends.`);
   }
   const held = uniq(violations);
   return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities };

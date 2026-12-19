@@ -1552,13 +1552,15 @@ export class CanonEngine {
     });
     const due = pendingHard(pack, index.state).filter((h) => h.lo <= tick + this.settings.horizonMinutes);
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
+    // 上帝模式 off: what the player's message asserted, not made so by being written (EVAL_ATTEMPTS_NOTE, gate)
+    const asserted = (a.userEntry && !this.campaign()?.godMode ? interpretationsFor(this.campaign()!.interpretations, baseKey(a.userEntry)).find((x) => x.role === 'user')?.notTaken : undefined) || [];
     const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', this.campaign()?.godMode ? '' : EVAL_ATTEMPTS_NOTE, index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
     const evalInput = {
       mode: a.mode,
       candidate: a.text,
       player_action_scope: a.userEntry ? this.ooc(a.userEntry.text).story : '',
       // 上帝模式 off: what the player's message asserted, not made so by being written (EVAL_ATTEMPTS_NOTE)
-      ...((() => { const n = a.userEntry && !this.campaign()?.godMode ? interpretationsFor(this.campaign()!.interpretations, baseKey(a.userEntry)).find((x) => x.role === 'user')?.notTaken : undefined; return n?.length ? { player_asserted: n } : {}; })()),
+      ...(asserted.length ? { player_asserted: asserted.map((said, i) => ({ n: i + 1, said })) } : {}),
       ...(a.userEntry && this.ooc(a.userEntry.text).ooc.length ? { player_ooc_instructions: this.ooc(a.userEntry.text).ooc } : {}),
       current_time: { label: formatTick(tick, this.campaign()?.binding.originDate || null), day: Math.floor(tick / 1440), minute: tick % 1440 },
       ...(a.mode !== 'retained' ? this.horaeTimeHint() : {}),
@@ -1620,7 +1622,7 @@ export class CanonEngine {
       playerId: prof?.profile.playerId || null, playerIds: index.playerIds, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
       combat: combatReview(pack, { leap: !!a.leapTo, draft: a.mode === 'draft', ruling: a.ruling ?? null, failed: !!a.combatFailed }),
       hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept,
-      attempts: !this.campaign()?.godMode,
+      attempts: !this.campaign()?.godMode, asserted,
     });
     gate.warnings.push(...told.warnings);
     gate.timeBound = settled.bound;

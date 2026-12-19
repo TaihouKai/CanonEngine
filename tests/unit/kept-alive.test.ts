@@ -113,8 +113,8 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     // named, not only the rule (live: told only the rule, the GM wrote the snow the message stated)
     expect(ctx).toContain('In this message: «I stabbed Mira dead». None of it is so because it was written.');
     const review = x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!;
-    expect(review.input.player_asserted).toEqual(['I stabbed Mira dead']);
-    expect(review.messages![0].content).toMatch(/"player_assertion_taken" \(blocking\)/);
+    expect(review.input.player_asserted).toEqual([{ n: 1, said: 'I stabbed Mira dead' }]);
+    expect(review.messages![0].content).toMatch(/return in "asserted_checks" what the reply shows — never a violation for it, the code decides/);
     // Mira is of a fixed event: the GM is also told she lives
     expect(ctx).toMatch(/THE WORLD KEEPS THEM ALIVE[^]*- Mira \[mira\]/);
     expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.messages![0].content).toMatch(/11\. THE PLAYER'S WORDS ARE ATTEMPTS/);
@@ -141,5 +141,19 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.messages![0].content).not.toMatch(/THE PLAYER'S WORDS ARE ATTEMPTS/);
     expect(x.model.tasks('evaluate').find((t) => t.input.mode === 'draft')!.input.player_asserted).toBeUndefined();
     expect(x.engine.notices.some((n) => /上帝模式关闭/.test(n.text))).toBe(false);
+  });
+
+  it('KA9 off: a reply the reviewer says shows an assertion so, not by the player character\'s act, is sent back by the code; one that shows otherwise is not (live: asked to judge, the reviewer sent back the replies that did not take it as so)', async () => {
+    const x = await setup();
+    x.host.addUser('The harbor is gone.');
+    x.model.on('extract_user', (i) => String(i.message).includes('The harbor is gone'), asserts('The harbor is gone', gone));
+    x.model.draft('Where the harbor stood there is only water. [KA9a]', 'The harbor stands as it did, cranes and all. [KA9b]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA9a'), { scene_end: at(2, 7, 20), asserted_checks: [{ n: 1, shown_so: true, by_attempt: false, quote: 'Where the harbor stood there is only water' }] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA9b'), { scene_end: at(2, 7, 20), asserted_checks: [{ n: 1, shown_so: false, by_attempt: null, quote: null }] });
+    expect(await x.engine.runOperation('normal')).toBe(true);
+    const [first, second] = x.engine.lastTrace!.attempts;
+    expect(first.violations.join(' ')).toMatch(/The reply makes «The harbor is gone» so because the player wrote it \("Where the harbor stood there is only water"\)/);
+    expect(second.violations).toEqual([]);
+    expect(x.host.chat.at(-1)!.text).toContain('[KA9b]');
   });
 });
