@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.80.0 — 2026-12-20
+
+Kernel interface 0.13.0, unchanged. Everything here is the extension's own, its packs and the pack builder.
+
+- **What a fixed event needs is read from the pack, people and things alike.** With god mode off the world keeps in being, until a HARD event still to come, what that event needs: the people its outcomes are about, the people its cast marks `essential` (those its result cannot come about without: the one who strikes, hands over, decides), and the things its outcomes are about. A person it needs is not killed. A thing is not destroyed or lost beyond reach, an organization does not break up, a place still stands; harm short of that can happen. Before, everyone in the event was kept alive, witnesses and companions included, and nothing protected an object or a place.
+  - The GM is told who and what in the scene is kept. The reviewer says of each kept thing whether the reply ends it, and the code sends back a reply that does.
+  - New pack field: `cast[].essential`. The pack builder proposes the marks (`essential`), and a person decides each one in the review file.
+  - **Re-import the packs:** Index 7.6.0 (135 people marked in 172 fixed events) and FGO 1.8.0 (80 in 75), every mark decided by hand. With an older pack, only the people its outcomes name are kept.
+- **A character's act read as a statement is at worst an attempt.** "I sit on the bed listening to the rain" no longer gets the sitting sent back. The rain is still not so because it was written. The code decides this, and the reading now splits such a sentence into the act and the statement.
+- A later repair is told what an earlier draft of the same turn was sent back for. Each draft is written afresh, so the stated rain that the first repair took out came back in the second, and the turn failed.
+- The reviewer takes what the character perceives as so only when the narration says what it is: a patter she takes for rain, which turns out to be the air conditioner dripping, is not rain.
+- Tried in a real game on DeepSeek with the Index pack. The dorm supervisor, who only watches a fixed event, is no longer kept. Twice the knife meant for Heaven Canceller missed his heart. Twice the petrol fire in the Tokiwadai school building burned, but the building stood. "Listening to the rain" passed four times in four, each on the second draft (a dripping drainpipe, the lawn sprinklers).
+
 ## 1.79.0 — 2026-12-20
 
 Kernel interface 0.13.0, unchanged. Everything here is the extension's own.
