@@ -168,7 +168,7 @@ describe('facts the host decides', () => {
     expect(seen).toHaveLength(1);
     expect(query.fact(x.engine.world()!, 'gate', 'open').value).toBe(false);
     // the host carried it out: it establishes the ask's change as it stands
-    await x.engine.establish({ id: 'r1', entries: [{ type: 'facts', changes: r.asks.map((a) => a.change) }] });
+    await x.engine.establish({ id: 'r1', entries: [{ type: 'facts', changes: r.asks.flatMap((a) => ('change' in a ? [a.change] : [])) }] });
     expect(query.fact(x.engine.world()!, 'gate', 'open').value).toBe(true);
   });
 
@@ -202,5 +202,41 @@ describe('facts the host decides', () => {
     const r = await x.engine.say({ id: 'u1', text: 'I talk the watchman into opening the gate.' });
     expect(r.asks).toEqual([]);
     expect(query.fact(x.engine.world()!, 'gate', 'open').value).toBe(true);
+  });
+
+  it('HO4 the host keeps time: a reply moves none; the time its text reaches is an ask, answered by advance', async () => {
+    const x = makeEngine({ hostClock: true });
+    x.host.chat = [];
+    await x.engine.bind(gated(), { startTick: tick(0, 8, 0), mode: 'new' });
+    await x.engine.reconcile('test');
+    x.model.draft('You wait on the quay until nine. [HO4]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO4]'), { scene_end: at(0, 9, 0), time_evidence: [{ quote: 'until nine', kind: 'now', at: at(0, 9, 0) }] });
+    const r = await x.engine.say({ id: 'u1', text: 'I wait on the quay until nine.' });
+    expect(r.reply).toContain('[HO4]');
+    expect(r.asks).toEqual([{ time: tick(0, 9, 0), quote: 'until nine' }]);
+    expect(query.now(x.engine.world()!)).toBe(tick(0, 8, 0));
+    const adv = await x.engine.advance({ id: 'c1', to: tick(0, 9, 0) });
+    expect(adv.now).toBe(tick(0, 9, 0));
+    // a reply with no word of time: nothing asked, and the minutes it would take by estimate are not counted
+    x.model.draft('The gulls wheel over the quay. [HO4b]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO4b]'), { scene_end: at(0, 9, 10), time_evidence: [] });
+    const r2 = await x.engine.say({ id: 'u2', text: 'I look around.' });
+    expect(r2.asks).toEqual([]);
+    expect(query.now(x.engine.world()!)).toBe(tick(0, 9, 0));
+  });
+
+  it('HO5 a host that lets no talk move time: the reply is written again and stays in the present', async () => {
+    const x = makeEngine({ hostClock: true });
+    x.host.chat = [];
+    (x.host as any).rule = (asks: any[]) => asks.map((a) => ('time' in a ? { ok: false, why: 'time moves on the map, not in talk' } : { ok: true }));
+    await x.engine.bind(gated(), { startTick: tick(0, 8, 0), mode: 'new' });
+    await x.engine.reconcile('test');
+    x.model.draft('You wait on the quay until nine. [HO5a]', 'You lean on a bollard and settle in to wait. [HO5b]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO5a]'), { scene_end: at(0, 9, 0), time_evidence: [{ quote: 'until nine', kind: 'now', at: at(0, 9, 0) }] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO5b]'), { scene_end: at(0, 8, 2), time_evidence: [] });
+    const r = await x.engine.say({ id: 'u1', text: 'I wait on the quay until nine.' });
+    expect(r.reply).toContain('[HO5b]');
+    expect(r.asks).toEqual([]);
+    expect(query.now(x.engine.world()!)).toBe(tick(0, 8, 0));
   });
 });

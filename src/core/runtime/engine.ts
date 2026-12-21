@@ -57,6 +57,10 @@ export interface EngineSettings {
    *  is asked whether it can come about; a reply kept comes with its asks), and the fact changes when the host
    *  establishes it. Empty or absent: the replies establish every fact, as in a game that is a conversation. */
   hostOwns?: Id[];
+  /** The host keeps time (a game whose own clock says how long a walk or a talk takes): a reply does not move it.
+   *  Where a reply's text reaches a later time or lets a stated amount of time pass, that is an ask (time) the host
+   *  rules on and answers by advance; the minutes a reply would take by estimate are the host's to count. */
+  hostClock?: boolean;
   /** Copilot: the player's own instructions for it ('' = the default text). */
   copilotPrompt: string;
   maxOrdinaryPlanner: number;
@@ -1754,6 +1758,15 @@ export class CanonEngine {
       evaluation.scene_end = settled.end ? { lo: fromTick(settled.end.lo), hi: fromTick(settled.end.hi), precision: settled.end.precision } as EvalOutput['scene_end'] : null;
       this.debugLog('task', { kind: 'scene_end_settled', note: settled.note, evidence: evidenceLine(told.items), mentioned: told.mentioned.slice(0, 6) });
     }
+    // The host keeps time: the reply moves none. What its text says of time (a time reached, an amount that passes:
+    // the checked evidence alone, no estimate) is an ask for the host.
+    let timeAsk: Ask | null = null;
+    if (this.settings.hostClock && !a.leapTo && !evaluation.flashback) {
+      let reached = tick, quote = '';
+      for (const x of told.items) { const t = x.kind === 'now' ? x.lo : reached + x.minutes; if (t > reached) quote = x.quote; reached = Math.max(reached, t); }
+      if (reached > tick) timeAsk = { time: reached, quote };
+      evaluation.scene_end = null;
+    }
     const gate = runGate({
       pack, index, text: a.text, userText: a.userEntry?.text || '', userSource: a.userEntry ? { messageId: a.userEntry.messageId, contentHash: a.userEntry.contentHash } : null,
       evaluation, retrieval, claims, plan: a.plan, clockTick: tick, stagedHard: a.stagedHard || new Map(), mode: a.mode, forced: a.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: eng.binding(tick).length + eng.answers(tick).length, hasOoc: this.ooc(a.userEntry?.text).ooc.length > 0,
@@ -1763,7 +1776,8 @@ export class CanonEngine {
       owned: this.owned(), attempts: !this.campaign()?.godMode, asserted, keptThings, framing: a.mode === 'draft' ? this.framing : [],
     });
     gate.warnings.push(...told.warnings);
-    gate.timeBound = settled.bound;
+    gate.timeBound = this.settings.hostClock ? null : settled.bound;
+    if (timeAsk) gate.asks.push(timeAsk);
     const c = this.campaign();
     const manifest: CoverageManifest | null = c ? {
       manifestId: newId('cov'), sessionId: c.sessionId, branchId: c.branchId, revision: c.revision, sourcePrefixHash: a.fences?.sourcePrefixHash || this.current?.replay.fingerprint || '',
@@ -2296,7 +2310,10 @@ export class CanonEngine {
             const rulings = await this.host.rule(review.gate.asks);
             this.checkFences(fences, excludeLast);
             review.gate.asks.forEach((a, k) => {
-              if (rulings[k] && rulings[k].ok === false) violations.push(`The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${String(rulings[k].why || 'it is not possible as things stand').slice(0, 300)}. Write what happens instead; it does not come about in this reply.`);
+              if (!rulings[k] || rulings[k].ok !== false) return;
+              const why = String(rulings[k].why || 'it is not possible as things stand').slice(0, 300);
+              violations.push('time' in a ? `The reply moves time ("${a.quote.slice(0, 200)}"), and it cannot here: ${why}. The reply stays in the present moment of the scene.`
+                : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
             });
           }
           trace.attempts.push({ candidateHash: sha256(candidate), violations, coverageGaps: review.gate.coverageGaps, manifestId: review.manifest?.manifestId || '',

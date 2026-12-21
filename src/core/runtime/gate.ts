@@ -178,10 +178,11 @@ export interface GateResult {
   asks: Ask[];
 }
 
-/** A change of a fact the host decides, as a reply shows it coming about: the change (as an entry of the kernel
- *  writes one: the host that carries it out can establish it as it stands), the reply's words for it, and the title
- *  of what happened when the reviewer filed it under something that happened. */
-export interface Ask { change: Change; quote: string; in?: string }
+/** Something the host decides, as a reply shows it coming about. change: a fact (EngineSettings.hostOwns), as an
+ *  entry of the kernel writes a change (the host that carries it out can establish it as it stands), with the title
+ *  of what happened when the reviewer filed it under something that happened. time: the time the reply's text reaches
+ *  (EngineSettings.hostClock), for the host to move the clock to. quote: the reply's words for it. */
+export type Ask = { change: Change; quote: string; in?: string } | { time: number; quote: string };
 const askChange = (d: FactDelta): Change => (d.op === 'set' ? { entity: d.entity_id, predicate: d.predicate, set: d.value } : d.op === 'unset' ? { entity: d.entity_id, predicate: d.predicate, clear: true }
   : d.op === 'add' ? { entity: d.entity_id, predicate: d.predicate, add: d.value as Id[] } : { entity: d.entity_id, predicate: d.predicate, drop: d.value as Id[] });
 
