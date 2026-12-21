@@ -39,8 +39,8 @@ for (const f of [...walk('src/hosts'), ...walk('site/src')]) {
 // 条目的属性 (aspects): an entity's aspects are read only through the readers of src/core/kernel/aspects.ts, each
 // module naming the kinds it reads (aspectReader). Raw access is the aspect module's own, the pack lint's (the combat
 // section is checked with what the entities have) and the Persona read's, which writes the player character's.
-// (world.ts and the kernel entry hand a definition's aspects on as written; they read none)
-const ASPECTS_RAW = ['src/core/kernel/aspects.ts', 'src/core/kernel/setting-graph.ts', 'src/core/runtime/integration.ts', 'src/core/kernel/world.ts', 'src/core/kernel/kernel.ts'];
+// (world.ts and the kernel's reading of entries hand a definition's aspects on as written; they read none)
+const ASPECTS_RAW = ['src/core/kernel/aspects.ts', 'src/core/kernel/setting-graph.ts', 'src/core/runtime/integration.ts', 'src/core/kernel/world.ts', 'src/core/kernel/kernel.ts', 'src/core/kernel/entries.ts'];
 for (const f of walk('src/core')) {
   if (ASPECTS_RAW.includes(rel(f)) || rel(f).startsWith('src/core/generated/')) continue;
   if (/\.aspects\b/.test(code(readFileSync(f, 'utf8')))) problems.push(`${rel(f)}: reads an entity's aspects directly; use a reader (aspectReader / aspectWritten in src/core/kernel/aspects.ts) naming the kinds it reads`);

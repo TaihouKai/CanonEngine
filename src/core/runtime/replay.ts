@@ -1,7 +1,7 @@
 // Deterministic replay of the selected transcript over the pinned pack + binding seed.
 // Unchanged, still-valid prefixes replay without model calls.
 import type { LoadedPack } from '../game/pack';
-import { claimComparable, claimMatches, valuesEqual, coerceClaimValue, type LedgerRecord, factAt, hashObject, quickHash, quoteInText, sha256, stableStringify } from '../kernel';
+import { claimComparable, claimMatches, valuesEqual, coerceClaimValue, type LedgerRecord, type Entry, EngineError, factAt, hashObject, quickHash, quoteInText, sha256, toRecords, stableStringify } from '../kernel';
 import type { WorldState } from '../game/ledger';
 import { applyRecord, emptyState, evalCondition, triLabel } from '../game/ledger';
 import type { Interpretation, ManualRecord, RecordDraft, SourceEntry } from './types';
@@ -85,13 +85,17 @@ export interface ReplayInput {
   manual?: ManualRecord[];
 }
 
+/** The entities a record tells something of. */
+function recordEntities(r: RecordDraft, s = new Set<string>()): Set<string> {
+  for (const d of r.factsSetOrUnset) s.add(d.entity_id);
+  for (const o of r.occurrences || []) [...o.actors, ...o.affected, ...o.locations].forEach((x) => s.add(x));
+  return s;
+}
+
 export function interpretationEntities(i: Interpretation): Set<string> {
   const s = new Set<string>([...i.sceneEntities, ...(i.named || [])]);
   for (const c of i.stateClaims) s.add(c.entity_id);
-  for (const r of i.records) {
-    for (const d of r.factsSetOrUnset) s.add(d.entity_id);
-    for (const o of r.occurrences || []) [...o.actors, ...o.affected, ...o.locations].forEach((x) => s.add(x));
-  }
+  for (const r of i.records) recordEntities(r, s);
   return s;
 }
 
@@ -177,6 +181,29 @@ export function draftToRecord(d: RecordDraft, seq: number, branchId: string, com
   return { ...d, sequence: seq, branchId, commitId };
 }
 
+/** What the host establishes, as records (code alone; the kernel's own reading of its entries, continued from the
+ *  game so far). Each entry is at the time it gives, or now; none is later than now: time moves by a clock entry,
+ *  which settles what lies in between. An entry that does not fit throws invalid_input. */
+export function establishedRecords(e: SourceEntry, state: WorldState, pack: LoadedPack): RecordDraft[] {
+  const now = state.clock.lo;
+  const list = (e.entries || []).map((x, i) => {
+    const at = x.at ?? now;
+    const hi = typeof at === 'number' ? at : at?.to;
+    if (Number.isInteger(hi) && hi > now) throw new EngineError('invalid_input', `entry ${i + 1} (${x.type}): its time (${hi}) is later than now (${now}); time moves by advancing the clock first`);
+    return { ...x, at } as Entry;
+  });
+  const grudges = new Map<string, { key: string; pair: string; open: boolean }>(), knows = new Map<string, { key: string; pair: string; open: boolean }>();
+  const coming = new Set<string>();
+  for (const c of state.consequences) {
+    if (c.kind === 'grudge') { if (c.key != null) grudges.set(c.key, { key: c.key, pair: `${c.by[0]}|${c.to[0]}`, open: !c.over }); }
+    else coming.add(c.id);
+  }
+  for (const t of state.ties) if (t.key != null) knows.set(t.key, { key: t.key, pair: `${t.who}|${t.subject}`, open: !t.removed });
+  const recs = toRecords(list, pack, { clock: now, entities: state.runtimeEntities.keys(), events: state.occurrences.keys(), coming, grudges: grudges.values(), knows: knows.values(), tag: `${e.messageId}.` });
+  const ref = [{ messageId: e.messageId, variantId: e.variantId, contentHash: e.contentHash, spans: [] }];
+  return recs.map(({ sequence: _s, branchId: _b, commitId: _c, ...d }) => ({ ...d, sourceRefs: ref }));
+}
+
 export function replay(input: ReplayInput): ReplayResult {
   const { pack, branchId, bootstrap, entries, store } = input;
   const state = emptyState(pack);
@@ -198,6 +225,7 @@ export function replay(input: ReplayInput): ReplayResult {
   };
   applyManual((m) => m.afterMessageId === null);
   const prefixHashes = fingerprintPrefix(entries);
+  const established = new Set<string>();
   const stateHashes: string[] = [];
   const applied: ReplayResult['applied'] = [];
   for (let i = 0; i < entries.length; i++) {
@@ -205,6 +233,23 @@ export function replay(input: ReplayInput): ReplayResult {
     const sh = stateHash(state);
     stateHashes.push(sh);
     if (e.role === 'system') continue;
+    if (e.role === 'host') {
+      // the same thing established twice (a receipt sent again) counts once
+      if (established.has(e.messageId)) continue;
+      established.add(e.messageId);
+      let drafts: RecordDraft[];
+      try { drafts = establishedRecords(e, state, pack); } catch (err) {
+        return finish({ index: i, entry: e, status: 'conflict', reasons: [`what the host established does not fit the game: ${(err as Error).message}`], candidates: [] });
+      }
+      for (const d of drafts) {
+        const rec = draftToRecord(d, ++seq, branchId, `host:${e.messageId}`);
+        applyRecord(state, rec);
+        ledger.push(rec);
+        for (const x of recordEntities(rec)) state.told.set(x, quickHash((state.told.get(x) || '') + '\n' + e.contentHash));
+      }
+      applyManual((m) => m.afterMessageId === e.messageId);
+      continue;
+    }
     const key = baseKey(e);
     const cands = interpretationsFor(store, key);
     if (!cands.length) {

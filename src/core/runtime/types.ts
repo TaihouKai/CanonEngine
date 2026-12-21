@@ -1,5 +1,5 @@
 // Runtime persistent types. Documented in docs/RUNTIME_SCHEMAS.md.
-import type { FactDelta, FactValue, Id, LedgerRecord, NatureVersion, RelationView, StoryTime } from '../kernel';
+import type { Entry, FactDelta, FactValue, Id, LedgerRecord, NatureVersion, RelationView, StoryTime, Time } from '../kernel';
 import type { CanonPack } from '../game/types';
 
 export const STORAGE_VERSION = 1;
@@ -9,14 +9,27 @@ export const ENGINE_RELEASE = '1.80.0';
 
 export type RecordDraft = Omit<LedgerRecord, 'sequence' | 'branchId' | 'commitId'>;
 
+/** One entry of what the host establishes (SourceEntry.entries): an entry of the kernel's ledger (the public
+ *  interface's Entry: an event, facts, someone brought in, a state, who learned what…), at the time given or now. */
+type AtOrNow<E> = E extends unknown ? Omit<E, 'at'> & { at?: Time } : never;
+export type HostEntry = AtOrNow<Entry>;
+
+/** One entry of a game's record, in order: something the player wrote (user), a reply (gm), something the host
+ *  establishes by itself (host: its own simulation moved someone, a thing changed hands, an act it was asked to carry
+ *  out succeeded or failed), or the host moving time (clock). messageId is the entry's id: an entry with the id of an
+ *  earlier one of the same kind is the same thing said twice, and counts once. */
 export interface SourceEntry {
   index: number;
   messageId: string;
   variantId: string;
   contentHash: string;
-  role: 'user' | 'gm' | 'system';
+  role: 'user' | 'gm' | 'system' | 'host' | 'clock';
   name: string;
   text: string;
+  /** role host: what the host establishes, read by code (no model). */
+  entries?: HostEntry[];
+  /** role clock: the time the host asks the world to move to. */
+  to?: number;
   /** Several player characters: the ones this player message is written for, by key ('' is the lead), when the host
    *  says (an input box that picks the character). Without it the engine reads from the text whose acts it has. */
   speaksFor?: string[];
@@ -34,8 +47,10 @@ export interface Interpretation {
   messageId: string;
   variantId: string;
   contentHash: string;
-  role: 'user' | 'gm';
+  role: 'user' | 'gm' | 'clock';
   commitId: string;
+  /** A clock entry: the time asked for, the time reached and what stopped it there (advance.ts). */
+  advance?: import('./advance').Advance;
   createdAt: number; // diagnostics only (never story time)
   /** Taken as it stands by the player (copilot / 按原样接受): what the review held against it, waived. Where it
    *  disagreed with the books its version was recorded; a later re-reading takes it the same way. */

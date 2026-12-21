@@ -1,5 +1,5 @@
 // In-memory host + scripted model for deterministic engine tests (no ST, no network).
-import type { HostPort, SceneTrackerPort, PublishRequest } from '../../src/core/runtime/host';
+import type { HostPort, NewEntry, SceneTrackerPort, PublishRequest } from '../../src/core/runtime/host';
 import type { CampaignData, Interpretation, OpType, SourceEntry } from '../../src/core/runtime/types';
 import type { ChatMsg, DraftRequest, ModelPort, TaskName } from '../../src/core/runtime/model';
 import { CanonEngine, type EngineSettings } from '../../src/core/runtime/engine';
@@ -36,7 +36,7 @@ function logState(engine: CanonEngine) {
   logPrompt('state', { state: digest(rest), view: digest(view), records: st.records.length, facts: st.facts.size });
 }
 
-export interface FakeMsg { role: 'user' | 'gm' | 'system'; text: string; mid: string; vid: string; swipes?: { text: string; vid: string }[]; swipeId?: number; speaksFor?: string[] }
+export interface FakeMsg { role: 'user' | 'gm' | 'system' | 'host' | 'clock'; text: string; mid: string; vid: string; swipes?: { text: string; vid: string }[]; swipeId?: number; speaksFor?: string[]; entries?: SourceEntry['entries']; to?: number }
 
 export class FakeHost implements HostPort {
   chat: FakeMsg[] = [];
@@ -67,8 +67,9 @@ export class FakeHost implements HostPort {
   isGroup() { return this.group; }
   integrity() { return this.integrityValue; }
   readTranscript(): SourceEntry[] {
-    return this.chat.map((m, index) => ({ index, messageId: m.mid, variantId: m.vid, contentHash: sha256(`${m.role}\u0000${m.text}`), role: m.role, name: m.role, text: m.text, ...(m.speaksFor ? { speaksFor: m.speaksFor } : {}) }));
+    return this.chat.map((m, index) => ({ index, messageId: m.mid, variantId: m.vid, contentHash: sha256(`${m.role}\u0000${m.text}${m.entries ? JSON.stringify(m.entries) : ''}${m.to ?? ''}`), role: m.role, name: m.role, text: m.text, ...(m.speaksFor ? { speaksFor: m.speaksFor } : {}), ...(m.entries ? { entries: m.entries } : {}), ...(m.to !== undefined ? { to: m.to } : {}) }));
   }
+  append(e: NewEntry) { this.chat.push(e.role === 'user' ? { role: 'user', text: e.text, mid: e.id, vid: 'v0', ...(e.speaksFor ? { speaksFor: e.speaksFor } : {}) } : e.role === 'host' ? { role: 'host', text: '', mid: e.id, vid: 'v0', entries: e.entries } : { role: 'clock', text: '', mid: e.id, vid: 'v0', to: e.to }); }
   hashAssistant(text: string) { return sha256(`gm\u0000${text}`); }
   getCampaign() { return this.campaignData; }
   setCampaign(d: CampaignData | null) { this.campaignData = d; }

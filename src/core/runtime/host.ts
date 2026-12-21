@@ -1,7 +1,7 @@
 // Host abstraction: everything the engine needs from the program it runs in — the conversation, storage, the Persona,
 // models, and optional extras (a scene tracker, lore entries, a pack store). The SillyTavern host implements it in
 // src/hosts/sillytavern; tests implement it with an in-memory fake (including delayed promises).
-import type { CampaignData, Interpretation, OpType, SourceEntry } from './types';
+import type { CampaignData, HostEntry, Interpretation, OpType, SourceEntry } from './types';
 import type { ModelPort } from './model';
 
 /** A scene tracker the host may have beside the engine (SillyTavern: the Horae extension): its story time, place and
@@ -53,6 +53,13 @@ export interface LorePort {
   readonly appliesOverrides: boolean;
 }
 
+/** An entry the engine asks the host to add to the end of the game's record (HostPort.append): something the player
+ *  wrote, something the host establishes, or the host moving time. id: the entry's id, as the caller gave it. */
+export type NewEntry =
+  | { role: 'user'; id: string; text: string; speaksFor?: string[] }
+  | { role: 'host'; id: string; entries: HostEntry[] }
+  | { role: 'clock'; id: string; to: number };
+
 export interface HostPort {
   /** The conversation's id; null when none is open. */
   chatId(): string | null;
@@ -63,6 +70,10 @@ export interface HostPort {
   integrity(): string | null;
   /** Current selected transcript with stable identities (assigns missing ids in memory). */
   readTranscript(): SourceEntry[];
+  /** Add an entry to the end of the record (kept with the next save). The engine's say, establish and advance go
+   *  through it; a host whose player writes into the record by other means (a chat's own input box) needs none, and
+   *  those three are not for it. */
+  append?(entry: NewEntry): void | Promise<void>;
   /** Compute the content hash the host would assign to an assistant message with this text. */
   hashAssistant(text: string): string;
   getCampaign(): CampaignData | null;

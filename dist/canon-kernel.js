@@ -1933,8 +1933,7 @@ var CanonKernel = (() => {
     })).sort((a, b) => a.comes - b.comes);
   }
 
-  // src/core/kernel/kernel.ts
-  var API_VERSION = "0.13.0";
+  // src/core/kernel/entries.ts
   var bad = (m) => {
     throw new EngineError("invalid_input", m);
   };
@@ -1965,12 +1964,13 @@ var CanonKernel = (() => {
     if ("drop" in c) return { op: "remove", entity_id: c.entity, predicate: c.predicate, value: c.drop };
     return bad(`${where}: a change sets, clears, adds or drops`);
   }
-  function toRecords(entries, world) {
+  function toRecords(entries, world, basis) {
     const out = [];
-    const coming2 = /* @__PURE__ */ new Set();
-    const events = /* @__PURE__ */ new Set();
-    let clock = world.start;
-    const brought = /* @__PURE__ */ new Set();
+    const tag = basis?.tag ?? "";
+    const coming2 = new Set(basis?.coming);
+    const events = new Set(basis?.events);
+    let clock = basis?.clock ?? world.start;
+    const brought = new Set(basis?.entities);
     const known = (id) => world.entities.has(id) || brought.has(id);
     const all = (ids, what, where) => {
       if (ids !== void 0 && !Array.isArray(ids)) bad(`${where}: ${what} is a list of entity ids`);
@@ -1979,6 +1979,10 @@ var CanonKernel = (() => {
     };
     const owner = { grudge: /* @__PURE__ */ new Map(), knows: /* @__PURE__ */ new Map() };
     const open = { grudge: /* @__PURE__ */ new Map(), knows: /* @__PURE__ */ new Map() };
+    for (const [what, list] of [["grudge", basis?.grudges], ["knows", basis?.knows]]) for (const x of list || []) {
+      owner[what].set(x.key, x.pair);
+      if (x.open) open[what].set(x.pair, (open[what].get(x.pair) || /* @__PURE__ */ new Set()).add(x.key));
+    }
     const idsOf = (what, pair, id, ends, dflt, where) => {
       if (id !== void 0 && (typeof id !== "string" || !id)) bad(`${where}: "id" is a text`);
       const mine = open[what].get(pair) || /* @__PURE__ */ new Set();
@@ -2003,8 +2007,8 @@ var CanonKernel = (() => {
       return [...ids || []];
     };
     const push = (i, part, r) => out.push({
-      recordId: `r${i + 1}${part}`,
-      commitId: `c${i + 1}`,
+      recordId: `${tag}r${i + 1}${part}`,
+      commitId: `${tag}c${i + 1}`,
       branchId: "main",
       sequence: out.length + 1,
       sourceRefs: [],
@@ -2108,7 +2112,7 @@ var CanonKernel = (() => {
         if (!known(e.holder) || !known(e.target)) bad(`${where}: a grudge has a holder and a target that are known entities`);
         if (e.comes !== void 0 && !Number.isInteger(e.comes)) bad(`${where}: "comes" is a whole number of ticks`);
         const because = earlier(e.because, "because", where);
-        const ids = idsOf("grudge", `${e.holder}|${e.target}`, e.id, !!e.over, `g${i + 1}`, where);
+        const ids = idsOf("grudge", `${e.holder}|${e.target}`, e.id, !!e.over, `${tag}g${i + 1}`, where);
         if (ids.length) push(i, "", {
           kind: "hostility",
           storyTime: st,
@@ -2129,7 +2133,7 @@ var CanonKernel = (() => {
         });
       } else if (e.type === "consequence") {
         if (e.id !== void 0 && (typeof e.id !== "string" || !e.id)) bad(`${where}: "id" is a text`);
-        const id = e.id ?? `c${i + 1}`;
+        const id = e.id ?? `${tag}c${i + 1}`;
         if (e.over) {
           if (!coming2.has(id)) bad(`${where}: no earlier consequence "${id}"`);
           push(i, "", { kind: "consequence", storyTime: st, summary: `Settled: ${id}`, consequences: [{ id, what: "", by: [], to: [], comes: st.lo, over: true }] });
@@ -2177,14 +2181,14 @@ var CanonKernel = (() => {
         if (!known(e.knower) || !known(e.subject)) bad(`${where}: knowledge has a knower and a subject that are known entities`);
         const from = earlier(e.events, "events", where);
         if (!e.forgotten && (typeof e.about !== "string" || !e.about.trim())) bad(`${where}: knowledge says what is known ("about")`);
-        idsOf("knows", `${e.knower}|${e.subject}`, e.id, !!e.forgotten, `k${i + 1}`, where).forEach((key2, n) => push(i, n ? `.${n}` : "", {
+        idsOf("knows", `${e.knower}|${e.subject}`, e.id, !!e.forgotten, `${tag}k${i + 1}`, where).forEach((key2, n) => push(i, n ? `.${n}` : "", {
           kind: "player_tie",
           storyTime: st,
           summary: `Knows: ${e.knower} about ${e.subject}`,
           tie: { key: key2, who: e.knower, subject: e.subject, name: e.knower, level: "secrets", about: e.about || "", quote: "", source: "ui", ...from.length ? { events: from } : {}, ...e.forgotten ? { removed: true } : {} }
         }));
       } else if (e.type === "event") {
-        const id = e.id || `e${i + 1}`;
+        const id = e.id || `${tag}e${i + 1}`;
         if (events.has(id)) bad(`${where}: event id "${id}" is used twice`);
         for (const c of e.causes || []) if (!events.has(c)) bad(`${where}: cause "${c}" is not an earlier event`);
         events.add(id);
@@ -2214,6 +2218,9 @@ var CanonKernel = (() => {
     });
     return out;
   }
+
+  // src/core/kernel/kernel.ts
+  var API_VERSION = "0.13.0";
   function reduce(world, entries) {
     const s = emptyKernelState(world);
     for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -2232,7 +2239,7 @@ var CanonKernel = (() => {
   });
   var knows = (o, viewer, at) => o.visibility.mode === "public" || o.actors.includes(viewer) || o.visibility.knower_ids.includes(viewer) || (o.learned || []).some((l) => l.who === viewer && l.tick <= at);
   var why = (rec) => !rec ? {} : {
-    entry: Number(/\d+/.exec(rec.recordId)[0]),
+    .../^r\d+/.test(rec.recordId) ? { entry: Number(/\d+/.exec(rec.recordId)[0]) } : {},
     ...rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : rec.kind === "authored_intervention" && rec.summary ? { note: rec.summary } : {}
   };
   var over = (s, t) => {

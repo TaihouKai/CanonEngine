@@ -4,6 +4,7 @@
 // of it other than this one (scripts/check-boundary.mjs), so this list is what the kernel owes the code above it:
 // a name is added here on purpose, and one nothing uses any more is taken out.
 export * from './api';
+export { toRecords } from './entries';
 export { DELIBERATION_TEXT, MIND_FIELDS, mindOf } from './reasoning';
 export { relationChanges, relationsRule } from './relating';
 export { lastsRule } from './lasting';
@@ -33,7 +34,7 @@ export { type TimeEvidence, checkTimeEvidence, evidenceLine, settleSceneEnd, tim
 export { ADDRESS_USES, addressLine, cleanAddress, cleanForms, cleanViews } from './address';
 export { HOLDER, applyKernel, emptyKernelState, factAt, settle } from './reducer';
 export type { Checkpoint, KernelState, RelationEntry, Settled, TieEntry } from './reducer';
-export { grudgeId, grudgesNow } from './consequences';
+export { comingAt, grudgeId, grudgesNow } from './consequences';
 export type { Grudge } from './consequences';
 export { WorldIndex } from './world-query';
 export type { EntityStateView, HistoryRecordView, RelationBody } from './world-query';

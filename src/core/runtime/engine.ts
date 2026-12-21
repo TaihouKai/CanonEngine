@@ -2,7 +2,7 @@
 // commit), journal recovery, backup. Host-independent (see host.ts).
 import { loreFor, type LoreBackground, type LoreEntry } from './lore';
 import type { Persona } from './host';
-import { mindOf, checkTimeEvidence, evidenceLine, settleSceneEnd, type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { type State, mindOf, checkTimeEvidence, evidenceLine, settleSceneEnd, type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
 import { eventTimeText } from '../game/when';
 import { effectTarget, effectToDelta } from '../game/effects';
 import { sceneRoot } from './scenes';
@@ -20,17 +20,19 @@ import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName
 import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
 import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_ATTEMPTS_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
-import { baseKey, earliestChange, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
+import { baseKey, earliestChange, establishedRecords, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
 import { attemptsSection, buildPacket, GOD_WORDS, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type GateInput, type GateResult } from './gate';
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
+import { firstStop, type Advance } from './advance';
+import type { NewEntry } from './host';
 import { settleRelations } from './relate';
 import { NSFW_SECTION } from '../nsfw';
 import { NO_READ, inPlayAfter, inText, settingInPlay, settingReadsView, touchedByText, type TouchRead, type Carried, type SettingRead, type SettingReadView } from '../setting';
 import { dangerSources, grudgesForReview, grudgesNow, hostileDue, hostileSection, hostilityPanelRecord, hostilityView, type DangerLevel, type HostileDue, type HostilityChange, type HostilityViewData } from '../hostility';
 import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromMessage, fightNow, fightNowInput, identifyInFight, judgeFight, panelRecord, rulingForReview, rulingRecord, statesSection, type CombatChange, type CombatViewData, type FightOut, type Ruling } from '../combat';
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
-import type { ManualRecord, PackRef } from './types';
+import type { HostEntry, ManualRecord, PackRef } from './types';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -688,6 +690,93 @@ export class CanonEngine {
     return this.exclusive(() => this.reconcileInner(reason, this.changing ? { ...opts, allowModel: false } : opts));
   }
 
+  // ---------------------------------------------------------------------------------------------
+  // A game driven by its host: what the host establishes, time it moves, what the player writes. Each is an entry
+  // of the game's record with an id of the caller's; the same id again is the same thing said twice, and counts once.
+
+  /** The world as it stands, for the kernel's queries (query.fact, query.events, query.knowsOf, query.recall…): what
+   *  they answer for a world built from entries, they answer for this game. null: no game is open. */
+  world(): State | null {
+    const cur = this.current;
+    return cur ? { world: cur.index.pack, _state: cur.replay.state, _index: cur.index } : null;
+  }
+
+  private appendEntry(entry: NewEntry): Promise<void> | void {
+    if (!this.host.append) throw new EngineError('incompatible_adapter', 'This host does not let the engine add to the record (HostPort.append).');
+    if (typeof entry.id !== 'string' || !entry.id) throw new EngineError('invalid_input', 'an entry has an id (a text of the caller\'s own)');
+    return this.host.append(entry);
+  }
+
+  private async drive<T>(fn: () => Promise<T>): Promise<T> {
+    const c = this.campaign();
+    if (!c || !c.enabled) throw new EngineError('invalid_input', 'No game is open.');
+    if (this.opActive) throw new EngineError('incompatible_adapter', 'CanonEngine is working on a reply; try again when it is done.');
+    return this.exclusive(fn);
+  }
+
+  /** What the host establishes by itself, in the kernel's entries (its own simulation moved someone, a thing changed
+   *  hands, an act it was asked to carry out succeeded or failed): read by code, no model. Each entry is at the time
+   *  it gives, or now; none later than now (advance moves time). An entry that does not fit throws invalid_input and
+   *  nothing is added. taken false: an entry with this id was established already. */
+  async establish(input: { id: string; entries: HostEntry[] }): Promise<{ taken: boolean; now: number }> {
+    return this.drive(async () => {
+      if (!Array.isArray(input?.entries)) throw new EngineError('invalid_input', 'establish: "entries" is a list of entries');
+      await this.reconcileInner('establish', { allowModel: false });
+      const cur = this.current;
+      if (!cur || cur.replay.issue) throw new EngineError('conflicting_transcript', 'The game\'s record is not read through yet; nothing can be established on it.');
+      const now = cur.replay.state.clock.lo;
+      if (this.host.readTranscript().some((e) => e.role === 'host' && e.messageId === input.id)) return { taken: false, now };
+      // checked against the game as it stands before anything is added
+      establishedRecords({ index: 0, messageId: input.id, variantId: '', contentHash: '', role: 'host', name: '', text: '', entries: input.entries }, cur.replay.state, cur.index.pack);
+      await this.appendEntry({ role: 'host', id: input.id, entries: input.entries });
+      await this.reconcileInner('establish', { allowModel: false });
+      return { taken: true, now };
+    });
+  }
+
+  /** Time moves to `to`, or less far: to the first thing within the stretch that the world has for a player
+   *  character (stopped says what: an original event they took up begins, something that comes of what happened
+   *  reaches them), so that it can be played instead of passed over. The original events whose window closes by the
+   *  time reached are settled away from the player (settled), with the model where the game's state requires a
+   *  judgement; when one cannot be judged the call fails, nothing has moved, and the clock entry is read again by the
+   *  next call or rebuild. Moving on from a stop is another call. */
+  async advance(input: { id: string; to: number }): Promise<Advance & { now: number; settled: { event: Id; title: string; disposition: string }[] }> {
+    return this.drive(async () => {
+      if (!Number.isInteger(input?.to)) throw new EngineError('invalid_input', 'advance: "to" is a whole number of ticks');
+      const said = this.host.readTranscript().some((e) => e.role === 'clock' && e.messageId === input.id);
+      if (!said) {
+        await this.reconcileInner('advance', {});
+        const now = this.current?.replay.state.clock.lo ?? 0;
+        if (this.current?.replay.issue) throw new EngineError('conflicting_transcript', 'The game\'s record is not read through yet; time cannot move on it.');
+        if (input.to <= now) return { asked: input.to, reached: now, now, settled: [] };
+        await this.appendEntry({ role: 'clock', id: input.id, to: input.to });
+      }
+      await this.reconcileInner('advance', {});
+      const cur = this.current;
+      const hit = cur?.replay.applied.find((a) => a.interp.role === 'clock' && a.interp.messageId === input.id);
+      if (!cur || !hit?.interp.advance) throw new EngineError('conflicting_transcript', this.campaign()?.recoveryState.reason || 'time did not move: the record before it is not read through');
+      const pack = cur.index.pack;
+      return { ...hit.interp.advance, now: cur.replay.state.clock.lo,
+        settled: hit.interp.records.filter((r) => r.packEventId && r.disposition).map((r) => ({ event: r.packEventId!, title: pack.events.get(r.packEventId!)?.title || '', disposition: r.disposition! })) };
+    });
+  }
+
+  /** Something the player writes (free text), and the world's reply to it: the entry is added, the turn runs as for
+   *  any message, and the reply is published through the host. reply: its text; null when the turn did not come to
+   *  one (the status says why). */
+  async say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string | null }> {
+    const c = this.campaign();
+    if (!c || !c.enabled) throw new EngineError('invalid_input', 'No game is open.');
+    if (this.opActive) throw new EngineError('incompatible_adapter', 'CanonEngine is working on a reply; try again when it is done.');
+    if (typeof input?.text !== 'string') throw new EngineError('invalid_input', 'say: "text" is a text');
+    if (!this.host.readTranscript().some((e) => e.role === 'user' && e.messageId === input.id)) await this.appendEntry({ role: 'user', id: input.id, text: input.text, ...(input.speaksFor ? { speaksFor: input.speaksFor } : {}) });
+    const before = this.host.readTranscript().length;
+    const ok = await this.runOperation('normal');
+    const after = this.host.readTranscript();
+    const last = after[after.length - 1];
+    return { reply: ok && after.length > before && last?.role === 'gm' ? last.text : null };
+  }
+
   private transcriptFor(opts: { excludeLastAssistant?: boolean }): SourceEntry[] {
     const all = this.host.readTranscript();
     if (opts.excludeLastAssistant && all.length && all[all.length - 1].role === 'gm') return all.slice(0, -1);
@@ -734,7 +823,7 @@ export class CanonEngine {
         if (!allowModel) break;
         if (++guard > entries.length * 2 + 4) throw new EngineError('conflicting_transcript', 'reconciliation did not converge');
         const issue = r.issue;
-        this.progressBase = `Examining message ${issue.index + 1}/${entries.length} (${issue.entry.role === 'user' ? 'player' : 'GM'})`;
+        this.progressBase = issue.entry.role === 'clock' ? 'Moving time' : `Examining message ${issue.index + 1}/${entries.length} (${issue.entry.role === 'user' ? 'player' : 'GM'})`;
         this.setStatus('reconciling', this.progressBase);
         this.examiningInput = !!this.opActive && issue.index === entries.length - 1 && issue.entry.role === 'user';
         const interp = issue.status === 'missing'
@@ -1088,6 +1177,7 @@ export class CanonEngine {
       this.stampBasis(i, index, entry.text);
       return i;
     }
+    if (entry.role === 'clock') return this.readClock(entry, index, signal);
     // GM message: retained/extracted review against the current prefix.
     let userEntry: SourceEntry | null = null;
     for (let k = idx - 1; k >= 0; k--) if (entries[k].role === 'user') { userEntry = entries[k]; break; }
@@ -1142,6 +1232,36 @@ export class CanonEngine {
       interp.records.push(this.timeAdvance(interp.sceneEnd, interp.commitId));
     }
     if (!interp.conflict) for (const x of await this.relationRecords(r.state, interp.records, signal, 'reconcile')) { x.triggerCommitId = interp.commitId; interp.records.push(x); }
+    return interp;
+  }
+
+  /** A clock entry read: time moves to the time asked for, or to the first thing the world has for a player
+   *  character before it (advance.ts); the original events whose window closes by then are settled away from the
+   *  player, as in any stretch of time a reply crosses. */
+  private async readClock(entry: SourceEntry, index: GameIndex, signal: AbortSignal | undefined): Promise<Interpretation> {
+    const pack = index.pack, state = index.state, from = state.clock.lo;
+    const asked = entry.to as number;
+    if (!Number.isInteger(asked)) throw new EngineError('invalid_input', `a clock entry gives the time to move to as a whole number of ticks ("to"), not ${JSON.stringify(entry.to)}`);
+    const commitId = newId('cmt');
+    const interp: Interpretation = {
+      key: baseKey(entry), messageId: entry.messageId, variantId: entry.variantId, contentHash: entry.contentHash, role: 'clock', commitId, createdAt: this.host.now(), origin: 'engine_commit',
+      records: [], intents: [], stateClaims: [], playerActions: [], dependsOn: [], sceneEnd: null, flashback: false, sceneEntities: [], offscreenBasis: [], warnings: [],
+      advance: { asked, reached: from },
+    };
+    if (asked > from) {
+      const stop = firstStop(index, from, asked);
+      const to = stop ? stop.at : asked;
+      const adj = await adjudicateInterval({
+        pack, state, fromExclusive: from, toInclusive: to, exclude: new Set(), port: this.host.model, plan: this.activePlan(), forcedAllowed: true,
+        signal, operationId: 'advance', facts: this.recentSituation(index), log: (l) => this.debugLog('task', l),
+      });
+      for (const r of adj.records) r.triggerCommitId = commitId;
+      interp.records.push(...adj.records, this.timeAdvance({ lo: to, hi: to, precision: 'minute' }, commitId));
+      interp.offscreenBasis = adj.basis;
+      for (const x of await this.relationRecords(state, interp.records, signal, 'advance')) { x.triggerCommitId = commitId; interp.records.push(x); }
+      interp.advance = { asked, reached: to, ...(stop ? { stopped: stop } : {}) };
+    }
+    this.stampBasis(interp, index, '');
     return interp;
   }
 
