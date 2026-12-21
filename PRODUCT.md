@@ -2,8 +2,8 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Source of this record: the owner's rebranding brief (2026-12-17) and the repository as it stands at engine 1.80.0 /
-kernel interface 0.13.0. Where the two differ, the code is what is true today and the brief is where the product is
+Source of this record: the owner's rebranding brief (2026-12-17) and the repository as it stands at engine 1.81.0 /
+kernel interface 0.14.0. Where the two differ, the code is what is true today and the brief is where the product is
 going. Open decisions are listed at the end of "Capabilities and Constraints".
 
 ## Platform
@@ -76,6 +76,8 @@ from what is already true there.
 - **SillyTavern extension** (`src/hosts/sillytavern`): the same engine inside SillyTavern 1.19+, played in the
   normal input box, with the timeline window and the inspector.
 - **Kernel** (`dist/canon-kernel.mjs`, `.js`, CLI): embedded in someone else's program; reference at `site/api/`.
+- **Runtime** (`dist/canon-runtime.mjs`): a game on a history pack driven by someone else's program (a 2D game, a
+  simulation), which keeps what it simulates itself; same reference, example at `examples/runtime-host`.
 - **History packs** (`*.canon.json`) and **setting packs**: the data a game starts from, built with
   canon-pack-builder (`tools/pack-builder`) or by hand.
 - Languages: English and Chinese throughout. Most current players are Chinese-speaking; example packs are Chinese.

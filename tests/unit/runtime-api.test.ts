@@ -159,6 +159,47 @@ describe('a game driven by a program', () => {
     expect(() => createGame({} as any)).toThrow(/complete/);
   });
 
+  it('RA9 what a fixed event still needs is kept from a reply and from the program alike; with god mode on it is not, and the event is judged when its time comes', async () => {
+    const x = await begun({}, tick(3, 9, 0));
+    // Thursday morning: the Lantern Night (fixed, Friday 18:00) needs Rei, who opens it, and the hall it is held in
+    expect(x.g.needs()).toEqual([
+      { id: 'rei', as: 'alive', event: 'lantern-night', title: 'The Lantern Night', from: tick(4, 18, 0), until: tick(4, 18, 0) },
+      { id: 'hall', as: 'being', event: 'lantern-night', title: 'The Lantern Night', from: tick(4, 18, 0), until: tick(4, 18, 0) },
+    ]);
+    // from a reply: the attempt falls short
+    x.model.draft('You push her. Rei goes over the stair rail and lies dead on the flagstones. [RA9a]', 'You push her. Rei catches the stair rail, hangs a moment, and hauls herself back, white-faced. [RA9b]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[RA9a]'), { scene_end: at(3, 9, 5), occurrences: [{ ref: 'o1', title: 'Rei falls to her death', account: 'Yui pushes Rei over the stair rail and she dies.', actors: [x.g.players()[0]], affected: ['rei'], quote: 'lies dead on the flagstones', origin: 'gm' }],
+      transitions: [{ op: 'set', entity_id: 'rei', predicate: 'alive', value: false, until: 'lasting', quote: 'lies dead on the flagstones', occurrence_ref: 'o1' }] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[RA9b]'), { scene_end: at(3, 9, 5), occurrences: [{ ref: 'o1', title: 'Yui pushes Rei on the stairs', account: 'Yui pushes Rei at the stair rail; Rei catches herself.', actors: [x.g.players()[0]], affected: ['rei'], quote: 'catches the stair rail', origin: 'gm' }], transitions: [] });
+    const r = await x.g.say({ id: 'push', text: 'I push Rei over the stair rail.' });
+    expect(r.reply).toContain('[RA9b]');
+    expect(JSON.stringify(x.stories()[1].input)).toMatch(/keeps them alive until the fixed event/);
+    expect(query.fact(x.w(), 'rei', 'alive').value).not.toBe(false);
+    // from the program: the same death is not established, and nothing is added
+    const death = { id: 'rei-dies', entries: [{ type: 'facts' as const, note: 'Rei dies of the fall', changes: [{ entity: 'rei', predicate: 'alive', set: false }] }] };
+    const refused = await x.g.establish(death).catch((e) => e);
+    expect(refused).toMatchObject({ kind: 'story_needs', details: { id: 'rei', event: 'lantern-night', from: tick(4, 18, 0) } });
+    expect(refused.message).toMatch(/Rei Kanzaki cannot be dead now: the fixed event "The Lantern Night"/);
+    expect(x.g.record().some((e) => e.role === 'host')).toBe(false);
+    expect(query.fact(x.w(), 'rei', 'alive').value).not.toBe(false);
+    // someone no fixed event needs can die by the program's hand
+    expect((await x.g.establish({ id: 'tobe-dies', entries: [{ type: 'facts', note: 'Mr. Tobe dies in his sleep', changes: [{ entity: 'tobe', predicate: 'alive', set: false }] }] })).taken).toBe(true);
+    // god mode on: nothing is kept; the death stands, and the fixed event is judged as the game stands when its time comes
+    await x.g.godMode(true);
+    expect((await x.g.establish(death)).taken).toBe(true);
+    expect(query.fact(x.w(), 'rei', 'alive').value).toBe(false);
+    expect(x.g.needs().map((n) => n.id)).toEqual(['hall']);
+    x.model.calls.length = 0;
+    x.model.failTask.adjudicate = 99;
+    await expect(x.g.advance({ id: 'fri-2000', to: tick(4, 20, 0) })).rejects.toThrow();
+    expect(query.now(x.w())).toBe(tick(3, 9, 5));
+    x.model.failTask.adjudicate = 0;
+    x.model.on('adjudicate', null, { adjudications: [{ event_id: 'lantern-night', decision: 'occurred', time: at(4, 18, 0), account: 'With Rei dead the council opens the Lantern Night in her memory.', actors: ['council'], causes: [], effects: [{ op: 'set', entity_id: 'hall', predicate: 'held', value: true, until: 'lasting' }], plan_step_ids: [], reason: 'the night is the school\'s, not one person\'s' }] });
+    const fri = await x.g.advance({ id: 'fri-2000', to: tick(4, 20, 0) });
+    expect(fri.settled.find((s) => s.event === 'lantern-night')).toMatchObject({ disposition: 'occurred' });
+    expect(query.fact(x.w(), 'hall', 'held').value).toBe(true);
+  });
+
   it('RA8 the example program (examples/runtime-host) runs on the built file and prints what it is said to print', () => {
     execFileSync(process.execPath, ['scripts/build-core.mjs'], { cwd: ROOT });
     const out = execFileSync(process.execPath, ['examples/runtime-host/host.mjs'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, MODEL_URL: '' } });

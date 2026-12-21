@@ -1,7 +1,7 @@
 <h2>Three layers, three owners</h2>
 <figure><div class="fig"><div class="stack">
-  <div class="row"><b>Host</b><span>Where it runs. Owns the conversation, storage, the model connection, the screen. <em>Exists today: SillyTavern (an extension), CanonEngine Play (a web page).</em></span></div>
-  <div class="row"><b>Runtime and game</b><span>A game on a world. Owns the turn pipeline, replay after edits, the canon timeline and convergence, the player in the world, fights, the inspector UI. Reaches the outside only through two ports.</span></div>
+  <div class="row"><b>Host</b><span>The program that drives it. Owns the screen, the model connection, where the game is saved, and whatever it simulates by itself. <em>Exist today: SillyTavern (an extension), CanonEngine Play (a web page), and an example program with no screen.</em></span></div>
+  <div class="row"><b>Runtime</b><span>A game on a world that has an original story. Owns the turn pipeline, the canon timeline and convergence, time and what it settles, the player in the world, fights, the game's record. One file, with the kernel inside.</span></div>
   <div class="row"><b>Kernel</b><span>The world and its reasoning. Owns entries, state, queries, reasoning steps. Pure functions in one file.</span></div>
 </div></div><figcaption>Each layer uses the one below through a single entry point, and the build fails if it reaches past it.</figcaption></figure>
 <p>The split answers a practical question. Different users need different amounts of the engine, and "use CanonEngine" should not mean taking a roleplay frontend's assumptions along.</p>
@@ -9,12 +9,12 @@
 <table><thead><tr><th>You are</th><th>Take</th><th>You get</th><th>You provide</th></tr></thead><tbody>
 <tr><td>A player</td><td><a href="../../play/">CanonEngine Play</a></td><td>Everything, in a browser tab</td><td>A model API key</td></tr>
 <tr><td>A SillyTavern user</td><td>The extension</td><td>Everything, inside your existing setup</td><td>Your connections; a second, cheap one for analysis</td></tr>
-<tr><td>Building a game, a TRPG tool, a simulation</td><td>The <strong>kernel</strong></td><td>World, ledger, state, queries, checked reasoning steps</td><td>Your own loop, storage, model calls, and whatever "a turn" means for you</td></tr>
-<tr><td>Building another chat-style frontend</td><td>The <strong>runtime</strong>, with a host of your own</td><td>The whole managed turn, canon timeline, replay, inspector</td><td>An implementation of <code>HostPort</code> and <code>ModelPort</code></td></tr>
+<tr><td>Building a game or a simulation on an existing story</td><td>The <strong>runtime</strong></td><td>The whole managed turn, the canon timeline, time that settles what it crosses, a record kept for you</td><td>A history pack, a function that calls a model, somewhere to keep one text; what you simulate yourself, you say is yours</td></tr>
+<tr><td>Building a game, a TRPG tool, a simulation of a world with no story to keep</td><td>The <strong>kernel</strong></td><td>World, ledger, state, queries, checked reasoning steps</td><td>Your own loop, storage, model calls, and whatever "a turn" means for you</td></tr>
 </tbody></table>
-<div class="note limit"><b>A common misunderstanding</b>The kernel is not "CanonEngine without the UI". It has no turn pipeline, no private draft and review, no HARD anchors and no convergence. Those are the runtime and the game layer. If you want them, you are writing a host.</div>
+<div class="note limit"><b>A common misunderstanding</b>The kernel is not "CanonEngine without the UI". It has no turn pipeline, no private draft and review, no HARD anchors and no convergence. Those are the runtime. If you want them, take the runtime.</div>
 <h2>Embedding the kernel</h2>
-<p>The kernel ships as one ES module with type definitions, a CommonJS build, and a command-line build that reads a request as JSON and writes the answer, for programs not written in JavaScript. Its interface is versioned separately from the engine (0.8.x at the time of writing; the zero means it may still change between minor versions, and the reference lists every change).</p>
+<p>The kernel ships as one ES module with type definitions, a CommonJS build, and a command-line build that reads a request as JSON and writes the answer, for programs not written in JavaScript. Its interface is versioned separately from the engine (0.14.x at the time of writing; the zero means it may still change between minor versions, and the reference lists every change).</p>
 <pre><code><span class="k">import</span> { createWorld, reduce, query, read } <span class="k">from</span> './canon-kernel.mjs';
 
 <span class="k">const</span> world = createWorld(myWorld);
@@ -26,15 +26,34 @@
 <span class="k">const</span> r = read.accept(s, step, answer);
 <span class="k">if</span> (r.ok) ledger = [...ledger, ...r.entries];       <span class="c">// checked; append and save</span></code></pre>
 <p><code>examples/minimal-host/story.mjs</code> is a complete small program on this pattern: an original world, two player characters, no pack, a model replaced by written answers so it runs without a network. The <a href="../../api/">reference</a> has a runnable example under every function.</p>
-<h2>Hosting the runtime</h2>
-<p>A host implements two interfaces. <code>ModelPort</code> runs an analysis task and writes a story draft. <code>HostPort</code> is the rest: read the conversation as a list of messages with stable ids, keep and save the game's data, publish an accepted reply, restore the previous one, say who the player is; optionally provide lore entries, a scene tracker, a pack store and a memo store. The runtime never touches a DOM, a network or a file by itself.</p>
-<p>The two existing hosts show the range. In SillyTavern the host intercepts the frontend's own generation, drafts through its connection, saves into the chat file and verifies the save. In Play the host is a few hundred lines over IndexedDB and <code>fetch</code>. Both run the same core, and the end-to-end tests run the same scenarios against each.</p>
+<h2>Driving a game: the runtime</h2>
+<p>The runtime is one ES module, <code>canon-runtime.mjs</code>, with type definitions; the kernel's whole interface is in it. A program makes a game on a history pack and drives it with three calls. Each takes an id of the caller's own and counts once however often it is sent.</p>
+<pre><code><span class="k">import</span> { createGame, chatCompletions, query } <span class="k">from</span> './canon-runtime.mjs';
+
+<span class="k">const</span> game = createGame({
+  complete: chatCompletions({ story: { url, key, model } }),   <span class="c">// or a function of your own</span>
+  owns: ['open', 'holder'], keepsTime: <span class="k">true</span>,                <span class="c">// what your program decides</span>
+  rule: (asks) => asks.map(decide),                          <span class="c">// yours: may this come about?</span>
+  onSave: (saved) => write(saved),                           <span class="c">// yours: one text</span>
+});
+<span class="k">await</span> game.start(packText, { at: startTime, players: [{ name, description }] });
+
+<span class="k">await</span> game.establish({ id, entries });        <span class="c">// what your simulation did: read by code, no model</span>
+<span class="k">await</span> game.advance({ id, to });               <span class="c">// time moves; what it crosses is settled</span>
+<span class="k">const</span> turn = <span class="k">await</span> game.say({ id, text });  <span class="c">// what the player wrote; the world's reply, checked</span>
+query.fact(game.world(), 'gate', 'open');    <span class="c">// the world is a kernel state</span></code></pre>
+<p>What a fixed event of the story cannot happen without is kept from the program as from a reply: <code>needs()</code> says who and what, and <code>establish</code> refuses a death the story cannot have. A game that simulates things itself says which are its own. A reply cannot change a fact the program owns, nor move a clock the program keeps: what the reply shows of them comes out as <em>asks</em>, the program rules on them before the reply is kept (a refusal has the reply written again, with the reason), and it carries out what it let stand. A day in which the player changed nothing costs no model call.</p>
+<p><code>examples/runtime-host</code> is a complete program on this interface with no screen: an invented boarding school, a clock and a gate the program keeps, six paths (a quiet day, a ruling, save and continue, a reply that lets time pass, time stopping for the player, what the story still needs), and written answers in place of a model so that it prints the same thing every run. The <a href="../../api/#runtime">reference</a> has every call.</p>
+<h2>A frontend with a conversation of its own</h2>
+<p>SillyTavern and Play do not use <code>createGame</code>: each has a conversation the engine does not own (messages the user edits, deletes and swipes, a chat file, lore entries, a scene tracker). Inside the repository such a frontend implements two interfaces, <code>HostPort</code> and <code>ModelPort</code>, and gets replay after edits and the inspector with them. These two are the repository's own and carry no version: a program outside it takes the runtime above.</p>
 <h2>How the boundary is kept</h2>
 <p>A layering that is only described erodes within months. <code>scripts/check-boundary.mjs</code> runs before every build and test: the kernel may import nothing above it; the core may not import a host or use a host global; a host may reach the core only through its entry file; feature modules (fights, hostility, the setting) are used only through their own index. A violation fails the build with the offending import named.</p>
 <h2>What does not exist</h2>
 <ul>
 <li><strong>No package on a registry.</strong> The kernel is taken as a built file from the repository.</li>
 <li><strong>No native bindings.</strong> Unity, Unreal or Godot would embed a JavaScript engine or talk to the command-line build over JSON. Nobody has done it yet; nothing in the kernel prevents it.</li>
-<li><strong>No stable 1.0 interface</strong> for the kernel. It is versioned and contract-tested, and still moving.</li>
-<li><strong>No multi-writer support</strong> in the runtime: one conversation, one writer at a time.</li>
+<li><strong>No stable 1.0 interface.</strong> The kernel and the runtime share one version; it is contract-tested, and still moving.</li>
+<li><strong>No command-line build of the runtime.</strong> It is a JavaScript module; the kernel has the JSON command line.</li>
+<li><strong>No place or movement in the engine.</strong> Where people stand and who can see whom is the program's; it tells the engine what came of it.</li>
+<li><strong>No multi-writer support</strong> in the runtime: one game, one writer at a time.</li>
 </ul>

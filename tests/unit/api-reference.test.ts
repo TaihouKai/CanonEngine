@@ -2,6 +2,7 @@
 // interface is missing from it.
 import { describe, it, expect } from 'vitest';
 import * as K from '../../src/core/kernel/api';
+import * as R from '../../src/core/runtime/api';
 import { ITEMS, GROUPS, SAMPLE } from '../../site/api/ref/index.js';
 import entrySchema from '../../schemas/kernel/entry.schema.json';
 
@@ -58,5 +59,20 @@ describe('API reference', () => {
     }
     // the version the page's history speaks of is the one the kernel has
     expect(items.find((i) => i.id === 'stability')!.rows![0][0]).toBe(K.API_VERSION);
+  });
+
+  it('AR5 the runtime: every name it exports beyond the kernel\'s, every method of a game and every option of createGame is written', () => {
+    const rt = items.filter((i) => i.group === 'runtime');
+    const text = rt.map((i) => [i.name || '', i.sig || '', i.en, ...(i.rows || []).flat()].join(' ')).join(' ');
+    const own = Object.keys(R).filter((n) => !(n in K));
+    expect(own.sort()).toEqual(['GM_PROMPT_EN', 'GM_PROMPT_ZH', 'chatCompletions', 'createGame']);
+    for (const n of own) expect(text, n).toContain(n);
+    for (const n of ['createGame', 'chatCompletions']) expect(rt.some((i) => i.id === n), n).toBe(true);
+    const game = R.createGame({ complete: async () => '' });
+    for (const m of Object.keys(game)) expect(text, `game.${m}`).toMatch(new RegExp(`\\b${m}\\b`));
+    const options = items.find((i) => i.id === 'createGame')!.rows!.flatMap((r) => r[0].split(', '));
+    expect(options.sort()).toEqual(['complete', 'gm', 'keepsTime', 'log', 'maxRepairs', 'notes', 'onSave', 'owns', 'questionTimeoutMs', 'recent', 'replyLength', 'replyTimeoutMs', 'replyTokens', 'rule']);
+    // the runtime carries the kernel's whole interface
+    for (const n of Object.keys(K)) expect(n in R, n).toBe(true);
   });
 });

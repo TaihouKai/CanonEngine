@@ -9,6 +9,7 @@ The engine's memory and reasoning are usable without SillyTavern and without a h
 - **API reference: https://taihoukai.github.io/CanonEngine/api/** (English and 中文; its examples run in the page). Types: `dist/canon-kernel.d.mts`; JSON Schemas: `schemas/kernel/`.
 - The file: [`dist/canon-kernel.mjs`](../dist/canon-kernel.mjs) (an ES module), [`dist/canon-kernel.js`](../dist/canon-kernel.js) (a plain script for embedded engines: global `CanonKernel`), [`dist/canon-kernel-cli.mjs`](../dist/canon-kernel-cli.mjs) (JSON in, JSON out, for any language)
 - A runnable example with two player characters and no pack: `node examples/minimal-host/story.mjs`
+- The runtime, a game on a history pack for any program: [`dist/canon-runtime.mjs`](../dist/canon-runtime.mjs) with [`dist/canon-runtime.d.mts`](../dist/canon-runtime.d.mts) (public interface `src/core/runtime/api.ts`, same version as the kernel's). A runnable program on it, with no screen and no network: `node examples/runtime-host/host.mjs`
 
 ## The repository
 

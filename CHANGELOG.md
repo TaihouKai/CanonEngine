@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.81.0 — 2026-12-22
+
+Interface 0.14.0 (was 0.13.0). This release is the engine's open interface; the extension and Play change in one small way, at the end.
+
+- **The runtime is public: a game on a history pack, driven by any program.** Until now the open interface was the kernel alone (a world and its reasoning), and everything about an original story — fixed events, the managed turn, time that settles what it crosses — could only be had inside SillyTavern or Play. It is now one file, `dist/canon-runtime.mjs`, with its types, and the kernel's whole interface is in it. Reference: <https://taihoukai.github.io/CanonEngine/api/#runtime>.
+  - `createGame` makes a game; `start` begins one on a pack, `resume` continues a saved one. The engine keeps the game's record itself and hands the whole game over as one text at every change (`onSave`). The pack is the program's own file and is not in it.
+  - Three calls drive it. `say`: what the player wrote, and the world's reply, checked before it is kept. `establish`: what the program's own simulation did, as entries of the ledger, read by code with no model. `advance`: time moves, the original events on the way are settled, and time stops early at whatever the world has for a player character. Each takes an id of the caller's and counts once however often it is sent, so a failed call is made again and a crashed program replays what it sent.
+  - **What the program decides stays the program's.** It names the facts that are its own (`owns`) and whether it keeps the clock (`keepsTime`). A reply cannot change one of those facts or move that clock, however the change came into it. What the reply shows of them comes out as asks; the program rules on them before the reply is kept (`rule`: a refusal has the reply written again with the reason, such as "the key breaks in the lock"), and carries out itself what it let stand.
+  - What a fixed event cannot happen without is kept from the program as from a reply. `needs()` says who and what the story still needs and until when; with god mode off, `establish` refuses the death of someone on that list (`story_needs`), as a reply that killed them is written again.
+  - A stretch of time in which the player changed nothing costs no model call.
+  - `chatCompletions` makes the model function for any OpenAI-compatible API; a program may give its own.
+  - `examples/runtime-host` is a complete program on it with no screen: an invented boarding school, a clock and a gate the program keeps, six paths (a quiet day, a ruling, save and continue, a reply that lets time pass, time stopping for the player, what the story still needs). It runs on written answers, with no network, and prints the same thing every run; the tests hold it to that. It also runs on a real model.
+  - Contract tests hold the runtime's exported names, what a game has, and its declaration file, beside the kernel's.
+- **Kernel, reading time from a text.** An hour written in English words is read from the quote ("nearly ten", "half past nine", "noon"). A time whose clock is not the one its quote writes is read as that clock at its first reading from the current time on; before, it was left out. Found with a real model: "it is nearly ten", said at 20:30, was given as 23:30.
+- Tried on a real model (DeepSeek, through the example's pack): the player shutting a gate the program owns, with god mode on and off; a refusal with a reason, and the scene after it; a reply that lets an hour pass, accepted and refused; plain talk, which asks nothing.
+
+For the extension and Play: nothing to do. They decide no facts and keep no clock of their own, so their turns go as before; the one change is the reading of time above. Play's model connection is now the same code as `chatCompletions`.
+
 ## 1.80.0 — 2026-12-20
 
 Kernel interface 0.13.0, unchanged. Everything here is the extension's own, its packs and the pack builder.

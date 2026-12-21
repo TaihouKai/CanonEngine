@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.13.0";
+export declare const API_VERSION = "0.14.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1778,6 +1778,7 @@ interface EngineErrorKinds {
 	cancelled: true;
 	configuration_conflict: true;
 	busy: true;
+	story_needs: true;
 }
 /** Why time stopped before the time asked for. event: an original event the player character has taken up begins.
  *  coming: something that comes of what happened reaches a player character (a grudge acted on, a consequence). */
@@ -1939,6 +1940,15 @@ export type Advanced = Advance & {
 /** A game: a world with an original story, driven by a program. Every call that adds to the record takes an id of
  *  the caller's own: the same id again is the same thing said twice, and counts once — a call that failed is taken
  *  up by calling it again. Calls are taken one after another; a call while a reply is being written throws busy. */
+/** Someone or something the story still needs: until the fixed event `event` (its title, and its time from–until). */
+export interface Need {
+	id: Id;
+	as: "alive" | "being";
+	event: Id;
+	title: string;
+	from: number;
+	until: number;
+}
 export interface Game {
 	/** A new game on a history pack (its text), at a time of the pack's calendar (ticks: minutes), for these player
 	 *  characters: each is read into the world (with the model) and has an id in it from then on (players). */
@@ -1961,9 +1971,14 @@ export interface Game {
 	players(): Id[];
 	/** The record: what was written, established and moved, in order. */
 	record(): RecordItem[];
+	/** What the story still needs, each until the first fixed event still to come that needs it (from, until: that
+	 *  event's time): people alive, things in being. Read from the pack and the game, no model. With god mode off the
+	 *  world keeps them: a reply that ends one is written again, and establish refuses a death of one. */
+	needs(): Need[];
 	/** What the program establishes by itself, in the kernel's entries (each at the time it gives, or now; none later
 	 *  than now): read by code, no model. taken false: this id was established already. An entry that does not fit
-	 *  throws invalid_input, and nothing is added. */
+	 *  throws invalid_input, and with god mode off the death of someone the story still needs (needs) throws
+	 *  story_needs; nothing is added. */
 	establish(input: {
 		id: string;
 		entries: HostEntry[];
@@ -1992,7 +2007,9 @@ export interface Game {
 		asks: Ask[];
 		settled: Advanced["settled"];
 	}>;
-	/** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). */
+	/** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). On,
+	 *  nothing is kept for the story either: what a fixed event needs can be ended, and the event is then judged as
+	 *  the game stands when its time comes. */
 	godMode(on?: boolean): Promise<boolean>;
 	/** Stop the call under way (it throws cancelled). */
 	cancel(): void;

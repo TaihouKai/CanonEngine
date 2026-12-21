@@ -54,7 +54,7 @@ rmSync(statsJs, { force: true });
 copyFileSync('style.css', 'site/css/engine.css');
 // the kernel's reference (site/api/): the kernel itself, for the examples the page runs and for download
 mkdirSync('site/api/kernel', { recursive: true });
-for (const f of ['dist/canon-kernel.mjs', 'dist/canon-kernel.js', 'dist/canon-kernel.d.ts', 'dist/canon-kernel.d.mts', 'dist/canon-kernel-cli.mjs', 'schemas/kernel/world.schema.json', 'schemas/kernel/entry.schema.json']) copyFileSync(f, `site/api/kernel/${f.split('/').pop()}`);
+for (const f of ['dist/canon-kernel.mjs', 'dist/canon-kernel.js', 'dist/canon-kernel.d.ts', 'dist/canon-kernel.d.mts', 'dist/canon-kernel-cli.mjs', 'dist/canon-runtime.mjs', 'dist/canon-runtime.d.mts', 'schemas/kernel/world.schema.json', 'schemas/kernel/entry.schema.json']) copyFileSync(f, `site/api/kernel/${f.split('/').pop()}`);
 // the pages written as content (site/content/): Technology and Documentation
 await import('./build-pages.mjs');
 console.log('built site/js/engine-demo.js, site/play/play.js, site/css/engine.css, site/data/ (example packs), site/api/kernel/');

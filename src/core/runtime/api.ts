@@ -71,6 +71,9 @@ export type Advanced = Advance & { now: number; settled: { event: Id; title: str
 /** A game: a world with an original story, driven by a program. Every call that adds to the record takes an id of
  *  the caller's own: the same id again is the same thing said twice, and counts once — a call that failed is taken
  *  up by calling it again. Calls are taken one after another; a call while a reply is being written throws busy. */
+/** Someone or something the story still needs: until the fixed event `event` (its title, and its time from–until). */
+export interface Need { id: Id; as: 'alive' | 'being'; event: Id; title: string; from: number; until: number }
+
 export interface Game {
   /** A new game on a history pack (its text), at a time of the pack's calendar (ticks: minutes), for these player
    *  characters: each is read into the world (with the model) and has an id in it from then on (players). */
@@ -85,9 +88,14 @@ export interface Game {
   players(): Id[];
   /** The record: what was written, established and moved, in order. */
   record(): RecordItem[];
+  /** What the story still needs, each until the first fixed event still to come that needs it (from, until: that
+   *  event's time): people alive, things in being. Read from the pack and the game, no model. With god mode off the
+   *  world keeps them: a reply that ends one is written again, and establish refuses a death of one. */
+  needs(): Need[];
   /** What the program establishes by itself, in the kernel's entries (each at the time it gives, or now; none later
    *  than now): read by code, no model. taken false: this id was established already. An entry that does not fit
-   *  throws invalid_input, and nothing is added. */
+   *  throws invalid_input, and with god mode off the death of someone the story still needs (needs) throws
+   *  story_needs; nothing is added. */
   establish(input: { id: string; entries: HostEntry[] }): Promise<{ taken: boolean; now: number }>;
   /** Time moves to `to`, or less far: to the first thing the world has for a player character (stopped). The
    *  original events whose time passes are settled away from the player (settled). A judgement that fails makes the
@@ -99,7 +107,9 @@ export interface Game {
    *  gives them. A turn that comes to no reply throws (the message stays in the record; the same call again writes
    *  the reply). */
   say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled'] }>;
-  /** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). */
+  /** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). On,
+   *  nothing is kept for the story either: what a fixed event needs can be ended, and the event is then judged as
+   *  the game stands when its time comes. */
   godMode(on?: boolean): Promise<boolean>;
   /** Stop the call under way (it throws cancelled). */
   cancel(): void;
@@ -139,6 +149,7 @@ export function createGame(o: GameOptions): Game {
     world: () => engine.world(),
     players: () => [...(engine.current?.index.playerIds || [])],
     record: () => host.entries(),
+    needs: () => engine.needs(),
     establish: (input) => engine.establish(input),
     advance: (input) => engine.advance(input),
     say: (input) => engine.say(input),

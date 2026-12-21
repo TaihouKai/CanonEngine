@@ -2488,7 +2488,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.13.0";
+var API_VERSION = "0.14.0";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -49030,7 +49030,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.80.0";
+var ENGINE_RELEASE = "1.81.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -54392,6 +54392,15 @@ var CanonEngine = class {
     const cur = this.current;
     return cur ? { world: cur.index.pack, _state: cur.replay.state, _index: cur.index } : null;
   }
+  /** What the story still needs, each until the first fixed (HARD) event still to come that needs it: people alive,
+   *  things in being (game/schedule.ts kept; read from the pack and the game's state, no model). With the player's
+   *  acts taken as attempts the world keeps these: a reply that ends one is sent back, and a death of one is not
+   *  established. */
+  needs() {
+    const cur = this.current;
+    if (!cur) return [];
+    return kept(cur.index.pack, cur.replay.state, cur.replay.state.clock.lo, cur.index.playerIds).map((k) => ({ id: k.who, as: k.as, event: k.event.id, title: k.event.title, from: k.lo, until: k.hi }));
+  }
   /** The facts the host decides (settings.hostOwns), by predicate. */
   owned() {
     return new Set(this.settings.hostOwns || []);
@@ -54428,7 +54437,14 @@ var CanonEngine = class {
       if (!cur || cur.replay.issue) throw new EngineError("conflicting_transcript", "The game's record is not read through yet; nothing can be established on it.");
       const now2 = cur.replay.state.clock.lo;
       if (this.host.readTranscript().some((e) => e.role === "host" && e.messageId === input.id)) return { taken: false, now: now2 };
-      establishedRecords({ index: 0, messageId: input.id, variantId: "", contentHash: "", role: "host", name: "", text: "", entries: input.entries }, cur.replay.state, cur.index.pack);
+      const records = establishedRecords({ index: 0, messageId: input.id, variantId: "", contentHash: "", role: "host", name: "", text: "", entries: input.entries }, cur.replay.state, cur.index.pack);
+      if (!this.campaign()?.godMode) {
+        const needed = new Map(kept(cur.index.pack, cur.replay.state, now2, cur.index.playerIds).filter((k) => k.as === "alive").map((k) => [k.who, k]));
+        for (const r of records) for (const d of r.factsSetOrUnset || []) {
+          const k = d.op === "set" && d.predicate === "alive" && d.value === false ? needed.get(d.entity_id) : void 0;
+          if (k) throw new EngineError("story_needs", `${cur.index.entityName(k.who)} cannot be dead now: the fixed event "${k.event.title}" (${formatTick(k.lo)}) still needs them alive. Nothing was established.`, { id: k.who, as: k.as, event: k.event.id, title: k.event.title, from: k.lo, until: k.hi });
+        }
+      }
       await this.appendEntry({ role: "host", id: input.id, entries: input.entries });
       await this.reconcileInner("establish", { allowModel: false });
       return { taken: true, now: now2 };
@@ -58926,6 +58942,7 @@ function createGame(o) {
     world: () => engine.world(),
     players: () => [...engine.current?.index.playerIds || []],
     record: () => host.entries(),
+    needs: () => engine.needs(),
     establish: (input) => engine.establish(input),
     advance: (input) => engine.advance(input),
     say: (input) => engine.say(input),

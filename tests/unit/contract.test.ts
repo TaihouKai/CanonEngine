@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
+import * as runtime from '../../src/core/runtime/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.13.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.14.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -31,7 +32,7 @@ describe('the public interface holds', () => {
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.touch).sort()).toEqual(['accept', 'acceptAll', 'prepare', 'prepareAll', 'settle']);
-    expect(api.API_VERSION).toMatch(/^0[.]13[.]\d+$/);   // the fixture is contract-0.13: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]14[.]\d+$/);   // the fixture is contract-0.14: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {
@@ -107,5 +108,19 @@ describe('the schemas and the types of the public interface', () => {
     // the engine's own form (records, the index, a history pack's and a game's words) is not in what is published
     expect(dts).not.toMatch(/_state|_index|RecordKind|canon_occurrence|invalid_pack|Persona\b|lorebook/);
     expect(readFileSync(join(ROOT, 'dist/canon-kernel.d.mts'), 'utf8')).toBe(dts);
+  });
+
+  it('CT8 the runtime: its exported names and what a game has are these (its golden run is the example program: RA8)', () => {
+    expect(Object.keys(runtime).filter((n) => !(n in api)).sort()).toEqual(['GM_PROMPT_EN', 'GM_PROMPT_ZH', 'chatCompletions', 'createGame']);
+    for (const n of Object.keys(api)) expect((runtime as Record<string, unknown>)[n], n).toBe((api as Record<string, unknown>)[n]);
+    const game = runtime.createGame({ complete: async () => '' });
+    expect(Object.keys(game).sort()).toEqual(['advance', 'cancel', 'doing', 'establish', 'godMode', 'needs', 'onChange', 'players', 'record', 'resume', 'saved', 'say', 'start', 'world']);
+    expect(runtime.API_VERSION).toBe(api.API_VERSION);
+  });
+
+  it('CT9 the runtime\'s declaration file names what it exports, and not the engine\'s own record of a game', () => {
+    const dts = readFileSync(join(ROOT, 'dist/canon-runtime.d.mts'), 'utf8');
+    for (const name of [...Object.keys(runtime), 'Game', 'GameOptions', 'Player', 'Ask', 'Ruling', 'Advanced', 'Stop', 'Need', 'HostEntry', 'RecordItem', 'Complete', 'Completion', 'Connection']) expect(dts, name).toMatch(new RegExp(`export (declare )?(const|function|class|type|interface) ${name}\\b`));
+    expect(dts).not.toMatch(/CampaignData|Interpretation\b|HostPort|RecordHost|_state|_index|lorebook/);
   });
 });

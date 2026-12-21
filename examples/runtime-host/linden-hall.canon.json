@@ -35,6 +35,11 @@
   ],
   "predicates": [
     {
+      "id": "alive",
+      "description": "Whether a person is alive.",
+      "value_type": "boolean"
+    },
+    {
       "id": "exists",
       "description": "Whether the thing or place is there.",
       "value_type": "boolean"

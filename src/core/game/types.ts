@@ -107,7 +107,7 @@ declare module '../kernel/util' {
     invalid_pack: true; pack_missing: true; pack_outdated: true; unresolved_start_time: true; conflicting_transcript: true;
     provider_failure: true; invalid_model_json: true; narrative_validation_failure: true; stale_response: true;
     incompatible_adapter: true; stale_memory: true; persistence_failure: true; capacity: true; cancelled: true;
-    configuration_conflict: true; busy: true;
+    configuration_conflict: true; busy: true; story_needs: true;
   }
 }
 // The game's fields on the kernel's records and occurrences (the kernel reads none of them).

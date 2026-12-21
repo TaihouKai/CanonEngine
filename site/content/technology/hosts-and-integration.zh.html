@@ -1,7 +1,7 @@
 <h2>三层，各有其主</h2>
 <figure><div class="fig"><div class="stack">
-  <div class="row"><b>宿主</b><span>它在哪里运行。管对话、存储、模型连接和界面。<em>目前有：SillyTavern（扩展）、CanonEngine Play（网页）。</em></span></div>
-  <div class="row"><b>运行时与游戏层</b><span>在世界上进行的一局游戏。管回合流程、编辑后的重放、原作时间线与收束、世界中的玩家、对抗、检查面板。只通过两个端口接触外界。</span></div>
+  <div class="row"><b>宿主</b><span>驱动它的程序。管界面、模型连接、存档放在哪里，以及它自己模拟的一切。<em>目前有：SillyTavern（扩展）、CanonEngine Play（网页），以及一个没有界面的示例程序。</em></span></div>
+  <div class="row"><b>运行时</b><span>在一个带有原作故事的世界上进行的一局游戏。管回合流程、原作时间线与收束、时间以及时间经过时的结算、世界中的玩家、对抗、游戏的记录。一个文件，内核在里面。</span></div>
   <div class="row"><b>内核</b><span>世界和它的推理。管条目、状态、查询、推理步骤。一个文件，全是纯函数。</span></div>
 </div></div><figcaption>每一层只通过唯一的入口使用下一层；越过入口，构建就失败。</figcaption></figure>
 <p>这样分层，回答的是一个实际问题。不同的使用者需要的引擎多少不同，“用 CanonEngine”不该意味着把某个角色扮演前端的假设一并带上。</p>
@@ -9,12 +9,12 @@
 <table><thead><tr><th>你是</th><th>用</th><th>得到</th><th>自己提供</th></tr></thead><tbody>
 <tr><td>玩家</td><td><a href="../../play/">CanonEngine Play</a></td><td>全部，在一个浏览器标签页里</td><td>一个模型 API 密钥</td></tr>
 <tr><td>SillyTavern 用户</td><td>扩展</td><td>全部，在你现有的环境里</td><td>你的连接；再加一个便宜的连接用于分析</td></tr>
-<tr><td>在做游戏、跑团工具、模拟</td><td><strong>内核</strong></td><td>世界、账本、状态、查询、带检查的推理步骤</td><td>自己的主循环、存储、模型调用，以及“一个回合”在你这里意味着什么</td></tr>
-<tr><td>在做另一个对话式前端</td><td><strong>运行时</strong>，配上自己的宿主</td><td>完整的受管回合、原作时间线、重放、检查面板</td><td><code>HostPort</code> 和 <code>ModelPort</code> 的实现</td></tr>
+<tr><td>在一个现成的故事上做游戏或模拟</td><td><strong>运行时</strong></td><td>完整的受管回合、原作时间线、会结算沿途事件的时间、替你保管的记录</td><td>一个历史包、一个调用模型的函数、一处能存一段文字的地方；你自己模拟的东西，声明归你管</td></tr>
+<tr><td>做游戏、跑团工具、模拟，世界里没有要守住的故事</td><td><strong>内核</strong></td><td>世界、账本、状态、查询、带检查的推理步骤</td><td>自己的主循环、存储、模型调用，以及“一个回合”在你这里意味着什么</td></tr>
 </tbody></table>
-<div class="note limit"><b>一个常见的误解</b>内核不是“去掉界面的 CanonEngine”。它没有回合流程，没有私下起草和审核，没有 HARD 锚点，也没有收束。那些属于运行时和游戏层。想要它们，你要写的是一个宿主。</div>
+<div class="note limit"><b>一个常见的误解</b>内核不是“去掉界面的 CanonEngine”。它没有回合流程，没有私下起草和审核，没有 HARD 锚点，也没有收束。那些属于运行时。想要它们，就用运行时。</div>
 <h2>嵌入内核</h2>
-<p>内核以一个 ES 模块的形式提供，带类型定义，另有 CommonJS 版本，以及一个命令行版本：读入 JSON 形式的请求、写出回答，给不是用 JavaScript 写的程序用。它的接口版本和引擎版本分开计（写作本文时是 0.8.x；开头的 0 表示次版本之间仍可能有变化，参考手册里列出了每一次变化）。</p>
+<p>内核以一个 ES 模块的形式提供，带类型定义，另有 CommonJS 版本，以及一个命令行版本：读入 JSON 形式的请求、写出回答，给不是用 JavaScript 写的程序用。它的接口版本和引擎版本分开计（写作本文时是 0.14.x；开头的 0 表示次版本之间仍可能有变化，参考手册里列出了每一次变化）。</p>
 <pre><code><span class="k">import</span> { createWorld, reduce, query, read } <span class="k">from</span> './canon-kernel.mjs';
 
 <span class="k">const</span> world = createWorld(myWorld);
@@ -26,15 +26,34 @@
 <span class="k">const</span> r = read.accept(s, step, answer);
 <span class="k">if</span> (r.ok) ledger = [...ledger, ...r.entries];       <span class="c">// 已检查；追加并保存</span></code></pre>
 <p><code>examples/minimal-host/story.mjs</code> 是按这个模式写的一个完整小程序：一个原创世界，两个玩家角色，没有历史包，模型换成了写好的回答，所以不联网也能跑。<a href="../../api/">参考手册</a>里每个函数下面都有可以直接运行的示例。</p>
-<h2>托管运行时</h2>
-<p>宿主要实现两个接口。<code>ModelPort</code> 负责执行分析任务和写故事草稿。<code>HostPort</code> 负责其余的：把对话读成一串带稳定 id 的消息，保管并保存这局游戏的数据，发布通过检查的回复，恢复上一条回复，说明玩家是谁；还可以选择提供世界书条目、场景追踪器、历史包仓库和备忘仓库。运行时自己从不碰 DOM、网络或文件。</p>
-<p>现有的两个宿主展示了两端的样子。在 SillyTavern 里，宿主拦下前端自己的生成，通过它的连接起草，存进聊天文件并核实保存。在 Play 里，宿主是架在 IndexedDB 和 <code>fetch</code> 上的几百行代码。两者运行的是同一个核心，端到端测试也对两者跑同样的场景。</p>
+<h2>驱动一局游戏：运行时</h2>
+<p>运行时是一个 ES 模块 <code>canon-runtime.mjs</code>，带类型定义；内核的全部接口都在里面。程序在一个历史包上建立一局游戏，用三个调用来驱动它。每个调用都带一个调用方自己起的 id，无论发多少遍都只算一次。</p>
+<pre><code><span class="k">import</span> { createGame, chatCompletions, query } <span class="k">from</span> './canon-runtime.mjs';
+
+<span class="k">const</span> game = createGame({
+  complete: chatCompletions({ story: { url, key, model } }),   <span class="c">// 或者你自己的函数</span>
+  owns: ['open', 'holder'], keepsTime: <span class="k">true</span>,                <span class="c">// 由你的程序决定的事</span>
+  rule: (asks) => asks.map(decide),                          <span class="c">// 你的：这件事可以发生吗？</span>
+  onSave: (saved) => write(saved),                           <span class="c">// 你的：一段文字</span>
+});
+<span class="k">await</span> game.start(packText, { at: startTime, players: [{ name, description }] });
+
+<span class="k">await</span> game.establish({ id, entries });        <span class="c">// 你的模拟做了什么：由代码读取，不用模型</span>
+<span class="k">await</span> game.advance({ id, to });               <span class="c">// 时间推进；经过的事件会被结算</span>
+<span class="k">const</span> turn = <span class="k">await</span> game.say({ id, text });  <span class="c">// 玩家写的话；世界的回应，已检查</span>
+query.fact(game.world(), 'gate', 'open');    <span class="c">// 世界就是一个内核状态</span></code></pre>
+<p>故事里的固定事件缺了就无法发生的东西，对程序和对回应一样保住：<code>needs()</code> 说明是哪些人和物，<code>establish</code> 会拒绝故事不能接受的死亡。自己模拟某些东西的游戏，要声明哪些归它管。回应不能改变归程序管的事实，也不能拨动由程序掌管的时钟：回应里涉及它们的内容会变成<em>请求</em>（ask），程序在回应被采纳之前作出裁决（拒绝时，回应带着理由重写），放行的那些再由程序自己去执行。玩家什么都没改变的一天，不需要调用模型。</p>
+<p><code>examples/runtime-host</code> 是用这套接口写的一个完整程序，没有界面：一所虚构的寄宿学校，时钟和校门由程序掌管，六条路线（平静的一天、一次裁决、存盘后继续、一条让时间流逝的回应、时间为玩家停下、故事还需要什么），模型换成了写好的回答，所以每次运行打印的内容都一样。<a href="../../api/#runtime">参考手册</a>里有每一个调用。</p>
+<h2>自带对话的前端</h2>
+<p>SillyTavern 和 Play 用的不是 <code>createGame</code>：它们各有一份不归引擎管的对话（用户会编辑、删除、重新生成的消息，聊天文件，世界书条目，场景追踪器）。在仓库内部，这样的前端实现两个接口 <code>HostPort</code> 和 <code>ModelPort</code>，随之得到编辑后的重放和检查面板。这两个接口是仓库自己的，没有版本号：仓库之外的程序请用上面的运行时。</p>
 <h2>边界是怎么守住的</h2>
 <p>只写在文档里的分层，几个月就会被侵蚀。<code>scripts/check-boundary.mjs</code> 在每次构建和测试之前运行：内核不得引入它之上的任何东西；核心不得引入宿主，也不得使用宿主的全局对象；宿主只能通过核心的入口文件接触核心；各功能模块（对抗、主动敌对、设定）只能通过各自的 index 被使用。违反了，构建就失败，并指出是哪一条引入。</p>
 <h2>还没有的东西</h2>
 <ul>
 <li><strong>没有发布到包管理仓库。</strong>内核是从代码仓库里取的构建产物。</li>
 <li><strong>没有原生绑定。</strong>Unity、Unreal 或 Godot 需要嵌入一个 JavaScript 引擎，或者通过 JSON 和命令行版本通信。还没有人这样做过；内核里也没有什么会妨碍这样做。</li>
-<li><strong>内核还没有稳定的 1.0 接口。</strong>它有版本、有契约测试，但仍在变动。</li>
-<li><strong>运行时不支持多个写入者：</strong>一份对话，同一时刻只有一个写入者。</li>
+<li><strong>还没有稳定的 1.0 接口。</strong>内核和运行时共用一个版本号；有契约测试，但仍在变动。</li>
+<li><strong>运行时没有命令行版本。</strong>它是一个 JavaScript 模块；JSON 命令行只有内核有。</li>
+<li><strong>引擎里没有位置和移动。</strong>人站在哪里、谁看得见谁，归程序管；程序把由此发生的事告诉引擎。</li>
+<li><strong>运行时不支持多个写入者：</strong>一局游戏，同一时刻只有一个写入者。</li>
 </ul>

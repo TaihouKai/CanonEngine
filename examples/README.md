@@ -24,6 +24,13 @@ The setting of a world (what magecraft is, what a Level 5 is) belongs to no one 
 
 `<pack>.canon.json` is exactly `story/<pack>.story.json` composed with its setting pack (`node dist/canon-compose.mjs <story part> <setting pack> -o <pack>`); the pack builder writes all three, and a test (`tests/unit/compose.test.ts`) composes the two parts and checks the result against the pack. A game reads only the pack it was started from, which says in `setting_pack` which setting pack and version is inside it. The sources and rights below hold for the parts as for the packs.
 
+## Example programs
+
+| Folder | What it is |
+| --- | --- |
+| `minimal-host/` | A host on the kernel alone: an original world, two player characters, no pack (`node examples/minimal-host/story.mjs`). |
+| `runtime-host/` | A program with no screen that drives a game on a history pack through the runtime (`createGame`): its own invented pack, its own clock and things, save and continue. See its [README](runtime-host/README.md). |
+
 ## `demo/`: synthetic packs for tests and demos
 
 Small invented worlds used by the tests, the docs and the website's demo. They are not packs of any work.

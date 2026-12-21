@@ -3,12 +3,14 @@
 // of its term); the program keeps its own clock and its own things (whether the gate stands open, who has the key),
 // and the engine keeps the story true, has the world answer what the player writes, and settles what time crosses.
 //
-// It uses the public interface only (the one built file) and walks four paths:
+// It uses the public interface only (the one built file) and walks six paths:
 //   1. a day and a half with nobody writing: the original story runs its course, and no model is asked anything;
 //   2. the player talks the watchman into opening the gate: the reply would open it, the program rules that the key
 //      breaks, the reply is written again; the program's receipt of the failure, sent twice, counts once;
 //   3. the game is saved, the program "starts again", and the game goes on where it was;
 //   4. a reply lets time pass: the program is asked, moves its clock, and the story's next event is settled.
+//   5. something is coming for the player: time asked past it stops there, the program plays it and goes on;
+//   6. what the story still needs: the program asks before its own simulation ends someone, and is refused if it tries.
 //
 // Run:  node examples/runtime-host/host.mjs        (what it prints with the written answers: expected.txt)
 // By default the model is a table of written answers (answers.mjs: no network, no cost, the same every run). To play
@@ -95,4 +97,30 @@ for (const ask of wait.asks) {
 }
 moved = await game.advance({ id: 'wed-2100', to: t(2, 21) });
 say(`   On to Wednesday 21:00: ${moved.settled.map((s) => `${s.title} — ${s.disposition}`).join('; ')}. The school has power: ${fact(game, 'school', 'power')}.`);
+
+// ---- 5. time stops at what the world has for the player ------------------------------------------------------------
+// the program's own simulation has the warden send for Yui; told to the engine, it is something that is coming
+await game.establish({ id: 'summons', entries: [
+  { type: 'consequence', id: 'summons', what: 'Ms. Arai has Yui come to her office about the night at the gate', by: ['arai'], to: [me], comes: t(3, 8) },
+] });
+moved = await game.advance({ id: 'thu-1800', to: t(3, 18) });
+say(`\n5. The program asks for Thursday 18:00. Time stops at ${query.time(game.world()).label}: ${moved.stopped?.why === 'coming' ? moved.stopped.what : 'nothing'}.`);
+// the program plays it by its own means (a scene, a choice on a screen), says what came of it, and goes on
+await game.establish({ id: 'summons-done', entries: [
+  { type: 'event', id: 'arai-office', title: 'Ms. Arai hears Yui out about the night at the gate', actors: ['arai', me], places: ['school'] },
+  { type: 'consequence', id: 'summons', over: true },
+] });
+moved = await game.advance({ id: 'thu-1800-on', to: t(3, 18) });
+say(`   Played, and on to ${query.time(game.world()).label}. Settled on the way: ${moved.settled.map((s) => `${s.title} — ${s.disposition}`).join('; ') || 'nothing'}. Still coming for Yui: ${query.due(game.world()).filter((c) => c.to.includes(me)).length} things.`);
+
+// ---- 6. what the story still needs ----------------------------------------------------------------------------------
+// Friday's Lantern Night is fixed whatever the player does. Before the program's own simulation ends someone or
+// something, it asks what the story still needs; a death it must not have is refused, and nothing is added.
+const name = (id) => query.entity(game.world(), id).name;
+say(`\n6. The story still needs: ${game.needs().map((n) => `${name(n.id)} (${n.as === 'alive' ? 'alive' : 'there'}) for "${n.title}"`).join('; ')}.`);
+try {
+  await game.establish({ id: 'rei-falls', entries: [{ type: 'facts', note: 'Rei falls from the bell tower', changes: [{ entity: 'rei', predicate: 'alive', set: false }] }] });
+} catch (e) { say(`   The program's simulation has Rei die: refused (${e.kind}). ${e.message}`); }
+moved = await game.advance({ id: 'fri-2000', to: t(4, 20) });
+say(`   On to ${query.time(game.world()).label}: ${moved.settled.map((s) => `${s.title} — ${s.disposition}`).join('; ')}. The story still needs ${game.needs().length} things.`);
 if (!real) say(`\nAsked of the model in all: ${written.asked.filter((a) => a === 'story').length} replies, ${written.asked.filter((a) => a !== 'story').length} questions.`);
