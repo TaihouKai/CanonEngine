@@ -22,7 +22,7 @@ import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInpu
 import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_ATTEMPTS_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, establishedRecords, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
 import { attemptsSection, buildPacket, GOD_WORDS, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
-import { matchScope, namingRecord, runGate, toStoryTime, type EvalOutput, type GateInput, type GateResult } from './gate';
+import { matchScope, namingRecord, runGate, toStoryTime, type Ask, type EvalOutput, type GateInput, type GateResult } from './gate';
 import { adjudicateInterval, concludeFromPlay, rejudgeWithAfterStory } from './adjudicator';
 import { firstStop, type Advance } from './advance';
 import type { NewEntry } from './host';
@@ -52,6 +52,11 @@ const READ_PEOPLE = aspectReader(['nature'] as const);
 const READ_PLAYER = aspectReader(['nature', 'abilities', 'setting'] as const);
 
 export interface EngineSettings {
+  /** The facts the host decides, by predicate id (a game whose own simulation says who holds what, which door is
+   *  open, where someone is): a reply cannot establish a change of one. The change it shows is an ask (HostPort.rule
+   *  is asked whether it can come about; a reply kept comes with its asks), and the fact changes when the host
+   *  establishes it. Empty or absent: the replies establish every fact, as in a game that is a conversation. */
+  hostOwns?: Id[];
   /** Copilot: the player's own instructions for it ('' = the default text). */
   copilotPrompt: string;
   maxOrdinaryPlanner: number;
@@ -701,6 +706,9 @@ export class CanonEngine {
     return cur ? { world: cur.index.pack, _state: cur.replay.state, _index: cur.index } : null;
   }
 
+  /** The facts the host decides (settings.hostOwns), by predicate. */
+  private owned(): ReadonlySet<Id> { return new Set(this.settings.hostOwns || []); }
+
   private appendEntry(entry: NewEntry): Promise<void> | void {
     if (!this.host.append) throw new EngineError('incompatible_adapter', 'This host does not let the engine add to the record (HostPort.append).');
     if (typeof entry.id !== 'string' || !entry.id) throw new EngineError('invalid_input', 'an entry has an id (a text of the caller\'s own)');
@@ -744,6 +752,9 @@ export class CanonEngine {
     return this.drive(async () => {
       if (!Number.isInteger(input?.to)) throw new EngineError('invalid_input', 'advance: "to" is a whole number of ticks');
       const said = this.host.readTranscript().some((e) => e.role === 'clock' && e.messageId === input.id);
+      // a new game: the player character is read from the Persona before time first moves (what comes for them
+      // stops it)
+      await this.ensureProfile(undefined, 'advance');
       if (!said) {
         await this.reconcileInner('advance', {});
         const now = this.current?.replay.state.clock.lo ?? 0;
@@ -763,8 +774,9 @@ export class CanonEngine {
 
   /** Something the player writes (free text), and the world's reply to it: the entry is added, the turn runs as for
    *  any message, and the reply is published through the host. reply: its text; null when the turn did not come to
-   *  one (the status says why). */
-  async say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string | null }> {
+   *  one (the status says why). asks: the changes the reply shows of facts the host decides (settings.hostOwns),
+   *  which the host let stand: for the host to carry out and establish. */
+  async say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string | null; asks: Ask[] }> {
     const c = this.campaign();
     if (!c || !c.enabled) throw new EngineError('invalid_input', 'No game is open.');
     if (this.opActive) throw new EngineError('incompatible_adapter', 'CanonEngine is working on a reply; try again when it is done.');
@@ -774,7 +786,8 @@ export class CanonEngine {
     const ok = await this.runOperation('normal');
     const after = this.host.readTranscript();
     const last = after[after.length - 1];
-    return { reply: ok && after.length > before && last?.role === 'gm' ? last.text : null };
+    const kept = ok && after.length > before && last?.role === 'gm';
+    return { reply: kept ? last.text : null, asks: (kept && this.current?.replay.applied.find((a) => a.interp.messageId === last.messageId)?.interp.asks) || [] };
   }
 
   private transcriptFor(opts: { excludeLastAssistant?: boolean }): SourceEntry[] {
@@ -1565,6 +1578,7 @@ export class CanonEngine {
       ...(gate.present.length ? { present: gate.present } : {}),
       ...(gate.places.length ? { places: gate.places } : {}),
       ...this.sceneGroupsOf(index, userEntry, review.evaluation.scene_groups || []),
+      ...(gate.asks.length ? { asks: gate.asks } : {}),
       offscreenBasis: [], warnings: gate.warnings.slice(0, 20), manifestId: review.manifest?.manifestId,
     };
   }
@@ -1746,7 +1760,7 @@ export class CanonEngine {
       playerId: prof?.profile.playerId || null, playerIds: index.playerIds, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
       combat: combatReview(pack, { leap: !!a.leapTo, draft: a.mode === 'draft', ruling: a.ruling ?? null, failed: !!a.combatFailed }),
       hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept,
-      attempts: !this.campaign()?.godMode, asserted, keptThings, framing: a.mode === 'draft' ? this.framing : [],
+      owned: this.owned(), attempts: !this.campaign()?.godMode, asserted, keptThings, framing: a.mode === 'draft' ? this.framing : [],
     });
     gate.warnings.push(...told.warnings);
     gate.timeBound = settled.bound;
@@ -2272,11 +2286,19 @@ export class CanonEngine {
               evaluation: review.evaluation, retrieval: review.retrieval, claims: review.claims, plan, clockTick: clock, stagedHard, mode: 'draft', forced: planInfo.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: (() => { const e = engagementView(stagedIndex.state, pack), t = stagedIndex.state.clock.lo; return e.binding(t).length + e.answers(t).length; })(), hasOoc: this.ooc(userEntry?.text).ooc.length > 0, playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered, required, chanceCompanions: chance, chanceBlocking: attempt === 0, leap: !!leapTo,
               combat: combatReview(pack, { leap: !!leapTo, draft: true, ruling, failed: combatFailed }),
               hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds }, playerIds: stagedIndex.playerIds, names: review.names, accept: !!turn?.accept,
-              attempts: !c.godMode, asserted: this.assertedIn(lastIsUser || op !== 'continue' ? userEntry : null), keptThings: this.keptThingsIn(stagedIndex, candidate, lastIsUser || op !== 'continue' ? userEntry : null), framing: this.framing,
+              owned: this.owned(), attempts: !c.godMode, asserted: this.assertedIn(lastIsUser || op !== 'continue' ? userEntry : null), keptThings: this.keptThingsIn(stagedIndex, candidate, lastIsUser || op !== 'continue' ? userEntry : null), framing: this.framing,
             });
             this.checkFences(fences, excludeLast);
           }
           const violations = [...review.gate.violations, ...review.gate.coverageGaps.map((g) => `Coverage gap: ${g}`)];
+          // what the reply shows of the facts the host decides: the host rules on each before the reply is kept
+          if (review.gate.asks.length && this.host.rule && !turn?.accept) {
+            const rulings = await this.host.rule(review.gate.asks);
+            this.checkFences(fences, excludeLast);
+            review.gate.asks.forEach((a, k) => {
+              if (rulings[k] && rulings[k].ok === false) violations.push(`The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${String(rulings[k].why || 'it is not possible as things stand').slice(0, 300)}. Write what happens instead; it does not come about in this reply.`);
+            });
+          }
           trace.attempts.push({ candidateHash: sha256(candidate), violations, coverageGaps: review.gate.coverageGaps, manifestId: review.manifest?.manifestId || '',
             ...(this.settings.debug ? { draft: candidate, warnings: review.gate.warnings.slice(0, 20) } : {}) });
           if (!violations.length && review.manifest?.complete) { accepted = { review, adj }; break; }

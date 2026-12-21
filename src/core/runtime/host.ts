@@ -74,6 +74,12 @@ export interface HostPort {
    *  through it; a host whose player writes into the record by other means (a chat's own input box) needs none, and
    *  those three are not for it. */
   append?(entry: NewEntry): void | Promise<void>;
+  /** The host's ruling on changes a reply shows of facts it decides (EngineSettings.hostOwns), before the reply is
+   *  kept: for each, in order, whether it can come about as shown; when not, why (what happens instead: "the key
+   *  breaks in the lock"), which the rewrite is told. Nothing is carried out here: a reply that is kept comes with the
+   *  asks it was let (publish's interpretation, say's result), and the host then establishes what it did. Without it
+   *  every ask stands. */
+  rule?(asks: import('./gate').Ask[]): Promise<{ ok: boolean; why?: string }[]> | { ok: boolean; why?: string }[];
   /** Compute the content hash the host would assign to an assistant message with this text. */
   hashAssistant(text: string): string;
   getCampaign(): CampaignData | null;

@@ -9,7 +9,7 @@ import type { LoadedPack } from '../game/pack';
 /** A holder recorded longer ago than this (story minutes) yields to what a reply takes for granted. */
 const STALE_HOLDER_MINUTES = 1440;
 import type { GameIndex } from '../game/game-index';
-import { type TimeEvidence } from '../kernel';
+import { type Change, type TimeEvidence } from '../kernel';
 import { gateCombat, holderOf, type CombatEvalOut, type CombatReview } from '../combat';
 import { gateHostility, type HostilityEvalOut, type HostilityReview } from '../hostility';
 import { isDue, keptAlive, nearHard, pendingHard, type Kept } from '../game/schedule';
@@ -132,6 +132,9 @@ export interface GateInput {
   hostility?: HostilityReview | null;
   /** 称呼 the reading of this reply found (discovery: references with one candidate), whom its words mean. */
   names?: NameBinding[];
+  /** The facts the host decides (EngineSettings.hostOwns: predicate ids): a change of one the reply shows is not
+   *  recorded from the reply; it is an ask (GateResult.asks) the host rules on, and establishes itself. */
+  owned?: ReadonlySet<Id>;
   /** The player takes this text as it stands (copilot / 按原样接受): nothing sends it back. Where it takes a recorded
    *  fact to be otherwise, its version is recorded; everything else held against it is returned in `waived`. */
   accept?: boolean;
@@ -171,7 +174,16 @@ export interface GateResult {
   runtimeEntities: RuntimeEntity[];
   /** With GateInput.accept: what was held against the text and waived. */
   waived?: string[];
+  /** Changes the reply shows of facts the host decides (GateInput.owned), in the order found. */
+  asks: Ask[];
 }
+
+/** A change of a fact the host decides, as a reply shows it coming about: the change (as an entry of the kernel
+ *  writes one: the host that carries it out can establish it as it stands), the reply's words for it, and the title
+ *  of what happened when the reviewer filed it under something that happened. */
+export interface Ask { change: Change; quote: string; in?: string }
+const askChange = (d: FactDelta): Change => (d.op === 'set' ? { entity: d.entity_id, predicate: d.predicate, set: d.value } : d.op === 'unset' ? { entity: d.entity_id, predicate: d.predicate, clear: true }
+  : d.op === 'add' ? { entity: d.entity_id, predicate: d.predicate, add: d.value as Id[] } : { entity: d.entity_id, predicate: d.predicate, drop: d.value as Id[] });
 
 /** How far an estimated (not stated) time may lie before a canonical event's start and still be moved up to it. */
 export const EARLY_SHIFT_MAX = 3 * 60;
@@ -339,6 +351,7 @@ export function runGate(g: GateInput): GateResult {
   const hardFulfilled: Id[] = [];
   const transitionsByRef = new Map<string, FactDelta[]>();
   const looseDeltas: { d: FactDelta; quote: string }[] = [];
+  const asks: Ask[] = [];
   // Reviewer bookkeeping slips around HARD events (real-model finding): the HARD check names the
   // occurrence that fulfils it but that occurrence lacks pack_event_id, or a required outcome fact with
   // exactly the required value is filed under a sibling occurrence (or none). Re-file them; a different
@@ -355,6 +368,8 @@ export function runGate(g: GateInput): GateResult {
     const ds = checkDelta(t, 'transition');
     if (!ds) continue;
     for (const d of ds) {
+      // what the host decides is not taken from the reply: the host is asked, and establishes it itself
+      if (g.owned?.has(d.predicate)) { asks.push({ change: askChange(d), quote: t.quote!, ...(t.occurrence_ref && ev.occurrences.find((o) => o.ref === t.occurrence_ref) ? { in: ev.occurrences.find((o) => o.ref === t.occurrence_ref)!.title } : {}) }); continue; }
       // (a fact can be a required outcome of several HARD events, e.g. a conflict starting and ending)
       const hardRef = [...hardOccRef].find(([hid]) => pendingHardMap.get(hid)!.event.outcomes.some((r) => deltaMeets(d, r)))?.[1];
       let ref = t.occurrence_ref;
@@ -950,7 +965,7 @@ export function runGate(g: GateInput): GateResult {
     violations.push(`The reply makes «${said}» so because the player's message said it ("${c.quote}"), but the player's message establishes nothing of the world: it is what their character says, thinks and tries. Write the world as it was before the message — what the character does toward it is an attempt, and what they only state is not so (they may still say or believe it).`);
   }
   const held = uniq(violations);
-  return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities };
+  return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities, asks };
 }
 
 /** A frame named by a model: its id, MAIN_FRAME, or its name (also the main frame's name); null for anything else. */

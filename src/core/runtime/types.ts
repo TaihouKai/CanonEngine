@@ -49,6 +49,9 @@ export interface Interpretation {
   contentHash: string;
   role: 'user' | 'gm' | 'clock';
   commitId: string;
+  /** A reply: the changes it shows of facts the host decides (gate.ts Ask), which the host let stand. They are not
+   *  in the records: the host establishes them itself. */
+  asks?: import('./gate').Ask[];
   /** A clock entry: the time asked for, the time reached and what stopped it there (advance.ts). */
   advance?: import('./advance').Advance;
   createdAt: number; // diagnostics only (never story time)
