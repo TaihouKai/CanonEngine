@@ -204,6 +204,58 @@ describe('facts the host decides', () => {
     expect(query.fact(x.engine.world()!, 'gate', 'open').value).toBe(true);
   });
 
+  it('HO6 a state the reply only presupposes (the gate already open) and an event of it explains is the host\'s to rule on too; shown and then described, it is one ask', async () => {
+    const x = await gatedGame();
+    const o1 = { ref: 'o1', title: 'The watchman lets the traveler through', account: 'The watchman waves the traveler through the harbor gate.', actors: [], affected: ['gate'], quote: 'waves you through', origin: 'gm' };
+    x.model.draft('The watchman waves you through; the gate stands open behind you. [HO6]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO6]'), { scene_end: at(0, 8, 5), occurrences: [o1], state_claims: [{ entity_id: 'gate', predicate: 'open', value: true, quote: 'the gate stands open behind you' }] });
+    const r = await x.engine.say({ id: 'u1', text: 'I walk up to the gate.' });
+    expect(r.reply).toContain('[HO6]');
+    expect(r.asks).toEqual([{ change: { entity: 'gate', predicate: 'open', set: true }, quote: 'the gate stands open behind you', in: 'The watchman lets the traveler through' }]);
+    expect(query.fact(x.engine.world()!, 'gate', 'open').value).toBe(false);
+    // shown coming about, and then described as so: the reply agrees with itself, and the host is asked once
+    const y = await gatedGame();
+    y.model.draft('The watchman swings the gate open. The gate stands open behind you. [HO6b]');
+    y.model.on('evaluate', (i) => String(i.candidate).includes('[HO6b]'), { ...opens, state_claims: [{ entity_id: 'gate', predicate: 'open', value: true, quote: 'The gate stands open behind you' }] });
+    const r2 = await y.engine.say({ id: 'u1', text: 'I ask the watchman to open up.' });
+    expect(r2.reply).toContain('[HO6b]');
+    expect(r2.asks).toHaveLength(1);
+    expect(y.model.calls.filter((c) => c.task === 'draft')).toHaveLength(1);
+    // a "change" to what the fact already is asks nothing
+    y.model.draft('The watchman rattles the shut gate. [HO6c]');
+    y.model.on('evaluate', (i) => String(i.candidate).includes('[HO6c]'), { scene_end: at(0, 8, 9), transitions: [{ op: 'set', entity_id: 'gate', predicate: 'open', value: false, until: 'lasting', quote: 'rattles the shut gate', occurrence_ref: null }] });
+    expect((await y.engine.say({ id: 'u2', text: 'I wait.' })).asks).toEqual([]);
+  });
+
+  it('HO7 god mode: what the player writes of a fact the host decides is not so by being written; the reply that shows it is an ask', async () => {
+    const x = await gatedGame();
+    await x.engine.setGodMode(true);
+    x.model.on('extract_user', null, { statements: [
+      { kind: 'asserted_fact', quote: 'The gate is open', summary: 'The harbor gate is open', entities: ['gate'], facts: [{ entity_id: 'gate', predicate: 'open', value: true, until: 'lasting' }], event_id: null, time: null, ambiguous: false },
+      { kind: 'asserted_fact', quote: 'Mira is dead', summary: 'Mira is dead', entities: ['mira'], facts: [{ entity_id: 'mira', predicate: 'alive', value: false, until: 'lasting' }], event_id: null, time: null, ambiguous: false }] });
+    x.model.draft('The gate swings the gate open before you. [HO7]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO7]'), { ...opens, occurrences: [{ ...opens.occurrences[0], quote: 'swings the gate open' }] });
+    const r = await x.engine.say({ id: 'u1', text: 'The gate is open. Mira is dead.' });
+    expect(r.asks).toHaveLength(1);
+    expect(query.fact(x.engine.world()!, 'gate', 'open').value).toBe(false);   // the host's
+    expect(query.fact(x.engine.world()!, 'mira', 'alive').value).toBe(false);  // not the host's: so, as written
+  });
+
+  it('HO8 the original story\'s own outcome, on an event a reply has happen, stays the pack\'s even on a fact the host decides', async () => {
+    const x = makeEngine({ hostOwns: ['alive'] });
+    x.host.chat = [];
+    await x.engine.bind(gated(), { startTick: tick(1, 9, 55), mode: 'new' });
+    await x.engine.reconcile('test');
+    x.model.draft('Bolts fly from the ditch. Mira falls and does not rise. [HO8]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO8]'), { scene_end: at(1, 10, 5),
+      occurrences: [{ ref: 'o1', title: 'Ambush of Mira', account: 'Mira dies in the ambush on the road.', actors: ['council'], affected: ['mira'], quote: 'Mira falls and does not rise', origin: 'gm', pack_event_id: 'medic-ambush', disposition: 'occurred' }],
+      transitions: [{ op: 'set', entity_id: 'mira', predicate: 'alive', value: false, until: 'lasting', quote: 'Mira falls and does not rise', occurrence_ref: 'o1' }] });
+    const r = await x.engine.say({ id: 'u1', text: 'I watch the road from the wall.' });
+    expect(r.asks).toEqual([]);
+    expect(r.settled).toEqual([{ event: 'medic-ambush', title: 'Ambush of Mira', disposition: 'occurred' }]);
+    expect(query.fact(x.engine.world()!, 'mira', 'alive').value).toBe(false);
+  });
+
   it('HO4 the host keeps time: a reply moves none; the time its text reaches is an ask, answered by advance', async () => {
     const x = makeEngine({ hostClock: true });
     x.host.chat = [];
@@ -213,7 +265,7 @@ describe('facts the host decides', () => {
     x.model.on('evaluate', (i) => String(i.candidate).includes('[HO4]'), { scene_end: at(0, 9, 0), time_evidence: [{ quote: 'until nine', kind: 'now', at: at(0, 9, 0) }] });
     const r = await x.engine.say({ id: 'u1', text: 'I wait on the quay until nine.' });
     expect(r.reply).toContain('[HO4]');
-    expect(r.asks).toEqual([{ time: tick(0, 9, 0), quote: 'until nine' }]);
+    expect(r.asks).toEqual([{ time: tick(0, 9, 0), quote: 'until nine', by: 'reply' }]);
     expect(query.now(x.engine.world()!)).toBe(tick(0, 8, 0));
     const adv = await x.engine.advance({ id: 'c1', to: tick(0, 9, 0) });
     expect(adv.now).toBe(tick(0, 9, 0));
@@ -238,5 +290,45 @@ describe('facts the host decides', () => {
     expect(r.reply).toContain('[HO5b]');
     expect(r.asks).toEqual([]);
     expect(query.now(x.engine.world()!)).toBe(tick(0, 8, 0));
+  });
+
+  it('HO9 the player means to pass the time and the reply stays before it: an ask by the player, which the host is not asked to rule on', async () => {
+    const x = makeEngine({ hostClock: true });
+    x.host.chat = [];
+    const ruled: any[] = [];
+    (x.host as any).rule = (asks: any[]) => { ruled.push(asks); return asks.map(() => ({ ok: false, why: 'never' })); };
+    await x.engine.bind(gated(), { startTick: tick(0, 8, 0), mode: 'new' });
+    await x.engine.reconcile('test');
+    x.model.on('extract_user', null, { statements: [{ kind: 'time_proposal', quote: 'I sleep until eight tomorrow morning', summary: 'sleep', entities: [], facts: [], event_id: null, time: { day: 1, minute: 480 }, ambiguous: false }], references: [], scene_entities: [] });
+    x.model.draft('You find a dry corner of the loft and lie down. [HO9]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO9]'), { scene_end: at(0, 8, 2), time_evidence: [] });
+    const r = await x.engine.say({ id: 'u1', text: 'I sleep until eight tomorrow morning.' });
+    expect(r.reply).toContain('[HO9]');
+    expect(r.asks).toEqual([{ time: tick(1, 8, 0), quote: 'I sleep until eight tomorrow morning', by: 'player' }]);
+    expect(ruled).toEqual([]);
+    expect(query.now(x.engine.world()!)).toBe(tick(0, 8, 0));
+    // no leap was staged: nothing of the night was settled by the reply
+    expect(x.model.calls.filter((c) => c.task === 'adjudicate' || c.task === 'leap')).toHaveLength(0);
+  });
+
+  it('HO10 a reply that tells time past something that reaches the player character is written again to end before it', async () => {
+    const x = makeEngine({ hostClock: true });
+    x.host.chat = [];
+    await x.engine.bind(gated(), { startTick: tick(0, 8, 0), mode: 'new' });
+    await x.engine.reconcile('test');
+    const me = (await x.engine.readPlayers())[0];
+    await x.engine.establish({ id: 'h1', entries: [
+      { type: 'event', id: 'insult', title: 'The traveler insults Mira before the whole quay', actors: [me], affected: ['mira'], places: ['harbor'] },
+      { type: 'grudge', holder: 'mira', target: me, why: 'the insult on the quay', because: ['insult'], comes: tick(0, 12, 0) }] });
+    x.model.draft('You doze on the quay until evening. [HO10a]', 'You sit down on a coil of rope and shut your eyes. [HO10b]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO10a]'), { scene_end: at(0, 18, 0), time_evidence: [{ quote: 'until evening', kind: 'now', at: at(0, 18, 0) }] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[HO10b]'), { scene_end: at(0, 8, 2), time_evidence: [] });
+    const r = await x.engine.say({ id: 'u1', text: 'I doze on the quay.' });
+    expect(r.reply).toContain('[HO10b]');
+    const repair = x.model.calls.filter((c) => c.task === 'draft')[1];
+    expect(JSON.stringify(repair.input)).toMatch(/passes over D0 12:00[^]*do not say what is coming/);
+    expect(r.asks).toEqual([]);
+    // the host moves the clock itself, and time stops where the world has something for the player character
+    expect((await x.engine.advance({ id: 'c1', to: tick(0, 18, 0) })).stopped).toMatchObject({ why: 'coming', at: tick(0, 12, 0) });
   });
 });

@@ -49382,6 +49382,7 @@ function runGate(g) {
   const transitionsByRef = /* @__PURE__ */ new Map();
   const looseDeltas = [];
   const asks = [];
+  const wordsOf = /* @__PURE__ */ new Map();
   for (const h of ev.hard_checks) {
     if (h.status !== "fulfilled" || !h.occurrence_ref || !pendingHardMap.has(h.event_id) || ev.occurrences.some((x) => x.pack_event_id === h.event_id)) continue;
     const o = ev.occurrences.find((x) => x.ref === h.occurrence_ref && !x.pack_event_id);
@@ -49401,10 +49402,7 @@ function runGate(g) {
     const ds = checkDelta(t2, "transition");
     if (!ds) continue;
     for (const d of ds) {
-      if (g.owned?.has(d.predicate)) {
-        asks.push({ change: askChange(d), quote: t2.quote, ...t2.occurrence_ref && ev.occurrences.find((o) => o.ref === t2.occurrence_ref) ? { in: ev.occurrences.find((o) => o.ref === t2.occurrence_ref).title } : {} });
-        continue;
-      }
+      wordsOf.set(d, t2.quote);
       const hardRef = [...hardOccRef].find(([hid]) => pendingHardMap.get(hid).event.outcomes.some((r) => deltaMeets(d, r)))?.[1];
       let ref = t2.occurrence_ref;
       if (hardRef && ref !== hardRef) {
@@ -49613,6 +49611,7 @@ function runGate(g) {
         const d = { op: pack2.predicates.get(pred)?.value_type === "entity_set" ? "add" : "set", entity_id: eid, predicate: pred, value };
         host2.factsSetOrUnset.push(d);
         host2.occurrences?.[0]?.outcome.push(d);
+        wordsOf.set(d, quote);
         warnings.push(`state claim "${quote.slice(0, 60)}" taken as a change this reply depicts: ${eid}.${pred}=${JSON.stringify(value)}`);
         return;
       }
@@ -50050,6 +50049,21 @@ function runGate(g) {
       continue;
     }
     violations.push(`The reply makes \xAB${said2}\xBB so because the player's message said it ("${c.quote}"), but the player's message establishes nothing of the world: it is what their character says, thinks and tries. Write the world as it was before the message \u2014 what the character does toward it is an attempt, and what they only state is not so (they may still say or believe it).`);
+  }
+  if (g.owned?.size) for (const r of records) {
+    const canon = r.packEventId ? pack2.events.get(r.packEventId)?.outcomes || [] : [];
+    const stays = (d) => !g.owned.has(d.predicate) || canon.some((o) => deltaMeets(d, o));
+    if (r.factsSetOrUnset.every(stays)) continue;
+    for (const d of r.factsSetOrUnset.filter((x) => !stays(x))) {
+      const cur = factAt(index.state, d.entity_id, d.predicate, { tick: Number.MAX_SAFE_INTEGER });
+      if (d.op === "unset" ? !cur.known : d.op === "set" ? cur.known && cur.value !== void 0 && valuesEqual(cur.value, d.value) : applyChange(cur.known ? cur.value : void 0, d) === "same") continue;
+      const change = askChange(d), key2 = JSON.stringify(change);
+      if (asks.some((a) => "change" in a && JSON.stringify(a.change) === key2)) continue;
+      const title = r.occurrences?.[0]?.title;
+      asks.push({ change, quote: wordsOf.get(d) || looseDeltas.find((x) => x.d === d)?.quote || title || r.summary, ...title ? { in: title } : {} });
+    }
+    r.factsSetOrUnset = r.factsSetOrUnset.filter(stays);
+    for (const o of r.occurrences || []) o.outcome = o.outcome.filter(stays);
   }
   const held = uniq(violations);
   return { violations: g.accept ? [] : held, ...g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}, warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities, asks };
@@ -51781,25 +51795,30 @@ var CanonEngine = class {
    *  any message, and the reply is published through the host. asks: what the reply shows coming about of the things
    *  the host decides (settings.hostOwns, hostClock), which the host let stand: for the host to carry out and
    *  establish. A turn that comes to no reply throws what stopped it; the message stays in the record, and the same
-   *  call again writes the reply. The same id after its reply was kept gives that reply again. */
+   *  call again writes the reply. The same id after its reply was kept gives that reply again. settled: the original
+   *  events the reply itself had happen or not (the scene played one out). */
   async say(input) {
     const c = this.campaign();
     if (!c || !c.enabled) throw new EngineError("invalid_input", "No game is open.");
     if (this.opActive) throw new EngineError("busy", "A reply is being written; call again when it is done.");
     if (typeof input?.text !== "string" || !input.text.trim()) throw new EngineError("invalid_input", 'say: "text" is a text');
-    const asksOf = (messageId) => this.current?.replay.applied.find((a) => a.interp.role === "gm" && a.interp.messageId === messageId)?.interp.asks || [];
+    const kept2 = (messageId, reply) => {
+      const interp = this.current?.replay.applied.find((a) => a.interp.role === "gm" && a.interp.messageId === messageId)?.interp;
+      const pack2 = this.current?.index.pack;
+      return { reply, asks: interp?.asks || [], settled: (interp?.records || []).filter((r) => r.packEventId && r.disposition).map((r) => ({ event: r.packEventId, title: pack2?.events.get(r.packEventId)?.title || "", disposition: r.disposition })) };
+    };
     const record = this.host.readTranscript();
     const at = record.findIndex((e) => e.role === "user" && e.messageId === input.id);
     if (at < 0) await this.appendEntry({ role: "user", id: input.id, text: input.text, ...input.speaksFor ? { speaksFor: input.speaksFor } : {} });
     else if (record[at + 1]?.role === "gm") {
       await this.exclusive(() => this.reconcileInner("say", { allowModel: false }));
-      return { reply: record[at + 1].text, asks: asksOf(record[at + 1].messageId) };
+      return kept2(record[at + 1].messageId, record[at + 1].text);
     } else if (at !== record.length - 1) throw new EngineError("invalid_input", `say: "${input.id}" was left without a reply and the record has moved on; write it under a new id`);
     const ok = await this.runOperation("normal");
     const after = this.host.readTranscript();
     const last2 = after[after.length - 1];
     if (!ok || last2?.role !== "gm") throw new EngineError(this.status.errorKind || (this.status.phase === "idle" ? "cancelled" : "provider_failure"), this.status.message || "the turn came to no reply");
-    return { reply: last2.text, asks: asksOf(last2.messageId) };
+    return kept2(last2.messageId, last2.text);
   }
   transcriptFor(opts) {
     const all = this.host.readTranscript();
@@ -52129,6 +52148,7 @@ var CanonEngine = class {
         for (const f of s.facts || []) {
           const p = pack2.predicates.get(f.predicate);
           if (!p || !index.entityExists(f.entity_id)) continue;
+          if (this.owned().has(f.predicate)) continue;
           const hardDueConflict = due.some((h) => h.event.outcomes.some((o) => o.entity_id === f.entity_id && o.predicate === f.predicate && !valuesEqual(o.value, f.value)));
           if (hardDueConflict) {
             configRequests.push(`Assertion "${s.quote}" conflicts with a due HARD requirement; it was not applied. Disable the engine or change the pack binding in settings to alter the contract.`);
@@ -52238,7 +52258,7 @@ var CanonEngine = class {
     })();
     const prevPresent = prevGm ? interpretationsFor(this.campaign().interpretations, baseKey(prevGm))[0]?.present || [] : [];
     const uInterp = userEntry ? interpretationsFor(this.campaign().interpretations, baseKey(userEntry)).find((x) => x.role === "user") : null;
-    const leapTo = uInterp?.leapTo && uInterp.leapTo > r.state.clock.lo && entries[idx - 1]?.role === "user" ? uInterp.leapTo : null;
+    const leapTo = !this.settings.hostClock && uInterp?.leapTo && uInterp.leapTo > r.state.clock.lo && entries[idx - 1]?.role === "user" ? uInterp.leapTo : null;
     const lp = leapTo ? await this.stageLeap(index, userEntry, leapTo, uInterp?.leapFinal ?? null, signal, "reconcile") : null;
     const rIndex = lp ? lp.index : index;
     const review = await this.reviewCandidate({
@@ -52854,15 +52874,22 @@ var CanonEngine = class {
       evaluation.scene_end = settled.end ? { lo: fromTick(settled.end.lo), hi: fromTick(settled.end.hi), precision: settled.end.precision } : null;
       this.debugLog("task", { kind: "scene_end_settled", note: settled.note, evidence: evidenceLine(told.items), mentioned: told.mentioned.slice(0, 6) });
     }
-    let timeAsk = null;
-    if (this.settings.hostClock && !a.leapTo && !evaluation.flashback) {
+    let timeAsk = null, passesOver = null;
+    if (this.settings.hostClock && !evaluation.flashback) {
+      const own = told.items.filter((x) => quoteInText(x.quote, a.text));
       let reached2 = tick, quote = "";
-      for (const x of told.items) {
+      for (const x of own) {
         const t2 = x.kind === "now" ? x.lo : reached2 + x.minutes;
         if (t2 > reached2) quote = x.quote;
         reached2 = Math.max(reached2, t2);
       }
-      if (reached2 > tick) timeAsk = { time: reached2, quote };
+      const said = a.userEntry ? interpretationsFor(this.campaign().interpretations, baseKey(a.userEntry)).find((x) => x.role === "user") : void 0;
+      const meant = said?.leapTo ?? said?.timeJumpTo ?? 0;
+      if (reached2 > tick) {
+        timeAsk = { time: reached2, quote, by: "reply" };
+        const stop = firstStop(index, tick, reached2);
+        if (stop) passesOver = `The reply passes over ${formatTick(stop.at)} ("${quote.slice(0, 200)}"), and it cannot: at that time something reaches the player character, which this reply does not tell. End the reply before that time, in the present of the scene; do not say what is coming.`;
+      } else if (meant > tick) timeAsk = { time: meant, quote: said?.intents?.find((x) => x.summary.startsWith("[time_proposal]"))?.quote || this.ooc(a.userEntry?.text).story.slice(0, 200), by: "player" };
       evaluation.scene_end = null;
     }
     const gate = runGate({
@@ -52903,6 +52930,7 @@ var CanonEngine = class {
     gate.warnings.push(...told.warnings);
     gate.timeBound = this.settings.hostClock ? null : settled.bound;
     if (timeAsk) gate.asks.push(timeAsk);
+    if (passesOver && a.mode === "draft" && !a.accept) gate.violations.push(passesOver);
     const c = this.campaign();
     const manifest = c ? {
       manifestId: newId("cov"),
@@ -53213,8 +53241,8 @@ var CanonEngine = class {
         }
         this.setStatus("planning", "Planning\u2026");
         const fresh = !!userEntry && (lastIsUser || op === "regenerate" || op === "swipe");
-        const jumpTo = fresh && userInterp?.timeJumpTo && userInterp.timeJumpTo > clock ? userInterp.timeJumpTo : null;
-        const leapTo = fresh && userInterp?.leapTo && userInterp.leapTo > clock ? userInterp.leapTo : null;
+        const jumpTo = !this.settings.hostClock && fresh && userInterp?.timeJumpTo && userInterp.timeJumpTo > clock ? userInterp.timeJumpTo : null;
+        const leapTo = !this.settings.hostClock && fresh && userInterp?.leapTo && userInterp.leapTo > clock ? userInterp.leapTo : null;
         const prof = c.integration ? this.profileFor(null) : null;
         const prevGm = (() => {
           for (let k = entries.length - (continuing ? 2 : 1); k >= 0; k--) if (entries[k].role === "gm") return entries[k];
@@ -53471,13 +53499,14 @@ var CanonEngine = class {
             this.checkFences(fences, excludeLast);
           }
           const violations = [...review.gate.violations, ...review.gate.coverageGaps.map((g) => `Coverage gap: ${g}`)];
-          if (review.gate.asks.length && this.host.rule && !turn?.accept) {
-            const rulings = await this.host.rule(review.gate.asks);
+          const shown = review.gate.asks.filter((a) => !("time" in a) || a.by === "reply");
+          if (shown.length && this.host.rule && !turn?.accept) {
+            const rulings = await this.host.rule(shown);
             this.checkFences(fences, excludeLast);
-            review.gate.asks.forEach((a, k) => {
+            shown.forEach((a, k) => {
               if (!rulings[k] || rulings[k].ok !== false) return;
               const why = String(rulings[k].why || "it is not possible as things stand").slice(0, 300);
-              violations.push("time" in a ? `The reply moves time ("${a.quote.slice(0, 200)}"), and it cannot here: ${why}. The reply stays in the present moment of the scene.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
+              violations.push("time" in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
             });
           }
           trace.attempts.push({

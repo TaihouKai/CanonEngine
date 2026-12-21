@@ -180,9 +180,11 @@ export interface GateResult {
 
 /** Something the host decides, as a reply shows it coming about. change: a fact (EngineSettings.hostOwns), as an
  *  entry of the kernel writes a change (the host that carries it out can establish it as it stands), with the title
- *  of what happened when the reviewer filed it under something that happened. time: the time the reply's text reaches
- *  (EngineSettings.hostClock), for the host to move the clock to. quote: the reply's words for it. */
-export type Ask = { change: Change; quote: string; in?: string } | { time: number; quote: string };
+ *  of what happened when the reviewer filed it under something that happened. time: a later time (EngineSettings
+ *  .hostClock), for the host to move the clock to — the time the reply's text reaches (by reply), or the time the
+ *  player's message means to pass to while the reply stays before it (by player: nothing in the reply depends on
+ *  it, and the host is not asked to rule on it). quote: the words for it, of the reply or of the player's message. */
+export type Ask = { change: Change; quote: string; in?: string } | { time: number; quote: string; by: 'reply' | 'player' };
 const askChange = (d: FactDelta): Change => (d.op === 'set' ? { entity: d.entity_id, predicate: d.predicate, set: d.value } : d.op === 'unset' ? { entity: d.entity_id, predicate: d.predicate, clear: true }
   : d.op === 'add' ? { entity: d.entity_id, predicate: d.predicate, add: d.value as Id[] } : { entity: d.entity_id, predicate: d.predicate, drop: d.value as Id[] });
 
@@ -353,6 +355,8 @@ export function runGate(g: GateInput): GateResult {
   const transitionsByRef = new Map<string, FactDelta[]>();
   const looseDeltas: { d: FactDelta; quote: string }[] = [];
   const asks: Ask[] = [];
+  /** The reply's words for a change (for an ask). */
+  const wordsOf = new Map<FactDelta, string>();
   // Reviewer bookkeeping slips around HARD events (real-model finding): the HARD check names the
   // occurrence that fulfils it but that occurrence lacks pack_event_id, or a required outcome fact with
   // exactly the required value is filed under a sibling occurrence (or none). Re-file them; a different
@@ -369,8 +373,7 @@ export function runGate(g: GateInput): GateResult {
     const ds = checkDelta(t, 'transition');
     if (!ds) continue;
     for (const d of ds) {
-      // what the host decides is not taken from the reply: the host is asked, and establishes it itself
-      if (g.owned?.has(d.predicate)) { asks.push({ change: askChange(d), quote: t.quote!, ...(t.occurrence_ref && ev.occurrences.find((o) => o.ref === t.occurrence_ref) ? { in: ev.occurrences.find((o) => o.ref === t.occurrence_ref)!.title } : {}) }); continue; }
+      wordsOf.set(d, t.quote!);
       // (a fact can be a required outcome of several HARD events, e.g. a conflict starting and ending)
       const hardRef = [...hardOccRef].find(([hid]) => pendingHardMap.get(hid)!.event.outcomes.some((r) => deltaMeets(d, r)))?.[1];
       let ref = t.occurrence_ref;
@@ -607,6 +610,7 @@ export function runGate(g: GateInput): GateResult {
         const d: FactDelta = { op: pack.predicates.get(pred)?.value_type === 'entity_set' ? 'add' : 'set', entity_id: eid, predicate: pred, value };
         host.factsSetOrUnset.push(d);
         host.occurrences?.[0]?.outcome.push(d);
+        wordsOf.set(d, quote);
         warnings.push(`state claim "${quote.slice(0, 60)}" taken as a change this reply depicts: ${eid}.${pred}=${JSON.stringify(value)}`);
         return;
       }
@@ -964,6 +968,28 @@ export function runGate(g: GateInput): GateResult {
     if (own) { warnings.push(`asserted «${said}» shown as the player character's own act ("${own.quote}"): an attempt, not held`); continue; }
     // statements of the player character's own are no different (user, 2026-12-19: who the character is goes in the Persona)
     violations.push(`The reply makes «${said}» so because the player's message said it ("${c.quote}"), but the player's message establishes nothing of the world: it is what their character says, thinks and tries. Write the world as it was before the message — what the character does toward it is an attempt, and what they only state is not so (they may still say or believe it).`);
+  }
+  // What the host decides is not taken from the reply. Whatever way a change of such a fact came into this reply's
+  // records (a transition, a state the reply presupposes and an event of it explains, a holder long unrecorded), it
+  // comes out here as an ask: the host is asked, and establishes it itself. Up to here the reply was checked with its
+  // own changes in place (what it shows coming about, it may go on to describe as so). The original story's own
+  // outcomes, on an event this reply has happen, are the pack's and stay.
+  if (g.owned?.size) for (const r of records) {
+    const canon = r.packEventId ? pack.events.get(r.packEventId)?.outcomes || [] : [];
+    const stays = (d: FactDelta) => !g.owned!.has(d.predicate) || canon.some((o) => deltaMeets(d, o));
+    if (r.factsSetOrUnset.every(stays)) continue;
+    for (const d of r.factsSetOrUnset.filter((x) => !stays(x))) {
+      // (a "change" to what the fact already is asks nothing: live, "he pulls the key from his coat" filed as the key
+      // coming to the one who had it)
+      const cur = factAt(index.state, d.entity_id, d.predicate, { tick: Number.MAX_SAFE_INTEGER });
+      if (d.op === 'unset' ? !cur.known : d.op === 'set' ? cur.known && cur.value !== undefined && valuesEqual(cur.value, d.value) : applyChange(cur.known ? cur.value : undefined, d) === 'same') continue;
+      const change = askChange(d), key = JSON.stringify(change);
+      if (asks.some((a) => 'change' in a && JSON.stringify(a.change) === key)) continue;
+      const title = r.occurrences?.[0]?.title;
+      asks.push({ change, quote: wordsOf.get(d) || looseDeltas.find((x) => x.d === d)?.quote || title || r.summary, ...(title ? { in: title } : {}) });
+    }
+    r.factsSetOrUnset = r.factsSetOrUnset.filter(stays);
+    for (const o of r.occurrences || []) o.outcome = o.outcome.filter(stays);
   }
   const held = uniq(violations);
   return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities, asks };

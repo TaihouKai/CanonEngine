@@ -1812,8 +1812,10 @@ type AtOrNow<E> = E extends unknown ? Omit<E, "at"> & {
 export type HostEntry = AtOrNow<Entry>;
 /** Something the host decides, as a reply shows it coming about. change: a fact (EngineSettings.hostOwns), as an
  *  entry of the kernel writes a change (the host that carries it out can establish it as it stands), with the title
- *  of what happened when the reviewer filed it under something that happened. time: the time the reply's text reaches
- *  (EngineSettings.hostClock), for the host to move the clock to. quote: the reply's words for it. */
+ *  of what happened when the reviewer filed it under something that happened. time: a later time (EngineSettings
+ *  .hostClock), for the host to move the clock to — the time the reply's text reaches (by reply), or the time the
+ *  player's message means to pass to while the reply stays before it (by player: nothing in the reply depends on
+ *  it, and the host is not asked to rule on it). quote: the words for it, of the reply or of the player's message. */
 export type Ask = {
 	change: Change;
 	quote: string;
@@ -1821,6 +1823,7 @@ export type Ask = {
 } | {
 	time: number;
 	quote: string;
+	by: "reply" | "player";
 };
 /** What a model answered. finish: the provider's reason the text ended ("length": cut off by the token limit). */
 export interface Completion {
@@ -1977,8 +1980,9 @@ export interface Game {
 	}): Promise<Advanced>;
 	/** Something the player writes, and the world's reply. asks: what the reply shows coming about of the things the
 	 *  program decides (owns, keepsTime), which it let stand (rule): for it to carry out and establish, or to answer by
-	 *  advance. A turn that comes to no reply throws (the message stays in the record; the same call again writes the
-	 *  reply). */
+	 *  advance. settled: the original events the reply itself had happen or not (a scene played one out), as advance
+	 *  gives them. A turn that comes to no reply throws (the message stays in the record; the same call again writes
+	 *  the reply). */
 	say(input: {
 		id: string;
 		text: string;
@@ -1986,6 +1990,7 @@ export interface Game {
 	}): Promise<{
 		reply: string;
 		asks: Ask[];
+		settled: Advanced["settled"];
 	}>;
 	/** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). */
 	godMode(on?: boolean): Promise<boolean>;

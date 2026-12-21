@@ -140,7 +140,7 @@ describe('a game driven by a program', () => {
     x.model.draft('You read in the library until six. [RA6]');
     x.model.on('evaluate', (i) => String(i.candidate).includes('[RA6]'), { scene_end: at(1, 18, 0), time_evidence: [{ quote: 'until six', kind: 'now', at: at(1, 18, 0) }] });
     const r = await x.g.say({ id: 'u1', text: 'I read in the library until six.' });
-    expect(r.asks).toEqual([{ time: tick(1, 18, 0), quote: 'until six' }]);
+    expect(r.asks).toEqual([{ time: tick(1, 18, 0), quote: 'until six', by: 'reply' }]);
     expect(query.now(x.w())).toBe(tick(1, 16, 0));
     expect((await x.g.advance({ id: 'c1', to: (r.asks[0] as { time: number }).time })).now).toBe(tick(1, 18, 0));
   });

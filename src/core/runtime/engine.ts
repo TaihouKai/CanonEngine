@@ -790,23 +790,28 @@ export class CanonEngine {
    *  any message, and the reply is published through the host. asks: what the reply shows coming about of the things
    *  the host decides (settings.hostOwns, hostClock), which the host let stand: for the host to carry out and
    *  establish. A turn that comes to no reply throws what stopped it; the message stays in the record, and the same
-   *  call again writes the reply. The same id after its reply was kept gives that reply again. */
-  async say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string; asks: Ask[] }> {
+   *  call again writes the reply. The same id after its reply was kept gives that reply again. settled: the original
+   *  events the reply itself had happen or not (the scene played one out). */
+  async say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string; asks: Ask[]; settled: { event: Id; title: string; disposition: string }[] }> {
     const c = this.campaign();
     if (!c || !c.enabled) throw new EngineError('invalid_input', 'No game is open.');
     if (this.opActive) throw new EngineError('busy', 'A reply is being written; call again when it is done.');
     if (typeof input?.text !== 'string' || !input.text.trim()) throw new EngineError('invalid_input', 'say: "text" is a text');
-    const asksOf = (messageId: string) => this.current?.replay.applied.find((a) => a.interp.role === 'gm' && a.interp.messageId === messageId)?.interp.asks || [];
+    const kept = (messageId: string, reply: string) => {
+      const interp = this.current?.replay.applied.find((a) => a.interp.role === 'gm' && a.interp.messageId === messageId)?.interp;
+      const pack = this.current?.index.pack;
+      return { reply, asks: interp?.asks || [], settled: (interp?.records || []).filter((r) => r.packEventId && r.disposition).map((r) => ({ event: r.packEventId!, title: pack?.events.get(r.packEventId!)?.title || '', disposition: r.disposition! })) };
+    };
     const record = this.host.readTranscript();
     const at = record.findIndex((e) => e.role === 'user' && e.messageId === input.id);
     if (at < 0) await this.appendEntry({ role: 'user', id: input.id, text: input.text, ...(input.speaksFor ? { speaksFor: input.speaksFor } : {}) });
-    else if (record[at + 1]?.role === 'gm') { await this.exclusive(() => this.reconcileInner('say', { allowModel: false })); return { reply: record[at + 1].text, asks: asksOf(record[at + 1].messageId) }; }
+    else if (record[at + 1]?.role === 'gm') { await this.exclusive(() => this.reconcileInner('say', { allowModel: false })); return kept(record[at + 1].messageId, record[at + 1].text); }
     else if (at !== record.length - 1) throw new EngineError('invalid_input', `say: "${input.id}" was left without a reply and the record has moved on; write it under a new id`);
     const ok = await this.runOperation('normal');
     const after = this.host.readTranscript();
     const last = after[after.length - 1];
     if (!ok || last?.role !== 'gm') throw new EngineError((this.status.errorKind as EngineError['kind']) || (this.status.phase === 'idle' ? 'cancelled' : 'provider_failure'), this.status.message || 'the turn came to no reply');
-    return { reply: last.text, asks: asksOf(last.messageId) };
+    return kept(last.messageId, last.text);
   }
 
   private transcriptFor(opts: { excludeLastAssistant?: boolean }): SourceEntry[] {
@@ -1122,6 +1127,9 @@ export class CanonEngine {
         for (const f of s.facts || []) {
           const p = pack.predicates.get(f.predicate);
           if (!p || !index.entityExists(f.entity_id)) continue;
+          // what the host decides is not so because the player wrote it, 上帝模式 or not: it stays what they mean to
+          // bring about, and the reply that shows it is the host's to rule on
+          if (this.owned().has(f.predicate)) continue;
           // configuration conflict: a literal assertion against an already-due HARD outcome
           const hardDueConflict = due.some((h) => h.event.outcomes.some((o) => o.entity_id === f.entity_id && o.predicate === f.predicate && !valuesEqual(o.value, f.value)));
           if (hardDueConflict) {
@@ -1217,7 +1225,8 @@ export class CanonEngine {
     const prevPresent = prevGm ? interpretationsFor(this.campaign()!.interpretations, baseKey(prevGm))[0]?.present || [] : [];
     // the reply to a time leap is checked with the leap staged again (its plan and the canon events it crosses)
     const uInterp = userEntry ? interpretationsFor(this.campaign()!.interpretations, baseKey(userEntry)).find((x) => x.role === 'user') : null;
-    const leapTo = uInterp?.leapTo && uInterp.leapTo > r.state.clock.lo && entries[idx - 1]?.role === 'user' ? uInterp.leapTo : null;
+    // (the host keeps time: no reply leaps; the time the player means to pass to is an ask, see reviewCandidate)
+    const leapTo = !this.settings.hostClock && uInterp?.leapTo && uInterp.leapTo > r.state.clock.lo && entries[idx - 1]?.role === 'user' ? uInterp.leapTo : null;
     const lp = leapTo ? await this.stageLeap(index, userEntry!, leapTo, uInterp?.leapFinal ?? null, signal, 'reconcile') : null;
     const rIndex = lp ? lp.index : index;
     const review = await this.reviewCandidate({
@@ -1775,11 +1784,22 @@ export class CanonEngine {
     }
     // The host keeps time: the reply moves none. What its text says of time (a time reached, an amount that passes:
     // the checked evidence alone, no estimate) is an ask for the host.
-    let timeAsk: Ask | null = null;
-    if (this.settings.hostClock && !a.leapTo && !evaluation.flashback) {
+    let timeAsk: Ask | null = null, passesOver: string | null = null;
+    if (this.settings.hostClock && !evaluation.flashback) {
+      // (of the reply's own words: an item quoted from the player's message is what the player means, below)
+      const own = told.items.filter((x) => quoteInText(x.quote, a.text));
       let reached = tick, quote = '';
-      for (const x of told.items) { const t = x.kind === 'now' ? x.lo : reached + x.minutes; if (t > reached) quote = x.quote; reached = Math.max(reached, t); }
-      if (reached > tick) timeAsk = { time: reached, quote };
+      for (const x of own) { const t = x.kind === 'now' ? x.lo : reached + x.minutes; if (t > reached) quote = x.quote; reached = Math.max(reached, t); }
+      // the time the player's message means to pass to (read when the message was: a wait, a journey, a night's sleep)
+      const said = a.userEntry ? interpretationsFor(this.campaign()!.interpretations, baseKey(a.userEntry)).find((x) => x.role === 'user') : undefined;
+      const meant = said?.leapTo ?? said?.timeJumpTo ?? 0;
+      if (reached > tick) {
+        timeAsk = { time: reached, quote, by: 'reply' };
+        // the reply's text runs past something the world has for a player character: time will stop there when the
+        // host moves it, and the text would have told a stretch that did not pass
+        const stop = firstStop(index, tick, reached);
+        if (stop) passesOver = `The reply passes over ${formatTick(stop.at)} ("${quote.slice(0, 200)}"), and it cannot: at that time something reaches the player character, which this reply does not tell. End the reply before that time, in the present of the scene; do not say what is coming.`;
+      } else if (meant > tick) timeAsk = { time: meant, quote: said?.intents?.find((x) => x.summary.startsWith('[time_proposal]'))?.quote || this.ooc(a.userEntry?.text).story.slice(0, 200), by: 'player' };
       evaluation.scene_end = null;
     }
     const gate = runGate({
@@ -1793,6 +1813,7 @@ export class CanonEngine {
     gate.warnings.push(...told.warnings);
     gate.timeBound = this.settings.hostClock ? null : settled.bound;
     if (timeAsk) gate.asks.push(timeAsk);
+    if (passesOver && a.mode === 'draft' && !a.accept) gate.violations.push(passesOver);
     const c = this.campaign();
     const manifest: CoverageManifest | null = c ? {
       manifestId: newId('cov'), sessionId: c.sessionId, branchId: c.branchId, revision: c.revision, sourcePrefixHash: a.fences?.sourcePrefixHash || this.current?.replay.fingerprint || '',
@@ -2082,10 +2103,10 @@ export class CanonEngine {
         // Planning (rolling, bounded) and, in parallel, how the world reacts to the player (separate goals).
         this.setStatus('planning', 'Planning…');
         const fresh = !!userEntry && (lastIsUser || op === 'regenerate' || op === 'swipe');
-        const jumpTo = fresh && userInterp?.timeJumpTo && userInterp.timeJumpTo > clock ? userInterp.timeJumpTo : null;
+        const jumpTo = !this.settings.hostClock && fresh && userInterp?.timeJumpTo && userInterp.timeJumpTo > clock ? userInterp.timeJumpTo : null;
         // a time leap ({{time_leap:…}}): no world reaction, companions or quiet-day job this turn (the leap plan covers
         // the time in between, and the landing scene starts fresh)
-        const leapTo = fresh && userInterp?.leapTo && userInterp.leapTo > clock ? userInterp.leapTo : null;
+        const leapTo = !this.settings.hostClock && fresh && userInterp?.leapTo && userInterp.leapTo > clock ? userInterp.leapTo : null;
         const prof = c.integration ? this.profileFor(null) : null;
         const prevGm = (() => { for (let k = entries.length - (continuing ? 2 : 1); k >= 0; k--) if (entries[k].role === 'gm') return entries[k]; return null; })();
         const prevGmInterp = prevGm ? interpretationsFor(c.interpretations, baseKey(prevGm))[0] : null;
@@ -2321,13 +2342,15 @@ export class CanonEngine {
           }
           const violations = [...review.gate.violations, ...review.gate.coverageGaps.map((g) => `Coverage gap: ${g}`)];
           // what the reply shows of the facts the host decides: the host rules on each before the reply is kept
-          if (review.gate.asks.length && this.host.rule && !turn?.accept) {
-            const rulings = await this.host.rule(review.gate.asks);
+          // (what the player's message means to pass to, with the reply before it, is the host's to answer afterwards)
+          const shown = review.gate.asks.filter((a) => !('time' in a) || a.by === 'reply');
+          if (shown.length && this.host.rule && !turn?.accept) {
+            const rulings = await this.host.rule(shown);
             this.checkFences(fences, excludeLast);
-            review.gate.asks.forEach((a, k) => {
+            shown.forEach((a, k) => {
               if (!rulings[k] || rulings[k].ok !== false) return;
               const why = String(rulings[k].why || 'it is not possible as things stand').slice(0, 300);
-              violations.push('time' in a ? `The reply moves time ("${a.quote.slice(0, 200)}"), and it cannot here: ${why}. The reply stays in the present moment of the scene.`
+              violations.push('time' in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.`
                 : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
             });
           }

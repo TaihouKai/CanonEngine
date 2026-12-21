@@ -95,9 +95,10 @@ export interface Game {
   advance(input: { id: string; to: number }): Promise<Advanced>;
   /** Something the player writes, and the world's reply. asks: what the reply shows coming about of the things the
    *  program decides (owns, keepsTime), which it let stand (rule): for it to carry out and establish, or to answer by
-   *  advance. A turn that comes to no reply throws (the message stays in the record; the same call again writes the
-   *  reply). */
-  say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string; asks: Ask[] }>;
+   *  advance. settled: the original events the reply itself had happen or not (a scene played one out), as advance
+   *  gives them. A turn that comes to no reply throws (the message stays in the record; the same call again writes
+   *  the reply). */
+  say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled'] }>;
   /** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). */
   godMode(on?: boolean): Promise<boolean>;
   /** Stop the call under way (it throws cancelled). */
