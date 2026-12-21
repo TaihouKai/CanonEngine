@@ -1,5 +1,6 @@
-// The game master's standing instructions in the web host (in SillyTavern they come from the user's card and preset).
-// Setting-agnostic: what the world is comes from the pack, Canon Engine's context and the player's world notes.
+// The game master's standing instructions for a host that has none of its own (in SillyTavern they come from the user's
+// card and preset): the web host and RecordHost. Setting-agnostic: what the world is comes from the pack, Canon Engine's
+// context and the player's world notes.
 
 export const GM_PROMPT_ZH = `你是这场互动故事的主持人（GM）。只依据可见的对话、Canon Engine 提供的数据、玩家的人设与世界说明和玩家输入来写剧情；不得假设上下文之外存在隐藏记忆或后台世界模拟。
 

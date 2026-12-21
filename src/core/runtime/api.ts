@@ -1,0 +1,149 @@
+// Canon Engine runtime: a game on a world that has an original story (a history pack), for any program — a chat, a 2D
+// game, a simulation with no screen. The program drives the world through a Game: what the player writes, what the
+// program establishes by itself, time it moves; it reads the world with the kernel's queries. The engine keeps the
+// game's record, keeps the original story's fixed events true, has the world answer, and settles what the story
+// crosses.
+//
+// This file is a public entry point, as kernel/api.ts is: what it exports is the runtime's interface, versioned with
+// the kernel's by API_VERSION, built as dist/canon-runtime.mjs. It brings the kernel's whole interface with it (a
+// game's world is a kernel State: query.* reads it; what a program establishes is written in the kernel's entries).
+import { CanonEngine, type EngineSettings } from './engine';
+import { EngineError, type Id, type State } from '../kernel';
+import { validatePackText } from '../game/pack';
+import type { Ask } from './gate';
+import type { Advance } from './advance';
+import type { HostEntry } from './types';
+import { RecordHost, type RecordItem, type Ruling } from './record-host';
+import type { Complete } from './chat-model';
+
+export * from '../kernel/api';
+export type { RecordItem, Ruling } from './record-host';
+export { chatCompletions, type Complete, type Completion, type Connection } from './chat-model';
+export type { ChatMsg, TaskName } from './model';
+export type { HostEntry } from './types';
+export type { Ask } from './gate';
+export type { Advance, Stop } from './advance';
+export { GM_PROMPT_EN, GM_PROMPT_ZH } from './gm-prompt';
+
+/** A player character, in the player's own words: who they are in this world (read once, at the start). Several: each
+ *  after the first has a key (a stable id of the caller's), and may name who controls it. */
+export interface Player { name: string; description: string; key?: string; controller?: string }
+
+export interface GameOptions {
+  /** The model: one request to a chat model, returning the answer (chatCompletions makes one for any
+   *  OpenAI-compatible API). */
+  complete: Complete;
+  /** The facts this program decides, by predicate id: a reply cannot establish a change of one. It comes out as an
+   *  ask (see rule, and Game.say). */
+  owns?: Id[];
+  /** This program keeps time: a reply moves none. The time a reply's text reaches is an ask (see rule, and Game.say). */
+  keepsTime?: boolean;
+  /** The program's ruling on what a reply shows coming about of the things it decides, before the reply is kept: for
+   *  each ask, in order, whether it can come about as shown. Nothing is carried out here. A refused ask sends the
+   *  reply back to be written again with the reason. Without it every ask stands. */
+  rule?: (asks: Ask[]) => Ruling[] | Promise<Ruling[]>;
+  /** Called with the whole game as one text whenever it changed; it returns when the text is durable, and throws
+   *  when it could not be written (the call that caused the save then fails). */
+  onSave?: (saved: string) => void | Promise<void>;
+  /** The game master's standing instructions for the replies (default: GM_PROMPT_EN). */
+  gm?: string;
+  /** Notes about the world, given to every reply beside the engine's context. */
+  notes?: string;
+  /** How long a reply should be, in words for the model ("about 300 words"); default: the model's own. */
+  replyLength?: string;
+  /** How many of the latest messages a reply is given word for word (default 40; what happened before is in the
+   *  engine's context). */
+  recent?: number;
+  /** The most tokens of one reply (default 4096). */
+  replyTokens?: number;
+  /** How many times a reply that was sent back is written again before the turn fails (default 2). */
+  maxRepairs?: number;
+  /** Time limits of one question to the model and of one reply, in milliseconds (default 300000 each). */
+  questionTimeoutMs?: number;
+  replyTimeoutMs?: number;
+  log?: (level: 'info' | 'warn' | 'error' | 'debug', msg: string, data?: unknown) => void;
+}
+
+/** The result of Game.advance: the time asked for, the time reached (also now), what stopped time before the time
+ *  asked for, and the original events settled on the way. */
+export type Advanced = Advance & { now: number; settled: { event: Id; title: string; disposition: string }[] };
+
+/** A game: a world with an original story, driven by a program. Every call that adds to the record takes an id of
+ *  the caller's own: the same id again is the same thing said twice, and counts once — a call that failed is taken
+ *  up by calling it again. Calls are taken one after another; a call while a reply is being written throws busy. */
+export interface Game {
+  /** A new game on a history pack (its text), at a time of the pack's calendar (ticks: minutes), for these player
+   *  characters: each is read into the world (with the model) and has an id in it from then on (players). */
+  start(pack: string, o: { at: number; players: Player[]; origin?: { y: number; m: number; d: number } | null }): Promise<void>;
+  /** Continue a saved game (what onSave was given, or saved()) on its pack: the same text the game was started on. */
+  resume(pack: string, saved: string): Promise<void>;
+  /** The whole game as one text; null: no game. */
+  saved(): string | null;
+  /** The world as it stands, for the kernel's queries; null: no game. */
+  world(): State | null;
+  /** The player characters' ids in the world, in the order they were given. */
+  players(): Id[];
+  /** The record: what was written, established and moved, in order. */
+  record(): RecordItem[];
+  /** What the program establishes by itself, in the kernel's entries (each at the time it gives, or now; none later
+   *  than now): read by code, no model. taken false: this id was established already. An entry that does not fit
+   *  throws invalid_input, and nothing is added. */
+  establish(input: { id: string; entries: HostEntry[] }): Promise<{ taken: boolean; now: number }>;
+  /** Time moves to `to`, or less far: to the first thing the world has for a player character (stopped). The
+   *  original events whose time passes are settled away from the player (settled). A judgement that fails makes the
+   *  call fail, and time has not moved. */
+  advance(input: { id: string; to: number }): Promise<Advanced>;
+  /** Something the player writes, and the world's reply. asks: what the reply shows coming about of the things the
+   *  program decides (owns, keepsTime), which it let stand (rule): for it to carry out and establish, or to answer by
+   *  advance. A turn that comes to no reply throws (the message stays in the record; the same call again writes the
+   *  reply). */
+  say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string; asks: Ask[] }>;
+  /** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). */
+  godMode(on?: boolean): Promise<boolean>;
+  /** Stop the call under way (it throws cancelled). */
+  cancel(): void;
+  /** What the engine is doing now, in words (empty: nothing), for a progress line. */
+  doing(): string;
+  /** Be told whenever doing() changed; returns the function that ends it. */
+  onChange(fn: () => void): () => void;
+}
+
+/** A game for this program. */
+export function createGame(o: GameOptions): Game {
+  const host = new RecordHost({ complete: o.complete, rule: o.rule, onSave: o.onSave, gm: o.gm, notes: o.notes, recent: o.recent, draftTokens: o.replyTokens, log: o.log });
+  const settings: Partial<EngineSettings> = { hostOwns: o.owns || [], hostClock: !!o.keepsTime };
+  if (o.replyLength !== undefined) settings.replyLength = o.replyLength;
+  if (o.maxRepairs !== undefined) settings.maxRepairs = o.maxRepairs;
+  if (o.questionTimeoutMs !== undefined) settings.taskTimeoutMs = o.questionTimeoutMs;
+  if (o.replyTimeoutMs !== undefined) settings.draftTimeoutMs = o.replyTimeoutMs;
+  const engine = new CanonEngine(host, settings);
+  const working = ['idle', 'error', 'conflict', 'disabled'];
+  return {
+    async start(pack, s) {
+      if (!Number.isInteger(s?.at)) throw new EngineError('invalid_input', 'start: "at" is a whole number of ticks');
+      host.begin(s.players || []);
+      await engine.onChatLoaded();
+      await engine.bind(pack, { startTick: s.at, originDate: s.origin ?? null, mode: 'new' });
+      await engine.readPlayers();
+    },
+    async resume(pack, saved) {
+      const r = validatePackText(pack);
+      if (!r.ok || !r.loaded) throw new EngineError('invalid_pack', r.errors.map((e) => `${e.path}: ${e.message}`).join('\n'));
+      host.load(saved);
+      if (host.getCampaign()!.packHash !== r.loaded.hash) throw new EngineError('pack_missing', 'resume: this is not the pack the saved game was started on');
+      host.holdPack(r.loaded.hash, pack);
+      await engine.onChatLoaded();
+    },
+    saved: () => (host.getCampaign() ? host.saved() : null),
+    world: () => engine.world(),
+    players: () => [...(engine.current?.index.playerIds || [])],
+    record: () => host.entries(),
+    establish: (input) => engine.establish(input),
+    advance: (input) => engine.advance(input),
+    say: (input) => engine.say(input),
+    async godMode(on) { if (on !== undefined) await engine.setGodMode(on); return engine.godMode(); },
+    cancel: () => engine.cancel(),
+    doing: () => (working.includes(engine.status.phase) ? '' : engine.status.message || engine.status.phase),
+    onChange: (fn) => engine.onChange(fn),
+  };
+}

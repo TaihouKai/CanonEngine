@@ -62,8 +62,10 @@ const HALF_DAY = 720;
 /** Half a day of this calendar (a world without days has none: nothing is "after midnight"). */
 const halfDay = (cal: Calendar): number => (cal.day ? cal.day / 2 : Infinity);
 
-/** Clock times written in a text, as minutes on a 12-hour dial ("八点二十" 500, "11:30 pm" 690, "三点半" 210). Only used
- *  to check the clock an item gives against its own quote; it decides nothing about whether the time is reached. */
+/** Clock times written in a text, as minutes on a 12-hour dial ("八点二十" 500, "11:30 pm" 690, "三点半" 210, "nearly
+ *  ten" 600, "half past nine" 570). An hour in words or bare digits counts only where the words say it is a time of
+ *  day ("until six", "at ten at night"; not "ten minutes", "at ten paces"). Used to check the clock an item gives
+ *  against its own quote; it decides nothing about whether the time is reached. */
 export function dialClocks(text: string): number[] {
   const t = String(text).normalize('NFKC');
   const out: number[] = [];
@@ -80,6 +82,17 @@ export function dialClocks(text: string): number[] {
   const N = '[零〇一二两三四五六七八九十0-9]{1,3}';
   for (const m of t.matchAll(new RegExp(`(${N})点(?:(半)|(一刻)|(三刻)|零?(${N})分?)?`, 'g'))) push(num(m[1]), m[2] ? 30 : m[3] ? 15 : m[4] ? 45 : m[5] ? num(m[5]) : 0);
   for (const m of t.matchAll(/\b(\d{1,2})\s*(?:o'?clock|a\.?m\.?|p\.?m\.?)/gi)) push(Number(m[1]), 0);
+  const EN: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+  const H = `${Object.keys(EN).join('|')}|\\d{1,2}`, hour = (s: string): number => EN[s.toLowerCase()] ?? Number(s);
+  const dial = (h: number, min: number) => { if (h >= 1 && h <= 24) out.push((((h % 12) * 60 + min) % HALF_DAY + HALF_DAY) % HALF_DAY); };
+  const parts = new Set<number>();
+  for (const m of t.matchAll(new RegExp(`\\b(half|quarter) (past|to) (${H})\\b`, 'gi'))) { dial(hour(m[3]), (m[1].toLowerCase() === 'half' ? 30 : 15) * (m[2].toLowerCase() === 'past' ? 1 : -1)); parts.add(m.index! + m[0].length); }
+  for (const m of t.matchAll(new RegExp(`\\b(${Object.keys(EN).join('|')})\\s*o'?clock`, 'gi'))) dial(hour(m[1]), 0);
+  // an hour a word of time leads to, with nothing counted after it
+  for (const m of t.matchAll(new RegExp(`\\b(?:nearly|almost|about|around|at|by|until|till|past|gone|towards?|before|after|struck|strikes) (${H})(?=\\s*(?:$|[^\\sa-z0-9:：]|(?:when|sharp|at night|in the (?:morning|evening|afternoon))\\b))`, 'gi'))) {
+    if (!parts.has(m.index! + m[0].length)) dial(hour(m[1]), 0);
+  }
+  for (const m of t.matchAll(/\b(noon|midday|midnight)\b/gi)) dial(12, 0);
   return out;
 }
 
@@ -124,8 +137,9 @@ const tickOf = (t: unknown, cal: Calendar): number | null => {
 };
 
 /** The reader's items checked against the text (`before`: a text that came just before it and is read with it, such
- *  as the message a reply answers). An item whose quote is in neither text, whose clock is not the one its quote
- *  writes, or whose minutes are not a written amount of time, is left out (and said so): it then lifts nothing. On a
+ *  as the message a reply answers). An item whose quote is in neither text, or whose minutes are not a written amount
+ *  of time, is left out (and said so): it then lifts nothing. A time reached whose clock is not the one its quote
+ *  writes is read as the clock the quote writes, at its first reading from the current time on. On a
  *  calendar that is not the standard one, clocks and amounts as people write them cannot be read by code: only the
  *  quote is checked. */
 export function checkTimeEvidence(list: unknown, replyText: string, playerText: string, clockTick: number, cal: Calendar = STANDARD_CALENDAR, words: { text: string; before: string } = TEXTS): { items: CheckedTime[]; mentioned: string[]; warnings: string[] } {
@@ -153,14 +167,23 @@ export function checkTimeEvidence(list: unknown, replyText: string, playerText: 
       lo ??= hi!; hi ??= lo;
       if (hi < lo) [lo, hi] = [hi, lo];
       ({ lo, hi } = pastMidnight(lo, hi, clockTick, cal) ?? { lo, hi });
+      if (hi < clockTick - (cal.hour ?? Math.round(cal.scene / 3))) { warnings.push(`time evidence 「${quote}」 (now) left out: ${label(hi)} is before the current time ${label(clockTick)}`); continue; }
       const clocks = standard ? dialClocks(quote) : [];
       const fits = (c: number) => {
         if (hi! - lo! >= HALF_DAY) return true;
         const off = (((c - lo!) % HALF_DAY) + HALF_DAY) % HALF_DAY;
         return off <= hi! - lo! + CLOCK_TOLERANCE || off >= HALF_DAY - CLOCK_TOLERANCE;
       };
-      if (clocks.length && !clocks.some(fits)) { warnings.push(`time evidence 「${quote}」 (now) left out: ${label(lo)}–${label(hi)} is not the clock it writes`); continue; }
-      if (hi < clockTick - (cal.hour ?? Math.round(cal.scene / 3))) { warnings.push(`time evidence 「${quote}」 (now) left out: ${label(hi)} is before the current time ${label(clockTick)}`); continue; }
+      if (clocks.length && !clocks.some(fits)) {
+        // The time given is not the clock the quote writes. One clock in the quote: the time is that clock, at its
+        // first reading from the current time on (live: "It is nearly ten" at 20:30 given as 23:30). Several: no
+        // telling which is reached, and the item is left out.
+        if (new Set(clocks).size !== 1) { warnings.push(`time evidence 「${quote}」 (now) left out: ${label(lo)}–${label(hi)} is not the clock it writes`); continue; }
+        let t = clockTick - (((clockTick % HALF_DAY) + HALF_DAY) % HALF_DAY) + clocks[0];
+        if (t < clockTick - CLOCK_TOLERANCE) t += HALF_DAY;
+        warnings.push(`time evidence 「${quote}」 (now): given as ${label(lo)}–${label(hi)}, which is not the clock it writes; read as ${label(t)}`);
+        lo = hi = t;
+      }
       items.push({ pos, quote, kind: 'now', lo: Math.max(lo, clockTick), hi: Math.max(hi, clockTick), minutes: 0 });
     } else {
       const minutes = Math.round(Number(e.minutes));

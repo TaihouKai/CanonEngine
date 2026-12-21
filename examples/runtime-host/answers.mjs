@@ -1,0 +1,91 @@
+// The model of the example when no real one is connected: written answers, so that the run costs nothing and comes
+// out the same every time. The engine asks a model two kinds of things: to write a reply of the world (story), and
+// its own questions about a text (each a task, answered in JSON). Here the replies are the lines below, and each
+// question gets the plainest valid answer ("nothing found") except where this story needs one.
+const D = (day, h, m = 0) => ({ day, minute: h * 60 + m });
+const at = (day, h, m = 0) => ({ lo: D(day, h, m), hi: D(day, h, m), precision: 'minute' });
+
+// what the game master "writes", in the order the example asks
+const replies = [
+  // 1. the watchman is talked round, and opens the gate (the program will rule that it cannot be)
+  'Mr. Tobe looks up the dark road, then at you. "Ten minutes. Not one more." He takes the key from his coat and swings the gate open.',
+  // 2. written again after the ruling: he agrees, and the key breaks
+  'Mr. Tobe looks up the dark road, then at you. "Ten minutes. Not one more." He fits the old key and turns it; it snaps in the lock. He stares at the stump in his hand. The gate stays shut.',
+  // 3. waiting
+  'You sit down on the low wall by the gate with Mr. Tobe and wait until ten. The lamps of the town go out one by one below.',
+];
+
+// what the reviewer "reads" in each of them: when it ends, what happened in it, which facts it changes
+const read = [
+  { has: 'swings the gate open', answer: { scene_end: at(1, 20, 35),
+    occurrences: [{ ref: 'o1', title: 'Mr. Tobe opens the gate for Yui', account: 'Mr. Tobe agrees to let Yui out for ten minutes and opens the school gate after hours.', actors: ['tobe'], quote: 'swings the gate open', origin: 'gm' }],
+    transitions: [{ op: 'set', entity_id: 'gate', predicate: 'open', value: true, until: 'lasting', quote: 'swings the gate open', occurrence_ref: 'o1' }] } },
+  { has: 'snaps in the lock', answer: { scene_end: at(1, 20, 35),
+    occurrences: [{ ref: 'o1', title: 'Mr. Tobe agrees to let Yui out, and the key breaks', account: 'Mr. Tobe agrees to let Yui out for ten minutes; the old key breaks in the lock of the school gate.', actors: ['tobe'], quote: 'it snaps in the lock', origin: 'gm' }] } },
+  { has: 'wait until ten', answer: { scene_end: at(1, 22, 0), time_evidence: [{ quote: 'wait until ten', kind: 'now', at: at(1, 22, 0) }] } },
+];
+
+function nothing(task, input) {
+  switch (task) {
+    case 'profile': return { player: { name: input.persona?.name || 'player', aliases: [], summary: 'A second-year boarder at Linden Hall, new this term; shares a room with Sora Minami.', public_identity: 'a second-year boarder' }, affiliations: [], places: [], resources: [], goals: [], relationships: [], knowers: [], uncertain: [] };
+    case 'extract_user': return { statements: [], references: [], scene_entities: [] };
+    case 'discover': return { references: [], claims: [] };
+    case 'evaluate': {
+      const now = input.current_time ? { day: input.current_time.day, minute: input.current_time.minute } : D(0, 8);
+      return { decision: 'retain', scene_end: { lo: now, hi: now, precision: 'minute' }, flashback: false,
+        claim_checks: (input.claims || []).map((c) => ({ claim_id: c.id, verdict: 'consistent', record_ids: [], note: '' })),
+        transitions: [], occurrences: [], state_claims: [], player_actions: [], step_enactments: [], new_entities: [], violations: [],
+        hard_checks: (input.due_hard || []).map((h) => ({ event_id: h.event_id, status: 'not_due', occurrence_ref: null, quote: null })), scene_entities: [], summary: '' };
+    }
+    case 'integrate': return { assessments: [], opportunities: [] };
+    case 'foreknow': return { judgements: [] };
+    case 'world_check': return { items: [], additions: [] };
+    case 'mind': return { minds: [] };
+    case 'affiliations': return { organizations: [] };
+    case 'relate': return { pairs: [] };
+    case 'persona_abilities': return { abilities: [], setting: [] };
+    case 'setting_touch': return { touched: [] };
+    case 'setting_holder': return { theirs: true };
+    case 'setting_meant': return { meant: false };
+    case 'address_uses': return { uses: [] };
+    case 'address_said': return { said: [] };
+    case 'world_changes': return { world_changes: [] };
+    // an event of the original story whose time has come while the game stands differently from the original: does it
+    // still happen? Here the one such event is Sora's return to a gate whose key has broken.
+    case 'adjudicate': {
+      const c = input.candidate || {};
+      if (c.id === 'sora-reported') return { adjudications: [{ event_id: c.id, decision: 'occurred', time: null, actors: ['sora', 'arai', 'tobe'], causes: [], plan_step_ids: [],
+        account: 'Sora comes back up the road to a gate that will not open. Mr. Tobe has to ring the boarding house for the spare key, and it is Ms. Arai who brings it down; she puts Sora on report at the gate.',
+        effects: [{ op: 'set', entity_id: 'sora', predicate: 'on_report', value: true, until: 'lasting' }], reason: 'The broken key keeps Sora out longer and brings the warden to the gate; she is found out all the same.' }] };
+      return { adjudications: [{ event_id: c.id, decision: 'occurred', time: null, account: c.required_description || c.original_summary || c.title, actors: c.entities || [], causes: [], effects: (c.original_outcomes || []).map((o) => ({ op: 'set', entity_id: o.entity_id, predicate: o.predicate, value: o.value })), plan_step_ids: [], reason: 'Nothing in the game stands against it.' }] };
+    }
+    // how the world gets to the story's fixed events from here: one plain step toward each
+    case 'plan': return { rationale: 'written', protected_anchor_ids: (input.protected_hard_detailed || []).map((h) => h.id), assumptions: [], risks: [], mode: input.allowed_mode || 'NORMAL', inadequacy_note: input.forced_reason || '',
+      steps: (input.protected_hard_detailed || []).map((h, i) => ({ step_id: `s${i + 1}`, actors: [], targets: [], earliest: h.earliest, latest: h.latest, prerequisites: [], action: `what leads to "${h.id}" goes on as in the original story`, intended_effects: [], visibility: 'secret', knowers: [], depends_on: [], means: 'ordinary', serves_anchor: h.id, requires_player_consent: false })) };
+    case 'digest': return { groups: [] };
+    case 'combat_fill': return { people: [] };
+    case 'impact': return { changed: [], affected_anchors: [], affected_steps: [], scope: 'local', severity: 'none', replan: false, explanation: 'written' };
+    default: throw new Error(`examples/runtime-host/answers.mjs has no written answer for the question "${task}"; connect a real model (MODEL_URL, MODEL_KEY, MODEL_NAME) or add one`);
+  }
+}
+
+/** A `complete` for createGame that answers from the table above. asked: what it was asked, in order. */
+export function writtenAnswers() {
+  let next = 0;
+  const asked = [];
+  const complete = async (messages, o) => {
+    asked.push(o.story ? 'story' : o.task);
+    if (o.story) { if (next >= replies.length) throw new Error('the written answers have no more replies'); return replies[next++]; }
+    const last = messages[messages.length - 1].content;
+    // "ends" asks how long each numbered thing lasts
+    if (o.task === 'ends') return JSON.stringify({ ends: [...last.matchAll(/^(\d+)\. /gm)].map((m) => ({ n: Number(m[1]), until: 'lasting', why: 'written' })) });
+    const input = JSON.parse(messages[1].content.replace(/^INPUT[^\n]*\n/, ''));
+    const base = nothing(o.task, input);
+    if (o.task !== 'evaluate') return JSON.stringify(base);
+    const hit = read.find((r) => String(input.candidate).includes(r.has));
+    // the reviewer vouches for the time a reply reaches by quoting its words
+    const out = { ...base, ...(hit ? hit.answer : {}) };
+    return JSON.stringify(out);
+  };
+  return { complete, asked };
+}

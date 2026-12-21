@@ -90,6 +90,8 @@ for (const f of walk('src/core')) {
       else if (target === `${KERNEL_DIR}index`) problems.push(`${from}: imports the kernel's index from inside the kernel`);
       continue;
     }
+    // (the runtime's public entry point carries the kernel's public interface with it: the one file that takes api.ts)
+    if (from === 'src/core/runtime/api.ts' && target === `${KERNEL_DIR}api`) continue;
     if (target.startsWith(KERNEL_DIR) && target !== `${KERNEL_DIR}index` && target !== 'src/core/kernel') problems.push(`${from}: imports ${target}; the code above the kernel uses it through ${KERNEL_DIR}index.ts`);
     if (from.startsWith('src/core/game/') && /^src[/]core[/](runtime|ui|copilot)[/]/.test(target + '/')) problems.push(`${from}: imports ${target}; the game layer knows no session and no UI`);
   }

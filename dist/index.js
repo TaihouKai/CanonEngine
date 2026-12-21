@@ -2013,37 +2013,323 @@ function grudgesNow(state, tick = state.clock.lo, target) {
   })).sort((a, b) => a.comes - b.comes);
 }
 
+// src/core/kernel/entries.ts
+var bad = (m) => {
+  throw new EngineError("invalid_input", m);
+};
+var span = (at, where) => {
+  const [lo, hi] = typeof at === "number" ? [at, at] : [at?.from, at?.to];
+  if (!Number.isInteger(lo) || !Number.isInteger(hi) || hi < lo) bad(`${where}: "at" is a whole number of ticks, or {from, to} with to not before from`);
+  return { lo, hi, precision: lo === hi ? "minute" : "range" };
+};
+var lasting = (l, world, where) => {
+  if (!l || l === "lasting") return "lasting";
+  if ("ticks" in l) return { minutes: l.ticks };
+  if (!world.markers.has(l.marker)) bad(`${where}: "lasts" names "${String(l.marker)}", which is no marker of the world`);
+  return { event: l.marker };
+};
+function delta(c, where, world, known) {
+  if (!c || typeof c.entity !== "string" || typeof c.predicate !== "string") bad(`${where}: a change names an entity and a predicate`);
+  if (!known(c.entity)) bad(`${where}: unknown entity "${c.entity}"`);
+  const p = world.predicates.get(c.predicate);
+  if (!p) return "set" in c ? { op: "set", entity_id: c.entity, predicate: c.predicate, value: c.set, until: lasting(c.lasts, world, where) } : "clear" in c ? { op: "unset", entity_id: c.entity, predicate: c.predicate } : "add" in c ? { op: "add", entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) } : "drop" in c ? { op: "remove", entity_id: c.entity, predicate: c.predicate, value: c.drop } : bad(`${where}: a change sets, clears, adds or drops`);
+  const ids = (v) => Array.isArray(v) && v.every((x) => typeof x === "string" && known(x));
+  const fits = (v) => p.value_type === "boolean" ? typeof v === "boolean" : p.value_type === "number" ? typeof v === "number" && Number.isFinite(v) : p.value_type === "string" ? typeof v === "string" && (!p.allowed_values?.length || p.allowed_values.includes(v)) : p.value_type === "entity_ref" ? typeof v === "string" && known(v) : ids(v);
+  const want = `${where}: ${c.entity}.${c.predicate} takes ${p.value_type === "entity_ref" ? "the id of an entity" : p.value_type === "entity_set" ? "a list of entity ids" : p.allowed_values?.length ? `one of ${p.allowed_values.join(", ")}` : `a ${p.value_type}`}`;
+  if ("set" in c && !fits(c.set)) bad(want);
+  if (("add" in c || "drop" in c) && (p.value_type !== "entity_set" || !ids("add" in c ? c.add : c.drop))) bad(`${where}: add and drop take a list of entity ids, for a predicate of type entity_set (${c.entity}.${c.predicate})`);
+  if ("set" in c) return { op: "set", entity_id: c.entity, predicate: c.predicate, value: c.set, until: lasting(c.lasts, world, where) };
+  if ("clear" in c) return { op: "unset", entity_id: c.entity, predicate: c.predicate };
+  if ("add" in c) return { op: "add", entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) };
+  if ("drop" in c) return { op: "remove", entity_id: c.entity, predicate: c.predicate, value: c.drop };
+  return bad(`${where}: a change sets, clears, adds or drops`);
+}
+function toRecords(entries, world, basis) {
+  const out = [];
+  const tag = basis?.tag ?? "";
+  const coming = new Set(basis?.coming);
+  const events = new Set(basis?.events);
+  let clock = basis?.clock ?? world.start;
+  const brought = new Set(basis?.entities);
+  const known = (id) => world.entities.has(id) || brought.has(id);
+  const all = (ids, what, where) => {
+    if (ids !== void 0 && !Array.isArray(ids)) bad(`${where}: ${what} is a list of entity ids`);
+    for (const x of ids || []) if (typeof x !== "string" || !known(x)) bad(`${where}: unknown entity "${x}" in ${what}`);
+    return [...ids || []];
+  };
+  const owner = { grudge: /* @__PURE__ */ new Map(), knows: /* @__PURE__ */ new Map() };
+  const open = { grudge: /* @__PURE__ */ new Map(), knows: /* @__PURE__ */ new Map() };
+  for (const [what, list] of [["grudge", basis?.grudges], ["knows", basis?.knows]]) for (const x of list || []) {
+    owner[what].set(x.key, x.pair);
+    if (x.open) open[what].set(x.pair, (open[what].get(x.pair) || /* @__PURE__ */ new Set()).add(x.key));
+  }
+  const idsOf = (what, pair, id, ends2, dflt, where) => {
+    if (id !== void 0 && (typeof id !== "string" || !id)) bad(`${where}: "id" is a text`);
+    const mine = open[what].get(pair) || /* @__PURE__ */ new Set();
+    open[what].set(pair, mine);
+    if (ends2 && id === void 0) {
+      const all2 = [...mine];
+      mine.clear();
+      return all2;
+    }
+    const k = id ?? dflt;
+    const whose = owner[what].get(k);
+    if (whose !== void 0 && whose !== pair) bad(`${where}: id "${k}" is used already (for ${whose.replace("|", what === "grudge" ? " against " : " about ")})`);
+    if (ends2 && whose === void 0) bad(`${where}: no earlier ${what === "grudge" ? "grudge" : "knowledge"} "${k}" of this pair`);
+    owner[what].set(k, pair);
+    if (ends2) mine.delete(k);
+    else mine.add(k);
+    return [k];
+  };
+  const earlier = (ids, what, where) => {
+    if (ids !== void 0 && !Array.isArray(ids)) bad(`${where}: ${what} is a list of event ids`);
+    for (const x of ids || []) if (!events.has(x)) bad(`${where}: "${x}" in ${what} is not an earlier event`);
+    return [...ids || []];
+  };
+  const push = (i, part, r) => out.push({
+    recordId: `${tag}r${i + 1}${part}`,
+    commitId: `${tag}c${i + 1}`,
+    branchId: "main",
+    sequence: out.length + 1,
+    sourceRefs: [],
+    factsSetOrUnset: [],
+    eventOccurrenceIds: [],
+    visibility: { mode: "public", knower_ids: [] },
+    evidenceKind: "direct",
+    ...r
+  });
+  entries.forEach((e, i) => {
+    const where = `entry ${i + 1} (${e?.type})`;
+    const st = span(e.at, where);
+    if (e.quote !== void 0 && typeof e.quote !== "string") bad(`${where}: "quote" is a text`);
+    if (st.hi > clock) {
+      clock = st.hi;
+      push(i, "t", { kind: "time_advance", storyTime: { lo: clock, hi: clock, precision: "minute" }, summary: `Time: ${clock}` });
+    }
+    if (e.type === "time") return;
+    if (e.type === "confrontation") {
+      if (!Array.isArray(e.participants) || !e.participants.length || !e.participants.every((x) => typeof x === "string" && known(x))) bad(`${where}: "participants" are known entities`);
+      const node = (n) => typeof n === "string" && world.setting.nodes.has(n);
+      for (const t2 of e.things || []) if (!t2 || !node(t2.node)) bad(`${where}: a thing at work is a node of the setting ("${String(t2?.node)}" is none)`);
+      for (const n of e.ended || []) if (!node(n)) bad(`${where}: "${String(n)}" is no node of the setting`);
+      push(i, "", {
+        kind: "combat",
+        storyTime: st,
+        summary: `Confrontation ${e.over ? "over" : "under way"}: ${e.participants.join(", ")}`.slice(0, 300),
+        fight: { ongoing: !e.over, participants: [...new Set(e.participants)], source: "engine", ...e.why ? { why: String(e.why).slice(0, 300) } : {}, ...e.things?.length ? { things: e.things.map((t2) => ({ node: t2.node, why: String(t2.why || "").slice(0, 200) })) } : {}, ...e.ended?.length ? { ended: [...e.ended] } : {} }
+      });
+      return;
+    }
+    if (e.type === "state") {
+      if (typeof e.who !== "string" || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
+      if (typeof e.text !== "string" || !e.text.trim()) bad(`${where}: a state has a text`);
+      if (e.count !== void 0 && !(Number.isInteger(e.count) && e.count >= 0)) bad(`${where}: "count" is a whole number, 0 or more`);
+      if (e.node !== void 0 && !world.setting.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+      if (e.lasts !== void 0 && typeof e.lasts === "object" && "marker" in e.lasts) bad(`${where}: a state lasts "lasting" or { ticks }`);
+      push(i, "", {
+        kind: "combat",
+        storyTime: st,
+        summary: `State: ${e.who}: ${e.removed ? "no longer " : ""}${e.text}`.slice(0, 300),
+        statuses: [{ entity: e.who, text: e.text.trim().slice(0, 120), ...e.count !== void 0 ? { count: e.count } : {}, ...e.removed ? { removed: true } : { until: lasting(e.lasts, world, where) }, ...e.node ? { node: e.node } : {}, ...e.while && world.setting.nodes.has(e.while) ? { while: e.while } : {}, source: "play" }]
+      });
+      return;
+    }
+    if (e.type === "link") {
+      if (typeof e.who !== "string" || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
+      if (typeof e.node !== "string" || !world.setting.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+      if (!e.removed && (typeof e.label !== "string" || !e.label.trim())) bad(`${where}: a link has a label (what the node is to them)`);
+      push(i, "", {
+        kind: "combat",
+        storyTime: st,
+        summary: `Link: ${e.who} ${e.removed ? "no longer" : String(e.label)} ${e.node}`.slice(0, 300),
+        combatLinks: [{ entity: e.who, node: e.node, label: String(e.label || "").trim().slice(0, 40), ...e.removed ? { removed: true } : {}, source: e.filled ? "fill" : "play" }]
+      });
+      return;
+    }
+    if (e.type === "style") {
+      if (typeof e.who !== "string" || !known(e.who)) bad(`${where}: unknown entity "${String(e.who)}"`);
+      const y = e.style;
+      const parts = ["start", "force", "response", "limit", "stop"];
+      if (!y || !parts.every((k) => typeof y[k] === "string" && y[k].trim())) bad(`${where}: a style has start, force, response, limit and stop, a sentence each`);
+      push(i, "", {
+        kind: "combat",
+        storyTime: st,
+        summary: `Style: ${e.who}`,
+        styles: [{ entity: e.who, style: { start: e.style.start.trim(), force: e.style.force.trim(), response: e.style.response.trim(), limit: e.style.limit.trim(), stop: e.style.stop.trim() }, source: e.filled ? "fill" : "play" }]
+      });
+      return;
+    }
+    if (e.type === "saw") {
+      if (!Array.isArray(e.who) || !e.who.length || !e.who.every((x) => typeof x === "string" && known(x))) bad(`${where}: "who" are known entities`);
+      if (typeof e.node !== "string" || !world.setting.nodes.has(e.node)) bad(`${where}: "${String(e.node)}" is no node of the setting`);
+      if (e.part !== void 0 && !ABILITY_PARTS.includes(e.part)) bad(`${where}: "part" is one of ${ABILITY_PARTS.join(", ")}`);
+      push(i, "", { kind: "combat", storyTime: st, summary: `Saw ${e.node}: ${e.who.join(", ")}`.slice(0, 300), witnessed: [{ node: e.node, ...e.part ? { part: e.part } : {}, who: [...new Set(e.who)] }] });
+      return;
+    }
+    if (e.type === "settle") {
+      if (typeof e.marker !== "string" || !world.markers.has(e.marker)) bad(`${where}: "${String(e.marker)}" is no marker of the world`);
+      if (e.happened !== void 0 && typeof e.happened !== "boolean") bad(`${where}: "happened" is true or false`);
+      push(i, "", { kind: "marker", storyTime: st, summary: `${e.happened === false ? "Ruled out" : "Happened"}: ${e.marker}`, settles: [{ marker: e.marker, happened: e.happened !== false }] });
+      return;
+    }
+    if (e.type === "entity") {
+      const d = e.entity;
+      if (!d || typeof d.id !== "string" || !d.id || typeof d.name !== "string" || !d.name) bad(`${where}: an entity has an id and a name`);
+      if (known(d.id)) bad(`${where}: entity id "${d.id}" is used already`);
+      brought.add(d.id);
+      push(i, "", {
+        kind: "runtime_entity",
+        storyTime: st,
+        summary: `Introduced: ${d.name}`,
+        runtimeEntities: [{ id: d.id, name: d.name, aliases: d.aliases || [], kind: d.kind || "other", description: d.description || "", ...d.aspects ? { aspects: d.aspects } : {} }]
+      });
+    } else if (e.type === "facts") {
+      push(i, "", { kind: "authored_intervention", storyTime: st, summary: typeof e.note === "string" ? e.note : "", factsSetOrUnset: (e.changes || []).map((c) => delta(c, where, world, known)) });
+    } else if (e.type === "name") {
+      if (typeof e.words !== "string" || !e.words.trim() || !known(e.entity)) bad(`${where}: a name has words and a known entity`);
+      push(i, "", { kind: "naming", storyTime: st, summary: `Named: ${e.words}`, names: [{ words: e.words, id: e.entity, quote: "", source: e.passing ? "reply" : "ui", ...e.removed ? { removed: true } : {} }] });
+    } else if (e.type === "grudge") {
+      if (!known(e.holder) || !known(e.target)) bad(`${where}: a grudge has a holder and a target that are known entities`);
+      if (e.comes !== void 0 && !Number.isInteger(e.comes)) bad(`${where}: "comes" is a whole number of ticks`);
+      const because = earlier(e.because, "because", where);
+      const ids = idsOf("grudge", `${e.holder}|${e.target}`, e.id, !!e.over, `${tag}g${i + 1}`, where);
+      if (ids.length) push(i, "", {
+        kind: "hostility",
+        storyTime: st,
+        summary: `Grudge: ${e.holder} against ${e.target}`,
+        consequences: ids.map((key2) => ({
+          id: grudgeId(e.holder, e.target, key2),
+          kind: "grudge",
+          key: key2,
+          what: e.why || "",
+          by: [e.holder],
+          to: [e.target],
+          comes: e.comes ?? st.lo,
+          hostile: true,
+          source: "ui",
+          ...because.length ? { because } : {},
+          ...e.over ? { over: true, ended: "ui" } : {}
+        }))
+      });
+    } else if (e.type === "consequence") {
+      if (e.id !== void 0 && (typeof e.id !== "string" || !e.id)) bad(`${where}: "id" is a text`);
+      const id = e.id ?? `${tag}c${i + 1}`;
+      if (e.over) {
+        if (!coming.has(id)) bad(`${where}: no earlier consequence "${id}"`);
+        push(i, "", { kind: "consequence", storyTime: st, summary: `Settled: ${id}`, consequences: [{ id, what: "", by: [], to: [], comes: st.lo, over: true }] });
+      } else {
+        if (typeof e.what !== "string" || !e.what.trim()) bad(`${where}: a consequence says what will happen ("what")`);
+        if (e.comes !== void 0 && !Number.isInteger(e.comes)) bad(`${where}: "comes" is a whole number of ticks`);
+        const comes = e.comes ?? st.lo;
+        if (e.lapses !== void 0 && (!Number.isInteger(e.lapses) || e.lapses <= comes)) bad(`${where}: "lapses" is a whole number of ticks after "comes"`);
+        coming.add(id);
+        push(i, "", { kind: "consequence", storyTime: st, summary: e.what.trim(), consequences: [{
+          id,
+          what: e.what.trim(),
+          because: earlier(e.because, "because", where),
+          by: all(e.by, "by", where),
+          to: all(e.to, "to", where),
+          informs: all(e.informs, "informs", where),
+          comes,
+          ...e.lapses !== void 0 ? { lapses: e.lapses } : {},
+          hostile: !!e.hostile
+        }] });
+      }
+    } else if (e.type === "relation") {
+      if (!Array.isArray(e.people) || e.people.length !== 2 || e.people[0] === e.people[1]) bad(`${where}: "people" is two different entities`);
+      all(e.people, "people", where);
+      for (const v of e.views || []) if (!v || !e.people.includes(v.who)) bad(`${where}: a view is one of the two people's ("who")`);
+      push(i, "", {
+        kind: "relation",
+        storyTime: st,
+        summary: `Relation: ${e.people[0]} and ${e.people[1]}`,
+        relations: [{
+          people: [e.people[0], e.people[1]],
+          bond: e.bond || "",
+          views: (e.views || []).map((v) => ({ who: v.who, sees: v.sees || "", ...v.address ? { address: v.address.map((a) => ({ term: a.term, use: a.use, ...a.when ? { when: a.when } : {} })) } : {} })),
+          ...e.together ? { together: e.together } : {},
+          ...e.ended ? { ended: true } : {},
+          quote: "",
+          source: "play"
+        }]
+      });
+    } else if (e.type === "learn") {
+      if (!events.has(e.event)) bad(`${where}: "${e.event}" is not an earlier event`);
+      all(e.who, "who", where);
+      push(i, "", { kind: "world_event", storyTime: st, summary: `Learned of ${e.event}: ${(e.who || []).join(", ")}`, learned: [{ occurrenceId: e.event, who: [...e.who || []] }] });
+    } else if (e.type === "knows") {
+      if (!known(e.knower) || !known(e.subject)) bad(`${where}: knowledge has a knower and a subject that are known entities`);
+      const from = earlier(e.events, "events", where);
+      if (!e.forgotten && (typeof e.about !== "string" || !e.about.trim())) bad(`${where}: knowledge says what is known ("about")`);
+      idsOf("knows", `${e.knower}|${e.subject}`, e.id, !!e.forgotten, `${tag}k${i + 1}`, where).forEach((key2, n) => push(i, n ? `.${n}` : "", {
+        kind: "player_tie",
+        storyTime: st,
+        summary: `Knows: ${e.knower} about ${e.subject}`,
+        tie: { key: key2, who: e.knower, subject: e.subject, name: e.knower, level: "secrets", about: e.about || "", quote: "", source: "ui", ...from.length ? { events: from } : {}, ...e.forgotten ? { removed: true } : {} }
+      }));
+    } else if (e.type === "event") {
+      const id = e.id || `${tag}e${i + 1}`;
+      if (events.has(id)) bad(`${where}: event id "${id}" is used twice`);
+      for (const c of e.causes || []) if (!events.has(c)) bad(`${where}: cause "${c}" is not an earlier event`);
+      events.add(id);
+      if (typeof e.title !== "string" || !e.title.trim()) bad(`${where}: an event has a title`);
+      all(e.actors, "actors", where);
+      all(e.affected, "affected", where);
+      all(e.places, "places", where);
+      if (e.knownTo !== void 0 && e.knownTo !== "public") all(e.knownTo, "knownTo", where);
+      const deltas = (e.changes || []).map((c) => delta(c, where, world, known));
+      const visibility2 = e.knownTo === void 0 || e.knownTo === "public" ? { mode: "public", knower_ids: [] } : { mode: "restricted", knower_ids: [...e.knownTo] };
+      const occ = {
+        occurrenceId: id,
+        title: e.title,
+        account: e.account || e.title,
+        actors: e.actors || [],
+        affected: e.affected || [],
+        locations: e.places || [],
+        time: st,
+        outcome: deltas,
+        causes: e.causes || [],
+        refPhrases: e.phrases || [],
+        origin: "gm",
+        visibility: visibility2
+      };
+      push(i, "", { kind: "world_event", storyTime: st, summary: e.title, factsSetOrUnset: deltas, eventOccurrenceIds: [id], occurrences: [occ], visibility: visibility2 });
+    } else bad(`${where}: unknown entry type`);
+  });
+  return out;
+}
+
 // src/core/kernel/kernel.ts
 var WRITTEN = aspectReader(["nature", "mind", "combat_style", "abilities", "fighting"]);
 
 // src/core/kernel/prompting.ts
-var bad = (m) => {
+var bad2 = (m) => {
   throw new EngineError("invalid_input", m);
 };
 function makePrompt(def, o, strict, base = {}) {
   const at = strict ? `${def.step}: prompt` : `prompts.${def.step}`;
-  if (o !== void 0 && (o === null || typeof o !== "object" || Array.isArray(o))) bad(`${at} is an object: { words?, parts?, add? }`);
-  for (const k of Object.keys(o || {})) if (!["words", "parts", "add"].includes(k)) bad(`${at}: unknown field "${k}" (words, parts, add)`);
+  if (o !== void 0 && (o === null || typeof o !== "object" || Array.isArray(o))) bad2(`${at} is an object: { words?, parts?, add? }`);
+  for (const k of Object.keys(o || {})) if (!["words", "parts", "add"].includes(k)) bad2(`${at}: unknown field "${k}" (words, parts, add)`);
   const words = { ...def.words, ...base.words || {} };
   for (const [k, v] of Object.entries(o?.words || {})) {
-    if (!(k in def.words)) bad(`${at}: unknown word "${k}" (the words of ${def.step}: ${Object.keys(def.words).join(", ") || "none"})`);
-    if (typeof v !== "string" || v.includes("\n")) bad(`${at}: the word "${k}" is a text of one line`);
-    if (strict && def.fixedWords?.includes(k)) bad(`${at}: the word "${k}" is fixed here (it names what the step's input or answer has, or is set from the input)`);
+    if (!(k in def.words)) bad2(`${at}: unknown word "${k}" (the words of ${def.step}: ${Object.keys(def.words).join(", ") || "none"})`);
+    if (typeof v !== "string" || v.includes("\n")) bad2(`${at}: the word "${k}" is a text of one line`);
+    if (strict && def.fixedWords?.includes(k)) bad2(`${at}: the word "${k}" is fixed here (it names what the step's input or answer has, or is set from the input)`);
     words[k] = v;
   }
   let parts = def.build(words, base.ctx);
   const ids = new Set(parts.map((p) => p.id));
   const swap = (id, text, caller) => {
-    if (!ids.has(id)) bad(`${at}: unknown part "${id}" (the parts of ${def.step}: ${[...ids].join(", ")})`);
-    if (text !== null && typeof text !== "string") bad(`${at}: part "${id}" is a text, or null to leave it out`);
-    if (caller && strict && parts.find((p) => p.id === id).fixed) bad(`${at}: the part "${id}" is fixed here (what the step's input or answer depends on)`);
+    if (!ids.has(id)) bad2(`${at}: unknown part "${id}" (the parts of ${def.step}: ${[...ids].join(", ")})`);
+    if (text !== null && typeof text !== "string") bad2(`${at}: part "${id}" is a text, or null to leave it out`);
+    if (caller && strict && parts.find((p) => p.id === id).fixed) bad2(`${at}: the part "${id}" is fixed here (what the step's input or answer depends on)`);
     parts = parts.map((p) => p.id === id ? { ...p, text: text ?? "" } : p);
   };
   for (const [id, text] of Object.entries(base.parts || {})) swap(id, text, false);
-  if (o?.parts !== void 0 && (o.parts === null || typeof o.parts !== "object" || Array.isArray(o.parts))) bad(`${at}: parts is an object of part id \u2192 text`);
+  if (o?.parts !== void 0 && (o.parts === null || typeof o.parts !== "object" || Array.isArray(o.parts))) bad2(`${at}: parts is an object of part id \u2192 text`);
   for (const [id, text] of Object.entries(o?.parts || {})) swap(id, text, true);
   if (o?.add !== void 0) {
-    if (!Array.isArray(o.add) || o.add.some((x) => typeof x !== "string")) bad(`${at}: add is a list of texts`);
+    if (!Array.isArray(o.add) || o.add.some((x) => typeof x !== "string")) bad2(`${at}: add is a list of texts`);
     let end = parts.length;
     while (end > 0 && parts[end - 1].fixed) end--;
     parts = [...parts.slice(0, end), ...o.add.map((text, i) => ({ id: `add.${i + 1}`, text })), ...parts.slice(end)];
@@ -8382,6 +8668,21 @@ function dialClocks(text) {
   const N = "[\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u53410-9]{1,3}";
   for (const m of t2.matchAll(new RegExp(`(${N})\u70B9(?:(\u534A)|(\u4E00\u523B)|(\u4E09\u523B)|\u96F6?(${N})\u5206?)?`, "g"))) push(num2(m[1]), m[2] ? 30 : m[3] ? 15 : m[4] ? 45 : m[5] ? num2(m[5]) : 0);
   for (const m of t2.matchAll(/\b(\d{1,2})\s*(?:o'?clock|a\.?m\.?|p\.?m\.?)/gi)) push(Number(m[1]), 0);
+  const EN2 = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+  const H2 = `${Object.keys(EN2).join("|")}|\\d{1,2}`, hour = (s) => EN2[s.toLowerCase()] ?? Number(s);
+  const dial = (h, min) => {
+    if (h >= 1 && h <= 24) out.push(((h % 12 * 60 + min) % HALF_DAY + HALF_DAY) % HALF_DAY);
+  };
+  const parts = /* @__PURE__ */ new Set();
+  for (const m of t2.matchAll(new RegExp(`\\b(half|quarter) (past|to) (${H2})\\b`, "gi"))) {
+    dial(hour(m[3]), (m[1].toLowerCase() === "half" ? 30 : 15) * (m[2].toLowerCase() === "past" ? 1 : -1));
+    parts.add(m.index + m[0].length);
+  }
+  for (const m of t2.matchAll(new RegExp(`\\b(${Object.keys(EN2).join("|")})\\s*o'?clock`, "gi"))) dial(hour(m[1]), 0);
+  for (const m of t2.matchAll(new RegExp(`\\b(?:nearly|almost|about|around|at|by|until|till|past|gone|towards?|before|after|struck|strikes) (${H2})(?=\\s*(?:$|[^\\sa-z0-9:\uFF1A]|(?:when|sharp|at night|in the (?:morning|evening|afternoon))\\b))`, "gi"))) {
+    if (!parts.has(m.index + m[0].length)) dial(hour(m[1]), 0);
+  }
+  for (const m of t2.matchAll(/\b(noon|midday|midnight)\b/gi)) dial(12, 0);
   return out;
 }
 function writtenMinutes(text) {
@@ -8454,6 +8755,10 @@ function checkTimeEvidence(list, replyText, playerText, clockTick, cal = STANDAR
       hi ??= lo;
       if (hi < lo) [lo, hi] = [hi, lo];
       ({ lo, hi } = pastMidnight(lo, hi, clockTick, cal) ?? { lo, hi });
+      if (hi < clockTick - (cal.hour ?? Math.round(cal.scene / 3))) {
+        warnings.push(`time evidence \u300C${quote}\u300D (now) left out: ${label(hi)} is before the current time ${label(clockTick)}`);
+        continue;
+      }
       const clocks = standard ? dialClocks(quote) : [];
       const fits = (c) => {
         if (hi - lo >= HALF_DAY) return true;
@@ -8461,12 +8766,14 @@ function checkTimeEvidence(list, replyText, playerText, clockTick, cal = STANDAR
         return off <= hi - lo + CLOCK_TOLERANCE || off >= HALF_DAY - CLOCK_TOLERANCE;
       };
       if (clocks.length && !clocks.some(fits)) {
-        warnings.push(`time evidence \u300C${quote}\u300D (now) left out: ${label(lo)}\u2013${label(hi)} is not the clock it writes`);
-        continue;
-      }
-      if (hi < clockTick - (cal.hour ?? Math.round(cal.scene / 3))) {
-        warnings.push(`time evidence \u300C${quote}\u300D (now) left out: ${label(hi)} is before the current time ${label(clockTick)}`);
-        continue;
+        if (new Set(clocks).size !== 1) {
+          warnings.push(`time evidence \u300C${quote}\u300D (now) left out: ${label(lo)}\u2013${label(hi)} is not the clock it writes`);
+          continue;
+        }
+        let t2 = clockTick - (clockTick % HALF_DAY + HALF_DAY) % HALF_DAY + clocks[0];
+        if (t2 < clockTick - CLOCK_TOLERANCE) t2 += HALF_DAY;
+        warnings.push(`time evidence \u300C${quote}\u300D (now): given as ${label(lo)}\u2013${label(hi)}, which is not the clock it writes; read as ${label(t2)}`);
+        lo = hi = t2;
       }
       items4.push({ pos, quote, kind: "now", lo: Math.max(lo, clockTick), hi: Math.max(hi, clockTick), minutes: 0 });
     } else {
@@ -47244,17 +47551,17 @@ function leapChapters(pack2, state, from, to) {
   let n = Math.min(LEAP_CHAPTERS_MAX, Math.round(list.length / LEAP_CHAPTER_EVENTS));
   if (byArcs) n = Math.min(n, Math.floor(arcIds.length / LEAP_CHAPTER_MIN_ARCS));
   if (n <= 1) return [{ to, after: null }];
-  const span = /* @__PURE__ */ new Map();
+  const span2 = /* @__PURE__ */ new Map();
   for (const x of list) {
     const a = arcOf(x.id);
     if (!a) continue;
-    const v = span.get(a);
-    span.set(a, v ? { lo: Math.min(v.lo, x.lo), hi: Math.max(v.hi, x.hi) } : { lo: x.lo, hi: x.hi });
+    const v = span2.get(a);
+    span2.set(a, v ? { lo: Math.min(v.lo, x.lo), hi: Math.max(v.hi, x.hi) } : { lo: x.lo, hi: x.hi });
   }
-  const cuts = byArcs ? [...span].map(([id, v]) => ({ t: v.hi, after: pack2.pack.arcs.find((a) => a.id === id)?.title || null })) : list.filter((x) => x.cls === "HARD").map((x) => ({ t: x.hi, after: pack2.events.get(x.id).title }));
+  const cuts = byArcs ? [...span2].map(([id, v]) => ({ t: v.hi, after: pack2.pack.arcs.find((a) => a.id === id)?.title || null })) : list.filter((x) => x.cls === "HARD").map((x) => ({ t: x.hi, after: pack2.events.get(x.id).title }));
   const before = (t2) => list.filter((x) => x.lo <= t2).length;
-  const arcsEnded = (a, b) => [...span.values()].filter((v) => v.hi > a && v.hi <= b).length;
-  const straddle = (t2) => [...span.values()].filter((v) => v.lo <= t2 && v.hi > t2).length;
+  const arcsEnded = (a, b) => [...span2.values()].filter((v) => v.hi > a && v.hi <= b).length;
+  const straddle = (t2) => [...span2.values()].filter((v) => v.lo <= t2 && v.hi > t2).length;
   const share = list.length / n;
   const out = [];
   let prevT = from, prevN = 0;
@@ -47431,13 +47738,13 @@ function leapSection(a) {
     return `${formatTick(x.lo, origin).replace(/ \(D-?\d+\)$/, "")} ${ev.title}`;
   };
   const days = Math.round((a.to - a.from) / DAY);
-  const span = days >= 730 ? `about ${Math.round(days / 365)} years` : days >= 60 ? `about ${Math.round(days / 30)} months` : days >= 2 ? `${days} days` : `${Math.round((a.to - a.from) / 60)} hours`;
+  const span2 = days >= 730 ? `about ${Math.round(days / 365)} years` : days >= 60 ? `about ${Math.round(days / 30)} months` : days >= 2 ? `${days} days` : `${Math.round((a.to - a.from) / 60)} hours`;
   const own = [...plan2.decisions].sort((x, y) => at(x[0]).lo - at(y[0]).lo).map(([id, d]) => `- ${line2(id)} \u2014 ${d.decision === "occurred" ? "happens" : d.decision === "diverged" ? "happens differently" : "does not happen"}: ${d.account}${d.part ? ` (the player character: ${d.part})` : ""}`);
   const mention = plan2.mention.slice().sort((x, y) => at(x).lo - at(y).lo).map((id) => `- ${line2(id)}: ${causeOf(pack2.events.get(id))}`);
   const limits = VOICE_KINDS.filter((k) => !a.voice[k]);
   const chapter = a.final && a.final > a.to;
   return [
-    `TIME LEAP (this reply): the player's message leaps story time from ${formatTick(a.from, origin)} to ${formatTick(a.to, origin)} (${span})${chapter ? `; this reply is one chapter of their leap to ${formatTick(a.final, origin)}, and the next chapter is a later reply (what their message says about the time after ${formatTick(a.to, origin)} belongs to it)` : ""}. Write this reply as a time skip with the length of a full reply: tell the time in between in time order \u2014 the player character's life as the player's message describes it, and the world's main events \u2014 with its main episodes as short scenes (a few exchanges of dialogue where they matter), not a bare list of happenings; ${chapter ? `then end at ${formatTick(a.to, origin)} with a short moment that leads on into the next chapter (it does not wait for a decision of the player).` : `then land in one concrete scene at ${formatTick(a.to, origin)} and end there, leaving the next move to the player.`}`,
+    `TIME LEAP (this reply): the player's message leaps story time from ${formatTick(a.from, origin)} to ${formatTick(a.to, origin)} (${span2})${chapter ? `; this reply is one chapter of their leap to ${formatTick(a.final, origin)}, and the next chapter is a later reply (what their message says about the time after ${formatTick(a.to, origin)} belongs to it)` : ""}. Write this reply as a time skip with the length of a full reply: tell the time in between in time order \u2014 the player character's life as the player's message describes it, and the world's main events \u2014 with its main episodes as short scenes (a few exchanges of dialogue where they matter), not a bare list of happenings; ${chapter ? `then end at ${formatTick(a.to, origin)} with a short moment that leads on into the next chapter (it does not wait for a decision of the player).` : `then land in one concrete scene at ${formatTick(a.to, origin)} and end there, leaving the next move to the player.`}`,
     `- During the leap the player character lives and acts on their own, as their Persona would: you write their life, words, decisions and actions freely (also what they keep secret or reveal), within everything the player's message says \u2014 never against it, and what it asks for happens. Small invented people and episodes of their life (classmates, a friend, a job) are fine.`,
     ...plan2.life.length ? ["- The player character's life during the leap (planned from the player's message):", ...plan2.life.map((x) => `  - ${x}`)] : [],
     own.length ? `- Canon events this leap changes or the player character takes part in (decided; show them as stated):
@@ -48244,13 +48551,15 @@ function fingerprintPrefix(entries) {
   }
   return out;
 }
+function recordEntities(r, s = /* @__PURE__ */ new Set()) {
+  for (const d of r.factsSetOrUnset) s.add(d.entity_id);
+  for (const o of r.occurrences || []) [...o.actors, ...o.affected, ...o.locations].forEach((x) => s.add(x));
+  return s;
+}
 function interpretationEntities(i) {
   const s = /* @__PURE__ */ new Set([...i.sceneEntities, ...i.named || []]);
   for (const c of i.stateClaims) s.add(c.entity_id);
-  for (const r of i.records) {
-    for (const d of r.factsSetOrUnset) s.add(d.entity_id);
-    for (const o of r.occurrences || []) [...o.actors, ...o.affected, ...o.locations].forEach((x) => s.add(x));
-  }
+  for (const r of i.records) recordEntities(r, s);
   return s;
 }
 function scopeOf(state, i) {
@@ -48327,6 +48636,26 @@ function draftToRecord(d, seq, branchId, commitId) {
   }
   return { ...d, sequence: seq, branchId, commitId };
 }
+function establishedRecords(e, state, pack2) {
+  const now = state.clock.lo;
+  const list = (e.entries || []).map((x, i) => {
+    const at = x.at ?? now;
+    const hi = typeof at === "number" ? at : at?.to;
+    if (Number.isInteger(hi) && hi > now) throw new EngineError("invalid_input", `entry ${i + 1} (${x.type}): its time (${hi}) is later than now (${now}); time moves by advancing the clock first`);
+    return { ...x, at };
+  });
+  const grudges = /* @__PURE__ */ new Map(), knows = /* @__PURE__ */ new Map();
+  const coming = /* @__PURE__ */ new Set();
+  for (const c of state.consequences) {
+    if (c.kind === "grudge") {
+      if (c.key != null) grudges.set(c.key, { key: c.key, pair: `${c.by[0]}|${c.to[0]}`, open: !c.over });
+    } else coming.add(c.id);
+  }
+  for (const t2 of state.ties) if (t2.key != null) knows.set(t2.key, { key: t2.key, pair: `${t2.who}|${t2.subject}`, open: !t2.removed });
+  const recs = toRecords(list, pack2, { clock: now, entities: state.runtimeEntities.keys(), events: state.occurrences.keys(), coming, grudges: grudges.values(), knows: knows.values(), tag: `${e.messageId}.` });
+  const ref = [{ messageId: e.messageId, variantId: e.variantId, contentHash: e.contentHash, spans: [] }];
+  return recs.map(({ sequence: _s, branchId: _b, commitId: _c, ...d }) => ({ ...d, sourceRefs: ref }));
+}
 function replay(input) {
   const { pack: pack2, branchId, bootstrap, entries, store } = input;
   const state = emptyState(pack2);
@@ -48348,6 +48677,7 @@ function replay(input) {
   };
   applyManual((m) => m.afterMessageId === null);
   const prefixHashes = fingerprintPrefix(entries);
+  const established = /* @__PURE__ */ new Set();
   const stateHashes = [];
   const applied = [];
   for (let i = 0; i < entries.length; i++) {
@@ -48355,6 +48685,24 @@ function replay(input) {
     const sh = stateHash(state);
     stateHashes.push(sh);
     if (e.role === "system") continue;
+    if (e.role === "host") {
+      if (established.has(e.messageId)) continue;
+      established.add(e.messageId);
+      let drafts;
+      try {
+        drafts = establishedRecords(e, state, pack2);
+      } catch (err) {
+        return finish({ index: i, entry: e, status: "conflict", reasons: [`what the host established does not fit the game: ${err.message}`], candidates: [] });
+      }
+      for (const d of drafts) {
+        const rec = draftToRecord(d, ++seq, branchId, `host:${e.messageId}`);
+        applyRecord(state, rec);
+        ledger.push(rec);
+        for (const x of recordEntities(rec)) state.told.set(x, quickHash((state.told.get(x) || "") + "\n" + e.contentHash));
+      }
+      applyManual((m) => m.afterMessageId === e.messageId);
+      continue;
+    }
     const key2 = baseKey(e);
     const cands = interpretationsFor(store, key2);
     if (!cands.length) {
@@ -48875,6 +49223,7 @@ function matchScope(pack2, contacts, label) {
   const [scopeKind, scopeRef, l] = earlier[0].split("\0");
   return { scopeKind, scopeRef, label: l };
 }
+var askChange = (d) => d.op === "set" ? { entity: d.entity_id, predicate: d.predicate, set: d.value } : d.op === "unset" ? { entity: d.entity_id, predicate: d.predicate, clear: true } : d.op === "add" ? { entity: d.entity_id, predicate: d.predicate, add: d.value } : { entity: d.entity_id, predicate: d.predicate, drop: d.value };
 var EARLY_SHIFT_MAX = 3 * 60;
 function refersToHard(text, id, title, required) {
   if (text.includes(id) || title && text.includes(title)) return true;
@@ -49032,6 +49381,7 @@ function runGate(g) {
   const hardFulfilled = [];
   const transitionsByRef = /* @__PURE__ */ new Map();
   const looseDeltas = [];
+  const asks = [];
   for (const h of ev.hard_checks) {
     if (h.status !== "fulfilled" || !h.occurrence_ref || !pendingHardMap.has(h.event_id) || ev.occurrences.some((x) => x.pack_event_id === h.event_id)) continue;
     const o = ev.occurrences.find((x) => x.ref === h.occurrence_ref && !x.pack_event_id);
@@ -49051,6 +49401,10 @@ function runGate(g) {
     const ds = checkDelta(t2, "transition");
     if (!ds) continue;
     for (const d of ds) {
+      if (g.owned?.has(d.predicate)) {
+        asks.push({ change: askChange(d), quote: t2.quote, ...t2.occurrence_ref && ev.occurrences.find((o) => o.ref === t2.occurrence_ref) ? { in: ev.occurrences.find((o) => o.ref === t2.occurrence_ref).title } : {} });
+        continue;
+      }
       const hardRef = [...hardOccRef].find(([hid]) => pendingHardMap.get(hid).event.outcomes.some((r) => deltaMeets(d, r)))?.[1];
       let ref = t2.occurrence_ref;
       if (hardRef && ref !== hardRef) {
@@ -49698,7 +50052,7 @@ function runGate(g) {
     violations.push(`The reply makes \xAB${said2}\xBB so because the player's message said it ("${c.quote}"), but the player's message establishes nothing of the world: it is what their character says, thinks and tries. Write the world as it was before the message \u2014 what the character does toward it is an attempt, and what they only state is not so (they may still say or believe it).`);
   }
   const held = uniq(violations);
-  return { violations: g.accept ? [] : held, ...g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}, warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities };
+  return { violations: g.accept ? [] : held, ...g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}, warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities, asks };
 }
 function frameRef(pack2, ref) {
   if (typeof ref !== "string" || !ref.trim() || !pack2.frames.frames.size) return null;
@@ -50024,6 +50378,26 @@ async function modelAdjudicate(args, scratch, c, when2, pre, explanation, forced
     },
     cited: (a.causes || []).filter((x) => scratch.occurrences.has(x))
   };
+}
+
+// src/core/runtime/advance.ts
+function firstStop(index, from, to) {
+  const { state, pack: pack2 } = index;
+  const stops = [];
+  const taken = /* @__PURE__ */ new Map();
+  for (const e of state.engagements) if (e.scopeKind === "event") taken.set(e.scopeRef, e.stance === "accepted" || e.stance === "joined");
+  for (const t2 of pack2.timeIndex) {
+    if (t2.lo > to) break;
+    if (t2.lo <= from || !taken.get(t2.id) || state.settled.has(t2.id)) continue;
+    stops.push({ why: "event", at: t2.lo, event: t2.id, title: pack2.events.get(t2.id).title });
+  }
+  const players = new Set(index.playerIds);
+  for (const c of comingAt(state, from)) {
+    if (c.comes <= from || c.comes > to || !c.to.some((x) => players.has(x))) continue;
+    stops.push({ why: "coming", at: c.comes, id: c.kind === "grudge" ? c.key ?? c.id : c.id, what: c.what, by: c.by, to: c.to, hostile: !!c.hostile });
+  }
+  stops.sort((a, b) => a.at - b.at || (a.why < b.why ? -1 : a.why > b.why ? 1 : 0));
+  return stops[0] ?? null;
 }
 
 // src/core/runtime/relate.ts
@@ -51322,6 +51696,111 @@ var CanonEngine = class {
   async reconcile(reason, opts = {}) {
     return this.exclusive(() => this.reconcileInner(reason, this.changing ? { ...opts, allowModel: false } : opts));
   }
+  // ---------------------------------------------------------------------------------------------
+  // A game driven by its host: what the host establishes, time it moves, what the player writes. Each is an entry
+  // of the game's record with an id of the caller's; the same id again is the same thing said twice, and counts once.
+  /** The world as it stands, for the kernel's queries (query.fact, query.events, query.knowsOf, query.recall…): what
+   *  they answer for a world built from entries, they answer for this game. null: no game is open. */
+  world() {
+    const cur = this.current;
+    return cur ? { world: cur.index.pack, _state: cur.replay.state, _index: cur.index } : null;
+  }
+  /** The facts the host decides (settings.hostOwns), by predicate. */
+  owned() {
+    return new Set(this.settings.hostOwns || []);
+  }
+  appendEntry(entry) {
+    if (!this.host.append) throw new EngineError("incompatible_adapter", "This host does not let the engine add to the record (HostPort.append).");
+    if (typeof entry.id !== "string" || !entry.id) throw new EngineError("invalid_input", "an entry has an id (a text of the caller's own)");
+    return this.host.append(entry);
+  }
+  async drive(fn) {
+    const c = this.campaign();
+    if (!c || !c.enabled) throw new EngineError("invalid_input", "No game is open.");
+    if (this.opActive) throw new EngineError("busy", "A reply is being written; call again when it is done.");
+    return this.exclusive(fn);
+  }
+  /** The player characters, read from the Persona now when they were not yet (a host that drives the game needs
+   *  their ids before the first turn): their ids in the world, the lead's first. */
+  async readPlayers() {
+    return this.drive(async () => {
+      await this.ensureProfile(void 0, "players");
+      await this.reconcileInner("players", {});
+      return [...this.current?.index.playerIds || []];
+    });
+  }
+  /** What the host establishes by itself, in the kernel's entries (its own simulation moved someone, a thing changed
+   *  hands, an act it was asked to carry out succeeded or failed): read by code, no model. Each entry is at the time
+   *  it gives, or now; none later than now (advance moves time). An entry that does not fit throws invalid_input and
+   *  nothing is added. taken false: an entry with this id was established already. */
+  async establish(input) {
+    return this.drive(async () => {
+      if (!Array.isArray(input?.entries)) throw new EngineError("invalid_input", 'establish: "entries" is a list of entries');
+      await this.reconcileInner("establish", { allowModel: false });
+      const cur = this.current;
+      if (!cur || cur.replay.issue) throw new EngineError("conflicting_transcript", "The game's record is not read through yet; nothing can be established on it.");
+      const now = cur.replay.state.clock.lo;
+      if (this.host.readTranscript().some((e) => e.role === "host" && e.messageId === input.id)) return { taken: false, now };
+      establishedRecords({ index: 0, messageId: input.id, variantId: "", contentHash: "", role: "host", name: "", text: "", entries: input.entries }, cur.replay.state, cur.index.pack);
+      await this.appendEntry({ role: "host", id: input.id, entries: input.entries });
+      await this.reconcileInner("establish", { allowModel: false });
+      return { taken: true, now };
+    });
+  }
+  /** Time moves to `to`, or less far: to the first thing within the stretch that the world has for a player
+   *  character (stopped says what: an original event they took up begins, something that comes of what happened
+   *  reaches them), so that it can be played instead of passed over. The original events whose window closes by the
+   *  time reached are settled away from the player (settled), with the model where the game's state requires a
+   *  judgement; when one cannot be judged the call fails, nothing has moved, and the clock entry is read again by the
+   *  next call or rebuild. Moving on from a stop is another call. */
+  async advance(input) {
+    return this.drive(async () => {
+      if (!Number.isInteger(input?.to)) throw new EngineError("invalid_input", 'advance: "to" is a whole number of ticks');
+      const said = this.host.readTranscript().some((e) => e.role === "clock" && e.messageId === input.id);
+      await this.ensureProfile(void 0, "advance");
+      if (!said) {
+        await this.reconcileInner("advance", {});
+        const now = this.current?.replay.state.clock.lo ?? 0;
+        if (this.current?.replay.issue) throw new EngineError("conflicting_transcript", "The game's record is not read through yet; time cannot move on it.");
+        if (input.to <= now) return { asked: input.to, reached: now, now, settled: [] };
+        await this.appendEntry({ role: "clock", id: input.id, to: input.to });
+      }
+      await this.reconcileInner("advance", {});
+      const cur = this.current;
+      const hit = cur?.replay.applied.find((a) => a.interp.role === "clock" && a.interp.messageId === input.id);
+      if (!cur || !hit?.interp.advance) throw new EngineError("conflicting_transcript", this.campaign()?.recoveryState.reason || "time did not move: the record before it is not read through");
+      const pack2 = cur.index.pack;
+      return {
+        ...hit.interp.advance,
+        now: cur.replay.state.clock.lo,
+        settled: hit.interp.records.filter((r) => r.packEventId && r.disposition).map((r) => ({ event: r.packEventId, title: pack2.events.get(r.packEventId)?.title || "", disposition: r.disposition }))
+      };
+    });
+  }
+  /** Something the player writes (free text), and the world's reply to it: the entry is added, the turn runs as for
+   *  any message, and the reply is published through the host. asks: what the reply shows coming about of the things
+   *  the host decides (settings.hostOwns, hostClock), which the host let stand: for the host to carry out and
+   *  establish. A turn that comes to no reply throws what stopped it; the message stays in the record, and the same
+   *  call again writes the reply. The same id after its reply was kept gives that reply again. */
+  async say(input) {
+    const c = this.campaign();
+    if (!c || !c.enabled) throw new EngineError("invalid_input", "No game is open.");
+    if (this.opActive) throw new EngineError("busy", "A reply is being written; call again when it is done.");
+    if (typeof input?.text !== "string" || !input.text.trim()) throw new EngineError("invalid_input", 'say: "text" is a text');
+    const asksOf = (messageId) => this.current?.replay.applied.find((a) => a.interp.role === "gm" && a.interp.messageId === messageId)?.interp.asks || [];
+    const record = this.host.readTranscript();
+    const at = record.findIndex((e) => e.role === "user" && e.messageId === input.id);
+    if (at < 0) await this.appendEntry({ role: "user", id: input.id, text: input.text, ...input.speaksFor ? { speaksFor: input.speaksFor } : {} });
+    else if (record[at + 1]?.role === "gm") {
+      await this.exclusive(() => this.reconcileInner("say", { allowModel: false }));
+      return { reply: record[at + 1].text, asks: asksOf(record[at + 1].messageId) };
+    } else if (at !== record.length - 1) throw new EngineError("invalid_input", `say: "${input.id}" was left without a reply and the record has moved on; write it under a new id`);
+    const ok = await this.runOperation("normal");
+    const after = this.host.readTranscript();
+    const last2 = after[after.length - 1];
+    if (!ok || last2?.role !== "gm") throw new EngineError(this.status.errorKind || (this.status.phase === "idle" ? "cancelled" : "provider_failure"), this.status.message || "the turn came to no reply");
+    return { reply: last2.text, asks: asksOf(last2.messageId) };
+  }
   transcriptFor(opts) {
     const all = this.host.readTranscript();
     if (opts.excludeLastAssistant && all.length && all[all.length - 1].role === "gm") return all.slice(0, -1);
@@ -51381,7 +51860,7 @@ var CanonEngine = class {
         if (!allowModel) break;
         if (++guard > entries.length * 2 + 4) throw new EngineError("conflicting_transcript", "reconciliation did not converge");
         const issue2 = r.issue;
-        this.progressBase = `Examining message ${issue2.index + 1}/${entries.length} (${issue2.entry.role === "user" ? "player" : "GM"})`;
+        this.progressBase = issue2.entry.role === "clock" ? "Moving time" : `Examining message ${issue2.index + 1}/${entries.length} (${issue2.entry.role === "user" ? "player" : "GM"})`;
         this.setStatus("reconciling", this.progressBase);
         this.examiningInput = !!this.opActive && issue2.index === entries.length - 1 && issue2.entry.role === "user";
         const interp = issue2.status === "missing" ? await this.interpretMessage(issue2.entry, issue2.index, entries, r, opts.signal, null) : await this.interpretMessage(issue2.entry, issue2.index, entries, r, opts.signal, issue2.reasons, issue2.candidates.some((x) => x.accepted));
@@ -51747,6 +52226,7 @@ var CanonEngine = class {
       this.stampBasis(i, index, entry.text);
       return i;
     }
+    if (entry.role === "clock") return this.readClock(entry, index, signal);
     let userEntry = null;
     for (let k = idx - 1; k >= 0; k--) if (entries[k].role === "user") {
       userEntry = entries[k];
@@ -51824,6 +52304,64 @@ var CanonEngine = class {
       x.triggerCommitId = interp.commitId;
       interp.records.push(x);
     }
+    return interp;
+  }
+  /** A clock entry read: time moves to the time asked for, or to the first thing the world has for a player
+   *  character before it (advance.ts); the original events whose window closes by then are settled away from the
+   *  player, as in any stretch of time a reply crosses. */
+  async readClock(entry, index, signal) {
+    const pack2 = index.pack, state = index.state, from = state.clock.lo;
+    const asked = entry.to;
+    if (!Number.isInteger(asked)) throw new EngineError("invalid_input", `a clock entry gives the time to move to as a whole number of ticks ("to"), not ${JSON.stringify(entry.to)}`);
+    const commitId = newId("cmt");
+    const interp = {
+      key: baseKey(entry),
+      messageId: entry.messageId,
+      variantId: entry.variantId,
+      contentHash: entry.contentHash,
+      role: "clock",
+      commitId,
+      createdAt: this.host.now(),
+      origin: "engine_commit",
+      records: [],
+      intents: [],
+      stateClaims: [],
+      playerActions: [],
+      dependsOn: [],
+      sceneEnd: null,
+      flashback: false,
+      sceneEntities: [],
+      offscreenBasis: [],
+      warnings: [],
+      advance: { asked, reached: from }
+    };
+    if (asked > from) {
+      const stop = firstStop(index, from, asked);
+      const to = stop ? stop.at : asked;
+      const adj = await adjudicateInterval({
+        pack: pack2,
+        state,
+        fromExclusive: from,
+        toInclusive: to,
+        exclude: /* @__PURE__ */ new Set(),
+        port: this.host.model,
+        plan: this.activePlan(),
+        forcedAllowed: true,
+        signal,
+        operationId: "advance",
+        facts: this.recentSituation(index),
+        log: (l) => this.debugLog("task", l)
+      });
+      for (const r of adj.records) r.triggerCommitId = commitId;
+      interp.records.push(...adj.records, this.timeAdvance({ lo: to, hi: to, precision: "minute" }, commitId));
+      interp.offscreenBasis = adj.basis;
+      for (const x of await this.relationRecords(state, interp.records, signal, "advance")) {
+        x.triggerCommitId = commitId;
+        interp.records.push(x);
+      }
+      interp.advance = { asked, reached: to, ...stop ? { stopped: stop } : {} };
+    }
+    this.stampBasis(interp, index, "");
     return interp;
   }
   /** The relation changes that the events these records settle make and this game has to work out (relate.ts), as
@@ -52140,6 +52678,7 @@ var CanonEngine = class {
       ...gate.present.length ? { present: gate.present } : {},
       ...gate.places.length ? { places: gate.places } : {},
       ...this.sceneGroupsOf(index, userEntry, review.evaluation.scene_groups || []),
+      ...gate.asks.length ? { asks: gate.asks } : {},
       offscreenBasis: [],
       warnings: gate.warnings.slice(0, 20),
       manifestId: review.manifest?.manifestId
@@ -52315,6 +52854,17 @@ var CanonEngine = class {
       evaluation.scene_end = settled.end ? { lo: fromTick(settled.end.lo), hi: fromTick(settled.end.hi), precision: settled.end.precision } : null;
       this.debugLog("task", { kind: "scene_end_settled", note: settled.note, evidence: evidenceLine(told.items), mentioned: told.mentioned.slice(0, 6) });
     }
+    let timeAsk = null;
+    if (this.settings.hostClock && !a.leapTo && !evaluation.flashback) {
+      let reached2 = tick, quote = "";
+      for (const x of told.items) {
+        const t2 = x.kind === "now" ? x.lo : reached2 + x.minutes;
+        if (t2 > reached2) quote = x.quote;
+        reached2 = Math.max(reached2, t2);
+      }
+      if (reached2 > tick) timeAsk = { time: reached2, quote };
+      evaluation.scene_end = null;
+    }
     const gate = runGate({
       pack: pack2,
       index,
@@ -52344,13 +52894,15 @@ var CanonEngine = class {
       hostility: { due: a.mode === "draft" ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds },
       names,
       accept: !!a.accept,
+      owned: this.owned(),
       attempts: !this.campaign()?.godMode,
       asserted,
       keptThings,
       framing: a.mode === "draft" ? this.framing : []
     });
     gate.warnings.push(...told.warnings);
-    gate.timeBound = settled.bound;
+    gate.timeBound = this.settings.hostClock ? null : settled.bound;
+    if (timeAsk) gate.asks.push(timeAsk);
     const c = this.campaign();
     const manifest = c ? {
       manifestId: newId("cov"),
@@ -52910,6 +53462,7 @@ var CanonEngine = class {
               playerIds: stagedIndex.playerIds,
               names: review.names,
               accept: !!turn?.accept,
+              owned: this.owned(),
               attempts: !c.godMode,
               asserted: this.assertedIn(lastIsUser || op !== "continue" ? userEntry : null),
               keptThings: this.keptThingsIn(stagedIndex, candidate, lastIsUser || op !== "continue" ? userEntry : null),
@@ -52918,6 +53471,15 @@ var CanonEngine = class {
             this.checkFences(fences, excludeLast);
           }
           const violations = [...review.gate.violations, ...review.gate.coverageGaps.map((g) => `Coverage gap: ${g}`)];
+          if (review.gate.asks.length && this.host.rule && !turn?.accept) {
+            const rulings = await this.host.rule(review.gate.asks);
+            this.checkFences(fences, excludeLast);
+            review.gate.asks.forEach((a, k) => {
+              if (!rulings[k] || rulings[k].ok !== false) return;
+              const why = String(rulings[k].why || "it is not possible as things stand").slice(0, 300);
+              violations.push("time" in a ? `The reply moves time ("${a.quote.slice(0, 200)}"), and it cannot here: ${why}. The reply stays in the present moment of the scene.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
+            });
+          }
           trace.attempts.push({
             candidateHash: sha256(candidate),
             violations,
@@ -53484,9 +54046,9 @@ ${persona.description}`, pack2).map((l) => `${l.title}${l.via === "related" ? " 
     const items4 = found.items, generic = uniq([...found.generic, ...search.common]);
     const prof = this.playerProfile()?.profile;
     const origin = c.binding.originDate || null, start = c.binding.startTick;
-    const span = new Map(base.timeIndex.map((x) => [x.id, x]));
+    const span2 = new Map(base.timeIndex.map((x) => [x.id, x]));
     const timeOf = (it) => {
-      const s = it.kind === "event" && it.target ? span.get(it.target) : void 0;
+      const s = it.kind === "event" && it.target ? span2.get(it.target) : void 0;
       return s ? { time: formatTick(s.lo, origin), when: s.lo < start ? "before the game starts" : "after the game starts (still to come)" } : {};
     };
     const kindText = (it) => it.kind === "lore" ? "lorebook entry" : it.kind === "entity" ? "pack: who or what it is" : "pack: event summary";
@@ -53663,8 +54225,8 @@ ${persona.description}`, pack2).map((l) => `${l.title}${l.via === "related" ? " 
     const stale = new Set(this.loreApplied?.stale || []);
     const st = this.current?.replay.state;
     const clock = st?.clock.lo ?? c.binding.startTick;
-    const span = new Map(this.basePack().timeIndex.map((x) => [x.id, x]));
-    const future = (o) => o.kind === "event" && !!o.target && !st?.settled.has(o.target) && (span.get(o.target)?.hi ?? -Infinity) >= clock;
+    const span2 = new Map(this.basePack().timeIndex.map((x) => [x.id, x]));
+    const future = (o) => o.kind === "event" && !!o.target && !st?.settled.has(o.target) && (span2.get(o.target)?.hi ?? -Infinity) >= clock;
     return {
       changes: this.worldChanges().map((x) => ({ ...x, terms: terms.get(x.text) || x.terms })),
       manual: (c.worldManual || []).map((x) => x.text),
@@ -56407,8 +56969,8 @@ function currentGraph(L, s, origin, spoilers, digest2 = []) {
   for (const [root, members, dg] of segments) {
     const first = members[0];
     const lo = Math.min(...members.map((m) => m.undated ? m.time.hi : m.time.lo)), hi = Math.max(...members.map((m) => m.time.hi));
-    const span = members.length > 1 ? { lo, hi, precision: "range" } : first.time;
-    const when2 = members.length === 1 ? occurrenceTime(first, origin, getLang()) : formatStoryTime(span, origin);
+    const span2 = members.length > 1 ? { lo, hi, precision: "range" } : first.time;
+    const when2 = members.length === 1 ? occurrenceTime(first, origin, getLang()) : formatStoryTime(span2, origin);
     const outcomes = members.flatMap(outcomeText);
     g.nodes.push({
       id: root,
@@ -56566,8 +57128,8 @@ function axisTicks(g, sc, bounds) {
     const base = Date.UTC(origin.y, origin.m - 1, origin.d);
     const dayOf = (d) => new Date(base + d * 864e5);
     let prevY = NaN;
-    const span = day1 - day0;
-    if (span > 4e3) {
+    const span2 = day1 - day0;
+    if (span2 > 4e3) {
       for (let yr = dayOf(day0).getUTCFullYear(); yr <= dayOf(day1).getUTCFullYear() + 1; yr++) {
         const d = Math.round((Date.UTC(yr, 0, 1) - base) / 864e5);
         cands.push({ t: d * 1440, label: `${yr}`, major: true });
@@ -57229,8 +57791,8 @@ function layout2(ps, es, ring1Radial) {
   focus.gy = 0;
   focus.angle = 0;
   focus.room = Infinity;
-  const fill2 = (qs, from, span) => {
-    const extra = (span - qs.reduce((n, q) => n + need(q), 0)) / Math.max(1, qs.length);
+  const fill2 = (qs, from, span2) => {
+    const extra = (span2 - qs.reduce((n, q) => n + need(q), 0)) / Math.max(1, qs.length);
     let at = from;
     for (const q of qs) {
       const s = need(q) + extra;
@@ -59939,7 +60501,7 @@ function openLeapDialog(prefill) {
   const to = el.querySelector(".canon-leap-to");
   const check2 = el.querySelector(".canon-leap-check");
   const ok = el.querySelector(".canon-leap-ok");
-  const span = (m) => {
+  const span2 = (m) => {
     const d = Math.round(m / 1440);
     return d >= 730 ? `\u2248${Math.round(d / 365)} ${t("years")}` : d >= 60 ? `\u2248${Math.round(d / 30)} ${t("months")}` : d >= 1 ? `${d} ${t("days")}` : `${Math.round(m / 60)} ${t("hours")}`;
   };
@@ -59948,12 +60510,12 @@ function openLeapDialog(prefill) {
   const split = () => !!el.querySelector(".canon-leap-split")?.checked;
   const update = () => {
     const tick = parseLeapTime(to.value, origin);
-    const bad2 = tick === null ? t("leapBad") : tick <= now ? t("leapBack").replace("{now}", label(now)) : "";
-    check2.textContent = bad2 || `\u2192 ${formatTick(tick, origin)} \xB7 ${t("leapSpan").replace("{span}", span(tick - now))}`;
-    check2.classList.toggle("err", !!bad2);
-    ok.disabled = !!bad2;
+    const bad3 = tick === null ? t("leapBad") : tick <= now ? t("leapBack").replace("{now}", label(now)) : "";
+    check2.textContent = bad3 || `\u2192 ${formatTick(tick, origin)} \xB7 ${t("leapSpan").replace("{span}", span2(tick - now))}`;
+    check2.classList.toggle("err", !!bad3);
+    ok.disabled = !!bad3;
     const was = chapters.length > 1 ? split() : true;
-    chapters = bad2 ? [] : E.leapPlan(tick)?.chapters || [];
+    chapters = bad3 ? [] : E.leapPlan(tick)?.chapters || [];
     chEl.innerHTML = chapters.length > 1 ? `<label class="checkbox_label"><input type="checkbox" class="canon-leap-split" ${was ? "checked" : ""}> ${esc6(t("leapSplit").replace("{n}", String(chapters.length)))}</label>
         <ol class="canon-list">${chapters.map((c) => `<li>\u2192 ${esc6(label(c.to))}${c.after ? ` <small>\uFF08${esc6(t("leapAfter").replace("{x}", c.after))}\uFF09</small>` : ""}</li>`).join("")}</ol>` : "";
   };

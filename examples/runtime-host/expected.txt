@@ -1,0 +1,23 @@
+Canon Engine runtime 0.13.0 — written answers
+
+1. Monday 08:00. The player character is in the world: Yui Hara.
+   Tuesday 20:00. Settled on the way: Sora slips out to the town — occurred.
+   Sora is out after hours: true. The gate is open: false.
+   Asked of the model on the way: 0 things.
+
+2. Tuesday 20:30. Yui asks the watchman to open the gate.
+   The world answers: Mr. Tobe looks up the dark road, then at you. "Ten minutes. Not one more." He fits the old key and turns it; it snaps in the lock. He stares at the stump in his hand. The gate stays shut.
+   The gate is open: false. Left for the program to carry out: 0 things.
+   The program's receipt "the key broke": taken true, sent again: taken false.
+   The key now: broken off in the lock of the school gate.
+   What the world remembers of it: Mr. Tobe agrees to let Yui out, and the key breaks.
+
+3. Saved and continued: it is D1 20:30, the record has 10 entries, the gate is open: false.
+
+4. Yui waits.
+   The world answers: You sit down on the low wall by the gate with Mr. Tobe and wait until ten. The lamps of the town go out one by one below.
+   The reply reaches a later time ("wait until ten"); it is still D1 20:30 until the program moves its clock.
+   Moved to D1 22:00. Settled on the way: Sora is reported — occurred.
+   On to Wednesday 21:00: The storm takes the power — occurred. The school has power: false.
+
+Asked of the model in all: 3 replies, 20 questions.

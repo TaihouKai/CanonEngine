@@ -15,6 +15,11 @@ writeFileSync('dist/canon-kernel.d.mts', readFileSync('dist/canon-kernel.d.ts', 
 // own form of a state or a world is not in them
 run('node_modules/typescript/bin/tsc', ['--ignoreConfig', '--noEmit', '--strict', '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler', 'tests/fixtures/kernel/typed-caller.ts']);
 console.log('built dist/canon-kernel.d.ts, dist/canon-kernel.d.mts');
+// the runtime's (dist/canon-runtime.d.mts, next to dist/canon-runtime.mjs), checked the same way
+run('node_modules/dts-bundle-generator/dist/bin/dts-bundle-generator.js', ['--project', 'tsconfig.runtime-types.json', '--no-banner', '--silent', '-o', 'dist/canon-runtime.d.mts', 'src/core/runtime/api.ts']);
+writeFileSync('dist/canon-runtime.d.mts', '// Canon Engine runtime: the types of its public interface (built from src/core/runtime/api.ts; do not edit by hand).\n' + readFileSync('dist/canon-runtime.d.mts', 'utf8').replace(/\r\n/g, '\n'));
+run('node_modules/typescript/bin/tsc', ['--ignoreConfig', '--noEmit', '--strict', '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler', 'tests/fixtures/runtime/typed-caller.ts']);
+console.log('built dist/canon-runtime.d.mts');
 
 mkdirSync('schemas/kernel', { recursive: true });
 for (const [file, type, out, title] of [

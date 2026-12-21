@@ -722,8 +722,18 @@ export class CanonEngine {
   private async drive<T>(fn: () => Promise<T>): Promise<T> {
     const c = this.campaign();
     if (!c || !c.enabled) throw new EngineError('invalid_input', 'No game is open.');
-    if (this.opActive) throw new EngineError('incompatible_adapter', 'CanonEngine is working on a reply; try again when it is done.');
+    if (this.opActive) throw new EngineError('busy', 'A reply is being written; call again when it is done.');
     return this.exclusive(fn);
+  }
+
+  /** The player characters, read from the Persona now when they were not yet (a host that drives the game needs
+   *  their ids before the first turn): their ids in the world, the lead's first. */
+  async readPlayers(): Promise<Id[]> {
+    return this.drive(async () => {
+      await this.ensureProfile(undefined, 'players');
+      await this.reconcileInner('players', {});
+      return [...(this.current?.index.playerIds || [])];
+    });
   }
 
   /** What the host establishes by itself, in the kernel's entries (its own simulation moved someone, a thing changed
@@ -777,21 +787,26 @@ export class CanonEngine {
   }
 
   /** Something the player writes (free text), and the world's reply to it: the entry is added, the turn runs as for
-   *  any message, and the reply is published through the host. reply: its text; null when the turn did not come to
-   *  one (the status says why). asks: the changes the reply shows of facts the host decides (settings.hostOwns),
-   *  which the host let stand: for the host to carry out and establish. */
-  async say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string | null; asks: Ask[] }> {
+   *  any message, and the reply is published through the host. asks: what the reply shows coming about of the things
+   *  the host decides (settings.hostOwns, hostClock), which the host let stand: for the host to carry out and
+   *  establish. A turn that comes to no reply throws what stopped it; the message stays in the record, and the same
+   *  call again writes the reply. The same id after its reply was kept gives that reply again. */
+  async say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string; asks: Ask[] }> {
     const c = this.campaign();
     if (!c || !c.enabled) throw new EngineError('invalid_input', 'No game is open.');
-    if (this.opActive) throw new EngineError('incompatible_adapter', 'CanonEngine is working on a reply; try again when it is done.');
-    if (typeof input?.text !== 'string') throw new EngineError('invalid_input', 'say: "text" is a text');
-    if (!this.host.readTranscript().some((e) => e.role === 'user' && e.messageId === input.id)) await this.appendEntry({ role: 'user', id: input.id, text: input.text, ...(input.speaksFor ? { speaksFor: input.speaksFor } : {}) });
-    const before = this.host.readTranscript().length;
+    if (this.opActive) throw new EngineError('busy', 'A reply is being written; call again when it is done.');
+    if (typeof input?.text !== 'string' || !input.text.trim()) throw new EngineError('invalid_input', 'say: "text" is a text');
+    const asksOf = (messageId: string) => this.current?.replay.applied.find((a) => a.interp.role === 'gm' && a.interp.messageId === messageId)?.interp.asks || [];
+    const record = this.host.readTranscript();
+    const at = record.findIndex((e) => e.role === 'user' && e.messageId === input.id);
+    if (at < 0) await this.appendEntry({ role: 'user', id: input.id, text: input.text, ...(input.speaksFor ? { speaksFor: input.speaksFor } : {}) });
+    else if (record[at + 1]?.role === 'gm') { await this.exclusive(() => this.reconcileInner('say', { allowModel: false })); return { reply: record[at + 1].text, asks: asksOf(record[at + 1].messageId) }; }
+    else if (at !== record.length - 1) throw new EngineError('invalid_input', `say: "${input.id}" was left without a reply and the record has moved on; write it under a new id`);
     const ok = await this.runOperation('normal');
     const after = this.host.readTranscript();
     const last = after[after.length - 1];
-    const kept = ok && after.length > before && last?.role === 'gm';
-    return { reply: kept ? last.text : null, asks: (kept && this.current?.replay.applied.find((a) => a.interp.messageId === last.messageId)?.interp.asks) || [] };
+    if (!ok || last?.role !== 'gm') throw new EngineError((this.status.errorKind as EngineError['kind']) || (this.status.phase === 'idle' ? 'cancelled' : 'provider_failure'), this.status.message || 'the turn came to no reply');
+    return { reply: last.text, asks: asksOf(last.messageId) };
   }
 
   private transcriptFor(opts: { excludeLastAssistant?: boolean }): SourceEntry[] {

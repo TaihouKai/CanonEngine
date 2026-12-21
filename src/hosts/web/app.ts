@@ -6,7 +6,7 @@ import {
 } from '../../core';
 import { WebHost } from './host';
 import { PROVIDERS, WebModel, type Connection } from './model';
-import { GM_PROMPT_EN, GM_PROMPT_ZH } from './gm';
+import { GM_PROMPT_EN, GM_PROMPT_ZH } from '../../core';
 import { saves, type Save } from './store';
 import { WriterLock } from '../browser/lock';
 

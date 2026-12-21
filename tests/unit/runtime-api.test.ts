@@ -1,0 +1,167 @@
+// RA: the runtime's public interface (src/core/runtime/api.ts: createGame), on the small invented world of
+// examples/runtime-host — a program with no conversation drives the game: it establishes, moves time, has the player
+// write, rules on what it decides, saves and continues.
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { ROOT } from './helpers';
+import { ScriptedModel, at, tick } from './fake';
+import { createGame, query, type Ask, type GameOptions, type Ruling } from '../../src/core/runtime/api';
+
+const PACK = readFileSync(join(ROOT, 'examples/runtime-host/linden-hall.canon.json'), 'utf8');
+const ME = { name: 'Yui Hara', description: 'A second-year boarder at Linden Hall, new this term; shares a room with Sora Minami.' };
+
+function game(o: Partial<GameOptions> = {}) {
+  const model = new ScriptedModel();
+  const saves: string[] = [];
+  const g = createGame({ complete: (messages, c) => (c.story ? model.generateDraft({ messages } as any) : model.runTask(c.task!, messages)), onSave: (s) => { saves.push(s); }, questionTimeoutMs: 5000, replyTimeoutMs: 5000, ...o });
+  return { g, model, saves, stories: () => model.calls.filter((c) => c.task === 'draft'), w: () => g.world()! };
+}
+async function begun(o: Partial<GameOptions> = {}, startAt = tick(0, 8, 0)) {
+  const x = game(o);
+  await x.g.start(PACK, { at: startAt, players: [ME] });
+  x.model.calls.length = 0;
+  return x;
+}
+
+describe('a game driven by a program', () => {
+  it('RA1 two days with nobody writing: the original story runs its course, no reply is written, no question is asked', async () => {
+    const x = await begun();
+    expect(x.g.players()).toHaveLength(1);
+    expect(query.entity(x.w(), x.g.players()[0])?.name).toBe('Yui Hara');
+    // the program's own day: the watchman locks the gate at 20:00 and opens it at 06:30
+    await x.g.advance({ id: 'mon-20', to: tick(0, 20, 0) });
+    await x.g.establish({ id: 'mon-lock', entries: [{ type: 'facts', note: 'Mr. Tobe locks the gate for the night', changes: [{ entity: 'gate', predicate: 'open', set: false }] }] });
+    await x.g.advance({ id: 'tue-0630', to: tick(1, 6, 30) });
+    await x.g.establish({ id: 'tue-open', entries: [{ type: 'facts', note: 'Mr. Tobe opens the gate', changes: [{ entity: 'gate', predicate: 'open', set: true }] }] });
+    const tue = await x.g.advance({ id: 'tue-2300', to: tick(1, 23, 0) });
+    expect(tue.settled).toEqual([{ event: 'sora-slips-out', title: 'Sora slips out to the town', disposition: 'occurred' }, { event: 'sora-reported', title: 'Sora is reported', disposition: 'occurred' }]);
+    const wed = await x.g.advance({ id: 'wed-2100', to: tick(2, 21, 0) });
+    expect(wed.settled).toEqual([{ event: 'blackout', title: 'The storm takes the power', disposition: 'occurred' }]);
+    expect(query.fact(x.w(), 'school', 'power').value).toBe(false);
+    expect(query.fact(x.w(), 'sora', 'on_report').value).toBe(true);
+    expect(query.now(x.w())).toBe(tick(2, 21, 0));
+    expect(x.model.calls).toHaveLength(0);
+    expect(x.g.record().map((r) => r.role)).toEqual(['clock', 'host', 'clock', 'host', 'clock', 'clock']);
+  });
+
+  it('RA2 the watchman agrees to open the gate and the key breaks: the agreement is kept, the gate stays shut, the receipt counts once', async () => {
+    const ruled: Ask[][] = [];
+    const rule = (asks: Ask[]): Ruling[] => { ruled.push(asks); return asks.map((a) => ('change' in a && a.change.predicate === 'open' ? { ok: false, why: 'the old key breaks in the lock as he turns it' } : { ok: true })); };
+    const x = await begun({ owns: ['open', 'holder'], rule }, tick(1, 20, 30));
+    await x.g.establish({ id: 'lock', entries: [{ type: 'facts', note: 'Mr. Tobe locked the gate at 20:00', changes: [{ entity: 'gate', predicate: 'open', set: false }] }] });
+    x.model.draft('"Just this once," Mr. Tobe mutters, and swings the gate open. [RA2a]', '"Just this once," Mr. Tobe mutters. He turns the key; it snaps in the lock. The gate stays shut. [RA2b]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[RA2a]'), { scene_end: at(1, 20, 35), occurrences: [{ ref: 'o1', title: 'Mr. Tobe opens the gate for Yui', account: 'Mr. Tobe agrees and opens the school gate after hours.', actors: ['tobe'], quote: 'swings the gate open', origin: 'gm' }],
+      transitions: [{ op: 'set', entity_id: 'gate', predicate: 'open', value: true, until: 'lasting', quote: 'swings the gate open', occurrence_ref: 'o1' }] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[RA2b]'), { scene_end: at(1, 20, 35), occurrences: [{ ref: 'o1', title: 'Mr. Tobe agrees to let Yui out, and the key breaks', account: 'Mr. Tobe agrees to open the gate for Yui; the key breaks in the lock.', actors: ['tobe'], quote: 'it snaps in the lock', origin: 'gm' }] });
+    const r = await x.g.say({ id: 'ask-tobe', text: 'I ask Mr. Tobe to let me out for ten minutes: Sora is down in the town and the warden is on her round.' });
+    expect(r.reply).toContain('[RA2b]');
+    expect(r.asks).toEqual([]);
+    expect(ruled).toEqual([[{ change: { entity: 'gate', predicate: 'open', set: true }, quote: 'swings the gate open', in: 'Mr. Tobe opens the gate for Yui' }]]);
+    expect(JSON.stringify(x.stories()[1].input)).toContain('the old key breaks in the lock as he turns it');
+    expect(query.fact(x.w(), 'gate', 'open').value).toBe(false);
+    expect(query.recall(x.w(), { text: 'key breaks' }).map((e) => e.title)).toContain('Mr. Tobe agrees to let Yui out, and the key breaks');
+    // the program carried the failure out: its receipt, sent twice
+    const receipt = { id: 'key-broke', entries: [{ type: 'state' as const, who: 'gate-key', text: 'broken off in the lock of the school gate' }] };
+    expect((await x.g.establish(receipt)).taken).toBe(true);
+    expect((await x.g.establish(receipt)).taken).toBe(false);
+    expect(query.states(x.w(), 'gate-key').map((s) => s.text)).toEqual(['broken off in the lock of the school gate']);
+    expect(x.g.record().filter((e) => e.role === 'host').map((e) => e.id)).toEqual(['lock', 'key-broke']);
+  });
+
+  it('RA3 the same turn of the story from a reply and from the program: the gate shut before Sora goes out settles the week the same way', async () => {
+    const settle = async (x: Awaited<ReturnType<typeof begun>>) => {
+      const a = await x.g.advance({ id: 'a1', to: tick(1, 23, 0) });
+      const b = await x.g.advance({ id: 'a2', to: tick(2, 21, 0) });
+      return { settled: [...a.settled, ...b.settled], gate: query.fact(x.w(), 'gate', 'open').value, report: query.fact(x.w(), 'sora', 'on_report').value, power: query.fact(x.w(), 'school', 'power').value };
+    };
+    // by a reply (nothing is the program's to decide): the narration has the watchman lock up early
+    const told = await begun({}, tick(1, 19, 0));
+    told.model.draft('Mr. Tobe hears you out, sighs, and locks the gate an hour early. [RA3]');
+    told.model.on('evaluate', (i) => String(i.candidate).includes('[RA3]'), { scene_end: at(1, 19, 5), occurrences: [{ ref: 'o1', title: 'Mr. Tobe locks the gate early', account: 'At Yui\'s word Mr. Tobe locks the school gate at 19:00.', actors: ['tobe'], quote: 'locks the gate an hour early', origin: 'gm' }],
+      transitions: [{ op: 'set', entity_id: 'gate', predicate: 'open', value: false, until: 'lasting', quote: 'locks the gate an hour early', occurrence_ref: 'o1' }] });
+    expect((await told.g.say({ id: 'u1', text: 'I tell Mr. Tobe that someone means to slip out tonight, and ask him to lock up now.' })).asks).toEqual([]);
+    // by the program (the gate is its own)
+    const set = await begun({ owns: ['open'] }, tick(1, 19, 0));
+    await set.g.establish({ id: 'early', entries: [{ type: 'facts', note: 'the gate is locked early', changes: [{ entity: 'gate', predicate: 'open', set: false }] }] });
+    const a = await settle(told), b = await settle(set);
+    expect(a).toEqual(b);
+    expect(b).toEqual({ settled: [{ event: 'sora-slips-out', title: 'Sora slips out to the town', disposition: 'omitted' }, { event: 'sora-reported', title: 'Sora is reported', disposition: 'omitted' }, { event: 'blackout', title: 'The storm takes the power', disposition: 'occurred' }], gate: false, report: false, power: false });
+    expect(set.stories()).toHaveLength(0);
+  });
+
+  it('RA4 a saved game continues in another program run: same world, same record, nothing asked again; another pack is refused', async () => {
+    const x = await begun({ owns: ['open'] });
+    await x.g.advance({ id: 'c1', to: tick(1, 23, 0) });
+    await x.g.establish({ id: 'h1', entries: [{ type: 'state', who: 'sora', text: 'has a cold from the river' }] });
+    x.model.draft('Sora sneezes and waves you off. [RA4]');
+    await x.g.say({ id: 'u1', text: 'I ask Sora how she is.' });
+    const saved = x.saves[x.saves.length - 1];
+    expect(saved).toBe(x.g.saved());
+    expect(saved).not.toContain('static_description');   // the pack is the program's file, not part of the save
+    const y = game({ owns: ['open'] });
+    await y.g.resume(PACK, saved);
+    expect(y.model.calls).toHaveLength(0);
+    expect(query.now(y.w())).toBe(query.now(x.w()));
+    expect(query.states(y.w(), 'sora').map((s) => s.text)).toEqual(['has a cold from the river']);
+    expect(query.fact(y.w(), 'sora', 'on_report').value).toBe(true);
+    expect(y.g.players()).toEqual(x.g.players());
+    expect(y.g.record()).toEqual(x.g.record());
+    // the same ids again count once, there as here
+    expect((await y.g.establish({ id: 'h1', entries: [{ type: 'state', who: 'sora', text: 'has a cold from the river' }] })).taken).toBe(false);
+    expect((await y.g.say({ id: 'u1', text: 'I ask Sora how she is.' })).reply).toContain('[RA4]');
+    expect(y.model.calls).toHaveLength(0);
+    const other = JSON.parse(PACK); other.title = 'Another school';
+    await expect(game().g.resume(JSON.stringify(other), saved)).rejects.toMatchObject({ kind: 'pack_missing' });
+    await expect(game().g.resume(PACK, '{"format":0}')).rejects.toMatchObject({ kind: 'invalid_input' });
+  });
+
+  it('RA5 a turn that comes to no reply throws; the same call again writes it, and the message is in the record once', async () => {
+    const x = await begun();
+    x.model.failTask.draft = 99;
+    await expect(x.g.say({ id: 'u1', text: 'I knock on the warden\'s door.' })).rejects.toThrow();
+    expect(x.g.record().map((e) => e.role)).toEqual(['user']);
+    x.model.failTask.draft = 0;
+    x.model.draft('Ms. Arai opens the door a hand\'s width. [RA5]');
+    const r = await x.g.say({ id: 'u1', text: 'I knock on the warden\'s door.' });
+    expect(r.reply).toContain('[RA5]');
+    expect(x.g.record().map((e) => e.role)).toEqual(['user', 'gm']);
+    // a message left without a reply, and the record moved on: said again under a new id
+    x.model.failTask.draft = 99;
+    await expect(x.g.say({ id: 'u2', text: 'I ask her about the roll.' })).rejects.toThrow();
+    x.model.failTask.draft = 0;
+    await x.g.establish({ id: 'h1', entries: [{ type: 'state', who: 'arai', text: 'called away to the telephone' }] });
+    await expect(x.g.say({ id: 'u2', text: 'I ask her about the roll.' })).rejects.toMatchObject({ kind: 'invalid_input' });
+  });
+
+  it('RA6 a program that keeps time: the reply moves none, the time it reaches is an ask, and advance answers it', async () => {
+    const x = await begun({ keepsTime: true }, tick(1, 16, 0));
+    x.model.draft('You read in the library until six. [RA6]');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[RA6]'), { scene_end: at(1, 18, 0), time_evidence: [{ quote: 'until six', kind: 'now', at: at(1, 18, 0) }] });
+    const r = await x.g.say({ id: 'u1', text: 'I read in the library until six.' });
+    expect(r.asks).toEqual([{ time: tick(1, 18, 0), quote: 'until six' }]);
+    expect(query.now(x.w())).toBe(tick(1, 16, 0));
+    expect((await x.g.advance({ id: 'c1', to: (r.asks[0] as { time: number }).time })).now).toBe(tick(1, 18, 0));
+  });
+
+  it('RA7 what does not fit is refused before anything is added', async () => {
+    const x = game();
+    await expect(x.g.establish({ id: 'h', entries: [] })).rejects.toMatchObject({ kind: 'invalid_input' });
+    expect(x.g.world()).toBeNull();
+    expect(x.g.saved()).toBeNull();
+    await expect(x.g.start(PACK, { at: tick(0, 8, 0), players: [] })).rejects.toMatchObject({ kind: 'invalid_input' });
+    await expect(x.g.start('{}', { at: tick(0, 8, 0), players: [ME] })).rejects.toMatchObject({ kind: 'invalid_pack' });
+    await x.g.start(PACK, { at: tick(0, 8, 0), players: [ME] });
+    await expect(x.g.establish({ id: 'h', entries: [{ type: 'facts', changes: [{ entity: 'nobody', predicate: 'open', set: true }] }] })).rejects.toMatchObject({ kind: 'invalid_input' });
+    await expect(x.g.establish({ id: 'h', entries: [{ type: 'state', at: tick(3, 0, 0), who: 'sora', text: 'asleep' }] })).rejects.toThrow(/later than now/);
+    expect(x.g.record()).toEqual([]);
+    expect(() => createGame({} as any)).toThrow(/complete/);
+  });
+
+  it('RA8 the example program (examples/runtime-host) runs on the built file and prints what it is said to print', () => {
+    execFileSync(process.execPath, ['scripts/build-core.mjs'], { cwd: ROOT });
+    const out = execFileSync(process.execPath, ['examples/runtime-host/host.mjs'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, MODEL_URL: '' } });
+    expect(out.replace(/\r\n/g, '\n')).toBe(readFileSync(join(ROOT, 'examples/runtime-host/expected.txt'), 'utf8').replace(/\r\n/g, '\n'));
+  }, 120000);
+});

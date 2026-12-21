@@ -1,0 +1,884 @@
+{
+  "$schema": "../../schemas/canon-pack.schema.json",
+  "schema_version": "3.0.0",
+  "pack_id": "linden-hall",
+  "pack_version": "1.0.0",
+  "title": "Linden Hall — the storm week",
+  "language": "en",
+  "description": "An invented boarding school and one week of its term: a small world for a program that drives Canon Engine by itself (examples/runtime-host). Not from any published work.",
+  "calendar": {
+    "system": "relative_day",
+    "origin_label": "Monday of the storm week",
+    "day_length_minutes": 1440,
+    "time_zone_label": "school time",
+    "notes": "Day 0 is the Monday. Classes end at 16:00; boarders are in the boarding house by 19:00; the gate is locked at 20:00."
+  },
+  "coverage": {
+    "start": {
+      "day": 0,
+      "minute": 480
+    },
+    "end": {
+      "day": 4,
+      "minute": 1439
+    },
+    "notes": "Monday 08:00 to Friday night."
+  },
+  "sources": [
+    {
+      "id": "linden",
+      "title": "Invented for this example",
+      "locator": "examples/runtime-host/linden-hall.canon.json",
+      "kind": "example",
+      "notes": "Not a source for any published fictional world."
+    }
+  ],
+  "predicates": [
+    {
+      "id": "exists",
+      "description": "Whether the thing or place is there.",
+      "value_type": "boolean"
+    },
+    {
+      "id": "open",
+      "description": "Whether a gate or a door stands open.",
+      "value_type": "boolean"
+    },
+    {
+      "id": "power",
+      "description": "Whether a place has electric power.",
+      "value_type": "boolean"
+    },
+    {
+      "id": "holder",
+      "description": "Who has the object.",
+      "value_type": "entity_ref"
+    },
+    {
+      "id": "out_after_hours",
+      "description": "Whether a boarder is outside the school grounds after the boarding house has closed for the night.",
+      "value_type": "boolean"
+    },
+    {
+      "id": "on_report",
+      "description": "Whether a student has been reported to the warden for breaking the house rules.",
+      "value_type": "boolean"
+    },
+    {
+      "id": "held",
+      "description": "Whether a gathering has been held.",
+      "value_type": "boolean"
+    }
+  ],
+  "entities": [
+    {
+      "id": "school",
+      "name": "Linden Hall",
+      "aliases": [
+        "the school",
+        "the Hall"
+      ],
+      "kind": "place",
+      "static_description": "A boarding school on a hill above a small town. Classes end at 16:00.",
+      "source_refs": [
+        "linden"
+      ]
+    },
+    {
+      "id": "dorm",
+      "name": "the boarding house",
+      "aliases": [
+        "the dormitory",
+        "the dorm"
+      ],
+      "kind": "place",
+      "static_description": "Where the boarders of Linden Hall live, inside the school grounds. Every boarder is to be in by 19:00, when the warden calls the roll.",
+      "source_refs": [
+        "linden"
+      ]
+    },
+    {
+      "id": "town",
+      "name": "Lower Linden",
+      "aliases": [
+        "the town"
+      ],
+      "kind": "place",
+      "static_description": "The small town at the foot of the hill, twenty minutes on foot below the school gate: a shopping street, a station, a river.",
+      "source_refs": [
+        "linden"
+      ]
+    },
+    {
+      "id": "hall",
+      "name": "the assembly hall",
+      "aliases": [],
+      "kind": "place",
+      "static_description": "The old assembly hall of Linden Hall, where the school gathers.",
+      "source_refs": [
+        "linden"
+      ]
+    },
+    {
+      "id": "gate",
+      "name": "the school gate",
+      "aliases": [
+        "the gate"
+      ],
+      "kind": "object",
+      "static_description": "The iron gate of Linden Hall, the only way out to the town road. The watchman locks it at 20:00 and opens it at 06:30.",
+      "source_refs": [
+        "linden"
+      ]
+    },
+    {
+      "id": "gate-key",
+      "name": "the gate key",
+      "aliases": [
+        "the key"
+      ],
+      "kind": "object",
+      "static_description": "The one heavy key to the school gate, old and worn; the watchman carries it.",
+      "source_refs": [
+        "linden"
+      ]
+    },
+    {
+      "id": "sora",
+      "name": "Sora Minami",
+      "aliases": [
+        "Sora",
+        "Minami"
+      ],
+      "kind": "person",
+      "static_description": "A second-year boarder at Linden Hall, restless and quick to laugh; she cannot stand being shut in.",
+      "source_refs": [
+        "linden"
+      ],
+      "aspects": {
+        "setting": [
+          {
+            "label": "is",
+            "node": "student"
+          }
+        ],
+        "combat_style": [
+          {
+            "from_event": null,
+            "start": "Never starts a fight; talks or runs her way out.",
+            "force": "A shove at most, to get past someone.",
+            "response": "Laughs it off and gets away; hits back only if cornered.",
+            "limit": "Would take a beating rather than give up a friend.",
+            "stop": "Stops as soon as she can leave."
+          }
+        ]
+      }
+    },
+    {
+      "id": "rei",
+      "name": "Rei Kanzaki",
+      "aliases": [
+        "Rei",
+        "Kanzaki",
+        "the president"
+      ],
+      "kind": "person",
+      "static_description": "A third-year, president of the student council of Linden Hall: exact, fair, and hard to talk round.",
+      "source_refs": [
+        "linden"
+      ],
+      "aspects": {
+        "setting": [
+          {
+            "label": "is",
+            "node": "student"
+          }
+        ],
+        "combat_style": [
+          {
+            "from_event": null,
+            "start": "Never starts a fight; uses the rules and her office.",
+            "force": "Does not lay a hand on anyone.",
+            "response": "Stands her ground and calls a teacher.",
+            "limit": "Would step between a student and harm.",
+            "stop": "Stops when the other backs down."
+          }
+        ]
+      }
+    },
+    {
+      "id": "arai",
+      "name": "Ms. Arai",
+      "aliases": [
+        "Arai",
+        "the warden"
+      ],
+      "kind": "person",
+      "static_description": "The warden of the boarding house, in her fifties: she calls the roll at 19:00 every evening and misses nothing.",
+      "source_refs": [
+        "linden"
+      ],
+      "aspects": {
+        "setting": [
+          {
+            "label": "is",
+            "node": "adult"
+          }
+        ],
+        "combat_style": [
+          {
+            "from_event": null,
+            "start": "Never starts a fight; her word is usually enough.",
+            "force": "Holds a student back by the arm at most.",
+            "response": "Puts herself in the way and sends for help.",
+            "limit": "Would shield a boarder with her own body.",
+            "stop": "Stops when the boarders are safe."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tobe",
+      "name": "Mr. Tobe",
+      "aliases": [
+        "Tobe",
+        "the watchman"
+      ],
+      "kind": "person",
+      "static_description": "The old watchman of Linden Hall, who keeps the gate and its key; fond of the students, and afraid of the warden.",
+      "source_refs": [
+        "linden"
+      ],
+      "aspects": {
+        "setting": [
+          {
+            "label": "is",
+            "node": "adult"
+          }
+        ],
+        "combat_style": [
+          {
+            "from_event": null,
+            "start": "Never starts a fight; bars the way and grumbles.",
+            "force": "Would push an intruder back out of the gate, no more.",
+            "response": "Locks the gate and rings the school.",
+            "limit": "Would not let a stranger past him to the boarding house.",
+            "stop": "Stops when the intruder leaves."
+          }
+        ]
+      }
+    },
+    {
+      "id": "council",
+      "name": "the student council",
+      "aliases": [
+        "the council"
+      ],
+      "kind": "organization",
+      "static_description": "The student council of Linden Hall, which runs the school's gatherings and answers to the teachers.",
+      "source_refs": [
+        "linden"
+      ]
+    }
+  ],
+  "initial_state": {
+    "at": {
+      "day": 0,
+      "minute": 480
+    },
+    "facts": [
+      {
+        "fact": {
+          "entity_id": "school",
+          "predicate": "exists",
+          "value": true
+        },
+        "source_refs": [
+          "linden"
+        ],
+        "note": "How the week begins."
+      },
+      {
+        "fact": {
+          "entity_id": "school",
+          "predicate": "power",
+          "value": true
+        },
+        "source_refs": [
+          "linden"
+        ],
+        "note": "How the week begins."
+      },
+      {
+        "fact": {
+          "entity_id": "gate",
+          "predicate": "open",
+          "value": true
+        },
+        "source_refs": [
+          "linden"
+        ],
+        "note": "How the week begins."
+      },
+      {
+        "fact": {
+          "entity_id": "gate-key",
+          "predicate": "holder",
+          "value": "tobe"
+        },
+        "source_refs": [
+          "linden"
+        ],
+        "note": "How the week begins."
+      },
+      {
+        "fact": {
+          "entity_id": "sora",
+          "predicate": "out_after_hours",
+          "value": false
+        },
+        "source_refs": [
+          "linden"
+        ],
+        "note": "How the week begins."
+      },
+      {
+        "fact": {
+          "entity_id": "sora",
+          "predicate": "on_report",
+          "value": false
+        },
+        "source_refs": [
+          "linden"
+        ],
+        "note": "How the week begins."
+      },
+      {
+        "fact": {
+          "entity_id": "hall",
+          "predicate": "held",
+          "value": false
+        },
+        "source_refs": [
+          "linden"
+        ],
+        "note": "How the week begins."
+      }
+    ]
+  },
+  "arcs": [
+    {
+      "id": "storm-week",
+      "title": "The storm week",
+      "summary": "A week of term at Linden Hall: a boarder slips out, a storm takes the power, and the school holds its Lantern Night.",
+      "event_ids": [
+        "sora-slips-out",
+        "sora-reported",
+        "blackout",
+        "council-inquiry",
+        "lantern-night"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "arc_id": "storm-week",
+      "location_ids": [
+        "school",
+        "town"
+      ],
+      "visibility": {
+        "mode": "public",
+        "knower_ids": []
+      },
+      "participation": {
+        "offer": "when_relevant",
+        "hook": "Sora may ask a roommate to cover for her, or to come along."
+      },
+      "source_refs": [
+        "linden"
+      ],
+      "author_note": "",
+      "required_description": null,
+      "id": "sora-slips-out",
+      "title": "Sora slips out to the town",
+      "classification": "FREE",
+      "summary": {
+        "trigger": "The river lanterns are lit in Lower Linden on the Tuesday evening, and the boarders are not allowed out to see them.",
+        "motives": [
+          {
+            "who": "Sora Minami",
+            "entity_ids": [
+              "sora"
+            ],
+            "motive": "see the lanterns on the river, rules or no rules"
+          }
+        ],
+        "course": "After the roll call Sora slips through the school gate, which stands open until 20:00, and goes down to the town.",
+        "result": "Sora is out of the grounds after hours.",
+        "impact": "The warden finds her bed empty (see \"Sora is reported\")."
+      },
+      "when": {
+        "earliest": {
+          "day": 1,
+          "minute": 1170
+        },
+        "latest": {
+          "day": 1,
+          "minute": 1170
+        },
+        "precision": "minute",
+        "label": "Tuesday, 19:30",
+        "basis": "editorial",
+        "notes": "A time of this invented week."
+      },
+      "entity_ids": [
+        "sora"
+      ],
+      "cast": [
+        {
+          "entity_id": "sora",
+          "at": {
+            "day": 1,
+            "minute": 1170
+          },
+          "role": "the one who slips out"
+        }
+      ],
+      "canonical_preconditions": {
+        "all": [
+          {
+            "fact": {
+              "entity_id": "gate",
+              "predicate": "open",
+              "value": true
+            }
+          },
+          {
+            "fact": {
+              "entity_id": "sora",
+              "predicate": "on_report",
+              "value": false
+            }
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "entity_id": "sora",
+          "predicate": "out_after_hours",
+          "value": true
+        }
+      ],
+      "canonical_effects": [
+        {
+          "op": "set",
+          "fact": {
+            "entity_id": "sora",
+            "predicate": "out_after_hours",
+            "value": true
+          },
+          "until": {
+            "minutes": 150
+          }
+        }
+      ]
+    },
+    {
+      "arc_id": "storm-week",
+      "location_ids": [
+        "dorm"
+      ],
+      "visibility": {
+        "mode": "public",
+        "knower_ids": []
+      },
+      "participation": {
+        "offer": "when_relevant",
+        "hook": ""
+      },
+      "source_refs": [
+        "linden"
+      ],
+      "author_note": "",
+      "required_description": null,
+      "id": "sora-reported",
+      "title": "Sora is reported",
+      "classification": "SOFT",
+      "summary": {
+        "trigger": "Sora comes back from the town after the gate is locked.",
+        "motives": [
+          {
+            "who": "Ms. Arai",
+            "entity_ids": [
+              "arai"
+            ],
+            "motive": "keep the house rules, and keep the boarders safe"
+          }
+        ],
+        "course": "Ms. Arai finds Sora's bed empty at the late round, waits at the door, and puts her on report when the watchman lets her in.",
+        "result": "Sora is on report.",
+        "impact": "The student council has her name when it asks who was out (see \"The council's inquiry\")."
+      },
+      "when": {
+        "earliest": {
+          "day": 1,
+          "minute": 1320
+        },
+        "latest": {
+          "day": 1,
+          "minute": 1320
+        },
+        "precision": "minute",
+        "label": "Tuesday, 22:00",
+        "basis": "editorial",
+        "notes": "A time of this invented week."
+      },
+      "entity_ids": [
+        "sora",
+        "arai",
+        "tobe"
+      ],
+      "canonical_preconditions": {
+        "all": [
+          {
+            "occurred": "sora-slips-out"
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "entity_id": "sora",
+          "predicate": "on_report",
+          "value": true
+        }
+      ],
+      "canonical_effects": [
+        {
+          "op": "set",
+          "fact": {
+            "entity_id": "sora",
+            "predicate": "on_report",
+            "value": true
+          },
+          "until": "lasting"
+        }
+      ]
+    },
+    {
+      "arc_id": "storm-week",
+      "location_ids": [
+        "school",
+        "dorm"
+      ],
+      "visibility": {
+        "mode": "public",
+        "knower_ids": []
+      },
+      "participation": {
+        "offer": "when_relevant",
+        "hook": ""
+      },
+      "source_refs": [
+        "linden"
+      ],
+      "author_note": "",
+      "required_description": "On the Wednesday evening, at about 20:10, the storm takes out the electric power of all of Linden Hall.",
+      "id": "blackout",
+      "title": "The storm takes the power",
+      "classification": "HARD",
+      "summary": {
+        "trigger": "The storm that has been coming up the valley all Wednesday breaks over the hill.",
+        "motives": [],
+        "course": "At about 20:10 a line comes down on the town road and the whole school goes dark: classrooms, the boarding house, the gate lamp.",
+        "result": "Linden Hall has no power.",
+        "impact": "The boarders spend the evening by torchlight; the power is back before morning."
+      },
+      "when": {
+        "earliest": {
+          "day": 2,
+          "minute": 1210
+        },
+        "latest": {
+          "day": 2,
+          "minute": 1210
+        },
+        "precision": "minute",
+        "label": "Wednesday, 20:10",
+        "basis": "editorial",
+        "notes": "A time of this invented week."
+      },
+      "entity_ids": [
+        "school"
+      ],
+      "canonical_preconditions": {
+        "all": [
+          {
+            "fact": {
+              "entity_id": "school",
+              "predicate": "exists",
+              "value": true
+            }
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "entity_id": "school",
+          "predicate": "power",
+          "value": false
+        }
+      ],
+      "canonical_effects": [
+        {
+          "op": "set",
+          "fact": {
+            "entity_id": "school",
+            "predicate": "power",
+            "value": false
+          },
+          "until": {
+            "minutes": 480
+          }
+        }
+      ]
+    },
+    {
+      "arc_id": "storm-week",
+      "location_ids": [
+        "school"
+      ],
+      "visibility": {
+        "mode": "public",
+        "knower_ids": []
+      },
+      "participation": {
+        "offer": "when_relevant",
+        "hook": ""
+      },
+      "source_refs": [
+        "linden"
+      ],
+      "author_note": "",
+      "required_description": null,
+      "id": "council-inquiry",
+      "title": "The council's inquiry",
+      "classification": "SOFT",
+      "summary": {
+        "trigger": "Things went missing from the assembly hall during the blackout.",
+        "motives": [
+          {
+            "who": "Rei Kanzaki",
+            "entity_ids": [
+              "rei"
+            ],
+            "motive": "find out who was where in the dark before the teachers do it their way"
+          }
+        ],
+        "course": "On the Thursday after classes Rei Kanzaki has the boarders in one by one and asks where each was during the blackout; whoever is on report is asked first.",
+        "result": "The council has everyone's account.",
+        "impact": "Nothing more comes of it before the Lantern Night."
+      },
+      "when": {
+        "earliest": {
+          "day": 3,
+          "minute": 990
+        },
+        "latest": {
+          "day": 3,
+          "minute": 990
+        },
+        "precision": "minute",
+        "label": "Thursday, 16:30",
+        "basis": "editorial",
+        "notes": "A time of this invented week."
+      },
+      "entity_ids": [
+        "rei",
+        "council"
+      ],
+      "cast": [
+        {
+          "entity_id": "rei",
+          "at": {
+            "day": 3,
+            "minute": 990
+          },
+          "role": "asks the questions"
+        }
+      ],
+      "canonical_preconditions": {
+        "all": [
+          {
+            "occurred": "blackout"
+          }
+        ]
+      },
+      "outcomes": [],
+      "canonical_effects": []
+    },
+    {
+      "arc_id": "storm-week",
+      "location_ids": [
+        "hall"
+      ],
+      "visibility": {
+        "mode": "public",
+        "knower_ids": []
+      },
+      "participation": {
+        "offer": "when_relevant",
+        "hook": ""
+      },
+      "source_refs": [
+        "linden"
+      ],
+      "author_note": "",
+      "required_description": "On the Friday at 18:00 Linden Hall holds its Lantern Night in the assembly hall.",
+      "id": "lantern-night",
+      "title": "The Lantern Night",
+      "classification": "HARD",
+      "summary": {
+        "trigger": "The last Friday of the storm week is the school's Lantern Night, as every year.",
+        "motives": [
+          {
+            "who": "the student council",
+            "entity_ids": [
+              "council"
+            ],
+            "motive": "hold the night as it has always been held"
+          }
+        ],
+        "course": "At 18:00 the whole school gathers in the assembly hall, the council lights the lanterns, and the president opens the night.",
+        "result": "The Lantern Night has been held.",
+        "impact": "The week ends."
+      },
+      "when": {
+        "earliest": {
+          "day": 4,
+          "minute": 1080
+        },
+        "latest": {
+          "day": 4,
+          "minute": 1080
+        },
+        "precision": "minute",
+        "label": "Friday, 18:00",
+        "basis": "editorial",
+        "notes": "A time of this invented week."
+      },
+      "entity_ids": [
+        "council",
+        "rei",
+        "school",
+        "hall"
+      ],
+      "cast": [
+        {
+          "entity_id": "rei",
+          "at": {
+            "day": 4,
+            "minute": 1080
+          },
+          "role": "opens the night",
+          "essential": true
+        }
+      ],
+      "canonical_preconditions": {
+        "all": [
+          {
+            "fact": {
+              "entity_id": "school",
+              "predicate": "exists",
+              "value": true
+            }
+          }
+        ]
+      },
+      "outcomes": [
+        {
+          "entity_id": "hall",
+          "predicate": "held",
+          "value": true
+        }
+      ],
+      "canonical_effects": [
+        {
+          "op": "set",
+          "fact": {
+            "entity_id": "hall",
+            "predicate": "held",
+            "value": true
+          },
+          "until": "lasting"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "out-then-report",
+      "from": "sora-slips-out",
+      "to": "sora-reported",
+      "relation": "enables",
+      "basis": "editorial",
+      "source_refs": [
+        "linden"
+      ],
+      "note": "She is reported because she was out."
+    },
+    {
+      "id": "dark-then-inquiry",
+      "from": "blackout",
+      "to": "council-inquiry",
+      "relation": "motivates",
+      "basis": "editorial",
+      "source_refs": [
+        "linden"
+      ],
+      "note": "The inquiry is about the blackout."
+    }
+  ],
+  "setting": {
+    "basis": "The present-day real world: an ordinary school, ordinary people; no magic and no powers.",
+    "nodes": [
+      {
+        "id": "student",
+        "kind": "concept",
+        "name": "Student",
+        "gist": "A teenager at school: no weapon, no training.",
+        "text": "A student of Linden Hall: a teenager with no weapon and no training in fighting. A scuffle between students ends in bruises; an adult can hold one back.",
+        "source_refs": [
+          "linden"
+        ]
+      },
+      {
+        "id": "adult",
+        "kind": "concept",
+        "name": "School staff",
+        "gist": "An ordinary adult with authority over the students.",
+        "text": "An adult on the staff of Linden Hall: an ordinary person, stronger than most students, whose word the students have to follow on the grounds.",
+        "source_refs": [
+          "linden"
+        ]
+      },
+      {
+        "id": "house-rules",
+        "kind": "rule",
+        "name": "The house rules",
+        "gist": "In by 19:00, gate locked at 20:00.",
+        "text": "Classes end at 16:00. Boarders are in the boarding house by 19:00, when the warden calls the roll. The watchman locks the school gate at 20:00 and opens it at 06:30. A boarder found outside the grounds after hours is put on report.",
+        "source_refs": [
+          "linden"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "student",
+        "to": "house-rules",
+        "label": "is bound by"
+      }
+    ]
+  }
+}

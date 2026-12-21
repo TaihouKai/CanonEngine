@@ -25,10 +25,23 @@ describe('time evidence is checked against the text', () => {
     expect(checkTimeEvidence([elapsed('等了一个半小时', 90)], '他叹气。', '我在门口等了一个半小时。', T).items).toHaveLength(1);
   });
 
-  it('TE2 a clock is the one its quote writes (live: 08:50 for a phone showing 八点二十出头); a part of the day is not checked', () => {
+  it('TE2 a clock is the one its quote writes (live: 08:50 for a phone showing 八点二十出头): read from the quote; a part of the day is not checked', () => {
     const at = tick(1, 8, 10);
     const text = '她低头看了看手机。八点二十出头，离九点还有好一阵。';
-    expect(checkTimeEvidence([now('八点二十出头', tick(1, 8, 50), tick(1, 9, 5))], text, '', at).items).toEqual([]);
+    const fixed = checkTimeEvidence([now('八点二十出头', tick(1, 8, 50), tick(1, 9, 5))], text, '', at);
+    expect(fixed.items).toMatchObject([{ kind: 'now', lo: tick(1, 8, 20), hi: tick(1, 8, 20) }]);
+    expect(fixed.warnings.join()).toContain('read as');
+    // two clocks in the quote and neither is the one given: no telling which is reached
+    expect(checkTimeEvidence([now('八点二十出头，离九点还有好一阵', tick(1, 10, 0))], text, '', at).items).toEqual([]);
+    // live (English, the hour in words): "It is nearly ten" at 20:30, given as 23:30
+    const en = 'They settle into the cold. It is nearly ten when a small figure comes up the road.';
+    expect(checkTimeEvidence([now('It is nearly ten', tick(1, 23, 30), tick(1, 23, 40))], en, '', tick(1, 20, 30)).items).toMatchObject([{ lo: tick(1, 22, 0), hi: tick(1, 22, 0) }]);
+    expect(checkTimeEvidence([now('It is nearly ten', tick(1, 21, 50), tick(1, 22, 0))], en, '', tick(1, 20, 30)).items).toMatchObject([{ lo: tick(1, 21, 50), hi: tick(1, 22, 0) }]);
+    expect(dialClocks('It is nearly ten when')).toEqual([600]);
+    expect(dialClocks('half past nine')).toEqual([570]);
+    expect(dialClocks('a quarter to ten.')).toEqual([585]);
+    expect(dialClocks("until six; ten o'clock; at 7 sharp; at midnight")).toEqual([600, 360, 420, 0]);
+    expect(dialClocks('ten minutes later, at ten paces, the two of them, about 10 of them, by ten the gate was shut')).toEqual([]);
     expect(checkTimeEvidence([now('八点二十出头', tick(1, 8, 20), tick(1, 8, 30))], text, '', at).items).toHaveLength(1);
     expect(checkTimeEvidence([now('傍晚时分', tick(1, 17, 0), tick(1, 18, 30))], '傍晚时分，雨停了。', '', at).items).toHaveLength(1);
     // 12-hour dial: "3点" is 03:00 or 15:00

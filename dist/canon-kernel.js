@@ -10029,6 +10029,21 @@ SHAPE: {"reasoning":"","joins":[],"${o.kOutcomes}":[{"quote":"","stands":true,"b
     const N = "[\u96F6\u3007\u4E00\u4E8C\u4E24\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u53410-9]{1,3}";
     for (const m of t.matchAll(new RegExp(`(${N})\u70B9(?:(\u534A)|(\u4E00\u523B)|(\u4E09\u523B)|\u96F6?(${N})\u5206?)?`, "g"))) push(num(m[1]), m[2] ? 30 : m[3] ? 15 : m[4] ? 45 : m[5] ? num(m[5]) : 0);
     for (const m of t.matchAll(/\b(\d{1,2})\s*(?:o'?clock|a\.?m\.?|p\.?m\.?)/gi)) push(Number(m[1]), 0);
+    const EN2 = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+    const H = `${Object.keys(EN2).join("|")}|\\d{1,2}`, hour = (s) => EN2[s.toLowerCase()] ?? Number(s);
+    const dial = (h, min) => {
+      if (h >= 1 && h <= 24) out.push(((h % 12 * 60 + min) % HALF_DAY + HALF_DAY) % HALF_DAY);
+    };
+    const parts = /* @__PURE__ */ new Set();
+    for (const m of t.matchAll(new RegExp(`\\b(half|quarter) (past|to) (${H})\\b`, "gi"))) {
+      dial(hour(m[3]), (m[1].toLowerCase() === "half" ? 30 : 15) * (m[2].toLowerCase() === "past" ? 1 : -1));
+      parts.add(m.index + m[0].length);
+    }
+    for (const m of t.matchAll(new RegExp(`\\b(${Object.keys(EN2).join("|")})\\s*o'?clock`, "gi"))) dial(hour(m[1]), 0);
+    for (const m of t.matchAll(new RegExp(`\\b(?:nearly|almost|about|around|at|by|until|till|past|gone|towards?|before|after|struck|strikes) (${H})(?=\\s*(?:$|[^\\sa-z0-9:\uFF1A]|(?:when|sharp|at night|in the (?:morning|evening|afternoon))\\b))`, "gi"))) {
+      if (!parts.has(m.index + m[0].length)) dial(hour(m[1]), 0);
+    }
+    for (const m of t.matchAll(/\b(noon|midday|midnight)\b/gi)) dial(12, 0);
     return out;
   }
   function writtenMinutes(text) {
@@ -10101,6 +10116,10 @@ SHAPE: {"reasoning":"","joins":[],"${o.kOutcomes}":[{"quote":"","stands":true,"b
         hi ?? (hi = lo);
         if (hi < lo) [lo, hi] = [hi, lo];
         ({ lo, hi } = pastMidnight(lo, hi, clockTick, cal) ?? { lo, hi });
+        if (hi < clockTick - (cal.hour ?? Math.round(cal.scene / 3))) {
+          warnings.push(`time evidence \u300C${quote}\u300D (now) left out: ${label(hi)} is before the current time ${label(clockTick)}`);
+          continue;
+        }
         const clocks = standard ? dialClocks(quote) : [];
         const fits = (c) => {
           if (hi - lo >= HALF_DAY) return true;
@@ -10108,12 +10127,14 @@ SHAPE: {"reasoning":"","joins":[],"${o.kOutcomes}":[{"quote":"","stands":true,"b
           return off <= hi - lo + CLOCK_TOLERANCE || off >= HALF_DAY - CLOCK_TOLERANCE;
         };
         if (clocks.length && !clocks.some(fits)) {
-          warnings.push(`time evidence \u300C${quote}\u300D (now) left out: ${label(lo)}\u2013${label(hi)} is not the clock it writes`);
-          continue;
-        }
-        if (hi < clockTick - (cal.hour ?? Math.round(cal.scene / 3))) {
-          warnings.push(`time evidence \u300C${quote}\u300D (now) left out: ${label(hi)} is before the current time ${label(clockTick)}`);
-          continue;
+          if (new Set(clocks).size !== 1) {
+            warnings.push(`time evidence \u300C${quote}\u300D (now) left out: ${label(lo)}\u2013${label(hi)} is not the clock it writes`);
+            continue;
+          }
+          let t = clockTick - (clockTick % HALF_DAY + HALF_DAY) % HALF_DAY + clocks[0];
+          if (t < clockTick - CLOCK_TOLERANCE) t += HALF_DAY;
+          warnings.push(`time evidence \u300C${quote}\u300D (now): given as ${label(lo)}\u2013${label(hi)}, which is not the clock it writes; read as ${label(t)}`);
+          lo = hi = t;
         }
         items3.push({ pos, quote, kind: "now", lo: Math.max(lo, clockTick), hi: Math.max(hi, clockTick), minutes: 0 });
       } else {
