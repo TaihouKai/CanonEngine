@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.14.0";
+export declare const API_VERSION = "0.15.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1495,11 +1495,64 @@ export type ChooseResult = {
 	why: string;
 	notes: string[];
 } | Unusable;
+/** Something someone could do with a stretch of time, for a draw (choose.draw): the everyday, which no model is
+ *  asked about. The caller's own fields (a place, words for it) stay on it and come back with what was drawn.
+ *  weight: how likely it is against the others beside it (default 1; 0 or less: never). needs: what must be so for it
+ *  to be open (query.check). takes: the least time it takes, all told. options: the ways of doing it — when it is
+ *  drawn one of them is drawn in turn, and it is open only while one of them is. */
+export interface DrawOption {
+	id: string;
+	weight?: number;
+	needs?: Condition;
+	takes?: number;
+	options?: DrawOption[];
+}
+/** How an option stood in a draw. share: its part of the weight of those open beside it (0: not open). why it was
+ *  not open: its weight, its needs (parts: which), the time (takes against the time at hand), or none of its ways
+ *  being open (ways: how each stood). */
+export interface DrawStanding {
+	id: string;
+	weight: number;
+	open: boolean;
+	share: number;
+	why?: "weight" | "needs" | "time" | "ways";
+	parts?: CheckPart[];
+	takes?: number;
+	ways?: DrawStanding[];
+}
+/** One layer of a draw: the options beside each other (in the order they were drawn from), the number drawn in
+ *  [0, 1), and the one it fell on (null: none was open). of: the option whose ways these are (null: the first layer). */
+export interface DrawLayer {
+	of: string | null;
+	options: DrawStanding[];
+	draw: number;
+	chosen: string | null;
+}
+/** What was drawn: the option of each layer, first to last (empty: nothing was open), and how each layer stood. */
+export interface Drawn<O extends DrawOption = DrawOption> {
+	path: string[];
+	chosen: O[];
+	layers: DrawLayer[];
+}
 export declare const choose: {
 	/** The options open to them now: code checks each one's needs against the ledger. One open option needs no model. */
 	offer(s: State, input: Pick<ChooseInput, "options"> & {
 		at?: number;
 	}): Offer;
+	/** Which of the options is taken, with no model: drawn by weight among those open, layer by layer (an option's
+	 *  ways are drawn after it, so adding ways to one changes nothing of how often it is taken against the others).
+	 *  The draw is fixed by `key`: the same key, options and world give the same answer however often and in whatever
+	 *  order it is asked, so make the key of everything that tells one draw from another (the game, who, the day, the
+	 *  stretch of it). Options are drawn from in the order of their ids, whatever order they were given in.
+	 *  time: the time at hand (an option that takes longer is out); at: the time its needs are checked at (default
+	 *  now); draws: the numbers to use in place of the key's, one a layer (to test a table of weights). */
+	draw<O extends DrawOption>(s: State, input: {
+		options: O[];
+		key: string;
+		time?: number;
+		at?: number;
+		draws?: number[];
+	}): Drawn<O>;
 	/** The request that asks which of the open options they take. Throws when fewer than two are open: there is
 	 *  nothing for a model to choose (offer tells which one, if any). */
 	prepare(s: State, input: ChooseInput): Step;
@@ -1761,6 +1814,74 @@ export declare const prompts: {
 	holder: (o?: PromptOptions<Record<string, never>>) => Prompt<Record<string, never>>;
 	meant: (o?: PromptOptions<Record<string, never>>) => Prompt<Record<string, never>>;
 };
+/** A stretch of someone's day (ticks: from, up to and not including to) and what they could do in it. */
+export interface Stretch<O extends DrawOption = DrawOption> {
+	id: string;
+	from: number;
+	to: number;
+	options: O[];
+}
+/** A time someone is spoken for: from when to when, what for, where (null: not said), and when it was made (what was
+ *  not made yet when a free part of the day began did not shorten it; left out: known from the start). */
+export interface Commitment {
+	id: string;
+	from: number;
+	to: number;
+	what: string;
+	place: string | null;
+	made?: number;
+}
+/** Where someone is and what they are about at a time. from, to: the span this holds for. by: a draw among the
+ *  options of the stretch, a commitment, or none (no stretch covers the time, nothing was open, or they are dead).
+ *  doing / path: the options drawn, first to last. place: the place of the last drawn option that has one, or the
+ *  commitment's. key: what the draw is known by (keep `path` under it and give it back in `kept`, and the draw
+ *  stands whatever changes later). layers: how the draw stood, for a developer — not something anyone in the world
+ *  knows. */
+export interface Whereabouts<O extends DrawOption = DrawOption> {
+	who: Id;
+	at: number;
+	from: number;
+	to: number;
+	by: "draw" | "commitment" | "none";
+	stretch: string | null;
+	doing: O[];
+	path: string[];
+	commitment: Commitment | null;
+	place: string | null;
+	key: string | null;
+	layers: DrawLayer[];
+}
+export interface ArrangeInput<O extends DrawOption = DrawOption> {
+	who: Id;
+	/** The time asked about. Default: now. */
+	at?: number;
+	/** What tells this game's draws from another's. */
+	seed: string;
+	/** The stretches of their day around the time asked (they do not overlap). */
+	stretches: Stretch<O>[];
+	/** Commitments beside those of the ledger (what is coming by them). */
+	commitments?: Commitment[];
+	/** Draws kept from before, by key: used as they are while their options still exist. */
+	kept?: Record<string, string[]>;
+}
+export declare const arrange: {
+	/** Where someone is and what they are about at a time. */
+	at<O extends DrawOption>(s: State, input: ArrangeInput<O>): Whereabouts<O>;
+	/** Who of these people is at one of these places at a time (places omitted: everyone who is somewhere), each with
+	 *  what they are about. Everyone's day is asked: someone who came from far away is found like someone who is
+	 *  always there. */
+	present<O extends DrawOption>(s: State, input: {
+		people: {
+			who: Id;
+			stretches: Stretch<O>[];
+			commitments?: Commitment[];
+		}[];
+		places?: string[];
+		at?: number;
+		seed: string;
+		kept?: Record<string, string[]>;
+	}): Whereabouts<O>[];
+};
 interface EngineErrorKinds {
 	invalid_pack: true;
 	pack_missing: true;
@@ -1779,6 +1900,19 @@ interface EngineErrorKinds {
 	configuration_conflict: true;
 	busy: true;
 	story_needs: true;
+}
+/** One day of the world's calendar: its number, and its first tick and the next day's. */
+export interface DayOf {
+	n: number;
+	from: number;
+	to: number;
+}
+/** Whose days are arranged, and the stretches of one person's day: a function of its arguments alone, the same
+ *  answer whenever it is asked (what changes with the world belongs in the options' `needs`). A stretch may run past
+ *  the end of its day. */
+export interface Days<O extends DrawOption = DrawOption> {
+	people: Id[] | (() => Id[]);
+	of: (who: Id, day: DayOf) => Stretch<O>[] | null | undefined;
 }
 /** Why time stopped before the time asked for. event: an original event the player character has taken up begins.
  *  coming: something that comes of what happened reaches a player character (a grudge acted on, a consequence). */
@@ -1811,12 +1945,27 @@ type AtOrNow<E> = E extends unknown ? Omit<E, "at"> & {
 	at?: Time;
 } : never;
 export type HostEntry = AtOrNow<Entry>;
+/** One entry of a game's record, in order: something the player wrote (user), a reply (gm), something the host
+ *  establishes by itself (host: its own simulation moved someone, a thing changed hands, an act it was asked to carry
+ *  out succeeded or failed), or the host moving time (clock). messageId is the entry's id: an entry with the id of an
+ *  earlier one of the same kind is the same thing said twice, and counts once. */
+/** Where the player character is and who is with them, as the host has it when a player message is written (a
+ *  program with a map of its own tells it; a conversation does not). place: an entity of kind place. with: the people
+ *  with the player character (an empty list: nobody). Either may be left out: not told. */
+export interface Scene {
+	place?: Id;
+	with?: Id[];
+}
 /** Something the host decides, as a reply shows it coming about. change: a fact (EngineSettings.hostOwns), as an
  *  entry of the kernel writes a change (the host that carries it out can establish it as it stands), with the title
  *  of what happened when the reviewer filed it under something that happened. time: a later time (EngineSettings
  *  .hostClock), for the host to move the clock to — the time the reply's text reaches (by reply), or the time the
  *  player's message means to pass to while the reply stays before it (by player: nothing in the reply depends on
- *  it, and the host is not asked to rule on it). quote: the words for it, of the reply or of the player's message. */
+ *  it, and the host is not asked to rule on it). quote: the words for it, of the reply or of the player's message.
+ *  The scene, when the host told it with the message (say's scene). Told who is with the player character: someone
+ *  the reply's text brings to them (here: true) or has leave them (here: false), one ask a person. Told where: the
+ *  place the reply's text takes the player character to (to: where they are when it ends, the most specific place
+ *  first, then the places it lies in). */
 export type Ask = {
 	change: Change;
 	quote: string;
@@ -1825,6 +1974,13 @@ export type Ask = {
 	time: number;
 	quote: string;
 	by: "reply" | "player";
+} | {
+	who: Id;
+	here: boolean;
+	by: "reply";
+} | {
+	to: Id[];
+	by: "reply";
 };
 /** What a model answered. finish: the provider's reason the text ended ("length": cut off by the token limit). */
 export interface Completion {
@@ -1876,6 +2032,7 @@ export interface RecordItem {
 	entries?: HostEntry[];
 	to?: number;
 	speaksFor?: string[];
+	scene?: Scene;
 }
 /** The host's ruling on one ask: whether it can come about as the reply shows it; when not, why (what happens
  *  instead: "the key breaks in the lock"). */
@@ -1906,6 +2063,10 @@ export interface GameOptions {
 	 *  each ask, in order, whether it can come about as shown. Nothing is carried out here. A refused ask sends the
 	 *  reply back to be written again with the reason. Without it every ask stands. */
 	rule?: (asks: Ask[]) => Ruling[] | Promise<Ruling[]>;
+	/** The days of the world's people: whose days are arranged, and the stretches of one person's day with what they
+	 *  could do in each (arrange). With it the game answers where someone is and who is at a place (whereabouts,
+	 *  present), with no model. */
+	days?: Days;
 	/** Called with the whole game as one text whenever it changed; it returns when the text is durable, and throws
 	 *  when it could not be written (the call that caused the save then fails). */
 	onSave?: (saved: string) => void | Promise<void>;
@@ -1960,6 +2121,7 @@ export interface Game {
 			m: number;
 			d: number;
 		} | null;
+		seed?: string;
 	}): Promise<void>;
 	/** Continue a saved game (what onSave was given, or saved()) on its pack: the same text the game was started on. */
 	resume(pack: string, saved: string): Promise<void>;
@@ -1971,6 +2133,20 @@ export interface Game {
 	players(): Id[];
 	/** The record: what was written, established and moved, in order. */
 	record(): RecordItem[];
+	/** Where someone is and what they are about at a time (default: now), by the days the program gave: a draw among
+	 *  what they could do in that stretch of their day, a commitment (something coming by them in the game's ledger,
+	 *  an event of the original story they are in), or none. Asked in any order, for any time, the answer is the
+	 *  same; what has begun and was asked about stands from then on. No model. Throws invalid_input without `days`. */
+	whereabouts(input: {
+		who: Id;
+		at?: number;
+	}): Whereabouts;
+	/** Who is at one of these places at a time (places omitted: everyone who is somewhere), each with what they are
+	 *  about. Everyone whose days are arranged is asked: someone who came from far is found like someone always there. */
+	present(input?: {
+		places?: string[];
+		at?: number;
+	}): Whereabouts[];
 	/** What the story still needs, each until the first fixed event still to come that needs it (from, until: that
 	 *  event's time): people alive, things in being. Read from the pack and the game, no model. With god mode off the
 	 *  world keeps them: a reply that ends one is written again, and establish refuses a death of one. */
@@ -1997,11 +2173,17 @@ export interface Game {
 	 *  program decides (owns, keepsTime), which it let stand (rule): for it to carry out and establish, or to answer by
 	 *  advance. settled: the original events the reply itself had happen or not (a scene played one out), as advance
 	 *  gives them. A turn that comes to no reply throws (the message stays in the record; the same call again writes
-	 *  the reply). */
+	 *  the reply).
+	 *  scene: where the player character is and who is with them, as the program has it (a program with a map of its
+	 *  own knows; left out, the scene is as the last reply left it). The reply is written into that scene, with what
+	 *  the people in it are about by their days. Told who is there (scene.with), the program is asked about whoever
+	 *  the reply's text brings to the player character or has leave them: an ask each ({ who, here }), ruled on like
+	 *  the others. */
 	say(input: {
 		id: string;
 		text: string;
 		speaksFor?: string[];
+		scene?: Scene;
 	}): Promise<{
 		reply: string;
 		asks: Ask[];

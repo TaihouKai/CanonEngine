@@ -26,7 +26,7 @@ How to use CanonEngine. For what it is, start at the [README](../README.md); for
 | [DEVELOPING.md](DEVELOPING.md) | The repository's layout, building, the test suites. |
 | [Which layer to integrate](https://taihoukai.github.io/CanonEngine/technology/hosts-and-integration/) | Kernel, runtime or host: what each gives you and what you provide. |
 | `examples/minimal-host/story.mjs` | A complete small host: an original world, two player characters, no pack. |
-| `examples/runtime-host/` | A complete program on the runtime: a history pack of an invented school, a clock and things the program keeps, save and continue. |
+| `examples/runtime-host/` | A complete program on the runtime: a history pack of an invented school, a clock and things the program keeps, save and continue, the days of its people, the scene told by the program. |
 
 ## Worlds and packs
 

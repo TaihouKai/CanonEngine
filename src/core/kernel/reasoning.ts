@@ -795,6 +795,22 @@ export interface ChooseInput {
 export interface Offer { open: ChooseOption[]; held: { id: string; parts: CheckPart[] }[] }
 export type ChooseResult = { ok: true; choice: string; why: string; notes: string[] } | Unusable;
 
+/** Something someone could do with a stretch of time, for a draw (choose.draw): the everyday, which no model is
+ *  asked about. The caller's own fields (a place, words for it) stay on it and come back with what was drawn.
+ *  weight: how likely it is against the others beside it (default 1; 0 or less: never). needs: what must be so for it
+ *  to be open (query.check). takes: the least time it takes, all told. options: the ways of doing it — when it is
+ *  drawn one of them is drawn in turn, and it is open only while one of them is. */
+export interface DrawOption { id: string; weight?: number; needs?: Condition; takes?: number; options?: DrawOption[] }
+/** How an option stood in a draw. share: its part of the weight of those open beside it (0: not open). why it was
+ *  not open: its weight, its needs (parts: which), the time (takes against the time at hand), or none of its ways
+ *  being open (ways: how each stood). */
+export interface DrawStanding { id: string; weight: number; open: boolean; share: number; why?: 'weight' | 'needs' | 'time' | 'ways'; parts?: CheckPart[]; takes?: number; ways?: DrawStanding[] }
+/** One layer of a draw: the options beside each other (in the order they were drawn from), the number drawn in
+ *  [0, 1), and the one it fell on (null: none was open). of: the option whose ways these are (null: the first layer). */
+export interface DrawLayer { of: string | null; options: DrawStanding[]; draw: number; chosen: string | null }
+/** What was drawn: the option of each layer, first to last (empty: nothing was open), and how each layer stood. */
+export interface Drawn<O extends DrawOption = DrawOption> { path: string[]; chosen: O[]; layers: DrawLayer[] }
+
 
 export const choose = {
   /** The options open to them now: code checks each one's needs against the ledger. One open option needs no model. */
@@ -813,6 +829,68 @@ export const choose = {
       if (r.ok) open.push(o); else held.push({ id: o.id, parts: r.parts });
     }
     return { open, held };
+  },
+  /** Which of the options is taken, with no model: drawn by weight among those open, layer by layer (an option's
+   *  ways are drawn after it, so adding ways to one changes nothing of how often it is taken against the others).
+   *  The draw is fixed by `key`: the same key, options and world give the same answer however often and in whatever
+   *  order it is asked, so make the key of everything that tells one draw from another (the game, who, the day, the
+   *  stretch of it). Options are drawn from in the order of their ids, whatever order they were given in.
+   *  time: the time at hand (an option that takes longer is out); at: the time its needs are checked at (default
+   *  now); draws: the numbers to use in place of the key's, one a layer (to test a table of weights). */
+  draw<O extends DrawOption>(s: State, input: { options: O[]; key: string; time?: number; at?: number; draws?: number[] }): Drawn<O> {
+    if (!input || !Array.isArray(input.options) || !input.options.length) throw new EngineError('invalid_input', 'choose.draw: "options" is a list of { id, weight?, needs?, takes?, options? }, at least one');
+    if (typeof input.key !== 'string' || !input.key) throw new EngineError('invalid_input', 'choose.draw: "key" is a string that tells this draw from every other');
+    if (input.time !== undefined && !(Number.isFinite(input.time))) throw new EngineError('invalid_input', 'choose.draw: "time" is a number');
+    for (const u of input.draws || []) if (!(typeof u === 'number' && u >= 0 && u < 1)) throw new EngineError('invalid_input', 'choose.draw: each of "draws" is a number from 0 up to, not including, 1');
+    const valid = (list: DrawOption[], of: string) => {
+      const ids = new Set<string>();
+      for (const o of list) {
+        if (!o || typeof o.id !== 'string' || !o.id) throw new EngineError('invalid_input', `choose.draw: each option${of} has an id`);
+        if (ids.has(o.id)) throw new EngineError('invalid_input', `choose.draw: option id "${o.id}" given twice${of}`);
+        ids.add(o.id);
+        if (o.weight !== undefined && !Number.isFinite(o.weight)) throw new EngineError('invalid_input', `choose.draw: the weight of "${o.id}" is a number`);
+        if (o.takes !== undefined && !(Number.isFinite(o.takes) && o.takes >= 0)) throw new EngineError('invalid_input', `choose.draw: what "${o.id}" takes is a number, 0 or more`);
+        if (o.options !== undefined && !Array.isArray(o.options)) throw new EngineError('invalid_input', `choose.draw: the options of "${o.id}" are a list`);
+        if (o.options?.length) valid(o.options, ` of "${o.id}"`);
+      }
+    };
+    valid(input.options, '');
+    const byId = (a: DrawOption, b: DrawOption) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    const stood = new Map<DrawOption, DrawStanding>();
+    const standing = (o: DrawOption): DrawStanding => {
+      const had = stood.get(o);
+      if (had) return had;
+      const weight = o.weight ?? 1;
+      let st: DrawStanding;
+      if (!(weight > 0)) st = { id: o.id, weight, open: false, share: 0, why: 'weight' };
+      else if (o.takes !== undefined && input.time !== undefined && o.takes > input.time) st = { id: o.id, weight, open: false, share: 0, why: 'time', takes: o.takes };
+      else {
+        const c = o.needs ? query.check(s, o.needs, input.at) : null;
+        if (c && !c.ok) st = { id: o.id, weight, open: false, share: 0, why: 'needs', parts: c.parts };
+        else if (o.options?.length) {
+          const ways = [...o.options].sort(byId).map(standing);
+          st = ways.some((w) => w.open) ? { id: o.id, weight, open: true, share: 0 } : { id: o.id, weight, open: false, share: 0, why: 'ways', ways };
+        } else st = { id: o.id, weight, open: true, share: 0 };
+      }
+      stood.set(o, st);
+      return st;
+    };
+    const path: string[] = [], chosen: O[] = [], layers: DrawLayer[] = [];
+    let list: DrawOption[] = input.options, of: string | null = null;
+    for (let depth = 0; list.length; depth++) {
+      const sorted = [...list].sort(byId);
+      const total = sorted.reduce((n, o) => n + (standing(o).open ? standing(o).weight : 0), 0);
+      const options = sorted.map((o) => { const st = standing(o); return { ...st, share: st.open ? st.weight / total : 0 }; });
+      const u = input.draws?.[depth] ?? parseInt(sha256(`${input.key}|${depth}`).slice(0, 13), 16) / 2 ** 52;
+      let got: DrawOption | null = null, sum = 0;
+      const open = sorted.filter((o) => standing(o).open);
+      for (const o of open) { sum += standing(o).weight; got = o; if (u * total < sum) break; }
+      layers.push({ of, options, draw: u, chosen: got?.id ?? null });
+      if (!got) break;
+      path.push(got.id); chosen.push(got as O);
+      list = got.options || []; of = got.id;
+    }
+    return { path, chosen, layers };
   },
   /** The request that asks which of the open options they take. Throws when fewer than two are open: there is
    *  nothing for a model to choose (offer tells which one, if any). */

@@ -189,6 +189,8 @@ export interface PacketInput {
   perception?: { open: boolean; defenses?: string; player?: Id };
   /** The people with the player character as the last reply ended (the reviewer's present); missing: not known. */
   present?: Id[];
+  /** What the people of the scene are about by their day, and where the ones named who are not here are (GM only). */
+  days?: string;
   /** 角色盘算: this turn's moves of the people here who think before they act (GM only). */
   minds?: string;
   /** 战斗分析: the ruling of this turn's fight (the GM writes it; the reviewer checks the reply against it). */
@@ -541,6 +543,7 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   // The player in the world and their decisions: required, never dropped for budget, also for the reviewer.
   if (inp.presence) required.push(inp.presence);
   if (inp.recognition) required.push(inp.recognition);
+  if (inp.days && !inp.review) required.push(inp.days);
   if (inp.companions && !inp.review) required.push(inp.companions);
   if (inp.decisions) required.push(inp.decisions);
   // Explicit canon statuses for referenced canonical events (non-occurrence distinctions)

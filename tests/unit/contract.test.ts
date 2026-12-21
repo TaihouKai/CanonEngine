@@ -9,7 +9,7 @@ import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
 import * as runtime from '../../src/core/runtime/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.14.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.15.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -21,18 +21,19 @@ describe('the public interface holds', () => {
   });
 
   it('CT2 the exported names are these', () => {
-    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'prompts', 'query', 'read', 'reduce', 'touch']);
+    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'arrange', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'prompts', 'query', 'read', 'reduce', 'touch']);
     expect(Object.keys(api.prompts).sort()).toEqual(['choose', 'deliberate', 'fill', 'foresee', 'holder', 'identify', 'judge', 'meant', 'read', 'touch']);
     expect(Object.keys(api.query).sort()).toEqual(['check', 'confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.foresee).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.deliberate).sort()).toEqual(['accept', 'prepare']);
-    expect(Object.keys(api.choose).sort()).toEqual(['accept', 'offer', 'prepare']);
+    expect(Object.keys(api.choose).sort()).toEqual(['accept', 'draw', 'offer', 'prepare']);
+    expect(Object.keys(api.arrange).sort()).toEqual(['at', 'present']);
     expect(Object.keys(api.judge).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.touch).sort()).toEqual(['accept', 'acceptAll', 'prepare', 'prepareAll', 'settle']);
-    expect(api.API_VERSION).toMatch(/^0[.]14[.]\d+$/);   // the fixture is contract-0.14: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]15[.]\d+$/);   // the fixture is contract-0.15: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {
@@ -104,7 +105,7 @@ describe('the schemas and the types of the public interface', () => {
   it('CT7 the declaration file names what the interface exports', () => {
     const dts = readFileSync(join(ROOT, 'dist/canon-kernel.d.ts'), 'utf8');
     for (const n of Object.keys(api)) expect(dts).toMatch(new RegExp(`export declare (const|function|class) ${n}\\b`));
-    for (const t of ['Entry', 'WorldDef', 'State', 'Step', 'ReadInput', 'JudgeInput', 'FillInput', 'IdentifyInput']) expect(dts).toMatch(new RegExp(`export (interface|type) ${t}\\b`));
+    for (const t of ['Entry', 'WorldDef', 'State', 'Step', 'ReadInput', 'JudgeInput', 'FillInput', 'IdentifyInput', 'DrawOption', 'Drawn', 'Stretch', 'Commitment', 'Whereabouts', 'ArrangeInput']) expect(dts).toMatch(new RegExp(`export (interface|type) ${t}\\b`));
     // the engine's own form (records, the index, a history pack's and a game's words) is not in what is published
     expect(dts).not.toMatch(/_state|_index|RecordKind|canon_occurrence|invalid_pack|Persona\b|lorebook/);
     expect(readFileSync(join(ROOT, 'dist/canon-kernel.d.mts'), 'utf8')).toBe(dts);
@@ -114,13 +115,13 @@ describe('the schemas and the types of the public interface', () => {
     expect(Object.keys(runtime).filter((n) => !(n in api)).sort()).toEqual(['GM_PROMPT_EN', 'GM_PROMPT_ZH', 'chatCompletions', 'createGame']);
     for (const n of Object.keys(api)) expect((runtime as Record<string, unknown>)[n], n).toBe((api as Record<string, unknown>)[n]);
     const game = runtime.createGame({ complete: async () => '' });
-    expect(Object.keys(game).sort()).toEqual(['advance', 'cancel', 'doing', 'establish', 'godMode', 'needs', 'onChange', 'players', 'record', 'resume', 'saved', 'say', 'start', 'world']);
+    expect(Object.keys(game).sort()).toEqual(['advance', 'cancel', 'doing', 'establish', 'godMode', 'needs', 'onChange', 'players', 'present', 'record', 'resume', 'saved', 'say', 'start', 'whereabouts', 'world']);
     expect(runtime.API_VERSION).toBe(api.API_VERSION);
   });
 
   it('CT9 the runtime\'s declaration file names what it exports, and not the engine\'s own record of a game', () => {
     const dts = readFileSync(join(ROOT, 'dist/canon-runtime.d.mts'), 'utf8');
-    for (const name of [...Object.keys(runtime), 'Game', 'GameOptions', 'Player', 'Ask', 'Ruling', 'Advanced', 'Stop', 'Need', 'HostEntry', 'RecordItem', 'Complete', 'Completion', 'Connection']) expect(dts, name).toMatch(new RegExp(`export (declare )?(const|function|class|type|interface) ${name}\\b`));
+    for (const name of [...Object.keys(runtime), 'Game', 'GameOptions', 'Player', 'Ask', 'Ruling', 'Advanced', 'Stop', 'Need', 'HostEntry', 'RecordItem', 'Complete', 'Completion', 'Connection', 'Days', 'DayOf', 'Scene', 'Whereabouts', 'Stretch']) expect(dts, name).toMatch(new RegExp(`export (declare )?(const|function|class|type|interface) ${name}\\b`));
     expect(dts).not.toMatch(/CampaignData|Interpretation\b|HostPort|RecordHost|_state|_index|lorebook/);
   });
 });

@@ -19,7 +19,7 @@ import { fixAddress } from './address';
 import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName } from './model';
 import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
-import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_ATTEMPTS_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
+import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_ATTEMPTS_NOTE, EVAL_SCENE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, establishedRecords, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
 import { attemptsSection, buildPacket, GOD_WORDS, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { matchScope, namingRecord, runGate, toStoryTime, type Ask, type EvalOutput, type GateInput, type GateResult } from './gate';
@@ -32,7 +32,8 @@ import { NO_READ, inPlayAfter, inText, settingInPlay, settingReadsView, touchedB
 import { dangerSources, grudgesForReview, grudgesNow, hostileDue, hostileSection, hostilityPanelRecord, hostilityView, type DangerLevel, type HostileDue, type HostilityChange, type HostilityViewData } from '../hostility';
 import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromMessage, fightNow, fightNowInput, identifyInFight, judgeFight, panelRecord, rulingForReview, rulingRecord, statesSection, type CombatChange, type CombatViewData, type FightOut, type Ruling } from '../combat';
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
-import type { HostEntry, ManualRecord, PackRef } from './types';
+import type { HostEntry, ManualRecord, PackRef, Scene } from './types';
+import { daysSection, type GameDays } from './days';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -720,6 +721,22 @@ export class CanonEngine {
     return kept(cur.index.pack, cur.replay.state, cur.replay.state.clock.lo, cur.index.playerIds).map((k) => ({ id: k.who, as: k.as, event: k.event.id, title: k.event.title, from: k.lo, until: k.hi }));
   }
 
+  /** The days of the world's people, when the program gave them (createGame's days). */
+  days: GameDays | null = null;
+
+  /** The scene a message is written into: as the host told it with the message (say's scene), else as the reply
+   *  before it left it. present missing: not known. */
+  private sceneAt(entry: SourceEntry | null | undefined, prev: Interpretation | null | undefined, index: GameIndex): { told: Scene | null; present: Id[] | undefined; entities: Id[]; places: Id[] } {
+    const t = entry?.role === 'user' ? entry.scene : undefined;
+    if (!t) return { told: null, present: prev?.present, entities: prev?.sceneEntities || [], places: prev?.places || [] };
+    const ok = (id: Id) => index.entityExists(id);
+    const here = t.with ? t.with.filter(ok) : prev?.present;
+    const place = t.place && ok(t.place) ? [t.place] : null;
+    // of what the last reply showed, the people and the places are as the host has them now; things and groups stay
+    const rest = (prev?.sceneEntities || []).filter((id) => ok(id) && (index.entityKind(id) !== 'person' || !t.with) && (index.entityKind(id) !== 'place' || !place));
+    return { told: t, present: here, entities: uniq([...(t.with ? here || [] : []), ...(place || []), ...rest]), places: place || prev?.places || [] };
+  }
+
   /** The facts the host decides (settings.hostOwns), by predicate. */
   private owned(): ReadonlySet<Id> { return new Set(this.settings.hostOwns || []); }
 
@@ -811,7 +828,7 @@ export class CanonEngine {
    *  establish. A turn that comes to no reply throws what stopped it; the message stays in the record, and the same
    *  call again writes the reply. The same id after its reply was kept gives that reply again. settled: the original
    *  events the reply itself had happen or not (the scene played one out). */
-  async say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string; asks: Ask[]; settled: { event: Id; title: string; disposition: string }[] }> {
+  async say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene }): Promise<{ reply: string; asks: Ask[]; settled: { event: Id; title: string; disposition: string }[] }> {
     const c = this.campaign();
     if (!c || !c.enabled) throw new EngineError('invalid_input', 'No game is open.');
     if (this.opActive) throw new EngineError('busy', 'A reply is being written; call again when it is done.');
@@ -823,7 +840,15 @@ export class CanonEngine {
     };
     const record = this.host.readTranscript();
     const at = record.findIndex((e) => e.role === 'user' && e.messageId === input.id);
-    if (at < 0) await this.appendEntry({ role: 'user', id: input.id, text: input.text, ...(input.speaksFor ? { speaksFor: input.speaksFor } : {}) });
+    if (at < 0) {
+      const sc = input.scene, index = this.current?.index;
+      if (sc !== undefined) {
+        if (!sc || typeof sc !== 'object' || (sc.with !== undefined && !Array.isArray(sc.with)) || (sc.place !== undefined && typeof sc.place !== 'string')) throw new EngineError('invalid_input', 'say: "scene" is { place?, with? }: the id of a place, and the ids of the people with the player character');
+        if (sc.place !== undefined && !(index?.entityExists(sc.place) && index.entityKind(sc.place) === 'place')) throw new EngineError('invalid_input', `say: scene.place "${sc.place}" is not a place of this world`);
+        for (const w of sc.with || []) if (!(typeof w === 'string' && index?.entityExists(w) && index.entityKind(w) === 'person')) throw new EngineError('invalid_input', `say: scene.with "${String(w)}" is not a person of this world`);
+      }
+      await this.appendEntry({ role: 'user', id: input.id, text: input.text, ...(input.speaksFor ? { speaksFor: input.speaksFor } : {}), ...(sc ? { scene: { ...(sc.place !== undefined ? { place: sc.place } : {}), ...(sc.with ? { with: uniq(sc.with) } : {}) } } : {}) });
+    }
     else if (record[at + 1]?.role === 'gm') { await this.exclusive(() => this.reconcileInner('say', { allowModel: false })); return kept(record[at + 1].messageId, record[at + 1].text); }
     else if (at !== record.length - 1) throw new EngineError('invalid_input', `say: "${input.id}" was left without a reply and the record has moved on; write it under a new id`);
     const ok = await this.runOperation('normal');
@@ -1216,7 +1241,7 @@ export class CanonEngine {
     const tr = this.host.readTranscript().filter((e) => e.role !== 'system');
     const i = tr.findIndex((e) => e.messageId === entry.messageId);
     const prev = (i < 0 ? tr : tr.slice(0, i)).reverse().find((e) => e.role === 'gm');
-    return prev ? (interpretationsFor(c.interpretations, baseKey(prev))[0]?.present || []).filter((id) => index.entityExists(id)) : [];
+    return (this.sceneAt(entry, prev ? interpretationsFor(c.interpretations, baseKey(prev))[0] : null, index).present || []).filter((id) => index.entityExists(id));
   }
 
   /** What an interpretation was validated against: the state before its message, and what the earlier messages had
@@ -1241,7 +1266,8 @@ export class CanonEngine {
     let userEntry: SourceEntry | null = null;
     for (let k = idx - 1; k >= 0; k--) if (entries[k].role === 'user') { userEntry = entries[k]; break; }
     const prevGm = (() => { for (let k = idx - 1; k >= 0; k--) if (entries[k].role === 'gm') return entries[k]; return null; })();
-    const prevPresent = prevGm ? interpretationsFor(this.campaign()!.interpretations, baseKey(prevGm))[0]?.present || [] : [];
+    const sceneWas = this.sceneAt(userEntry, prevGm ? interpretationsFor(this.campaign()!.interpretations, baseKey(prevGm))[0] : null, index);
+    const prevPresent = sceneWas.present || [];
     // the reply to a time leap is checked with the leap staged again (its plan and the canon events it crosses)
     const uInterp = userEntry ? interpretationsFor(this.campaign()!.interpretations, baseKey(userEntry)).find((x) => x.role === 'user') : null;
     // (the host keeps time: no reply leaps; the time the player means to pass to is an ask, see reviewCandidate)
@@ -1250,7 +1276,7 @@ export class CanonEngine {
     const rIndex = lp ? lp.index : index;
     const review = await this.reviewCandidate({
       text: entry.text, index: rIndex, userEntry, operationId: 'reconcile', signal, mode: 'retained', plan: null, forced: false,
-      sceneSeeds: prevGm ? (interpretationsFor(this.campaign()!.interpretations, baseKey(prevGm))[0]?.sceneEntities || []) : [], reevalReasons,
+      sceneSeeds: sceneWas.entities, reevalReasons,
       stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, leapTo, accept,
     });
     const gate = review.gate;
@@ -1435,8 +1461,8 @@ export class CanonEngine {
   }
 
   /** 战斗分析 of this turn: what only the engine knows (the lorebook as this game has it, the Persona, the scene) for combat/judge.ts. */
-  private async judge(index: GameIndex, profile: PlayerProfile | null, userEntry: SourceEntry | null, userInterp: Interpretation | null, prevGm: SourceEntry | null, prevGmInterp: Interpretation | null, tick: number, signal: AbortSignal, operationId: string): Promise<Ruling | null> {
-    const places = uniq([...(userInterp?.sceneEntities || []), ...(prevGmInterp?.sceneEntities || [])]).filter((id) => index.entityKind(id) === 'place');
+  private async judge(index: GameIndex, profile: PlayerProfile | null, userEntry: SourceEntry | null, userInterp: Interpretation | null, prevGm: SourceEntry | null, scene: { present: Id[] | undefined; entities: Id[] }, tick: number, signal: AbortSignal, operationId: string): Promise<Ruling | null> {
+    const places = uniq([...(userInterp?.sceneEntities || []), ...scene.entities]).filter((id) => index.entityKind(id) === 'place');
     const told = (userInterp?.records || []).filter((r) => r.kind === 'user_assertion').map((r) => `established: ${r.summary.replace(/^User asserted: /, '')}`);
     return judgeFight({
       port: this.host.model, index, overlay: (records) => new GameIndex(index.pack, this.overlay(index.state, records)),
@@ -1450,7 +1476,7 @@ export class CanonEngine {
       recent: prevGm ? prevGm.text.slice(-2000) : '', timeLabel: formatTick(tick, this.campaign()?.binding.originDate || null),
       // who is here: as the last reply left it, and whoever the player's message has with them (live: a friend the
       // player was out shopping with in the first message was nobody present, and could not step in)
-      places, present: uniq([...(prevGmInterp?.present || []), ...(userInterp?.sceneEntities || []).filter((id) => index.entityKind(id) === 'person')]),
+      places, present: uniq([...(scene.present || []), ...(userInterp?.sceneEntities || []).filter((id) => index.entityKind(id) === 'person')]),
       attempts: !this.campaign()?.godMode,
       settings: { maxDepth: this.settings.combatMaxDepth ?? DEFAULT_COMBAT.maxDepth, fullDepth: this.settings.combatFullDepth ?? DEFAULT_COMBAT.fullDepth, budgetChars: this.settings.combatBudgetChars ?? DEFAULT_COMBAT.budgetChars },
       signal, operationId, log: (l) => this.debugLog('task', l),
@@ -1738,7 +1764,7 @@ export class CanonEngine {
     // 上帝模式 off: what the player's message asserted, not made so by being written (EVAL_ATTEMPTS_NOTE, gate)
     const asserted = this.assertedIn(a.userEntry);
     const keptThings = this.keptThingsIn(index, a.text, a.userEntry);
-    const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', this.campaign()?.godMode ? '' : EVAL_ATTEMPTS_NOTE, index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
+    const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', this.campaign()?.godMode ? '' : EVAL_ATTEMPTS_NOTE, a.userEntry?.scene ? EVAL_SCENE_NOTE : '', index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
     const evalInput = {
       mode: a.mode,
       candidate: a.text,
@@ -1748,6 +1774,7 @@ export class CanonEngine {
       ...(keptThings.length ? { kept_in_being: keptThings.map((k, i) => ({ n: i + 1, name: index.entityName(k.who), id: k.who, until: k.event.title })) } : {}),
       ...(a.userEntry && this.ooc(a.userEntry.text).ooc.length ? { player_ooc_instructions: this.ooc(a.userEntry.text).ooc } : {}),
       current_time: { label: formatTick(tick, this.campaign()?.binding.originDate || null), day: Math.floor(tick / 1440), minute: tick % 1440 },
+      ...(a.userEntry?.scene ? { scene_before: { ...(a.userEntry.scene.place && index.entityExists(a.userEntry.scene.place) ? { place: { id: a.userEntry.scene.place, name: index.entityName(a.userEntry.scene.place) } } : {}), ...(a.userEntry.scene.with ? { with: a.userEntry.scene.with.filter((id) => index.entityExists(id)).map((id) => ({ id, name: index.entityName(id) })) } : {}) } } : {}),
       ...(a.mode !== 'retained' ? this.horaeTimeHint() : {}),
       ...((() => { const j = a.jumpTo ?? this.jumpOf(a.userEntry, tick); return j ? { player_time_jump: { to: formatTick(j, this.campaign()?.binding.originDate || null), day: Math.floor(j / 1440), minute: j % 1440 } } : {}; })()),
       retrieved_context: packet.text,
@@ -1832,6 +1859,17 @@ export class CanonEngine {
     gate.warnings.push(...told.warnings);
     gate.timeBound = this.settings.hostClock ? null : settled.bound;
     if (timeAsk) gate.asks.push(timeAsk);
+    // The host told who is with the player character: whom the reply's text brings to them, and whom it has leave,
+    // is an ask each (the host's map is where people are).
+    const withBefore = a.userEntry?.scene?.with;
+    if (withBefore && Array.isArray(evaluation.present) && !evaluation.flashback && !a.leapTo) {
+      const was = withBefore.filter((id) => index.entityExists(id));
+      for (const id of gate.present) if (!was.includes(id) && !index.playerIds.includes(id)) gate.asks.push({ who: id, here: true, by: 'reply' });
+      for (const id of was) if (!gate.present.includes(id)) gate.asks.push({ who: id, here: false, by: 'reply' });
+    }
+    // and where: a reply that ends somewhere else has taken the player character there
+    const placeBefore = a.userEntry?.scene?.place;
+    if (placeBefore && index.entityExists(placeBefore) && gate.places.length && !gate.places.includes(placeBefore) && !evaluation.flashback && !a.leapTo) gate.asks.push({ to: gate.places, by: 'reply' });
     if (passesOver && a.mode === 'draft' && !a.accept) gate.violations.push(passesOver);
     const c = this.campaign();
     const manifest: CoverageManifest | null = c ? {
@@ -2129,6 +2167,8 @@ export class CanonEngine {
         const prof = c.integration ? this.profileFor(null) : null;
         const prevGm = (() => { for (let k = entries.length - (continuing ? 2 : 1); k >= 0; k--) if (entries[k].role === 'gm') return entries[k]; return null; })();
         const prevGmInterp = prevGm ? interpretationsFor(c.interpretations, baseKey(prevGm))[0] : null;
+        // where the player character is and who is with them: as the host told it with the message, else as the last reply left it
+        const scene = this.sceneAt(userEntry, prevGmInterp, index);
         // NSFW 模式 (nsfw/index.ts, turned on by the player): the world does not reach out to the player in this reply —
         // no world reaction, required contact, grudge, danger, chance event or pack hook; what was due comes after
         const privateScene = !!c.nsfwMode && !leapTo;
@@ -2183,11 +2223,11 @@ export class CanonEngine {
         const horaeScene = this.host.sceneTracker?.status().scene;
         const horaeSceneIds = horaeScene ? uniq([horaeScene.location || '', ...(horaeScene.characters || [])].flatMap((n) => (n ? index.whoIs(n) : []))) : [];
         const userRefs = ((userInterp as Interpretation & { refs?: RefInput[] })?.refs) || [];
-        const sceneSeeds = uniq([...(prevGmInterp?.sceneEntities || []), ...horaeSceneIds, ...(userInterp?.sceneEntities || [])]);
+        const sceneSeeds = uniq([...scene.entities, ...horaeSceneIds, ...(userInterp?.sceneEntities || [])]);
         const retrieval = retrieve(rIndex, {
           refs: lastIsUser || op !== 'normal' ? userRefs : [],
           claims: [],
-          sceneEntityIds: uniq([...(prevGmInterp?.sceneEntities || []), ...horaeSceneIds]),
+          sceneEntityIds: uniq([...scene.entities, ...horaeSceneIds]),
           causalSeedEntityIds: userInterp?.sceneEntities || [],
           freeText: [userEntry?.text || '', prevGm ? prevGm.text.slice(-600) : ''],
           checkpointTick: cp,
@@ -2200,7 +2240,8 @@ export class CanonEngine {
         const chance: GateInput['chanceCompanions'] = companions.filter((x) => !privateScene && !x.declined && c.foreknowledge?.[foreknowKey(x)]?.knows === false)
           .map((x) => ({ eventId: x.event.id, personId: x.personId, lo: companionDue(x).at, loose: companionDue(x).loose, title: x.event.title, who: index.entityName(x.personId) }));
         const opps = legacy ? this.opportunities(index, clock).filter((o) => !eng.blockedBy({ eventId: o.id }, clock)) : [];
-        const sceneLabel = [horaeScene?.location ? `Location (${this.host.sceneTracker!.name}, supporting): ${horaeScene.location}.` : '', horaeScene?.characters?.length ? `Present: ${horaeScene.characters.join(', ')}.` : '', horaeNote].filter(Boolean).join(' ');
+        const toldScene = scene.told ? `As the program running this game has it: ${[scene.told.place && scene.places.length ? `the scene is at ${rIndex.entityName(scene.places[0])}` : '', scene.told.with ? (scene.present?.length ? `with the player character: ${scene.present.map((id) => rIndex.entityName(id)).join(', ')}, and nobody else` : 'nobody is with the player character') : ''].filter(Boolean).join('; ')}.` : '';
+        const sceneLabel = [toldScene, horaeScene?.location ? `Location (${this.host.sceneTracker!.name}, supporting): ${horaeScene.location}.` : '', horaeScene?.characters?.length ? `Present: ${horaeScene.characters.join(', ')}.` : '', horaeNote].filter(Boolean).join(' ');
         const packetArgs = {
           pack, index: rIndex, retrieval, checkpointTick: cp, origin: c.binding.originDate, sceneLabel,
           playerScope: fresh ? [this.ooc(userEntry!.text).story, ...(userInterp?.intents || []).map((i) => `intent: ${i.summary}`)] : [],
@@ -2209,7 +2250,8 @@ export class CanonEngine {
           leap: lp?.section,
           presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) + this.speaksForNote(rIndex, userEntry) : undefined,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : undefined,
-          present: prevGmInterp?.present || (horaeSceneIds.length ? horaeSceneIds : undefined),
+          present: scene.present || (horaeSceneIds.length ? horaeSceneIds : undefined),
+          days: this.days && !leapTo ? daysSection(this.days, { world: rIndex.pack, _state: rIndex.state, _index: rIndex }, rIndex, scene.present || [], uniq([...sceneSeeds, ...(userEntry ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : [])]), c.binding.originDate) || undefined : undefined,
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
           // (a message that moves the scene leaves the last scene's people and places behind)
           recognition: prof ? recognitionSection(presentGroups(rIndex, prof.profile, cp,
@@ -2223,12 +2265,12 @@ export class CanonEngine {
           worldLore: this.worldLoreSection(),
           minds: undefined as string | undefined,
           combat: undefined as string | undefined,
-          states: statesSection(rIndex, uniq([...(prof ? [prof.profile.playerId, ...rIndex.playerIds.slice(1)] : []), ...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]), (id) => this.fighterName(rIndex, prof?.profile ?? null, id), cp) || undefined,
+          states: statesSection(rIndex, uniq([...(prof ? [prof.profile.playerId, ...rIndex.playerIds.slice(1)] : []), ...(scene.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]), (id) => this.fighterName(rIndex, prof?.profile ?? null, id), cp) || undefined,
         };
         // 战斗分析 (combat/turn.ts): a fight under way is judged before the reply and the GM writes the ruling
         const turnCombat = await combatBeforeReply(rIndex, !leapTo && !continuing, async () => {
           this.setStatus('planning', 'Judging the fight…');
-          const r = await this.timeStep('fight', this.judge(rIndex, prof?.profile ?? null, userEntry, userInterp, prevGm, prevGmInterp, jumpTo ?? cp, abort.signal, operationId));
+          const r = await this.timeStep('fight', this.judge(rIndex, prof?.profile ?? null, userEntry, userInterp, prevGm, scene, jumpTo ?? cp, abort.signal, operationId));
           this.checkFences(fences, excludeLast);
           return r;
         }, (id) => this.fighterName(rIndex, prof?.profile ?? null, id));
@@ -2237,7 +2279,7 @@ export class CanonEngine {
         if (turnCombat.failed) this.rejects.push(`combat: the fight was not judged this turn (${turnCombat.failed})`);
         packetArgs.combat = turnCombat.section ?? undefined;
         // 设定 (setting/read.ts): what the setting says of the things the player's message names, fight or no fight
-        const settingOwners = uniq([...rIndex.playerIds, ...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]);
+        const settingOwners = uniq([...rIndex.playerIds, ...(scene.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants]);
         // (what the turns before had in play stays so for a few replies, unless the story jumps in time)
         const settingCarried = jumpTo != null || leapTo ? [] : inPlayAfter(prevGmInterp?.setting, this.settings.settingCarryTurns);
         const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, touched: userInterp?.touched, unmeant: userInterp?.unmeant, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
@@ -2247,14 +2289,14 @@ export class CanonEngine {
         // 主动敌对 (hostility/turn.ts): a grudge whose time came, or the danger of where the player is, comes for them
         const hostile: HostileDue | null = prof && !leapTo && !continuing && !privateScene ? hostileDue({
           index: rIndex, tick: jumpTo ?? cp, playerId: prof.profile.playerId,
-          places: (Array.isArray(userInterp?.sceneGroups) ? userInterp!.sceneEntities : prevGmInterp?.places?.length ? prevGmInterp.places : horaeSceneIds).filter((x) => rIndex.entityExists(x) && rIndex.entityKind(x) === 'place'),
+          places: (Array.isArray(userInterp?.sceneGroups) && !scene.told?.place ? userInterp!.sceneEntities : scene.places.length ? scene.places : horaeSceneIds).filter((x) => rIndex.entityExists(x) && rIndex.entityKind(x) === 'place'),
           orgs: playerOrgs(rIndex, prof.profile, cp).filter(isIn).map((o) => o.id),
           dangers: { on: this.settings.dangers !== false, level: this.settings.dangerLevel || 'medium' }, seed: c.sessionId,
         }) : null;
         (packetArgs as { hostile?: string }).hostile = hostile ? hostileSection(rIndex, hostile, { name: prof!.profile.personaName || rIndex.entityName(prof!.profile.playerId), looks: [prof!.profile.publicIdentity, prof!.profile.summary].filter(Boolean).join('; ').slice(0, 400) }) : undefined;
         // What the player's words are: 上帝模式 on, facts; off, attempts, and of the people in this scene, whom the world
         // keeps alive for a fixed event (not in a time leap: its canon is staged already)
-        (packetArgs as { words?: string }).words = c.godMode ? GOD_WORDS : attemptsSection(rIndex, leapTo ? [] : uniq([...(prevGmInterp?.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants,
+        (packetArgs as { words?: string }).words = c.godMode ? GOD_WORDS : attemptsSection(rIndex, leapTo ? [] : uniq([...(scene.present || []), ...sceneSeeds, ...fightNow(rIndex.state).participants,
           ...(fresh ? rIndex.scanEntities(this.ooc(userEntry!.text).story).map((m) => m.id) : [])]), cp, c.binding.originDate, rIndex.playerIds, userInterp?.notTaken || []);
         let packet = buildPacket(packetArgs);
         // 角色盘算: the people here who think before they act get this reply's moves worked out first (in a judged
@@ -2338,7 +2380,7 @@ export class CanonEngine {
               pack, state: this.overlay(rIndex.state, [...review.gate.records, ...(adj?.records || [])]), fromExclusive: clock, toInclusive: end.lo,
               exclude: new Set(review.gate.records.map((r) => r.packEventId).filter(Boolean) as string[]),
               port: this.host.model, plan, forcedAllowed: planInfo.forced || this.settings.forcedPlannerAttempt, signal: abort.signal, operationId, facts: review.facts,
-              log: (l) => this.debugLog('task', l), companions: (prevGmInterp?.present || []).filter((id) => review.gate.present.includes(id)),
+              log: (l) => this.debugLog('task', l), companions: (scene.present || []).filter((id) => review.gate.present.includes(id)),
             });
             adjTo = end.lo;
             this.checkFences(fences, excludeLast);
@@ -2369,7 +2411,9 @@ export class CanonEngine {
             shown.forEach((a, k) => {
               if (!rulings[k] || rulings[k].ok !== false) return;
               const why = String(rulings[k].why || 'it is not possible as things stand').slice(0, 300);
-              violations.push('time' in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.`
+              violations.push('to' in a ? `The reply takes the player character to ${rIndex.entityName(a.to[0])}, and it cannot: ${why}. The player character is still ${scene.places.length ? `at ${rIndex.entityName(scene.places[0])}` : 'where the scene is'} when this reply ends: they may set out, and the reply ends there.`
+                : 'who' in a ? (a.here ? `The reply brings ${rIndex.entityName(a.who)} to the player character, and it cannot: ${why}. ${rIndex.entityName(a.who)} does not come into this reply.` : `The reply has ${rIndex.entityName(a.who)} leave the player character, and it cannot: ${why}. ${rIndex.entityName(a.who)} stays where the scene is.`)
+                : 'time' in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.`
                 : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
             });
           }

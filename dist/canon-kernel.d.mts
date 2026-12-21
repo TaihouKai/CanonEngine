@@ -359,7 +359,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.14.0";
+export declare const API_VERSION = "0.15.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1495,11 +1495,64 @@ export type ChooseResult = {
 	why: string;
 	notes: string[];
 } | Unusable;
+/** Something someone could do with a stretch of time, for a draw (choose.draw): the everyday, which no model is
+ *  asked about. The caller's own fields (a place, words for it) stay on it and come back with what was drawn.
+ *  weight: how likely it is against the others beside it (default 1; 0 or less: never). needs: what must be so for it
+ *  to be open (query.check). takes: the least time it takes, all told. options: the ways of doing it — when it is
+ *  drawn one of them is drawn in turn, and it is open only while one of them is. */
+export interface DrawOption {
+	id: string;
+	weight?: number;
+	needs?: Condition;
+	takes?: number;
+	options?: DrawOption[];
+}
+/** How an option stood in a draw. share: its part of the weight of those open beside it (0: not open). why it was
+ *  not open: its weight, its needs (parts: which), the time (takes against the time at hand), or none of its ways
+ *  being open (ways: how each stood). */
+export interface DrawStanding {
+	id: string;
+	weight: number;
+	open: boolean;
+	share: number;
+	why?: "weight" | "needs" | "time" | "ways";
+	parts?: CheckPart[];
+	takes?: number;
+	ways?: DrawStanding[];
+}
+/** One layer of a draw: the options beside each other (in the order they were drawn from), the number drawn in
+ *  [0, 1), and the one it fell on (null: none was open). of: the option whose ways these are (null: the first layer). */
+export interface DrawLayer {
+	of: string | null;
+	options: DrawStanding[];
+	draw: number;
+	chosen: string | null;
+}
+/** What was drawn: the option of each layer, first to last (empty: nothing was open), and how each layer stood. */
+export interface Drawn<O extends DrawOption = DrawOption> {
+	path: string[];
+	chosen: O[];
+	layers: DrawLayer[];
+}
 export declare const choose: {
 	/** The options open to them now: code checks each one's needs against the ledger. One open option needs no model. */
 	offer(s: State, input: Pick<ChooseInput, "options"> & {
 		at?: number;
 	}): Offer;
+	/** Which of the options is taken, with no model: drawn by weight among those open, layer by layer (an option's
+	 *  ways are drawn after it, so adding ways to one changes nothing of how often it is taken against the others).
+	 *  The draw is fixed by `key`: the same key, options and world give the same answer however often and in whatever
+	 *  order it is asked, so make the key of everything that tells one draw from another (the game, who, the day, the
+	 *  stretch of it). Options are drawn from in the order of their ids, whatever order they were given in.
+	 *  time: the time at hand (an option that takes longer is out); at: the time its needs are checked at (default
+	 *  now); draws: the numbers to use in place of the key's, one a layer (to test a table of weights). */
+	draw<O extends DrawOption>(s: State, input: {
+		options: O[];
+		key: string;
+		time?: number;
+		at?: number;
+		draws?: number[];
+	}): Drawn<O>;
 	/** The request that asks which of the open options they take. Throws when fewer than two are open: there is
 	 *  nothing for a model to choose (offer tells which one, if any). */
 	prepare(s: State, input: ChooseInput): Step;
@@ -1760,6 +1813,74 @@ export declare const prompts: {
 	touch: (o?: PromptOptions<TouchWords>) => Prompt<TouchWords>;
 	holder: (o?: PromptOptions<Record<string, never>>) => Prompt<Record<string, never>>;
 	meant: (o?: PromptOptions<Record<string, never>>) => Prompt<Record<string, never>>;
+};
+/** A stretch of someone's day (ticks: from, up to and not including to) and what they could do in it. */
+export interface Stretch<O extends DrawOption = DrawOption> {
+	id: string;
+	from: number;
+	to: number;
+	options: O[];
+}
+/** A time someone is spoken for: from when to when, what for, where (null: not said), and when it was made (what was
+ *  not made yet when a free part of the day began did not shorten it; left out: known from the start). */
+export interface Commitment {
+	id: string;
+	from: number;
+	to: number;
+	what: string;
+	place: string | null;
+	made?: number;
+}
+/** Where someone is and what they are about at a time. from, to: the span this holds for. by: a draw among the
+ *  options of the stretch, a commitment, or none (no stretch covers the time, nothing was open, or they are dead).
+ *  doing / path: the options drawn, first to last. place: the place of the last drawn option that has one, or the
+ *  commitment's. key: what the draw is known by (keep `path` under it and give it back in `kept`, and the draw
+ *  stands whatever changes later). layers: how the draw stood, for a developer — not something anyone in the world
+ *  knows. */
+export interface Whereabouts<O extends DrawOption = DrawOption> {
+	who: Id;
+	at: number;
+	from: number;
+	to: number;
+	by: "draw" | "commitment" | "none";
+	stretch: string | null;
+	doing: O[];
+	path: string[];
+	commitment: Commitment | null;
+	place: string | null;
+	key: string | null;
+	layers: DrawLayer[];
+}
+export interface ArrangeInput<O extends DrawOption = DrawOption> {
+	who: Id;
+	/** The time asked about. Default: now. */
+	at?: number;
+	/** What tells this game's draws from another's. */
+	seed: string;
+	/** The stretches of their day around the time asked (they do not overlap). */
+	stretches: Stretch<O>[];
+	/** Commitments beside those of the ledger (what is coming by them). */
+	commitments?: Commitment[];
+	/** Draws kept from before, by key: used as they are while their options still exist. */
+	kept?: Record<string, string[]>;
+}
+export declare const arrange: {
+	/** Where someone is and what they are about at a time. */
+	at<O extends DrawOption>(s: State, input: ArrangeInput<O>): Whereabouts<O>;
+	/** Who of these people is at one of these places at a time (places omitted: everyone who is somewhere), each with
+	 *  what they are about. Everyone's day is asked: someone who came from far away is found like someone who is
+	 *  always there. */
+	present<O extends DrawOption>(s: State, input: {
+		people: {
+			who: Id;
+			stretches: Stretch<O>[];
+			commitments?: Commitment[];
+		}[];
+		places?: string[];
+		at?: number;
+		seed: string;
+		kept?: Record<string, string[]>;
+	}): Whereabouts<O>[];
 };
 
 export {};

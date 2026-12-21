@@ -2488,7 +2488,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.14.0";
+var API_VERSION = "0.15.0";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -10036,7 +10036,7 @@ function judgeTurn(a) {
   const keptNodes = new Set(fixed2.filter((f) => L.entities.get(f.who)?.kind !== "person").flatMap((f) => [f.who, ...linksOf(L, index.state, f.who).map((l) => l.node)]).filter((n) => inFight.includes(n)));
   const destroys = (o) => uniq((o.stops || []).filter((x) => keptNodes.has(x.node) && !["switched_off", "carried_off", "out_of_reach"].includes(String(x.how))).map((x) => x.node));
   const checkedOf = /* @__PURE__ */ new WeakMap();
-  const check = (o) => {
+  const check2 = (o) => {
     let c = checkedOf.get(o);
     if (!c) {
       c = checkOutcomes(o);
@@ -10046,14 +10046,14 @@ function judgeTurn(a) {
   };
   const stands = [];
   const again = (out) => {
-    const checked = check(out), broken = destroys(out);
+    const checked = check2(out), broken = destroys(out);
     if (!checked.unfounded.length && !broken.length) return null;
     if (checked.unfounded.length) notes.push(`ruling: stopped without an objective mechanism, so they stand: ${checked.unfounded.map((q) => `"${q}"`).join(", ")} (ruled again)`);
     if (broken.length) notes.push(`ruling: destroys ${broken.map((n) => `"${N.get(n)?.name || n}"`).join(", ")}, which only a later event of the story does (ruled again)`);
     return { ...checked.unfounded.length ? { outcomes_that_stand: checked.unfounded } : {}, ...broken.length ? { not_destroyed: broken.map((n) => `${n} | ${N.get(n)?.name || n}`) } : {} };
   };
   const ruling = (out, askedAgain) => {
-    const checked = check(out);
+    const checked = check2(out);
     if (askedAgain) {
       if (destroys(out).length) notes.push(`ruling: still destroys ${destroys(out).map((n) => `"${N.get(n)?.name || n}"`).join(", ")} (kept as stopped)`);
       for (const q of checked.unfounded) {
@@ -11307,6 +11307,77 @@ var choose2 = {
     }
     return { open, held };
   },
+  /** Which of the options is taken, with no model: drawn by weight among those open, layer by layer (an option's
+   *  ways are drawn after it, so adding ways to one changes nothing of how often it is taken against the others).
+   *  The draw is fixed by `key`: the same key, options and world give the same answer however often and in whatever
+   *  order it is asked, so make the key of everything that tells one draw from another (the game, who, the day, the
+   *  stretch of it). Options are drawn from in the order of their ids, whatever order they were given in.
+   *  time: the time at hand (an option that takes longer is out); at: the time its needs are checked at (default
+   *  now); draws: the numbers to use in place of the key's, one a layer (to test a table of weights). */
+  draw(s, input) {
+    if (!input || !Array.isArray(input.options) || !input.options.length) throw new EngineError("invalid_input", 'choose.draw: "options" is a list of { id, weight?, needs?, takes?, options? }, at least one');
+    if (typeof input.key !== "string" || !input.key) throw new EngineError("invalid_input", 'choose.draw: "key" is a string that tells this draw from every other');
+    if (input.time !== void 0 && !Number.isFinite(input.time)) throw new EngineError("invalid_input", 'choose.draw: "time" is a number');
+    for (const u of input.draws || []) if (!(typeof u === "number" && u >= 0 && u < 1)) throw new EngineError("invalid_input", 'choose.draw: each of "draws" is a number from 0 up to, not including, 1');
+    const valid = (list2, of2) => {
+      const ids = /* @__PURE__ */ new Set();
+      for (const o of list2) {
+        if (!o || typeof o.id !== "string" || !o.id) throw new EngineError("invalid_input", `choose.draw: each option${of2} has an id`);
+        if (ids.has(o.id)) throw new EngineError("invalid_input", `choose.draw: option id "${o.id}" given twice${of2}`);
+        ids.add(o.id);
+        if (o.weight !== void 0 && !Number.isFinite(o.weight)) throw new EngineError("invalid_input", `choose.draw: the weight of "${o.id}" is a number`);
+        if (o.takes !== void 0 && !(Number.isFinite(o.takes) && o.takes >= 0)) throw new EngineError("invalid_input", `choose.draw: what "${o.id}" takes is a number, 0 or more`);
+        if (o.options !== void 0 && !Array.isArray(o.options)) throw new EngineError("invalid_input", `choose.draw: the options of "${o.id}" are a list`);
+        if (o.options?.length) valid(o.options, ` of "${o.id}"`);
+      }
+    };
+    valid(input.options, "");
+    const byId = (a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    const stood = /* @__PURE__ */ new Map();
+    const standing = (o) => {
+      const had = stood.get(o);
+      if (had) return had;
+      const weight = o.weight ?? 1;
+      let st;
+      if (!(weight > 0)) st = { id: o.id, weight, open: false, share: 0, why: "weight" };
+      else if (o.takes !== void 0 && input.time !== void 0 && o.takes > input.time) st = { id: o.id, weight, open: false, share: 0, why: "time", takes: o.takes };
+      else {
+        const c = o.needs ? query.check(s, o.needs, input.at) : null;
+        if (c && !c.ok) st = { id: o.id, weight, open: false, share: 0, why: "needs", parts: c.parts };
+        else if (o.options?.length) {
+          const ways = [...o.options].sort(byId).map(standing);
+          st = ways.some((w) => w.open) ? { id: o.id, weight, open: true, share: 0 } : { id: o.id, weight, open: false, share: 0, why: "ways", ways };
+        } else st = { id: o.id, weight, open: true, share: 0 };
+      }
+      stood.set(o, st);
+      return st;
+    };
+    const path = [], chosen = [], layers = [];
+    let list = input.options, of = null;
+    for (let depth = 0; list.length; depth++) {
+      const sorted = [...list].sort(byId);
+      const total = sorted.reduce((n, o) => n + (standing(o).open ? standing(o).weight : 0), 0);
+      const options = sorted.map((o) => {
+        const st = standing(o);
+        return { ...st, share: st.open ? st.weight / total : 0 };
+      });
+      const u = input.draws?.[depth] ?? parseInt(sha256(`${input.key}|${depth}`).slice(0, 13), 16) / 2 ** 52;
+      let got = null, sum = 0;
+      const open = sorted.filter((o) => standing(o).open);
+      for (const o of open) {
+        sum += standing(o).weight;
+        got = o;
+        if (u * total < sum) break;
+      }
+      layers.push({ of, options, draw: u, chosen: got?.id ?? null });
+      if (!got) break;
+      path.push(got.id);
+      chosen.push(got);
+      list = got.options || [];
+      of = got.id;
+    }
+    return { path, chosen, layers };
+  },
   /** The request that asks which of the open options they take. Throws when fewer than two are open: there is
    *  nothing for a model to choose (offer tells which one, if any). */
   prepare(s, input) {
@@ -11727,6 +11798,104 @@ var prompts = {
   holder: (o) => makePrompt(HOLDER_PROMPT, o, false),
   meant: (o) => makePrompt(MEANT_PROMPT, o, false)
 };
+
+// src/core/kernel/arranging.ts
+var placeOf = (s, ids) => ids.find((i) => s._index.entityExists(i) && s._index.entityKind(i) === "place") ?? null;
+function committed(s, who, until) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const c of s._state.consequences) {
+    if (c.kind === "grudge") continue;
+    const had = seen.get(c.id);
+    if (c.over) {
+      if (had && had.over === void 0) had.over = c.tick;
+      continue;
+    }
+    seen.set(c.id, { made: had && had.over === void 0 ? had.made : c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by });
+  }
+  const out = [];
+  for (const [id, c] of seen) {
+    if (!c.by.includes(who)) continue;
+    const to = Math.min(c.lapses ?? Infinity, c.over ?? Infinity, c.lapses === void 0 ? Math.max(until(c.comes), c.comes) : Infinity);
+    if (!(to > c.comes)) continue;
+    out.push({ id, from: c.comes, to, what: c.what, place: placeOf(s, c.to), made: c.made });
+  }
+  return out;
+}
+function check(s, input) {
+  if (!input || typeof input.who !== "string" || !s._index.entityExists(input.who)) throw new EngineError("invalid_input", `arrange: unknown entity "${String(input?.who)}"`);
+  if (typeof input.seed !== "string" || !input.seed) throw new EngineError("invalid_input", `arrange: "seed" is a string that tells this game's draws from another's`);
+  if (input.at !== void 0 && !Number.isFinite(input.at)) throw new EngineError("invalid_input", 'arrange: "at" is a time in ticks');
+  if (!Array.isArray(input.stretches)) throw new EngineError("invalid_input", 'arrange: "stretches" is a list of { id, from, to, options }');
+  const sorted = [...input.stretches].sort((a, b) => a.from - b.from);
+  sorted.forEach((x, i) => {
+    if (!x || typeof x.id !== "string" || !x.id || !Number.isFinite(x.from) || !Number.isFinite(x.to) || !(x.to > x.from) || !Array.isArray(x.options)) throw new EngineError("invalid_input", "arrange: each stretch has an id, a from and a later to, and options");
+    if (i && sorted[i - 1].to > x.from) throw new EngineError("invalid_input", `arrange: stretches "${sorted[i - 1].id}" and "${x.id}" overlap`);
+  });
+  for (const c of input.commitments || []) if (!c || typeof c.id !== "string" || !Number.isFinite(c.from) || !(c.to > c.from)) throw new EngineError("invalid_input", "arrange: each commitment has an id, a from and a later to");
+}
+var arrange = {
+  /** Where someone is and what they are about at a time. */
+  at(s, input) {
+    check(s, input);
+    const now2 = s._state.clock.hi, at = input.at ?? now2, who = input.who;
+    const none = (from, to, stretch) => ({ who, at, from, to, by: "none", stretch, doing: [], path: [], commitment: null, place: null, key: null, layers: [] });
+    const alive = factAt(s._state, who, "alive", { tick: Math.min(at, now2) });
+    if (alive.known && alive.value === false) return none(at, at, null);
+    const stretches = [...input.stretches].sort((a, b) => a.from - b.from);
+    const S = stretches.find((x) => x.from <= at && at < x.to) ?? null;
+    const endOf = (t) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t;
+    const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const on = all.find((c) => c.from <= at && at < c.to);
+    if (on) return { who, at, from: on.from, to: on.to, by: "commitment", stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
+    if (!S) {
+      const before = Math.max(-Infinity, ...stretches.filter((x) => x.to <= at).map((x) => x.to), ...all.filter((c) => c.to <= at).map((c) => c.to));
+      const after = Math.min(Infinity, ...stretches.filter((x) => x.from > at).map((x) => x.from), ...all.filter((c) => c.from > at).map((c) => c.from));
+      return none(Number.isFinite(before) ? before : at, Number.isFinite(after) ? after : at, null);
+    }
+    const inS = all.filter((c) => c.to > S.from && c.from < S.to);
+    const last = inS.filter((c) => c.to <= at).sort((a, b) => b.to - a.to)[0];
+    const began = last ? Math.max(S.from, last.to) : S.from;
+    const ends2 = Math.min(S.to, ...inS.filter((c) => c.from > at).map((c) => c.from));
+    const hand = Math.min(S.to, ...inS.filter((c) => c.from >= began && (c.made ?? -Infinity) <= began).map((c) => c.from)) - began;
+    const key2 = `${input.seed}|${who}|${S.id}|${S.from}|${last ? last.id : ""}`;
+    const held = input.kept?.[key2];
+    if (held) {
+      const doing = [];
+      let list = S.options;
+      for (const id of held) {
+        const o = list?.find((x) => x.id === id);
+        if (!o) break;
+        doing.push(o);
+        list = o.options;
+      }
+      if (doing.length === held.length) return { who, at, from: began, to: ends2, by: held.length ? "draw" : "none", stretch: S.id, doing, path: [...held], commitment: null, place: placeIn(doing), key: key2, layers: [] };
+    }
+    if (!S.options.length) return { ...none(began, ends2, S.id), key: key2 };
+    const d = choose2.draw(s, { options: S.options, key: key2, time: hand, at: Math.min(began, now2) });
+    return { who, at, from: began, to: ends2, by: d.path.length ? "draw" : "none", stretch: S.id, doing: d.chosen, path: d.path, commitment: null, place: placeIn(d.chosen), key: key2, layers: d.layers };
+  },
+  /** Who of these people is at one of these places at a time (places omitted: everyone who is somewhere), each with
+   *  what they are about. Everyone's day is asked: someone who came from far away is found like someone who is
+   *  always there. */
+  present(s, input) {
+    if (!input || !Array.isArray(input.people) || input.people.some((p) => !p || typeof p.who !== "string")) throw new EngineError("invalid_input", 'arrange.present: "people" is a list of { who, stretches, commitments? }');
+    if (new Set(input.people.map((p) => p.who)).size !== input.people.length) throw new EngineError("invalid_input", 'arrange.present: each of "people" is given once');
+    const places = input.places ? new Set(input.places) : null;
+    const out = [];
+    for (const p of input.people) {
+      const w = arrange.at(s, { who: p.who, at: input.at, seed: input.seed, stretches: p.stretches, commitments: p.commitments, kept: input.kept });
+      if (w.place !== null && (!places || places.has(w.place))) out.push(w);
+    }
+    return out;
+  }
+};
+function placeIn(doing) {
+  for (let i = doing.length - 1; i >= 0; i--) {
+    const p = doing[i].place;
+    if (typeof p === "string" && p) return p;
+  }
+  return null;
+}
 
 // src/core/game/when.ts
 function whenToStoryTime(w) {
@@ -48856,6 +49025,7 @@ var READ_FOR_NOTE = `READ FOR ONE OF SEVERAL: this Persona text describes severa
 var MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, ALWAYS say which, by their id \u2014 these items have one more field than SHAPE shows: player_knowers: [{...,"player":"<id of the one it is known about>"}], grudges: [{...,"target":"<id of the one it is held against>"}], grudges_ended: [{...,"target":"<id>"}]. A grudge is against the one who did the thing, not against the others who were there. attackers: everyone who comes at ANY of the player characters, not only the lead. message_speaks_for (when given): the host says which of them the player's message is written for; for the others that message has nothing \u2014 no act, word or decision of theirs is authorized by it, whatever it seems to say of them.`;
 var EVAL_CHANCE_NOTE = `9. CHANCE EVENTS (chance_events_with_companion: canon events that come without warning to someone who is with the player). When the reply shows one of them \u2014 even with its people unnamed or described only by looks, a little before its listed time, or in another place \u2014 record it as an occurrence with that pack_event_id (disposition occurred, diverged or ongoing as shown). Live: a foreign girl asking \u4F50\u5929 how to use her new phone was \u7D22\u7EEE\u7279's encounter, recorded as an unrelated beat.`;
 var EVAL_ATTEMPTS_NOTE = `11. THE PLAYER'S WORDS ARE ATTEMPTS: player_action_scope is what the player character says, thinks, feels and tries, however it is worded; the world decides how it ends. What it says the character's acts bring about ("I stab him dead", "she believes me"), and anything it states of the world or of other people ("it is sunny now", "he is my brother"), is so only as far as the reply shows it: transitions, statuses, grudges, relations, knowledge and occurrences come from the reply, never from player_action_scope alone. The player character's own words, feelings toward others and forms of address are still theirs to give. A reply in which such an act falls short, or a stated state of the world does not hold, is no violation: neither of the player's agency nor a contradiction \u2014 the message is no record of the world. player_asserted, when given, lists what the message asserted, numbered (n). For each, return in "asserted_checks" what the reply shows \u2014 never a violation for it, the code decides: shown_so = true only when the reply shows the world or the person as it says (it snows; he is dead; he knows she is his sister); false when the reply shows otherwise, leaves it open, or only has someone say, claim or believe it \u2014 what the character perceives is so only when the narration says what it is: a patter on the glass that she takes for rain, or that turns out to be the air conditioner dripping, is not rain; "rain falls past the window" is. by_attempt (when shown_so): true when it is the player character's own act (she sits on the bed and listens) or what their act in this reply brings about (the knife goes in and he dies), false when the world simply is so. already (when shown_so): true when it was so before this message \u2014 the player character's Persona, the world's facts or the story so far say so \u2014 false when nothing before the message did. quote: the reply's words that show it so, else null. kept_in_being, when given, lists things a fixed event later needs (numbered n): for each, return in "kept_checks" whether the reply ENDS it \u2014 ended = true only when the reply shows the thing destroyed or lost beyond reach, the organization broken up, the place gone; damage, a fight around it or a threat is not ended; quote: the reply's words that show it, else null. Never a violation for it: the code decides.`;
+var EVAL_SCENE_NOTE = `12. THE SCENE AS THE PROGRAM HAS IT (scene_before): the program running this game says where the player character is when this reply begins (scene_before.place) and who is with them (scene_before.with; empty: nobody); a part it does not give is not told. "present" is the given list as the reply leaves it: each of them stays in it, whether or not they speak or are mentioned, unless the reply's text has them go away from the player character or the player character go away from them; add whoever the text brings to the player character. Someone only talked about, heard on the phone or seen from afar has not come. "player_places" begins with scene_before.place unless the reply's text takes the player character out of it to somewhere else (another room or corner of the same place is the same place).`;
 var EVAL_LEAP_NOTE = `10. TIME LEAP (time_leap): this reply is a time skip the player asked for, from the current time to time_leap.to; the GM writes the player character's life in it (their words, decisions and actions are allowed, gm_may_write lists every kind) but never against player_action_scope. The canon events of the leap are already settled (staged_offscreen): do not record them again (no occurrence with their pack_event_id) and report a violation only when the reply contradicts one. Record the player character's own life in the leap as a few occurrences at their times (origin "player"), and the landing scene as usual; scene_end is where the reply lands, at or after time_leap.to. Summarized years are not unsupported claims: what the reply tells of the leap is new history.`;
 var EXTRACT_GROUPS_NOTE = `Also return "scene_groups": when the message moves the scene (the player goes somewhere, a new scene starts, time skips to another situation), the ids from recognition_groups whose people are present or very likely present where the scene will be \u2014 named or as background (the students of a school at a school-wide event, colleagues at the workplace, a crowd at a big public event they would attend); [] when none; null when the message does not move the scene.`;
 var EVAL_GROUPS_NOTE = `8. RECOGNITION (recognition_groups: groups and people who know about the player, from the Persona \u2014 level "public" recognize the player's public standing on sight; "identity"/"secrets" know more). Return "scene_groups": the ids of those whose people are present in the scene at the END of the reply, named or as background (their uniforms, a crowd of them, someone the text says is one of them). Report a blocking violation (code "recognition") when someone the reply shows as one of them plainly acts as if they did not know what their group knows \u2014 asks who the player is, does not know the player's well-known rank or name, treats them as a stranger \u2014 unless the text gives a reason (they cannot see the player, a disguise, deliberate pretence). Not showing recognition is fine; only a shown ignorance counts. People not in these groups know only the public identity \u2014 knowing a secret stays the unsupported case above.`;
@@ -49030,7 +49200,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.81.0";
+var ENGINE_RELEASE = "1.82.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -51777,6 +51947,7 @@ function buildPacket(inp, compact = false) {
   if (inp.states) required.push(inp.states);
   if (inp.presence) required.push(inp.presence);
   if (inp.recognition) required.push(inp.recognition);
+  if (inp.days && !inp.review) required.push(inp.days);
   if (inp.companions && !inp.review) required.push(inp.companions);
   if (inp.decisions) required.push(inp.decisions);
   const canon = [...retrieval.canonEvents].map((id) => index.canonStatus(id, checkpointTick)).filter(Boolean);
@@ -53572,6 +53743,116 @@ async function assessImpact(port, input, signal, operationId, log) {
   return callStructured(port, "impact", PROMPTS.impact, input, { signal, operationId, log });
 }
 
+// src/core/runtime/days.ts
+var castOf = /* @__PURE__ */ new WeakMap();
+function castEvents(pack2, who) {
+  let m = castOf.get(pack2);
+  if (!m) {
+    m = /* @__PURE__ */ new Map();
+    for (const t of pack2.timeIndex) for (const c of pack2.events.get(t.id).cast || []) {
+      const l = m.get(c.entity_id);
+      if (l) {
+        if (!l.includes(t.id)) l.push(t.id);
+      } else m.set(c.entity_id, [t.id]);
+    }
+    castOf.set(pack2, m);
+  }
+  return m.get(who) || [];
+}
+function castCommitments(index, who, stretches) {
+  const { pack: pack2, state } = index, now2 = state.clock.hi;
+  const out = [];
+  for (const id of castEvents(pack2, who)) {
+    const settled = state.settled.get(id);
+    if (settled && settled.disposition !== "occurred") continue;
+    const t = pack2.timeIndex.find((x) => x.id === id), ev = pack2.events.get(id);
+    const S = stretches.find((x) => x.from <= t.lo && t.lo < x.to);
+    if (!S || t.hi >= S.to) continue;
+    if (!settled && ev.classification !== "HARD" && evalCondition(ev.canonical_preconditions, state, pack2, { tick: now2 }) === false) continue;
+    const place = ev.location_ids.find((l) => pack2.entities.get(l)?.kind === "place") ?? null;
+    out.push({ id: `event:${id}`, from: t.lo, to: t.hi > t.lo ? t.hi : S.to, what: ev.title, place });
+  }
+  return out;
+}
+var GameDays = class {
+  constructor(days, o) {
+    this.days = days;
+    this.o = o;
+  }
+  days;
+  o;
+  people() {
+    return typeof this.days.people === "function" ? this.days.people() : this.days.people;
+  }
+  /** The stretches of someone's day around a time: that day's and the day before's (one of them may run on). */
+  stretches(world, who, at) {
+    const len = world.world.calendar.day;
+    const dayOf = (n) => len ? { n, from: n * len, to: (n + 1) * len } : { n: 0, from: -Infinity, to: Infinity };
+    const out = [];
+    for (const d of len ? [Math.floor(at / len) - 1, Math.floor(at / len)] : [0]) for (const x of this.days.of(who, dayOf(d)) || []) {
+      if (!x || typeof x.id !== "string" || !Number.isFinite(x.from) || !Number.isFinite(x.to)) throw new EngineError("invalid_input", `days.of("${who}", day ${d}): each stretch has an id, a from and a to`);
+      out.push(x);
+    }
+    return out;
+  }
+  work(world, index, who, at) {
+    if (!index.entityExists(who)) throw new EngineError("invalid_input", `whereabouts: unknown entity "${who}"`);
+    const stretches = this.stretches(world, who, at);
+    return arrange.at(world, { who, at, seed: this.o.seed(), stretches, commitments: castCommitments(index, who, stretches), kept: this.o.kept() });
+  }
+  /** What has begun and was looked at stands from now on. */
+  looked(world, w) {
+    if (w.by === "draw" && w.key && w.from <= world._state.clock.hi && !this.o.kept()[w.key]) this.o.keep(w.key, w.path);
+    return w;
+  }
+  /** As at, for a look that keeps nothing (what comes next for someone). */
+  peek(world, index, who, at) {
+    return this.work(world, index, who, at);
+  }
+  /** Where someone is and what they are about (default: now). */
+  at(world, index, who, at = world._state.clock.hi) {
+    return this.looked(world, this.work(world, index, who, at));
+  }
+  /** Who is at one of these places (omitted: everyone who is somewhere), each with what they are about. */
+  present(world, index, input = {}) {
+    const at = input.at ?? world._state.clock.hi, places = input.places ? new Set(input.places) : null;
+    const out = [];
+    for (const who of [...new Set(this.people())]) {
+      if (!index.entityExists(who)) continue;
+      const w = this.work(world, index, who, at);
+      if (w.place !== null && (!places || places.has(w.place))) out.push(this.looked(world, w));
+    }
+    return out;
+  }
+};
+function aboutOf(w) {
+  if (w.by === "commitment") return w.commitment.what;
+  const texts = w.doing.map((o) => o.text).filter((t) => typeof t === "string" && !!t);
+  return texts.length ? texts[texts.length - 1] : w.path.join(" / ");
+}
+function daysSection(days, world, index, here, named, origin) {
+  const arranged = new Set(days.people());
+  const cal = world.world.calendar, when3 = (t) => formatTick(t, origin, cal);
+  const placeName = (p) => p === null ? "" : index.entityExists(p) ? index.entityName(p) : p;
+  const lines = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const who of [...here, ...named]) {
+    if (seen.has(who) || !arranged.has(who) || !index.entityExists(who) || index.playerIds.includes(who)) continue;
+    seen.add(who);
+    const w = days.at(world, index, who);
+    if (w.by === "none") continue;
+    const until = Number.isFinite(w.to) ? `, until ${when3(w.to)}` : "";
+    const was = Number.isFinite(w.from) && w.from > -Infinity ? days.at(world, index, who, w.from - 1) : null;
+    const before = was && was.by !== "none" ? ` Before that, since ${when3(was.from)}: ${aboutOf(was)}.` : "";
+    if (here.includes(who)) {
+      const next = Number.isFinite(w.to) ? days.peek(world, index, who, w.to) : null;
+      lines.push(`- ${index.entityName(who)} (here): ${aboutOf(w)}${until}.${before}${next?.by === "commitment" ? ` Then: ${next.commitment.what}${next.place ? ` (${placeName(next.place)})` : ""}.` : ""}`);
+    } else if (w.place !== null) lines.push(`- ${index.entityName(who)} (not here): ${aboutOf(w)}${index.entityExists(w.place) ? `, at ${placeName(w.place)}` : ""}${until}.${before}`);
+  }
+  if (!lines.length) return "";
+  return [`PEOPLE'S DAYS (what each is about now and was before, as the world has it; not something you decide. Keep it true: someone who is not here is where their day has them, and comes into the scene only when something in it truly brings them there, in the time that takes. People know their own day; another's only as far as they would.)`, ...lines].join("\n");
+}
+
 // src/core/runtime/ooc.ts
 var OPEN = { "(": ")", "\uFF08": "\uFF09", "[": "]", "\u3010": "\u3011", "{": "}", "<": ">", "\u3008": "\u3009", "\u300A": "\u300B" };
 var CLOSERS = new Set(Object.values(OPEN));
@@ -53896,7 +54177,7 @@ function splitRejects(all) {
   }
   return { rejects: rejects.slice(-6), fixes: [...fixes].map(([k, n]) => `${n > 1 ? `${k} \xD7${n}` : k}${sample.has(k) ? ` (e.g. ${sample.get(k)})` : ""}`).slice(0, 6) };
 }
-function mergeClosingBeats(reply, closing, committed) {
+function mergeClosingBeats(reply, closing, committed2) {
   for (const r of closing) {
     const e = r.packEventId, occ = r.occurrences?.[0];
     if (!e || !occ) continue;
@@ -53907,7 +54188,7 @@ function mergeClosingBeats(reply, closing, committed) {
       delete b.afterOf;
     }
     const ids = beats.map((b) => b.occurrenceId);
-    const known = (id) => committed.occurrences.has(id) || ids.includes(id);
+    const known = (id) => committed2.occurrences.has(id) || ids.includes(id);
     occ.causes = [.../* @__PURE__ */ new Set([...occ.causes.filter(known), ...ids])];
     occ.linkedFrom = [.../* @__PURE__ */ new Set([...(occ.linkedFrom || []).filter(known), ...ids])];
   }
@@ -54401,6 +54682,19 @@ var CanonEngine = class {
     if (!cur) return [];
     return kept(cur.index.pack, cur.replay.state, cur.replay.state.clock.lo, cur.index.playerIds).map((k) => ({ id: k.who, as: k.as, event: k.event.id, title: k.event.title, from: k.lo, until: k.hi }));
   }
+  /** The days of the world's people, when the program gave them (createGame's days). */
+  days = null;
+  /** The scene a message is written into: as the host told it with the message (say's scene), else as the reply
+   *  before it left it. present missing: not known. */
+  sceneAt(entry, prev, index) {
+    const t = entry?.role === "user" ? entry.scene : void 0;
+    if (!t) return { told: null, present: prev?.present, entities: prev?.sceneEntities || [], places: prev?.places || [] };
+    const ok = (id) => index.entityExists(id);
+    const here = t.with ? t.with.filter(ok) : prev?.present;
+    const place = t.place && ok(t.place) ? [t.place] : null;
+    const rest = (prev?.sceneEntities || []).filter((id) => ok(id) && (index.entityKind(id) !== "person" || !t.with) && (index.entityKind(id) !== "place" || !place));
+    return { told: t, present: here, entities: uniq([...t.with ? here || [] : [], ...place || [], ...rest]), places: place || prev?.places || [] };
+  }
   /** The facts the host decides (settings.hostOwns), by predicate. */
   owned() {
     return new Set(this.settings.hostOwns || []);
@@ -54498,8 +54792,15 @@ var CanonEngine = class {
     };
     const record = this.host.readTranscript();
     const at = record.findIndex((e) => e.role === "user" && e.messageId === input.id);
-    if (at < 0) await this.appendEntry({ role: "user", id: input.id, text: input.text, ...input.speaksFor ? { speaksFor: input.speaksFor } : {} });
-    else if (record[at + 1]?.role === "gm") {
+    if (at < 0) {
+      const sc = input.scene, index = this.current?.index;
+      if (sc !== void 0) {
+        if (!sc || typeof sc !== "object" || sc.with !== void 0 && !Array.isArray(sc.with) || sc.place !== void 0 && typeof sc.place !== "string") throw new EngineError("invalid_input", 'say: "scene" is { place?, with? }: the id of a place, and the ids of the people with the player character');
+        if (sc.place !== void 0 && !(index?.entityExists(sc.place) && index.entityKind(sc.place) === "place")) throw new EngineError("invalid_input", `say: scene.place "${sc.place}" is not a place of this world`);
+        for (const w of sc.with || []) if (!(typeof w === "string" && index?.entityExists(w) && index.entityKind(w) === "person")) throw new EngineError("invalid_input", `say: scene.with "${String(w)}" is not a person of this world`);
+      }
+      await this.appendEntry({ role: "user", id: input.id, text: input.text, ...input.speaksFor ? { speaksFor: input.speaksFor } : {}, ...sc ? { scene: { ...sc.place !== void 0 ? { place: sc.place } : {}, ...sc.with ? { with: uniq(sc.with) } : {} } } : {} });
+    } else if (record[at + 1]?.role === "gm") {
       await this.exclusive(() => this.reconcileInner("say", { allowModel: false }));
       return kept2(record[at + 1].messageId, record[at + 1].text);
     } else if (at !== record.length - 1) throw new EngineError("invalid_input", `say: "${input.id}" was left without a reply and the record has moved on; write it under a new id`);
@@ -54917,7 +55218,7 @@ var CanonEngine = class {
     const tr = this.host.readTranscript().filter((e) => e.role !== "system");
     const i = tr.findIndex((e) => e.messageId === entry.messageId);
     const prev = (i < 0 ? tr : tr.slice(0, i)).reverse().find((e) => e.role === "gm");
-    return prev ? (interpretationsFor(c.interpretations, baseKey(prev))[0]?.present || []).filter((id) => index.entityExists(id)) : [];
+    return (this.sceneAt(entry, prev ? interpretationsFor(c.interpretations, baseKey(prev))[0] : null, index).present || []).filter((id) => index.entityExists(id));
   }
   /** What an interpretation was validated against: the state before its message, and what the earlier messages had
    *  told about the entities it is about (replay.ts: the fast path and scopeHolds). */
@@ -54945,7 +55246,8 @@ var CanonEngine = class {
       for (let k = idx - 1; k >= 0; k--) if (entries[k].role === "gm") return entries[k];
       return null;
     })();
-    const prevPresent = prevGm ? interpretationsFor(this.campaign().interpretations, baseKey(prevGm))[0]?.present || [] : [];
+    const sceneWas = this.sceneAt(userEntry, prevGm ? interpretationsFor(this.campaign().interpretations, baseKey(prevGm))[0] : null, index);
+    const prevPresent = sceneWas.present || [];
     const uInterp = userEntry ? interpretationsFor(this.campaign().interpretations, baseKey(userEntry)).find((x) => x.role === "user") : null;
     const leapTo = !this.settings.hostClock && uInterp?.leapTo && uInterp.leapTo > r.state.clock.lo && entries[idx - 1]?.role === "user" ? uInterp.leapTo : null;
     const lp = leapTo ? await this.stageLeap(index, userEntry, leapTo, uInterp?.leapFinal ?? null, signal, "reconcile") : null;
@@ -54959,7 +55261,7 @@ var CanonEngine = class {
       mode: "retained",
       plan: null,
       forced: false,
-      sceneSeeds: prevGm ? interpretationsFor(this.campaign().interpretations, baseKey(prevGm))[0]?.sceneEntities || [] : [],
+      sceneSeeds: sceneWas.entities,
       reevalReasons,
       stagedNotes: lp?.notes || [],
       stagedHard: lp?.stagedHard,
@@ -55175,8 +55477,8 @@ var CanonEngine = class {
     return out;
   }
   /** 战斗分析 of this turn: what only the engine knows (the lorebook as this game has it, the Persona, the scene) for combat/judge.ts. */
-  async judge(index, profile2, userEntry, userInterp, prevGm, prevGmInterp, tick, signal, operationId) {
-    const places = uniq([...userInterp?.sceneEntities || [], ...prevGmInterp?.sceneEntities || []]).filter((id) => index.entityKind(id) === "place");
+  async judge(index, profile2, userEntry, userInterp, prevGm, scene, tick, signal, operationId) {
+    const places = uniq([...userInterp?.sceneEntities || [], ...scene.entities]).filter((id) => index.entityKind(id) === "place");
     const told = (userInterp?.records || []).filter((r) => r.kind === "user_assertion").map((r) => `established: ${r.summary.replace(/^User asserted: /, "")}`);
     return judgeFight({
       port: this.host.model,
@@ -55197,7 +55499,7 @@ var CanonEngine = class {
       // who is here: as the last reply left it, and whoever the player's message has with them (live: a friend the
       // player was out shopping with in the first message was nobody present, and could not step in)
       places,
-      present: uniq([...prevGmInterp?.present || [], ...(userInterp?.sceneEntities || []).filter((id) => index.entityKind(id) === "person")]),
+      present: uniq([...scene.present || [], ...(userInterp?.sceneEntities || []).filter((id) => index.entityKind(id) === "person")]),
       attempts: !this.campaign()?.godMode,
       settings: { maxDepth: this.settings.combatMaxDepth ?? DEFAULT_COMBAT.maxDepth, fullDepth: this.settings.combatFullDepth ?? DEFAULT_COMBAT.fullDepth, budgetChars: this.settings.combatBudgetChars ?? DEFAULT_COMBAT.budgetChars },
       signal,
@@ -55483,7 +55785,7 @@ var CanonEngine = class {
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
     const asserted = this.assertedIn(a.userEntry);
     const keptThings = this.keptThingsIn(index, a.text, a.userEntry);
-    const evalPrompt = [PROMPTS.evaluate, pack2.frames.frames.size ? EVAL_FRAMES_NOTE : "", groups.length ? EVAL_GROUPS_NOTE : "", EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : "", this.campaign()?.godMode ? "" : EVAL_ATTEMPTS_NOTE, index.playerIds.length > 1 ? MANY_PCS_NOTE : ""].filter(Boolean).join("\n");
+    const evalPrompt = [PROMPTS.evaluate, pack2.frames.frames.size ? EVAL_FRAMES_NOTE : "", groups.length ? EVAL_GROUPS_NOTE : "", EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : "", this.campaign()?.godMode ? "" : EVAL_ATTEMPTS_NOTE, a.userEntry?.scene ? EVAL_SCENE_NOTE : "", index.playerIds.length > 1 ? MANY_PCS_NOTE : ""].filter(Boolean).join("\n");
     const evalInput = {
       mode: a.mode,
       candidate: a.text,
@@ -55493,6 +55795,7 @@ var CanonEngine = class {
       ...keptThings.length ? { kept_in_being: keptThings.map((k, i) => ({ n: i + 1, name: index.entityName(k.who), id: k.who, until: k.event.title })) } : {},
       ...a.userEntry && this.ooc(a.userEntry.text).ooc.length ? { player_ooc_instructions: this.ooc(a.userEntry.text).ooc } : {},
       current_time: { label: formatTick(tick, this.campaign()?.binding.originDate || null), day: Math.floor(tick / 1440), minute: tick % 1440 },
+      ...a.userEntry?.scene ? { scene_before: { ...a.userEntry.scene.place && index.entityExists(a.userEntry.scene.place) ? { place: { id: a.userEntry.scene.place, name: index.entityName(a.userEntry.scene.place) } } : {}, ...a.userEntry.scene.with ? { with: a.userEntry.scene.with.filter((id) => index.entityExists(id)).map((id) => ({ id, name: index.entityName(id) })) } : {} } } : {},
       ...a.mode !== "retained" ? this.horaeTimeHint() : {},
       ...(() => {
         const j = a.jumpTo ?? this.jumpOf(a.userEntry, tick);
@@ -55619,6 +55922,14 @@ var CanonEngine = class {
     gate.warnings.push(...told.warnings);
     gate.timeBound = this.settings.hostClock ? null : settled.bound;
     if (timeAsk) gate.asks.push(timeAsk);
+    const withBefore = a.userEntry?.scene?.with;
+    if (withBefore && Array.isArray(evaluation.present) && !evaluation.flashback && !a.leapTo) {
+      const was = withBefore.filter((id) => index.entityExists(id));
+      for (const id of gate.present) if (!was.includes(id) && !index.playerIds.includes(id)) gate.asks.push({ who: id, here: true, by: "reply" });
+      for (const id of was) if (!gate.present.includes(id)) gate.asks.push({ who: id, here: false, by: "reply" });
+    }
+    const placeBefore = a.userEntry?.scene?.place;
+    if (placeBefore && index.entityExists(placeBefore) && gate.places.length && !gate.places.includes(placeBefore) && !evaluation.flashback && !a.leapTo) gate.asks.push({ to: gate.places, by: "reply" });
     if (passesOver && a.mode === "draft" && !a.accept) gate.violations.push(passesOver);
     const c = this.campaign();
     const manifest = c ? {
@@ -55882,7 +56193,7 @@ var CanonEngine = class {
     if (this.traces.length > 10) this.traces.shift();
     const excludeLast = op === "swipe";
     const turn = this.copilotTurn;
-    let committed = false;
+    let committed2 = false;
     try {
       this.setStatus("reconciling", "Reconciling the selected transcript\u2026");
       await this.host.settle?.();
@@ -55938,6 +56249,7 @@ var CanonEngine = class {
           return null;
         })();
         const prevGmInterp = prevGm ? interpretationsFor(c.interpretations, baseKey(prevGm))[0] : null;
+        const scene = this.sceneAt(userEntry, prevGmInterp, index);
         const privateScene = !!c.nsfwMode && !leapTo;
         if (privateScene) this.debugLog("turn", "NSFW mode: the world does not reach out to the player in this reply");
         let integrationFailed = false;
@@ -55979,11 +56291,11 @@ var CanonEngine = class {
         const horaeScene = this.host.sceneTracker?.status().scene;
         const horaeSceneIds = horaeScene ? uniq([horaeScene.location || "", ...horaeScene.characters || []].flatMap((n) => n ? index.whoIs(n) : [])) : [];
         const userRefs = userInterp?.refs || [];
-        const sceneSeeds = uniq([...prevGmInterp?.sceneEntities || [], ...horaeSceneIds, ...userInterp?.sceneEntities || []]);
+        const sceneSeeds = uniq([...scene.entities, ...horaeSceneIds, ...userInterp?.sceneEntities || []]);
         const retrieval = retrieve(rIndex, {
           refs: lastIsUser || op !== "normal" ? userRefs : [],
           claims: [],
-          sceneEntityIds: uniq([...prevGmInterp?.sceneEntities || [], ...horaeSceneIds]),
+          sceneEntityIds: uniq([...scene.entities, ...horaeSceneIds]),
           causalSeedEntityIds: userInterp?.sceneEntities || [],
           freeText: [userEntry?.text || "", prevGm ? prevGm.text.slice(-600) : ""],
           checkpointTick: cp
@@ -55993,7 +56305,8 @@ var CanonEngine = class {
         await this.judgeForeknowledge(companions, abort.signal, operationId);
         const chance = companions.filter((x) => !privateScene && !x.declined && c.foreknowledge?.[foreknowKey(x)]?.knows === false).map((x) => ({ eventId: x.event.id, personId: x.personId, lo: companionDue(x).at, loose: companionDue(x).loose, title: x.event.title, who: index.entityName(x.personId) }));
         const opps = legacy ? this.opportunities(index, clock).filter((o) => !eng.blockedBy({ eventId: o.id }, clock)) : [];
-        const sceneLabel = [horaeScene?.location ? `Location (${this.host.sceneTracker.name}, supporting): ${horaeScene.location}.` : "", horaeScene?.characters?.length ? `Present: ${horaeScene.characters.join(", ")}.` : "", horaeNote].filter(Boolean).join(" ");
+        const toldScene = scene.told ? `As the program running this game has it: ${[scene.told.place && scene.places.length ? `the scene is at ${rIndex.entityName(scene.places[0])}` : "", scene.told.with ? scene.present?.length ? `with the player character: ${scene.present.map((id) => rIndex.entityName(id)).join(", ")}, and nobody else` : "nobody is with the player character" : ""].filter(Boolean).join("; ")}.` : "";
+        const sceneLabel = [toldScene, horaeScene?.location ? `Location (${this.host.sceneTracker.name}, supporting): ${horaeScene.location}.` : "", horaeScene?.characters?.length ? `Present: ${horaeScene.characters.join(", ")}.` : "", horaeNote].filter(Boolean).join(" ");
         const packetArgs = {
           pack: pack2,
           index: rIndex,
@@ -56013,7 +56326,8 @@ var CanonEngine = class {
           leap: lp?.section,
           presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) + this.speaksForNote(rIndex, userEntry) : void 0,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : void 0,
-          present: prevGmInterp?.present || (horaeSceneIds.length ? horaeSceneIds : void 0),
+          present: scene.present || (horaeSceneIds.length ? horaeSceneIds : void 0),
+          days: this.days && !leapTo ? daysSection(this.days, { world: rIndex.pack, _state: rIndex.state, _index: rIndex }, rIndex, scene.present || [], uniq([...sceneSeeds, ...userEntry ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : []]), c.binding.originDate) || void 0 : void 0,
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
           // (a message that moves the scene leaves the last scene's people and places behind)
           recognition: prof ? recognitionSection(presentGroups(
@@ -56031,11 +56345,11 @@ var CanonEngine = class {
           worldLore: this.worldLoreSection(),
           minds: void 0,
           combat: void 0,
-          states: statesSection(rIndex, uniq([...prof ? [prof.profile.playerId, ...rIndex.playerIds.slice(1)] : [], ...prevGmInterp?.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]), (id) => this.fighterName(rIndex, prof?.profile ?? null, id), cp) || void 0
+          states: statesSection(rIndex, uniq([...prof ? [prof.profile.playerId, ...rIndex.playerIds.slice(1)] : [], ...scene.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]), (id) => this.fighterName(rIndex, prof?.profile ?? null, id), cp) || void 0
         };
         const turnCombat = await combatBeforeReply(rIndex, !leapTo && !continuing, async () => {
           this.setStatus("planning", "Judging the fight\u2026");
-          const r = await this.timeStep("fight", this.judge(rIndex, prof?.profile ?? null, userEntry, userInterp, prevGm, prevGmInterp, jumpTo ?? cp, abort.signal, operationId));
+          const r = await this.timeStep("fight", this.judge(rIndex, prof?.profile ?? null, userEntry, userInterp, prevGm, scene, jumpTo ?? cp, abort.signal, operationId));
           this.checkFences(fences, excludeLast);
           return r;
         }, (id) => this.fighterName(rIndex, prof?.profile ?? null, id));
@@ -56043,7 +56357,7 @@ var CanonEngine = class {
         const combatFailed = turnCombat.failed !== null;
         if (turnCombat.failed) this.rejects.push(`combat: the fight was not judged this turn (${turnCombat.failed})`);
         packetArgs.combat = turnCombat.section ?? void 0;
-        const settingOwners = uniq([...rIndex.playerIds, ...prevGmInterp?.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]);
+        const settingOwners = uniq([...rIndex.playerIds, ...scene.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]);
         const settingCarried = jumpTo != null || leapTo ? [] : inPlayAfter2(prevGmInterp?.setting, this.settings.settingCarryTurns);
         const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, touched: userInterp?.touched, unmeant: userInterp?.unmeant, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
         const settingRead = inPlay?.read ?? null;
@@ -56053,14 +56367,14 @@ var CanonEngine = class {
           index: rIndex,
           tick: jumpTo ?? cp,
           playerId: prof.profile.playerId,
-          places: (Array.isArray(userInterp?.sceneGroups) ? userInterp.sceneEntities : prevGmInterp?.places?.length ? prevGmInterp.places : horaeSceneIds).filter((x) => rIndex.entityExists(x) && rIndex.entityKind(x) === "place"),
+          places: (Array.isArray(userInterp?.sceneGroups) && !scene.told?.place ? userInterp.sceneEntities : scene.places.length ? scene.places : horaeSceneIds).filter((x) => rIndex.entityExists(x) && rIndex.entityKind(x) === "place"),
           orgs: playerOrgs(rIndex, prof.profile, cp).filter(isIn).map((o) => o.id),
           dangers: { on: this.settings.dangers !== false, level: this.settings.dangerLevel || "medium" },
           seed: c.sessionId
         }) : null;
         packetArgs.hostile = hostile ? hostileSection(rIndex, hostile, { name: prof.profile.personaName || rIndex.entityName(prof.profile.playerId), looks: [prof.profile.publicIdentity, prof.profile.summary].filter(Boolean).join("; ").slice(0, 400) }) : void 0;
         packetArgs.words = c.godMode ? GOD_WORDS : attemptsSection(rIndex, leapTo ? [] : uniq([
-          ...prevGmInterp?.present || [],
+          ...scene.present || [],
           ...sceneSeeds,
           ...fightNow(rIndex.state).participants,
           ...fresh ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : []
@@ -56137,7 +56451,7 @@ var CanonEngine = class {
               operationId,
               facts: review.facts,
               log: (l) => this.debugLog("task", l),
-              companions: (prevGmInterp?.present || []).filter((id) => review.gate.present.includes(id))
+              companions: (scene.present || []).filter((id) => review.gate.present.includes(id))
             });
             adjTo = end.lo;
             this.checkFences(fences, excludeLast);
@@ -56195,7 +56509,7 @@ var CanonEngine = class {
             shown.forEach((a, k) => {
               if (!rulings[k] || rulings[k].ok !== false) return;
               const why2 = String(rulings[k].why || "it is not possible as things stand").slice(0, 300);
-              violations.push("time" in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why2}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why2}. Write what happens instead; it does not come about in this reply.`);
+              violations.push("to" in a ? `The reply takes the player character to ${rIndex.entityName(a.to[0])}, and it cannot: ${why2}. The player character is still ${scene.places.length ? `at ${rIndex.entityName(scene.places[0])}` : "where the scene is"} when this reply ends: they may set out, and the reply ends there.` : "who" in a ? a.here ? `The reply brings ${rIndex.entityName(a.who)} to the player character, and it cannot: ${why2}. ${rIndex.entityName(a.who)} does not come into this reply.` : `The reply has ${rIndex.entityName(a.who)} leave the player character, and it cannot: ${why2}. ${rIndex.entityName(a.who)} stays where the scene is.` : "time" in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why2}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why2}. Write what happens instead; it does not come about in this reply.`);
             });
           }
           trace.attempts.push({
@@ -56325,7 +56639,7 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
           this.setStatus("committing", "Saving\u2026");
         }
         const done = await this.commit(c, { op, interp, fences, candidate, commitId, messageId, variantId, contentHash });
-        committed = true;
+        committed2 = true;
         if (!done.saved) {
           const msg = `The reply is in the chat, but saving it failed (${c.recoveryState.reason || "unknown error"}). Use Retry to save again.`;
           trace.error = msg;
@@ -56363,7 +56677,7 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
       trace.error = err.message;
       const elsewhere = (this.host.chatId() || "") !== opChat;
       if (elsewhere) trace.outcome = "stale";
-      if (!committed && !elsewhere) {
+      if (!committed2 && !elsewhere) {
         if (prior && (op === "regenerate" || op === "swipe")) {
           try {
             await this.host.restorePrior(op, prior);
@@ -56396,7 +56710,7 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
       }
       const ok = trace.outcome === "committed";
       this.lastTimings = { op, totalMs: Date.now() - opStart, ok, steps: [...agg].map(([step, a]) => ({ step, ...a })), reply: ok ? this.lastReply : null, repairs: trace.attempts.filter((a) => a.violations.length).map((a) => a.violations), ...splitRejects(this.rejects), tokens: this.host.model.takeUsage?.() || null, memo: (this.memo()?.hits ?? memoAt) - memoAt, memoStale: this.memo()?.takeStale() };
-      if (!committed && trace.outcome === "failed") {
+      if (!committed2 && trace.outcome === "failed") {
         const c = this.campaign();
         if (c && c.recoveryState.status === "error") {
           c.recoveryState.details = this.failureReport(trace, this.lastTimings);
@@ -56408,7 +56722,7 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
       if (this.settings.debug) this.debugLog("timing", this.lastTimings);
       this.opActive = null;
       this.emit();
-      if (!committed) void this.reconcile("post_operation", { allowModel: false }).catch(() => void 0);
+      if (!committed2) void this.reconcile("post_operation", { allowModel: false }).catch(() => void 0);
     }
   }
   /** The accepted reply into the conversation and the world state. One rule decides everything after the host was
@@ -56786,7 +57100,7 @@ ${persona.description}`, pack2).map((l) => `${l.title}${l.via === "related" ? " 
     if (knownAdditions) known.additions = knownAdditions;
     const batches = worldBatches(ask);
     const doubted = [];
-    const check = (b, i) => callStructured(this.host.model, "world_check", PROMPTS.world_check, {
+    const check2 = (b, i) => callStructured(this.host.model, "world_check", PROMPTS.world_check, {
       game_start: formatTick(start, origin),
       changes: changes.map((x) => ({ id: x.id, text: x.text })),
       // the player by name only: what about them changes the world is in the changes (a summary of the whole Persona
@@ -56823,7 +57137,7 @@ ${persona.description}`, pack2).map((l) => `${l.title}${l.via === "related" ? " 
     const outs = await Promise.all(batches.map(async (b, i) => {
       for (let attempt = 0; ; attempt++) {
         try {
-          return await check(b, i);
+          return await check2(b, i);
         } catch (e) {
           if (signal?.aborted || e instanceof EngineError && e.kind === "cancelled") throw e;
           if (attempt) {
@@ -58766,6 +59080,9 @@ var RecordHost = class {
   record = [];
   game = null;
   players = [];
+  /** What tells this game's draws from another's (days), and the draws that were looked at once they had begun. */
+  seed = "";
+  kept = {};
   pack = null;
   o;
   sceneTracker = null;
@@ -58778,11 +59095,13 @@ var RecordHost = class {
     if (o.rule) this.rule = (asks) => o.rule(asks);
   }
   /** A new, empty game for these player characters. */
-  begin(players) {
+  begin(players, seed) {
     for (const p of players) if (!p || typeof p.name !== "string" || !p.name.trim() || typeof p.description !== "string") throw new EngineError("invalid_input", "a player character has a name and a description (texts)");
     if (!players.length) throw new EngineError("invalid_input", "a game has at least one player character");
     if (players.slice(1).some((p) => !p.key)) throw new EngineError("invalid_input", "with several player characters, each after the first has a key");
     this.id = `game-${sha256(`${this.now()}:${Math.random()}`).slice(0, 12)}`;
+    this.seed = seed || this.id;
+    this.kept = {};
     this.record = [];
     this.game = null;
     this.players = deepClone(players);
@@ -58800,10 +59119,19 @@ var RecordHost = class {
     this.record = s.record;
     this.game = s.game;
     this.players = s.players;
+    this.seed = s.seed || s.id;
+    this.kept = s.kept || {};
   }
   /** The whole game as one text. */
   saved() {
-    return JSON.stringify({ format: SAVE_FORMAT, id: this.id, record: this.record, game: this.game, players: this.players });
+    return JSON.stringify({ format: SAVE_FORMAT, id: this.id, seed: this.seed, record: this.record, game: this.game, players: this.players, kept: this.kept });
+  }
+  /** The draws kept, and one more: it is in the game from the next save on (a look saves nothing by itself). */
+  keptDraws() {
+    return this.kept;
+  }
+  keepDraw(key2, path) {
+    this.kept[key2] = [...path];
   }
   /** The record, as a copy. */
   entries() {
@@ -58829,12 +59157,13 @@ var RecordHost = class {
       name: m.role === "user" ? name : m.role === "gm" ? "GM" : m.role,
       text: m.text ?? "",
       ...m.speaksFor ? { speaksFor: m.speaksFor } : {},
+      ...m.scene ? { scene: m.scene } : {},
       ...m.entries ? { entries: m.entries } : {},
       ...m.to !== void 0 ? { to: m.to } : {}
     }));
   }
   append(e) {
-    this.record.push(e.role === "user" ? { role: "user", id: e.id, vid: "", text: e.text, ...e.speaksFor ? { speaksFor: [...e.speaksFor] } : {} } : e.role === "host" ? { role: "host", id: e.id, vid: "", entries: deepClone(e.entries) } : { role: "clock", id: e.id, vid: "", to: e.to });
+    this.record.push(e.role === "user" ? { role: "user", id: e.id, vid: "", text: e.text, ...e.speaksFor ? { speaksFor: [...e.speaksFor] } : {}, ...e.scene ? { scene: deepClone(e.scene) } : {} } : e.role === "host" ? { role: "host", id: e.id, vid: "", entries: deepClone(e.entries) } : { role: "clock", id: e.id, vid: "", to: e.to });
   }
   hashAssistant(text) {
     return hashOf({ role: "gm", id: "", vid: "", text });
@@ -58922,10 +59251,12 @@ function createGame(o) {
   if (o.replyTimeoutMs !== void 0) settings.draftTimeoutMs = o.replyTimeoutMs;
   const engine = new CanonEngine(host, settings);
   const working = ["idle", "error", "conflict", "disabled"];
+  const days = o.days ? new GameDays(o.days, { seed: () => host.seed, kept: () => host.keptDraws(), keep: (key2, path) => host.keepDraw(key2, path) }) : null;
+  engine.days = days;
   return {
     async start(pack2, s) {
       if (!Number.isInteger(s?.at)) throw new EngineError("invalid_input", 'start: "at" is a whole number of ticks');
-      host.begin(s.players || []);
+      host.begin(s.players || [], s.seed);
       await engine.onChatLoaded();
       await engine.bind(pack2, { startTick: s.at, originDate: s.origin ?? null, mode: "new" });
       await engine.readPlayers();
@@ -58943,6 +59274,17 @@ function createGame(o) {
     players: () => [...engine.current?.index.playerIds || []],
     record: () => host.entries(),
     needs: () => engine.needs(),
+    whereabouts(input) {
+      const cur = engine.current, w = engine.world();
+      if (!days || !cur || !w) throw new EngineError("invalid_input", days ? "whereabouts: no game is open" : 'whereabouts: this game was given no "days"');
+      if (!input || typeof input.who !== "string") throw new EngineError("invalid_input", 'whereabouts: "who" is an id');
+      return days.at(w, cur.index, input.who, input.at);
+    },
+    present(input = {}) {
+      const cur = engine.current, w = engine.world();
+      if (!days || !cur || !w) throw new EngineError("invalid_input", days ? "present: no game is open" : 'present: this game was given no "days"');
+      return days.present(w, cur.index, input);
+    },
     establish: (input) => engine.establish(input),
     advance: (input) => engine.advance(input),
     say: (input) => engine.say(input),
@@ -58960,6 +59302,7 @@ export {
   EngineError,
   GM_PROMPT_EN,
   GM_PROMPT_ZH,
+  arrange,
   chatCompletions,
   choose2 as choose,
   createGame,

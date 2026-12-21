@@ -183,8 +183,12 @@ export interface GateResult {
  *  of what happened when the reviewer filed it under something that happened. time: a later time (EngineSettings
  *  .hostClock), for the host to move the clock to — the time the reply's text reaches (by reply), or the time the
  *  player's message means to pass to while the reply stays before it (by player: nothing in the reply depends on
- *  it, and the host is not asked to rule on it). quote: the words for it, of the reply or of the player's message. */
-export type Ask = { change: Change; quote: string; in?: string } | { time: number; quote: string; by: 'reply' | 'player' };
+ *  it, and the host is not asked to rule on it). quote: the words for it, of the reply or of the player's message.
+ *  The scene, when the host told it with the message (say's scene). Told who is with the player character: someone
+ *  the reply's text brings to them (here: true) or has leave them (here: false), one ask a person. Told where: the
+ *  place the reply's text takes the player character to (to: where they are when it ends, the most specific place
+ *  first, then the places it lies in). */
+export type Ask = { change: Change; quote: string; in?: string } | { time: number; quote: string; by: 'reply' | 'player' } | { who: Id; here: boolean; by: 'reply' } | { to: Id[]; by: 'reply' };
 const askChange = (d: FactDelta): Change => (d.op === 'set' ? { entity: d.entity_id, predicate: d.predicate, set: d.value } : d.op === 'unset' ? { entity: d.entity_id, predicate: d.predicate, clear: true }
   : d.op === 'add' ? { entity: d.entity_id, predicate: d.predicate, add: d.value as Id[] } : { entity: d.entity_id, predicate: d.predicate, drop: d.value as Id[] });
 

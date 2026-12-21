@@ -8,11 +8,12 @@
 // the kernel's by API_VERSION, built as dist/canon-runtime.mjs. It brings the kernel's whole interface with it (a
 // game's world is a kernel State: query.* reads it; what a program establishes is written in the kernel's entries).
 import { CanonEngine, type EngineSettings } from './engine';
-import { EngineError, type Id, type State } from '../kernel';
+import { EngineError, type Id, type State, type Whereabouts } from '../kernel';
+import { GameDays, type Days } from './days';
 import { validatePackText } from '../game/pack';
 import type { Ask } from './gate';
 import type { Advance } from './advance';
-import type { HostEntry } from './types';
+import type { HostEntry, Scene } from './types';
 import { RecordHost, type RecordItem, type Ruling } from './record-host';
 import type { Complete } from './chat-model';
 
@@ -20,9 +21,10 @@ export * from '../kernel/api';
 export type { RecordItem, Ruling } from './record-host';
 export { chatCompletions, type Complete, type Completion, type Connection } from './chat-model';
 export type { ChatMsg, TaskName } from './model';
-export type { HostEntry } from './types';
+export type { HostEntry, Scene } from './types';
 export type { Ask } from './gate';
 export type { Advance, Stop } from './advance';
+export type { Days, DayOf } from './days';
 export { GM_PROMPT_EN, GM_PROMPT_ZH } from './gm-prompt';
 
 /** A player character, in the player's own words: who they are in this world (read once, at the start). Several: each
@@ -42,6 +44,10 @@ export interface GameOptions {
    *  each ask, in order, whether it can come about as shown. Nothing is carried out here. A refused ask sends the
    *  reply back to be written again with the reason. Without it every ask stands. */
   rule?: (asks: Ask[]) => Ruling[] | Promise<Ruling[]>;
+  /** The days of the world's people: whose days are arranged, and the stretches of one person's day with what they
+   *  could do in each (arrange). With it the game answers where someone is and who is at a place (whereabouts,
+   *  present), with no model. */
+  days?: Days;
   /** Called with the whole game as one text whenever it changed; it returns when the text is durable, and throws
    *  when it could not be written (the call that caused the save then fails). */
   onSave?: (saved: string) => void | Promise<void>;
@@ -77,7 +83,7 @@ export interface Need { id: Id; as: 'alive' | 'being'; event: Id; title: string;
 export interface Game {
   /** A new game on a history pack (its text), at a time of the pack's calendar (ticks: minutes), for these player
    *  characters: each is read into the world (with the model) and has an id in it from then on (players). */
-  start(pack: string, o: { at: number; players: Player[]; origin?: { y: number; m: number; d: number } | null }): Promise<void>;
+  start(pack: string, o: { at: number; players: Player[]; origin?: { y: number; m: number; d: number } | null; seed?: string }): Promise<void>;
   /** Continue a saved game (what onSave was given, or saved()) on its pack: the same text the game was started on. */
   resume(pack: string, saved: string): Promise<void>;
   /** The whole game as one text; null: no game. */
@@ -88,6 +94,14 @@ export interface Game {
   players(): Id[];
   /** The record: what was written, established and moved, in order. */
   record(): RecordItem[];
+  /** Where someone is and what they are about at a time (default: now), by the days the program gave: a draw among
+   *  what they could do in that stretch of their day, a commitment (something coming by them in the game's ledger,
+   *  an event of the original story they are in), or none. Asked in any order, for any time, the answer is the
+   *  same; what has begun and was asked about stands from then on. No model. Throws invalid_input without `days`. */
+  whereabouts(input: { who: Id; at?: number }): Whereabouts;
+  /** Who is at one of these places at a time (places omitted: everyone who is somewhere), each with what they are
+   *  about. Everyone whose days are arranged is asked: someone who came from far is found like someone always there. */
+  present(input?: { places?: string[]; at?: number }): Whereabouts[];
   /** What the story still needs, each until the first fixed event still to come that needs it (from, until: that
    *  event's time): people alive, things in being. Read from the pack and the game, no model. With god mode off the
    *  world keeps them: a reply that ends one is written again, and establish refuses a death of one. */
@@ -105,8 +119,13 @@ export interface Game {
    *  program decides (owns, keepsTime), which it let stand (rule): for it to carry out and establish, or to answer by
    *  advance. settled: the original events the reply itself had happen or not (a scene played one out), as advance
    *  gives them. A turn that comes to no reply throws (the message stays in the record; the same call again writes
-   *  the reply). */
-  say(input: { id: string; text: string; speaksFor?: string[] }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled'] }>;
+   *  the reply).
+   *  scene: where the player character is and who is with them, as the program has it (a program with a map of its
+   *  own knows; left out, the scene is as the last reply left it). The reply is written into that scene, with what
+   *  the people in it are about by their days. Told who is there (scene.with), the program is asked about whoever
+   *  the reply's text brings to the player character or has leave them: an ask each ({ who, here }), ruled on like
+   *  the others. */
+  say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled'] }>;
   /** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). On,
    *  nothing is kept for the story either: what a fixed event needs can be ended, and the event is then judged as
    *  the game stands when its time comes. */
@@ -129,10 +148,12 @@ export function createGame(o: GameOptions): Game {
   if (o.replyTimeoutMs !== undefined) settings.draftTimeoutMs = o.replyTimeoutMs;
   const engine = new CanonEngine(host, settings);
   const working = ['idle', 'error', 'conflict', 'disabled'];
+  const days = o.days ? new GameDays(o.days, { seed: () => host.seed, kept: () => host.keptDraws(), keep: (key, path) => host.keepDraw(key, path) }) : null;
+  engine.days = days;
   return {
     async start(pack, s) {
       if (!Number.isInteger(s?.at)) throw new EngineError('invalid_input', 'start: "at" is a whole number of ticks');
-      host.begin(s.players || []);
+      host.begin(s.players || [], s.seed);
       await engine.onChatLoaded();
       await engine.bind(pack, { startTick: s.at, originDate: s.origin ?? null, mode: 'new' });
       await engine.readPlayers();
@@ -150,6 +171,17 @@ export function createGame(o: GameOptions): Game {
     players: () => [...(engine.current?.index.playerIds || [])],
     record: () => host.entries(),
     needs: () => engine.needs(),
+    whereabouts(input) {
+      const cur = engine.current, w = engine.world();
+      if (!days || !cur || !w) throw new EngineError('invalid_input', days ? 'whereabouts: no game is open' : 'whereabouts: this game was given no "days"');
+      if (!input || typeof input.who !== 'string') throw new EngineError('invalid_input', 'whereabouts: "who" is an id');
+      return days.at(w, cur.index, input.who, input.at);
+    },
+    present(input = {}) {
+      const cur = engine.current, w = engine.world();
+      if (!days || !cur || !w) throw new EngineError('invalid_input', days ? 'present: no game is open' : 'present: this game was given no "days"');
+      return days.present(w, cur.index, input);
+    },
     establish: (input) => engine.establish(input),
     advance: (input) => engine.advance(input),
     say: (input) => engine.say(input),

@@ -389,8 +389,8 @@
     {
       "arc_id": "storm-week",
       "location_ids": [
-        "school",
-        "town"
+        "town",
+        "school"
       ],
       "visibility": {
         "mode": "public",

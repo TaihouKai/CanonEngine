@@ -8,11 +8,11 @@ import type { HostPort, NewEntry, Persona, PublishRequest } from './host';
 import type { ChatMsg, DraftInfo, DraftRequest, ModelPort } from './model';
 import { draftMessages, storyText, type Complete, type Completion } from './chat-model';
 import type { Ask } from './gate';
-import type { CampaignData, HostEntry, Interpretation, OpType, SourceEntry } from './types';
+import type { CampaignData, HostEntry, Interpretation, OpType, Scene, SourceEntry } from './types';
 import { GM_PROMPT_EN } from './gm-prompt';
 
 /** One entry of the record. id: the entry's id (a reply's is the engine's); vid: which writing of a reply this is. */
-export interface RecordItem { role: 'user' | 'gm' | 'host' | 'clock'; id: string; vid: string; text?: string; entries?: HostEntry[]; to?: number; speaksFor?: string[] }
+export interface RecordItem { role: 'user' | 'gm' | 'host' | 'clock'; id: string; vid: string; text?: string; entries?: HostEntry[]; to?: number; speaksFor?: string[]; scene?: Scene }
 
 /** The host's ruling on one ask: whether it can come about as the reply shows it; when not, why (what happens
  *  instead: "the key breaks in the lock"). */
@@ -38,6 +38,9 @@ export class RecordHost implements HostPort {
   private record: RecordItem[] = [];
   private game: CampaignData | null = null;
   private players: Persona[] = [];
+  /** What tells this game's draws from another's (days), and the draws that were looked at once they had begun. */
+  seed = '';
+  private kept: Record<string, string[]> = {};
   private pack: { hash: string; text: string } | null = null;
   private o: RecordHostOptions;
   sceneTracker = null;
@@ -52,24 +55,30 @@ export class RecordHost implements HostPort {
   }
 
   /** A new, empty game for these player characters. */
-  begin(players: Persona[]): void {
+  begin(players: Persona[], seed?: string): void {
     for (const p of players) if (!p || typeof p.name !== 'string' || !p.name.trim() || typeof p.description !== 'string') throw new EngineError('invalid_input', 'a player character has a name and a description (texts)');
     if (!players.length) throw new EngineError('invalid_input', 'a game has at least one player character');
     if (players.slice(1).some((p) => !p.key)) throw new EngineError('invalid_input', 'with several player characters, each after the first has a key');
     this.id = `game-${sha256(`${this.now()}:${Math.random()}`).slice(0, 12)}`;
+    this.seed = seed || this.id;
+    this.kept = {};
     this.record = [];
     this.game = null;
     this.players = deepClone(players);
   }
   /** Continue from a save (what saved() and onSave give). */
   load(saved: string): void {
-    let s: { format?: number; id?: string; record?: RecordItem[]; game?: CampaignData | null; players?: Persona[] };
+    let s: { format?: number; id?: string; seed?: string; kept?: Record<string, string[]>; record?: RecordItem[]; game?: CampaignData | null; players?: Persona[] };
     try { s = JSON.parse(saved); } catch { throw new EngineError('invalid_input', 'the saved game is not readable (not JSON)'); }
     if (!s || s.format !== SAVE_FORMAT || typeof s.id !== 'string' || !Array.isArray(s.record) || !Array.isArray(s.players) || !s.game) throw new EngineError('invalid_input', `the saved game is not one of this engine's (format ${SAVE_FORMAT})`);
     this.id = s.id; this.record = s.record; this.game = s.game; this.players = s.players;
+    this.seed = s.seed || s.id; this.kept = s.kept || {};
   }
   /** The whole game as one text. */
-  saved(): string { return JSON.stringify({ format: SAVE_FORMAT, id: this.id, record: this.record, game: this.game, players: this.players }); }
+  saved(): string { return JSON.stringify({ format: SAVE_FORMAT, id: this.id, seed: this.seed, record: this.record, game: this.game, players: this.players, kept: this.kept }); }
+  /** The draws kept, and one more: it is in the game from the next save on (a look saves nothing by itself). */
+  keptDraws(): Record<string, string[]> { return this.kept; }
+  keepDraw(key: string, path: string[]): void { this.kept[key] = [...path]; }
   /** The record, as a copy. */
   entries(): RecordItem[] { return deepClone(this.record); }
 
@@ -79,10 +88,10 @@ export class RecordHost implements HostPort {
   readTranscript(): SourceEntry[] {
     const name = this.players[0]?.name || '';
     return this.record.map((m, index) => ({ index, messageId: m.id, variantId: m.vid, contentHash: hashOf(m), role: m.role, name: m.role === 'user' ? name : m.role === 'gm' ? 'GM' : m.role, text: m.text ?? '',
-      ...(m.speaksFor ? { speaksFor: m.speaksFor } : {}), ...(m.entries ? { entries: m.entries } : {}), ...(m.to !== undefined ? { to: m.to } : {}) }));
+      ...(m.speaksFor ? { speaksFor: m.speaksFor } : {}), ...(m.scene ? { scene: m.scene } : {}), ...(m.entries ? { entries: m.entries } : {}), ...(m.to !== undefined ? { to: m.to } : {}) }));
   }
   append(e: NewEntry): void {
-    this.record.push(e.role === 'user' ? { role: 'user', id: e.id, vid: '', text: e.text, ...(e.speaksFor ? { speaksFor: [...e.speaksFor] } : {}) }
+    this.record.push(e.role === 'user' ? { role: 'user', id: e.id, vid: '', text: e.text, ...(e.speaksFor ? { speaksFor: [...e.speaksFor] } : {}), ...(e.scene ? { scene: deepClone(e.scene) } : {}) }
       : e.role === 'host' ? { role: 'host', id: e.id, vid: '', entries: deepClone(e.entries) } : { role: 'clock', id: e.id, vid: '', to: e.to });
   }
   hashAssistant(text: string): string { return hashOf({ role: 'gm', id: '', vid: '', text }); }

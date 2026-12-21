@@ -1,7 +1,7 @@
 // Host abstraction: everything the engine needs from the program it runs in — the conversation, storage, the Persona,
 // models, and optional extras (a scene tracker, lore entries, a pack store). The SillyTavern host implements it in
 // src/hosts/sillytavern; tests implement it with an in-memory fake (including delayed promises).
-import type { CampaignData, HostEntry, Interpretation, OpType, SourceEntry } from './types';
+import type { CampaignData, HostEntry, Interpretation, OpType, Scene, SourceEntry } from './types';
 import type { ModelPort } from './model';
 
 /** A scene tracker the host may have beside the engine (SillyTavern: the Horae extension): its story time, place and
@@ -56,7 +56,7 @@ export interface LorePort {
 /** An entry the engine asks the host to add to the end of the game's record (HostPort.append): something the player
  *  wrote, something the host establishes, or the host moving time. id: the entry's id, as the caller gave it. */
 export type NewEntry =
-  | { role: 'user'; id: string; text: string; speaksFor?: string[] }
+  | { role: 'user'; id: string; text: string; speaksFor?: string[]; scene?: Scene }
   | { role: 'host'; id: string; entries: HostEntry[] }
   | { role: 'clock'; id: string; to: number };
 

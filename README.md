@@ -77,7 +77,7 @@ A complete small host with two player characters and no pack: `node examples/min
 | Layer | What it is | Where |
 | --- | --- | --- |
 | **Kernel** | The world and its reasoning: entries, the state they reduce to, queries, and reasoning steps (each one a pair of functions around a model call you make). Knows no original story, player, chat or host. | `src/core/kernel`, built as `dist/canon-kernel.mjs` |
-| **Runtime** | A game on a world that has an original story, for any program to drive: history packs and the canon timeline, convergence, the turn pipeline (private draft, review, deterministic gate, repair), time that settles what it crosses, the player in the world, fights; what the program simulates itself stays the program's. | `src/core`, built as `dist/canon-runtime.mjs` |
+| **Runtime** | A game on a world that has an original story, for any program to drive: history packs and the canon timeline, convergence, the turn pipeline (private draft, review, deterministic gate, repair), time that settles what it crosses, the player in the world, fights, the days of the world's people with no model; what the program simulates itself stays the program's. | `src/core`, built as `dist/canon-runtime.mjs` |
 | **Hosts** | The programs that drive it. **Exist today: SillyTavern, CanonEngine Play, and an example with no screen (`examples/runtime-host`).** | `src/hosts`, `examples` |
 
 Importing the kernel does not give you the turn pipeline or the canon timeline; those are the runtime (`createGame`, in the same [reference](https://taihoukai.github.io/CanonEngine/api/#runtime)), which carries the kernel inside. A build check fails when one layer reaches past another.

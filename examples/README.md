@@ -29,7 +29,7 @@ The setting of a world (what magecraft is, what a Level 5 is) belongs to no one 
 | Folder | What it is |
 | --- | --- |
 | `minimal-host/` | A host on the kernel alone: an original world, two player characters, no pack (`node examples/minimal-host/story.mjs`). |
-| `runtime-host/` | A program with no screen that drives a game on a history pack through the runtime (`createGame`): its own invented pack, its own clock and things, save and continue. See its [README](runtime-host/README.md). |
+| `runtime-host/` | A program with no screen that drives a game on a history pack through the runtime (`createGame`): its own invented pack, its own clock and things, save and continue, the days of its people, the scene told by the program. See its [README](runtime-host/README.md). |
 
 ## `demo/`: synthetic packs for tests and demos
 

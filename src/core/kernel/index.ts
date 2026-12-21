@@ -6,6 +6,8 @@
 export * from './api';
 export { toRecords } from './entries';
 export { DELIBERATION_TEXT, MIND_FIELDS, mindOf } from './reasoning';
+export type { DrawOption } from './reasoning';
+export { arrange, type Commitment, type Stretch, type Whereabouts } from './arranging';
 export { relationChanges, relationsRule } from './relating';
 export { lastsRule } from './lasting';
 export { checkClaim, claimsRule } from './claims';

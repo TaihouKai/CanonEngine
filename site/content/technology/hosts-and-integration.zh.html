@@ -40,10 +40,11 @@
 
 <span class="k">await</span> game.establish({ id, entries });        <span class="c">// 你的模拟做了什么：由代码读取，不用模型</span>
 <span class="k">await</span> game.advance({ id, to });               <span class="c">// 时间推进；经过的事件会被结算</span>
-<span class="k">const</span> turn = <span class="k">await</span> game.say({ id, text });  <span class="c">// 玩家写的话；世界的回应，已检查</span>
+<span class="k">const</span> turn = <span class="k">await</span> game.say({ id, text, scene });  <span class="c">// 玩家写的话；世界的回应，已检查</span>
 query.fact(game.world(), 'gate', 'open');    <span class="c">// 世界就是一个内核状态</span></code></pre>
 <p>故事里的固定事件缺了就无法发生的东西，对程序和对回应一样保住：<code>needs()</code> 说明是哪些人和物，<code>establish</code> 会拒绝故事不能接受的死亡。自己模拟某些东西的游戏，要声明哪些归它管。回应不能改变归程序管的事实，也不能拨动由程序掌管的时钟：回应里涉及它们的内容会变成<em>请求</em>（ask），程序在回应被采纳之前作出裁决（拒绝时，回应带着理由重写），放行的那些再由程序自己去执行。玩家什么都没改变的一天，不需要调用模型。</p>
-<p><code>examples/runtime-host</code> 是用这套接口写的一个完整程序，没有界面：一所虚构的寄宿学校，时钟和校门由程序掌管，六条路线（平静的一天、一次裁决、存盘后继续、一条让时间流逝的回应、时间为玩家停下、故事还需要什么），模型换成了写好的回答，所以每次运行打印的内容都一样。<a href="../../api/#runtime">参考手册</a>里有每一个调用。</p>
+<p>有地图的游戏，把游戏里的人<em>怎样过一天</em>用自己的词汇交给游戏：一天里的时段、每段里有什么可做、每件事有多大可能、要多久。引擎不用模型从中抽取，回答每个人在哪儿，按人问或按地点问，怎么问结果都一样；它让每个人的一天服从此人已有的约定、服从原作故事需要此人到场的事，于是固定事件之前的那个下午只有它真实的长度。程序随每条消息说明场景（玩家角色在哪儿、身边有谁），写回应时就知道这些人正在做什么；回应把谁带进来、让谁离开，会像其他由程序决定的事一样来问程序。</p>
+<p><code>examples/runtime-host</code> 是用这套接口写的一个完整程序，没有界面：一所虚构的寄宿学校，时钟和校门由程序掌管，八条路线（平静的一天、一次裁决、存盘后继续、一条让时间流逝的回应、时间为玩家停下、故事还需要什么、学校里的人一个普通的下午、由程序说明的场景），模型换成了写好的回答，所以每次运行打印的内容都一样。<a href="../../api/#runtime">参考手册</a>里有每一个调用。</p>
 <h2>自带对话的前端</h2>
 <p>SillyTavern 和 Play 用的不是 <code>createGame</code>：它们各有一份不归引擎管的对话（用户会编辑、删除、重新生成的消息，聊天文件，世界书条目，场景追踪器）。在仓库内部，这样的前端实现两个接口 <code>HostPort</code> 和 <code>ModelPort</code>，随之得到编辑后的重放和检查面板。这两个接口是仓库自己的，没有版本号：仓库之外的程序请用上面的运行时。</p>
 <h2>边界是怎么守住的</h2>
@@ -54,6 +55,6 @@ query.fact(game.world(), 'gate', 'open');    <span class="c">// 世界就是一�
 <li><strong>没有原生绑定。</strong>Unity、Unreal 或 Godot 需要嵌入一个 JavaScript 引擎，或者通过 JSON 和命令行版本通信。还没有人这样做过；内核里也没有什么会妨碍这样做。</li>
 <li><strong>还没有稳定的 1.0 接口。</strong>内核和运行时共用一个版本号；有契约测试，但仍在变动。</li>
 <li><strong>运行时没有命令行版本。</strong>它是一个 JavaScript 模块；JSON 命令行只有内核有。</li>
-<li><strong>引擎里没有位置和移动。</strong>人站在哪里、谁看得见谁，归程序管；程序把由此发生的事告诉引擎。</li>
+<li><strong>引擎里没有地图。</strong>地点在哪儿、路上要多久、谁看得见谁，归程序管。引擎说明每个人按自己的一天此刻在哪儿；程序说明场景，并把由此发生的事告诉引擎。</li>
 <li><strong>运行时不支持多个写入者：</strong>一局游戏，同一时刻只有一个写入者。</li>
 </ul>

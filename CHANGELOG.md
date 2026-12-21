@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.82.0 — 2026-12-22
+
+Interface 0.15.0 (was 0.14.0). This release is the engine's open interface: the kernel and the runtime. The extension and Play behave as before.
+
+- **The days of the world's people, with no model.** A game with a map has to know where everyone is, and cannot ask a model for each of them. A program now gives the game its people's days in its own vocabulary, and the engine answers where each one is and what they are about. Reference: <https://taihoukai.github.io/CanonEngine/api/#game-days>.
+  - `createGame({ days: { people, of(who, day) } })`: whose days are arranged, and the stretches of one person's day (lessons, the free afternoon, the night), each with what they could do in it: how likely each thing is (`weight`), how long it takes in all (`takes`), what must be so for it (`needs`, a condition on the world's facts), and the ways to do it (`options`).
+  - `game.whereabouts({ who, at? })` and `game.present({ places?, at? })`: by person or by place, for now or another time. The answer is the same however and however often it is asked: nobody is in two places, nobody is drawn again by being looked for, and someone who came from far is found like someone always there.
+  - A day is fitted to what binds the person. What the game has coming by them (a meeting agreed, established by the program as a `consequence`) puts them there at that time and leaves less time before it, so a trip too long for what is left is not made. So does **what the original story needs them at**: an event they are in the cast of. The afternoon before a fixed event is as short as it really is.
+  - Only something real changes a day: a commitment made or called off, a fact an option needs (the gate shut: nobody goes to town). It changes what it touches and nobody else's day. Nothing is stored for a day nobody looked at.
+  - What was looked at once it had begun stands from then on, in the save, also when a later version of the program weighs the options differently. `start` takes a `seed`: the same seed, pack and days give the same days on any machine.
+  - For a developer every answer carries how its draw stood: each option, whether it was open, why not (`weight`, `needs` with the parts that failed, `time`, `ways`), its share, and the number drawn.
+- **The scene, told by the program.** `say` takes `scene: { place?, with? }`: where the player character is and who is with them, as the program's map has it. The reply is written into that scene whatever the last reply left, and the game master is told what the people in it are about by their days, and where the people the player names are when they are not here.
+  - What a reply does to a told scene is asked of the program like the other things it decides. `{ who, here }`: someone the reply's text brings to the player character, or has leave. `{ to }`: a place the reply takes the player character to. Refused with a reason ("Rei is down in the town, half an hour away"), the reply is written again without it; let stand, it comes back from `say` for the program to carry out on its map.
+  - **For a typed caller:** `Ask` has four kinds now. Tell them apart by `'change' in ask`, `'time' in ask`, `'who' in ask`, `'to' in ask`. The two new ones come only to a program that tells the scene.
+- **Kernel.** Two functions with no model, for any host, also through the JSON command line.
+  - `choose.draw(state, { options, key, time?, at? })`: one of the things someone could do, by weight, layer by layer, fixed by `key`. A kind of thing with a hundred equal ways is as likely as with one.
+  - `arrange.at` and `arrange.present`: where someone is at a time, from the stretches of their day and what the ledger has them committed to (everything coming by them; a commitment known when a free part of the day began shortens it, one made later takes them from what they were doing).
+- `examples/runtime-host` has the school's days (`days.mjs`) and two more paths: an ordinary afternoon (by place and by person, the day of a far trip under the seed, an afternoon the story cuts short, a meeting agreed and called off, with no model asked), and a message with its scene told, where the reply brings in someone who is elsewhere and the program says no by looking up where she is.
+- Tried on a real model (DeepSeek, through the example's pack and days): asked about someone absent, the reply says where her day has her and does not bring her in; called for down the corridor, she does not come; someone silent in the room is not reported as gone; a reply that walks the player character to another building is asked, and refused, is written again where the scene is; knocking at the lodge brings the watchman, who is there by his day, and the program lets it stand.
+- Not in this release: a plan made in a reply (the player and someone agree to meet later) does not yet become a commitment by itself; the program establishes it. That is next.
+
+For the extension and Play: nothing to do. They give no days and tell no scene, so their turns go as before.
+
 ## 1.81.0 — 2026-12-22
 
 Interface 0.14.0 (was 0.13.0). This release is the engine's open interface; the extension and Play change in one small way, at the end.

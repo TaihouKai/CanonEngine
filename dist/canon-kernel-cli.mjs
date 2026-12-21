@@ -2184,7 +2184,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.14.0";
+var API_VERSION = "0.15.0";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -9732,7 +9732,7 @@ function judgeTurn(a) {
   const keptNodes = new Set(fixed2.filter((f) => L.entities.get(f.who)?.kind !== "person").flatMap((f) => [f.who, ...linksOf(L, index.state, f.who).map((l) => l.node)]).filter((n) => inFight.includes(n)));
   const destroys = (o) => uniq((o.stops || []).filter((x) => keptNodes.has(x.node) && !["switched_off", "carried_off", "out_of_reach"].includes(String(x.how))).map((x) => x.node));
   const checkedOf = /* @__PURE__ */ new WeakMap();
-  const check = (o) => {
+  const check2 = (o) => {
     let c = checkedOf.get(o);
     if (!c) {
       c = checkOutcomes(o);
@@ -9742,14 +9742,14 @@ function judgeTurn(a) {
   };
   const stands = [];
   const again = (out2) => {
-    const checked = check(out2), broken = destroys(out2);
+    const checked = check2(out2), broken = destroys(out2);
     if (!checked.unfounded.length && !broken.length) return null;
     if (checked.unfounded.length) notes.push(`ruling: stopped without an objective mechanism, so they stand: ${checked.unfounded.map((q) => `"${q}"`).join(", ")} (ruled again)`);
     if (broken.length) notes.push(`ruling: destroys ${broken.map((n) => `"${N.get(n)?.name || n}"`).join(", ")}, which only a later event of the story does (ruled again)`);
     return { ...checked.unfounded.length ? { outcomes_that_stand: checked.unfounded } : {}, ...broken.length ? { not_destroyed: broken.map((n) => `${n} | ${N.get(n)?.name || n}`) } : {} };
   };
   const ruling = (out2, askedAgain) => {
-    const checked = check(out2);
+    const checked = check2(out2);
     if (askedAgain) {
       if (destroys(out2).length) notes.push(`ruling: still destroys ${destroys(out2).map((n) => `"${N.get(n)?.name || n}"`).join(", ")} (kept as stopped)`);
       for (const q of checked.unfounded) {
@@ -11002,6 +11002,77 @@ var choose2 = {
     }
     return { open, held };
   },
+  /** Which of the options is taken, with no model: drawn by weight among those open, layer by layer (an option's
+   *  ways are drawn after it, so adding ways to one changes nothing of how often it is taken against the others).
+   *  The draw is fixed by `key`: the same key, options and world give the same answer however often and in whatever
+   *  order it is asked, so make the key of everything that tells one draw from another (the game, who, the day, the
+   *  stretch of it). Options are drawn from in the order of their ids, whatever order they were given in.
+   *  time: the time at hand (an option that takes longer is out); at: the time its needs are checked at (default
+   *  now); draws: the numbers to use in place of the key's, one a layer (to test a table of weights). */
+  draw(s, input) {
+    if (!input || !Array.isArray(input.options) || !input.options.length) throw new EngineError("invalid_input", 'choose.draw: "options" is a list of { id, weight?, needs?, takes?, options? }, at least one');
+    if (typeof input.key !== "string" || !input.key) throw new EngineError("invalid_input", 'choose.draw: "key" is a string that tells this draw from every other');
+    if (input.time !== void 0 && !Number.isFinite(input.time)) throw new EngineError("invalid_input", 'choose.draw: "time" is a number');
+    for (const u of input.draws || []) if (!(typeof u === "number" && u >= 0 && u < 1)) throw new EngineError("invalid_input", 'choose.draw: each of "draws" is a number from 0 up to, not including, 1');
+    const valid = (list2, of2) => {
+      const ids = /* @__PURE__ */ new Set();
+      for (const o of list2) {
+        if (!o || typeof o.id !== "string" || !o.id) throw new EngineError("invalid_input", `choose.draw: each option${of2} has an id`);
+        if (ids.has(o.id)) throw new EngineError("invalid_input", `choose.draw: option id "${o.id}" given twice${of2}`);
+        ids.add(o.id);
+        if (o.weight !== void 0 && !Number.isFinite(o.weight)) throw new EngineError("invalid_input", `choose.draw: the weight of "${o.id}" is a number`);
+        if (o.takes !== void 0 && !(Number.isFinite(o.takes) && o.takes >= 0)) throw new EngineError("invalid_input", `choose.draw: what "${o.id}" takes is a number, 0 or more`);
+        if (o.options !== void 0 && !Array.isArray(o.options)) throw new EngineError("invalid_input", `choose.draw: the options of "${o.id}" are a list`);
+        if (o.options?.length) valid(o.options, ` of "${o.id}"`);
+      }
+    };
+    valid(input.options, "");
+    const byId = (a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    const stood = /* @__PURE__ */ new Map();
+    const standing = (o) => {
+      const had = stood.get(o);
+      if (had) return had;
+      const weight = o.weight ?? 1;
+      let st;
+      if (!(weight > 0)) st = { id: o.id, weight, open: false, share: 0, why: "weight" };
+      else if (o.takes !== void 0 && input.time !== void 0 && o.takes > input.time) st = { id: o.id, weight, open: false, share: 0, why: "time", takes: o.takes };
+      else {
+        const c = o.needs ? query.check(s, o.needs, input.at) : null;
+        if (c && !c.ok) st = { id: o.id, weight, open: false, share: 0, why: "needs", parts: c.parts };
+        else if (o.options?.length) {
+          const ways = [...o.options].sort(byId).map(standing);
+          st = ways.some((w) => w.open) ? { id: o.id, weight, open: true, share: 0 } : { id: o.id, weight, open: false, share: 0, why: "ways", ways };
+        } else st = { id: o.id, weight, open: true, share: 0 };
+      }
+      stood.set(o, st);
+      return st;
+    };
+    const path = [], chosen = [], layers = [];
+    let list = input.options, of = null;
+    for (let depth = 0; list.length; depth++) {
+      const sorted = [...list].sort(byId);
+      const total = sorted.reduce((n, o) => n + (standing(o).open ? standing(o).weight : 0), 0);
+      const options = sorted.map((o) => {
+        const st = standing(o);
+        return { ...st, share: st.open ? st.weight / total : 0 };
+      });
+      const u = input.draws?.[depth] ?? parseInt(sha256(`${input.key}|${depth}`).slice(0, 13), 16) / 2 ** 52;
+      let got = null, sum = 0;
+      const open = sorted.filter((o) => standing(o).open);
+      for (const o of open) {
+        sum += standing(o).weight;
+        got = o;
+        if (u * total < sum) break;
+      }
+      layers.push({ of, options, draw: u, chosen: got?.id ?? null });
+      if (!got) break;
+      path.push(got.id);
+      chosen.push(got);
+      list = got.options || [];
+      of = got.id;
+    }
+    return { path, chosen, layers };
+  },
   /** The request that asks which of the open options they take. Throws when fewer than two are open: there is
    *  nothing for a model to choose (offer tells which one, if any). */
   prepare(s, input) {
@@ -11423,6 +11494,104 @@ var prompts = {
   meant: (o) => makePrompt(MEANT_PROMPT, o, false)
 };
 
+// src/core/kernel/arranging.ts
+var placeOf = (s, ids) => ids.find((i) => s._index.entityExists(i) && s._index.entityKind(i) === "place") ?? null;
+function committed(s, who, until) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const c of s._state.consequences) {
+    if (c.kind === "grudge") continue;
+    const had = seen.get(c.id);
+    if (c.over) {
+      if (had && had.over === void 0) had.over = c.tick;
+      continue;
+    }
+    seen.set(c.id, { made: had && had.over === void 0 ? had.made : c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by });
+  }
+  const out2 = [];
+  for (const [id, c] of seen) {
+    if (!c.by.includes(who)) continue;
+    const to = Math.min(c.lapses ?? Infinity, c.over ?? Infinity, c.lapses === void 0 ? Math.max(until(c.comes), c.comes) : Infinity);
+    if (!(to > c.comes)) continue;
+    out2.push({ id, from: c.comes, to, what: c.what, place: placeOf(s, c.to), made: c.made });
+  }
+  return out2;
+}
+function check(s, input) {
+  if (!input || typeof input.who !== "string" || !s._index.entityExists(input.who)) throw new EngineError("invalid_input", `arrange: unknown entity "${String(input?.who)}"`);
+  if (typeof input.seed !== "string" || !input.seed) throw new EngineError("invalid_input", `arrange: "seed" is a string that tells this game's draws from another's`);
+  if (input.at !== void 0 && !Number.isFinite(input.at)) throw new EngineError("invalid_input", 'arrange: "at" is a time in ticks');
+  if (!Array.isArray(input.stretches)) throw new EngineError("invalid_input", 'arrange: "stretches" is a list of { id, from, to, options }');
+  const sorted = [...input.stretches].sort((a, b) => a.from - b.from);
+  sorted.forEach((x, i) => {
+    if (!x || typeof x.id !== "string" || !x.id || !Number.isFinite(x.from) || !Number.isFinite(x.to) || !(x.to > x.from) || !Array.isArray(x.options)) throw new EngineError("invalid_input", "arrange: each stretch has an id, a from and a later to, and options");
+    if (i && sorted[i - 1].to > x.from) throw new EngineError("invalid_input", `arrange: stretches "${sorted[i - 1].id}" and "${x.id}" overlap`);
+  });
+  for (const c of input.commitments || []) if (!c || typeof c.id !== "string" || !Number.isFinite(c.from) || !(c.to > c.from)) throw new EngineError("invalid_input", "arrange: each commitment has an id, a from and a later to");
+}
+var arrange = {
+  /** Where someone is and what they are about at a time. */
+  at(s, input) {
+    check(s, input);
+    const now = s._state.clock.hi, at = input.at ?? now, who = input.who;
+    const none = (from, to, stretch) => ({ who, at, from, to, by: "none", stretch, doing: [], path: [], commitment: null, place: null, key: null, layers: [] });
+    const alive = factAt(s._state, who, "alive", { tick: Math.min(at, now) });
+    if (alive.known && alive.value === false) return none(at, at, null);
+    const stretches = [...input.stretches].sort((a, b) => a.from - b.from);
+    const S = stretches.find((x) => x.from <= at && at < x.to) ?? null;
+    const endOf = (t) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t;
+    const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const on = all.find((c) => c.from <= at && at < c.to);
+    if (on) return { who, at, from: on.from, to: on.to, by: "commitment", stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
+    if (!S) {
+      const before = Math.max(-Infinity, ...stretches.filter((x) => x.to <= at).map((x) => x.to), ...all.filter((c) => c.to <= at).map((c) => c.to));
+      const after = Math.min(Infinity, ...stretches.filter((x) => x.from > at).map((x) => x.from), ...all.filter((c) => c.from > at).map((c) => c.from));
+      return none(Number.isFinite(before) ? before : at, Number.isFinite(after) ? after : at, null);
+    }
+    const inS = all.filter((c) => c.to > S.from && c.from < S.to);
+    const last = inS.filter((c) => c.to <= at).sort((a, b) => b.to - a.to)[0];
+    const began = last ? Math.max(S.from, last.to) : S.from;
+    const ends = Math.min(S.to, ...inS.filter((c) => c.from > at).map((c) => c.from));
+    const hand = Math.min(S.to, ...inS.filter((c) => c.from >= began && (c.made ?? -Infinity) <= began).map((c) => c.from)) - began;
+    const key2 = `${input.seed}|${who}|${S.id}|${S.from}|${last ? last.id : ""}`;
+    const held = input.kept?.[key2];
+    if (held) {
+      const doing = [];
+      let list = S.options;
+      for (const id of held) {
+        const o = list?.find((x) => x.id === id);
+        if (!o) break;
+        doing.push(o);
+        list = o.options;
+      }
+      if (doing.length === held.length) return { who, at, from: began, to: ends, by: held.length ? "draw" : "none", stretch: S.id, doing, path: [...held], commitment: null, place: placeIn(doing), key: key2, layers: [] };
+    }
+    if (!S.options.length) return { ...none(began, ends, S.id), key: key2 };
+    const d = choose2.draw(s, { options: S.options, key: key2, time: hand, at: Math.min(began, now) });
+    return { who, at, from: began, to: ends, by: d.path.length ? "draw" : "none", stretch: S.id, doing: d.chosen, path: d.path, commitment: null, place: placeIn(d.chosen), key: key2, layers: d.layers };
+  },
+  /** Who of these people is at one of these places at a time (places omitted: everyone who is somewhere), each with
+   *  what they are about. Everyone's day is asked: someone who came from far away is found like someone who is
+   *  always there. */
+  present(s, input) {
+    if (!input || !Array.isArray(input.people) || input.people.some((p) => !p || typeof p.who !== "string")) throw new EngineError("invalid_input", 'arrange.present: "people" is a list of { who, stretches, commitments? }');
+    if (new Set(input.people.map((p) => p.who)).size !== input.people.length) throw new EngineError("invalid_input", 'arrange.present: each of "people" is given once');
+    const places = input.places ? new Set(input.places) : null;
+    const out2 = [];
+    for (const p of input.people) {
+      const w = arrange.at(s, { who: p.who, at: input.at, seed: input.seed, stretches: p.stretches, commitments: p.commitments, kept: input.kept });
+      if (w.place !== null && (!places || places.has(w.place))) out2.push(w);
+    }
+    return out2;
+  }
+};
+function placeIn(doing) {
+  for (let i = doing.length - 1; i >= 0; i--) {
+    const p = doing[i].place;
+    if (typeof p === "string" && p) return p;
+  }
+  return null;
+}
+
 // src/cli/kernel.ts
 var STEPS = { read: read2, foresee: foresee2, deliberate, choose: choose2, judge: judge2, fill, identify, touch };
 function run(text) {
@@ -11436,6 +11605,9 @@ function run(text) {
     if (step && half === "accept") return step.accept(state, args[0], String(args[1] ?? ""), args[2] || {});
     if (name === "prompts" && half && Object.prototype.hasOwnProperty.call(prompts, half)) return prompts[half](args[0]);
     if (name === "choose" && half === "offer") return choose2.offer(state, args[0] ?? {});
+    if (name === "choose" && half === "draw") return choose2.draw(state, args[0] ?? {});
+    if (name === "arrange" && half === "at") return arrange.at(state, args[0] ?? {});
+    if (name === "arrange" && half === "present") return arrange.present(state, args[0] ?? {});
     const f = query[a.op];
     if (typeof f !== "function" || !Object.prototype.hasOwnProperty.call(query, a.op)) throw Object.assign(new Error(`unknown op "${a.op}"`), { code: "invalid_input" });
     return f(state, ...args) ?? null;

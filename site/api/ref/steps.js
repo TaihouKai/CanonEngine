@@ -160,6 +160,74 @@ const step = K.choose.prepare(s, { who: 'harl', options, text: 'Mara walks past 
 const r = K.choose.accept(s, step, JSON.stringify({ choice: 'search', why: 'A court wants proof; the boat may still hold it.' }));
 return { open: offer.open.map((o) => o.id), held: offer.held.map((h) => h.id), asked: step.task, r };`),
 
+  { id: 'choose-draw', group: 'steps', name: 'choose.draw', sig: 'choose.draw(s, { options, key, time?, at? }) → { path, chosen, layers }', sample: true,
+    en: `<p>One of the things someone could do, picked by weight with <b>no model</b>: the everyday choice (where a person spends an afternoon, which errand they run), where asking a model for each of a town's people would cost much and say little. <a href="#choose"><code>choose.prepare</code></a> is for the choices that deserve a mind.</p>
+<p><b>Code decides what is open, as for <code>offer</code></b>, and here also which of it. An option is open when its <code>weight</code> is above 0, its <code>needs</code> hold (<a href="#query-check"><code>query.check</code></a>, at <code>at</code>), it <code>takes</code> no more than the <code>time</code> there is, and, when it has <code>options</code> of its own (the ways to do it), one of them is open. One open option is drawn with a chance of its weight among the open ones; then one of its ways, and so on down.</p>
+<p><b>The draw is fixed by <code>key</code></b>: the same key, options and state give the same answer on any machine, in any order of asking, however often. Put into the key what tells one draw from another (the game's seed, the person, the day, the part of the day). The options may be given in any order. A kind of thing that has a hundred equal ways is as likely as before: its ways share its chance, they do not add to it.</p>
+<p><code>path</code>: the ids drawn, first to last (empty: nothing was open). <code>chosen</code>: those options as you gave them, with whatever fields of your own they carry. <code>layers</code>: how each draw stood, for a developer: every option with its weight, whether it was open, its share, and when closed why (<code>'weight'</code>, <code>'needs'</code> with the parts that failed, <code>'time'</code>, <code>'ways'</code>), and the number drawn. <b>Nothing is written to the ledger.</b></p>`,
+    zh: `<p>从某人可做的几件事里按权重挑一件，<b>不用模型</b>：这是日常的选择（一个人下午在哪儿、去办哪件事）。为一座城里的每个人都去问一次模型，花费大而所得少；值得动脑的选择用 <a href="#choose"><code>choose.prepare</code></a>。</p>
+<p><b>能做哪些由代码决定，和 <code>offer</code> 一样</b>，这里连选哪个也由代码决定。一个选项开放的条件是：<code>weight</code> 大于 0；<code>needs</code> 成立（<a href="#query-check"><code>query.check</code></a>，按 <code>at</code> 的时间）；<code>takes</code> 不超过现有的 <code>time</code>；如果它自己还有 <code>options</code>（做这件事的几种方式），其中至少一个开放。先在开放的选项里按权重抽一个，再在它的方式里抽一个，如此逐层向下。</p>
+<p><b>抽取结果由 <code>key</code> 固定</b>：同样的 key、选项和状态，在任何机器上、以任何顺序、问多少次，答案都一样。把区分两次抽取的东西写进 key（这局游戏的种子、人、哪一天、一天里的哪一段）。选项以什么顺序给出都可以。某一类事有一百种等价的方式，被抽中的机会和只有一种时相同：这些方式分享它的机会，而不是累加。</p>
+<p><code>path</code>：抽中的 id，从第一层到最后一层（空：没有任何选项开放）。<code>chosen</code>：这些选项本身，原样带着你自己加的字段。<code>layers</code>：每一层抽取的情况，给开发者看：每个选项的权重、是否开放、所占份额，关闭时的原因（<code>'weight'</code>、<code>'needs'</code> 连同没通过的部分、<code>'time'</code>、<code>'ways'</code>），以及抽到的数。<b>不会往账本里写任何东西。</b></p>`,
+    rows: [
+      ['options', 'DrawOption[]', '<code>{ id, weight?, needs?, takes?, options?, … }</code>. <code>weight</code>: how likely among the options beside it (default 1; 0: never). <code>needs</code>: a condition. <code>takes</code>: the time it needs in all, in ticks (the way there and back is yours to count in). <code>options</code>: the ways to do it. Any other field is yours and comes back in <code>chosen</code>.', '<code>{ id, weight?, needs?, takes?, options?, … }</code>。<code>weight</code>：在并列选项中的相对可能性（默认 1；0：永不）。<code>needs</code>：一个条件。<code>takes</code>：总共需要的时间（刻度；来回路程由你自己算进去）。<code>options</code>：做这件事的几种方式。其余字段是你自己的，会在 <code>chosen</code> 里原样返回。'],
+      ['key', 'string', 'What fixes the draw. Different keys are independent draws.', '固定这次抽取的东西。不同的 key 是互相独立的抽取。'],
+      ['time', 'number', 'The time there is, in ticks: an option that <code>takes</code> more is closed. Left out: time closes nothing.', '现有的时间（刻度）：<code>takes</code> 超过它的选项关闭。不给：时间不关闭任何选项。'],
+      ['at', 'number', 'The time <code>needs</code> are checked at. Default: now.', '检查 <code>needs</code> 时所用的时间。默认：现在。'],
+    ],
+    example: `const options = [
+  { id: 'work', weight: 6, options: [{ id: 'ledger', takes: 60, place: 'office' }, { id: 'rounds', takes: 120, place: 'quay' }] },
+  { id: 'search', weight: 3, takes: 90, needs: { knows: 'harl', of: 'theft' }, place: 'net-lofts' },
+  { id: 'sail', weight: 1, takes: 600, place: 'outer-mole' },
+];
+const d = K.choose.draw(s, { options, key: 'game-1|harl|day-5|afternoon', time: 180 });
+return { path: d.path, place: d.chosen.at(-1)?.place,
+  first: d.layers[0].options.map((o) => o.id + ': ' + (o.open ? o.share.toFixed(2) : 'closed (' + o.why + ')')) };` },
+
+  { id: 'arrange', group: 'steps', name: 'arrange', sig: 'arrange.at(s, { who, at?, seed, stretches, commitments?, kept? }) → Whereabouts   ·   arrange.present(s, { people, places?, at?, seed, kept? }) → Whereabouts[]', sample: true,
+    en: `<p>Where someone is and what they are about at a time, with <b>no model</b>: a person's day. You give the <b>stretches</b> of their day (lessons, the free afternoon, the night), each with what they could do in it; the ledger gives what they are <b>committed</b> to. In each free part of a stretch one thing is drawn (<a href="#choose-draw"><code>choose.draw</code></a>); at a commitment they are at the commitment.</p>
+<p><b>The answer is a function of what it is given.</b> Asked for a person or for a place, today or for next week, once or a hundred times, it is the same: nobody is in two places, nobody is drawn again by being looked for, and nothing is stored. Only something real changes it: a commitment made or called off, a fact one of the options <code>needs</code>. A change touches the person and the time it is about, and nobody else's day.</p>
+<p><b>Commitments.</b> From the ledger: everything that is coming <i>by</i> this person (a <code>consequence</code> entry whose <code>by</code> has them; a grudge is not one), from the time it <code>comes</code> until it <code>lapses</code> or is settled (<code>over</code>), or to the end of the stretch when it has no end; its place is the place among its <code>to</code>. Beside these you may give your own (<code>commitments</code>). A commitment known when a free part began leaves <b>less time</b> for it: what <code>takes</code> longer than the time until then is not drawn. One made later does not change what they set out to do; it takes them from it when its time comes. What is left of the stretch after a commitment is arranged anew.</p>
+<p><b>Whereabouts</b>: <code>{ who, at, from, to, by, stretch, doing, path, commitment, place, key, layers }</code>. <code>by</code>: <code>'draw'</code>, <code>'commitment'</code>, or <code>'none'</code> (no stretch covers the time, nothing was open, or they are dead: the fact <code>alive</code> false). <code>from</code>, <code>to</code>: the span the answer holds for, so you know when to ask again. <code>doing</code>, <code>path</code>: the options drawn. <code>place</code>: the <code>place</code> field of the last drawn option that has one (yours: an entity's id or a name of your own map), or the commitment's. <code>layers</code>: how the draw stood, as for <code>choose.draw</code>.</p>
+<p><b>Keeping what was seen.</b> <code>key</code> names the draw. To have what a player saw stand even when a later version of your game weighs the options differently, keep <code>path</code> under <code>key</code> and give the table back as <code>kept</code>: a kept draw is used as it is while its options exist. <a href="#game-days">A game on a history pack</a> does this for you.</p>
+<p><code>present</code> asks everyone you give and returns those who are at one of the <code>places</code> (left out: everyone who is somewhere). Someone who came from far is found like someone who is always there. <b>Nothing is written to the ledger.</b></p>`,
+    zh: `<p>某人在某个时刻在哪儿、在做什么，<b>不用模型</b>：一个人的一天。你给出此人一天里的<b>时段</b>（上课、自由的下午、夜里），每段附上此人在其中可以做的事；账本给出此人<b>已有的约定</b>。在时段里每个空闲的部分抽一件事（<a href="#choose-draw"><code>choose.draw</code></a>）；到了约定的时间，人就在约定那里。</p>
+<p><b>答案只取决于给它的东西。</b>按人问还是按地点问，问今天还是问下周，问一次还是一百次，结果都一样：没有人同时在两处，没有人因为被查找而重新抽取，也不存储任何东西。只有真实的变化会改变它：一个约定定下或取消，某个选项 <code>needs</code> 的事实变了。变化只影响它涉及的那个人和那段时间，不影响别人的一天。</p>
+<p><b>约定。</b>来自账本的：所有<i>由</i>此人去做的、即将到来的事（<code>by</code> 里有此人的 <code>consequence</code> 条目；积怨不算），从它 <code>comes</code> 的时间起，到它 <code>lapses</code> 或被了结（<code>over</code>）为止，没有结束时间的持续到所在时段结束；地点是它的 <code>to</code> 里的那个地点。此外你可以给出自己的约定（<code>commitments</code>）。空闲部分开始时就已知的约定，会让这段空闲<b>时间变短</b>：<code>takes</code> 超过这段时间的事不会被抽中。之后才定下的约定不改变此人原本去做的事，只在时间到时把人带走。约定结束后时段里剩下的部分重新安排。</p>
+<p><b>Whereabouts</b>：<code>{ who, at, from, to, by, stretch, doing, path, commitment, place, key, layers }</code>。<code>by</code>：<code>'draw'</code>（抽取）、<code>'commitment'</code>（约定）或 <code>'none'</code>（没有时段覆盖这个时间、没有任何选项开放，或此人已死：事实 <code>alive</code> 为 false）。<code>from</code>、<code>to</code>：这个答案成立的时间范围，由此知道何时该再问。<code>doing</code>、<code>path</code>：抽中的选项。<code>place</code>：抽中的选项里最后一个带 <code>place</code> 字段的值（你自己的：实体 id，或你自己地图上的名字），或约定的地点。<code>layers</code>：抽取的情况，同 <code>choose.draw</code>。</p>
+<p><b>保留看到过的。</b><code>key</code> 是这次抽取的名字。想让玩家看到过的安排在你的游戏以后改了权重之后仍然成立，就把 <code>path</code> 记在 <code>key</code> 下，再把这张表作为 <code>kept</code> 交回来：保留的抽取只要它的选项还在，就原样使用。<a href="#game-days">在历史包上运行的游戏</a>会替你做这件事。</p>
+<p><code>present</code> 把你给的每个人都问一遍，返回在 <code>places</code> 之一的人（不给：所有身在某处的人）。从远处来的人和一直在那儿的人一样会被找到。<b>不会往账本里写任何东西。</b></p>`,
+    rows: [
+      ['who', 'Id', 'Whose day.', '谁的一天。'],
+      ['at', 'number', 'The time asked about. Default: now. A time to come is a forecast: it holds unless something real changes before then.', '问的是哪个时刻。默认：现在。将来的时刻是预测：在那之前没有真实变化，它就成立。'],
+      ['seed', 'string', 'What tells this game\'s draws from another game\'s.', '把这局游戏的抽取与别局区分开的东西。'],
+      ['stretches', 'Stretch[]', '<code>{ id, from, to, options }</code>: the stretches of their day around the time asked, in ticks, not overlapping; <code>options</code> as for <code>choose.draw</code>. A routine is a stretch with one option. A time no stretch covers has no arrangement.', '<code>{ id, from, to, options }</code>：所问时刻前后此人一天里的时段（刻度），互不重叠；<code>options</code> 同 <code>choose.draw</code>。固定的日程就是只有一个选项的时段。没有时段覆盖的时间没有安排。'],
+      ['commitments', 'Commitment[]', '<code>{ id, from, to, what, place, made? }</code>: commitments beside the ledger\'s. <code>made</code>: when it was made (left out: known from the start).', '<code>{ id, from, to, what, place, made? }</code>：账本之外的约定。<code>made</code>：它是什么时候定下的（不给：一开始就已知）。'],
+      ['kept', 'Record<string, string[]>', 'Draws kept from before: <code>path</code> by <code>key</code>.', '以前保留的抽取：按 <code>key</code> 存的 <code>path</code>。'],
+      ['people', '{ who, stretches, commitments? }[]', '<code>present</code>: everyone to ask, each with their stretches.', '<code>present</code>：要问的每个人，各自带着时段。'],
+      ['places', 'string[]', '<code>present</code>: the places asked about. Left out: everyone who is somewhere.', '<code>present</code>：所问的地点。不给：所有身在某处的人。'],
+    ],
+    example: `const day5 = 5 * 1440, hour = 60;
+const day = (who) => [
+  { id: 'morning', from: day5 + 8 * hour, to: day5 + 12 * hour, options: [{ id: 'work', place: who === 'harl' ? 'office' : 'quay' }] },
+  { id: 'afternoon', from: day5 + 12 * hour, to: day5 + 18 * hour, options: [
+    { id: 'work', weight: 6, takes: 60, place: who === 'harl' ? 'office' : 'quay' },
+    { id: 'search', weight: 3, takes: 90, needs: { knows: who, of: 'theft' }, place: 'net-lofts' },
+    { id: 'sail', weight: 1, takes: 300, place: 'outer-mole' }] },
+];
+const at = day5 + 14 * hour;
+const free = K.arrange.at(s, { who: 'harl', at, seed: 'game-1', stretches: day('harl') });
+// the harbour court will hear him at 15:00: he is not out sailing before it, and at 15:10 he is there
+ledger.push({ type: 'consequence', at: day5, id: 'hearing-1', what: 'Harl is heard by the harbour court', by: ['harl'], to: ['office'], comes: day5 + 15 * hour, lapses: day5 + 16 * hour });
+s = K.reduce(world, ledger);
+const before = K.arrange.at(s, { who: 'harl', at, seed: 'game-1', stretches: day('harl') });
+const during = K.arrange.at(s, { who: 'harl', at: day5 + 15 * hour + 10, seed: 'game-1', stretches: day('harl') });
+const people = ['harl', 'wen', 'mara'].map((who) => ({ who, stretches: day(who) }));
+return { free: [free.path, free.place, free.to - at], before: [before.path, before.to - at],
+  closed: before.layers[0].options.filter((o) => !o.open).map((o) => o.id + ' (' + o.why + ')'),
+  during: [during.by, during.commitment.what, during.place],
+  atTheOffice: K.arrange.present(s, { people, places: ['office'], at: day5 + 9 * hour, seed: 'game-1' }).map((w) => w.who) };` },
+
   st('judge', "judge.prepare(s, input) → Step   ·   judge.accept(s, step, answer, { cut? }) → { ok: true, ruling, entries } | { ok: 'again', step, notes }",
     `<p>Rules one turn of a confrontation by the world's setting. A confrontation must be under way (a <code>confrontation</code> entry); <code>prepare</code> throws otherwise.</p>
 <p><b>What the judge is shown is taken from the ledger by the kernel</b>: those in it with their states, what they hold, what is so of them now, how they act; the part of the setting graph they reach (their abilities, what the objects they hold and the groups they belong to bring, the rules those are linked to) and whatever of the setting the message itself names (<a href="#query-named"><code>query.named</code></a>: a rule turned to use, a shared ability, whoever it is linked to), nearest first and within a budget (the walk <a href="#query-reach"><code>query.reach</code></a> gives for a model of your own); what each knows of the others' abilities.</p>

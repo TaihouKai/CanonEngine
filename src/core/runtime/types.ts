@@ -5,7 +5,7 @@ import type { CanonPack } from '../game/types';
 export const STORAGE_VERSION = 1;
 /** Release version: shown to users, and written into campaigns and backups as the version that made them (kept equal
  *  to package.json/manifest.json by a unit test). */
-export const ENGINE_RELEASE = '1.81.0';
+export const ENGINE_RELEASE = '1.82.0';
 
 export type RecordDraft = Omit<LedgerRecord, 'sequence' | 'branchId' | 'commitId'>;
 
@@ -18,6 +18,11 @@ export type HostEntry = AtOrNow<Entry>;
  *  establishes by itself (host: its own simulation moved someone, a thing changed hands, an act it was asked to carry
  *  out succeeded or failed), or the host moving time (clock). messageId is the entry's id: an entry with the id of an
  *  earlier one of the same kind is the same thing said twice, and counts once. */
+/** Where the player character is and who is with them, as the host has it when a player message is written (a
+ *  program with a map of its own tells it; a conversation does not). place: an entity of kind place. with: the people
+ *  with the player character (an empty list: nobody). Either may be left out: not told. */
+export interface Scene { place?: Id; with?: Id[] }
+
 export interface SourceEntry {
   index: number;
   messageId: string;
@@ -33,6 +38,8 @@ export interface SourceEntry {
   /** Several player characters: the ones this player message is written for, by key ('' is the lead), when the host
    *  says (an input box that picks the character). Without it the engine reads from the text whose acts it has. */
   speaksFor?: string[];
+  /** role user: the scene the message is written into, as the host tells it. */
+  scene?: Scene;
 }
 
 export interface Intent { quote: string; summary: string }

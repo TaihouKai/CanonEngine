@@ -30,6 +30,19 @@ describe('API reference', () => {
     expect(run(items.find((i) => i.id === 'foresee')!).notes[0]).toMatch(/wen has no reason to know/);
   });
 
+  it('AR2b the examples with no model give what their text says: a draw fixed by its key, a day cut short by a commitment', () => {
+    const draw = run(items.find((i) => i.id === 'choose-draw')!);
+    expect(draw.path.length).toBeGreaterThan(0);
+    expect(draw.first).toContain('sail: closed (time)');
+    expect(run(items.find((i) => i.id === 'choose-draw')!)).toEqual(draw);
+    const day = run(items.find((i) => i.id === 'arrange')!);
+    expect(day.free[2]).toBe(240);           // the afternoon is free until 18:00
+    expect(day.before[1]).toBe(60);          // with the hearing known, until 15:00
+    expect(day.closed).toContain('sail (time)');
+    expect(day.during).toEqual(['commitment', 'Harl is heard by the harbour court', 'office']);
+    expect(day.atTheOffice).toEqual(['harl']);
+  });
+
   it('AR3 every exported name, every query, every entry type and every step has its item', () => {
     const ids = new Set(items.map((i) => i.id));
     expect(ids.size).toBe(items.length);
@@ -71,7 +84,7 @@ describe('API reference', () => {
     const game = R.createGame({ complete: async () => '' });
     for (const m of Object.keys(game)) expect(text, `game.${m}`).toMatch(new RegExp(`\\b${m}\\b`));
     const options = items.find((i) => i.id === 'createGame')!.rows!.flatMap((r) => r[0].split(', '));
-    expect(options.sort()).toEqual(['complete', 'gm', 'keepsTime', 'log', 'maxRepairs', 'notes', 'onSave', 'owns', 'questionTimeoutMs', 'recent', 'replyLength', 'replyTimeoutMs', 'replyTokens', 'rule']);
+    expect(options.sort()).toEqual(['complete', 'days', 'gm', 'keepsTime', 'log', 'maxRepairs', 'notes', 'onSave', 'owns', 'questionTimeoutMs', 'recent', 'replyLength', 'replyTimeoutMs', 'replyTokens', 'rule']);
     // the runtime carries the kernel's whole interface
     for (const n of Object.keys(K)) expect(n in R, n).toBe(true);
   });

@@ -3,7 +3,7 @@
 // of its term); the program keeps its own clock and its own things (whether the gate stands open, who has the key),
 // and the engine keeps the story true, has the world answer what the player writes, and settles what time crosses.
 //
-// It uses the public interface only (the one built file) and walks six paths:
+// It uses the public interface only (the one built file) and walks eight paths:
 //   1. a day and a half with nobody writing: the original story runs its course, and no model is asked anything;
 //   2. the player talks the watchman into opening the gate: the reply would open it, the program rules that the key
 //      breaks, the reply is written again; the program's receipt of the failure, sent twice, counts once;
@@ -11,6 +11,10 @@
 //   4. a reply lets time pass: the program is asked, moves its clock, and the story's next event is settled.
 //   5. something is coming for the player: time asked past it stops there, the program plays it and goes on;
 //   6. what the story still needs: the program asks before its own simulation ends someone, and is refused if it tries.
+//   7. an ordinary afternoon (days.mjs): where everyone is, asked by place and by person, with no model; the day of a
+//      far trip under this seed; an afternoon the story cuts short; a meeting agreed and called off;
+//   8. the program tells the scene with the player's message; the reply brings in someone who is elsewhere, the
+//      program says no by looking up where she is, and the reply is written again.
 //
 // Run:  node examples/runtime-host/host.mjs        (what it prints with the written answers: expected.txt)
 // By default the model is a table of written answers (answers.mjs: no network, no cost, the same every run). To play
@@ -18,6 +22,7 @@
 import { readFileSync } from 'node:fs';
 import { createGame, chatCompletions, query, API_VERSION } from '../../dist/canon-runtime.mjs';
 import { writtenAnswers } from './answers.mjs';
+import { days } from './days.mjs';
 
 const pack = readFileSync(new URL('./linden-hall.canon.json', import.meta.url), 'utf8');
 const real = !!process.env.MODEL_URL;
@@ -31,12 +36,18 @@ const fact = (game, entity, predicate) => query.fact(game.world(), entity, predi
 // ---- the program's side: what it decides, and where it keeps the game -------------------------------------------
 let disk = null;                                                         // stands for a file
 let keyWhole = true;                                                     // the program's own state of the gate key
+let scenePlace = null;                                                   // where the program has the player character
 const options = {
   complete,
   owns: ['open', 'holder'],                                              // the gate and the key are the program's
   keepsTime: true,                                                       // and so is the clock
   // asked before a reply is kept: can what it shows of my things come about?
   rule: (asks) => asks.map((ask) => {
+    // someone the reply brings to the player: only if this program's map has them where the scene is
+    if ('who' in ask && ask.here) {
+      const w = game.whereabouts({ who: ask.who });
+      return w.place === scenePlace ? { ok: true } : { ok: false, why: `${query.entity(game.world(), ask.who).name} is ${w.doing.at(-1)?.text || 'elsewhere'}` };
+    }
     if ('change' in ask && ask.change.entity === 'gate' && ask.change.set === true && query.now(game.world()) >= t(1, 20, 0)) {
       keyWhole = false;                                                  // this program's rule: the worn key does not survive a night opening
       return { ok: false, why: 'the old key breaks in the lock as he turns it, and the gate stays shut' };
@@ -45,6 +56,7 @@ const options = {
   }),
   onSave: (saved) => { disk = saved; },
   replyLength: 'about 80 words',
+  days,                                                                  // the days of the school's people (days.mjs)
 };
 let game = createGame(options);
 
@@ -123,4 +135,42 @@ try {
 } catch (e) { say(`   The program's simulation has Rei die: refused (${e.kind}). ${e.message}`); }
 moved = await game.advance({ id: 'fri-2000', to: t(4, 20) });
 say(`   On to ${query.time(game.world()).label}: ${moved.settled.map((s) => `${s.title} — ${s.disposition}`).join('; ')}. The story still needs ${game.needs().length} things.`);
+
+// ---- 7. an ordinary afternoon ------------------------------------------------------------------------------------------
+// Another game, from Monday again, started with a seed: the same seed gives the same days on any machine.
+game = createGame(options);
+await game.start(pack, { at: t(0, 8), players: [{ name: 'Yui Hara', description: 'A second-year boarder at Linden Hall, new this term; shares a room with Sora Minami.' }], seed: 'linden-hall-1' });
+const asked7 = written.asked.length;
+await game.advance({ id: 'mon-1630', to: t(0, 16, 30) });
+const clock = (tick) => query.time(game.world(), tick).label.replace(/^D\d+ /, '');
+const about = (w) => (w.by === 'commitment' ? w.commitment.what : w.doing.at(-1)?.text || 'nothing arranged');
+say(`\n7. Monday 16:30, a game with the seed "linden-hall-1". By place:`);
+for (const place of ['school', 'dorm', 'town', 'old-mill']) say(`   ${place}: ${game.present({ places: [place] }).map((w) => name(w.who)).join(', ') || 'nobody'}`);
+say('   By person:');
+for (const who of days.people) { const w = game.whereabouts({ who }); say(`   ${name(who)}: ${about(w)} (${w.place}), ${clock(w.from)} to ${clock(w.to)}`); }
+// a day of a far trip under this seed (looking ahead draws nobody again: tomorrow's answer is tomorrow's whoever asks today)
+let far = 0;
+while (game.whereabouts({ who: 'sora', at: t(far, 17) }).path[0] !== 'far') far++;
+say(`   Sora's first afternoon out at the old mill: day ${far}.`);
+// Friday: the Lantern Night at 18:00 needs Rei, so her afternoon is two hours, and the mill (two and a half) is out
+const fri = game.whereabouts({ who: 'rei', at: t(4, 16, 30) });
+const closed = fri.layers[0].options.filter((o) => !o.open).map((o) => `${o.id} (${o.why}: takes ${o.takes})`).join(', ');
+say(`   Friday, Rei: ${about(fri)}, ${clock(fri.from)} to ${clock(fri.to)}; not open to her: ${closed || 'nothing'}. At 18:10: ${about(game.whereabouts({ who: 'rei', at: t(4, 18, 10) }))} (${game.whereabouts({ who: 'rei', at: t(4, 18, 10) }).place}).`);
+// a meeting agreed changes that one person's afternoon; called off, it is as it was
+const tue = () => { const w = game.whereabouts({ who: 'sora', at: t(1, 17, 10) }); return `${about(w)} (${w.place})`; };
+const plain = tue();
+await game.establish({ id: 'agree', entries: [{ type: 'consequence', id: 'meet-sora', what: 'Sora meets Yui in the hall', by: ['sora'], to: [game.players()[0], 'hall'], comes: t(1, 17), lapses: t(1, 17, 45) }] });
+const agreed = tue();
+await game.establish({ id: 'call-off', entries: [{ type: 'consequence', id: 'meet-sora', over: true }] });
+say(`   Tuesday 17:10, Sora: ${plain}. With a meeting agreed: ${agreed}. Called off: ${tue()}.`);
+say(`   Asked of the model for all of this: ${written.asked.length - asked7} things.`);
+
+// ---- 8. the scene, told by the program -----------------------------------------------------------------------------------
+// The program knows where the player character stands on its map and who is there: it says so with the message.
+const sora = game.whereabouts({ who: 'sora' });
+scenePlace = sora.place;
+const talk = await game.say({ id: 'ask-sora', text: 'I ask Sora whether she has seen Rei this afternoon.', scene: { place: scenePlace, with: ['sora'] } });
+say(`\n8. Monday 16:30, ${name(scenePlace)}; with Yui: Sora (${about(sora)}).\n   The world answers: ${talk.reply}`);
+say(`   Left for the program to carry out: ${talk.asks.length} things.`);
+
 if (!real) say(`\nAsked of the model in all: ${written.asked.filter((a) => a === 'story').length} replies, ${written.asked.filter((a) => a !== 'story').length} questions.`);

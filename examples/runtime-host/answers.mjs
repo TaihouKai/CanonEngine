@@ -13,6 +13,10 @@ const replies = [
   'Mr. Tobe looks up the dark road, then at you. "Ten minutes. Not one more." He fits the old key and turns it; it snaps in the lock. He stares at the stump in his hand. The gate stays shut.',
   // 3. waiting
   'You sit down on the low wall by the gate with Mr. Tobe and wait until ten. The lamps of the town go out one by one below.',
+  // 4. Sora is asked about Rei, and Rei walks in (the program will say she cannot: she is elsewhere)
+  'Sora looks up. "Rei? Not since lunch." The door opens behind you and Rei walks in, shaking rain from her coat.',
+  // 5. written again: Rei stays where her day has her
+  'Sora looks up. "Rei? Not since lunch. She was going up the river, to the old mill." She goes back to her page.',
 ];
 
 // what the reviewer "reads" in each of them: when it ends, what happened in it, which facts it changes
@@ -23,6 +27,9 @@ const read = [
   { has: 'snaps in the lock', answer: { scene_end: at(1, 20, 35),
     occurrences: [{ ref: 'o1', title: 'Mr. Tobe agrees to let Yui out, and the key breaks', account: 'Mr. Tobe agrees to let Yui out for ten minutes; the old key breaks in the lock of the school gate.', actors: ['tobe'], quote: 'it snaps in the lock', origin: 'gm' }] } },
   { has: 'wait until ten', answer: { scene_end: at(1, 22, 0), time_evidence: [{ quote: 'wait until ten', kind: 'now', at: at(1, 22, 0) }] } },
+  // who is with the player character where the reply ends
+  { has: 'Rei walks in', answer: { present: ['sora', 'rei'] } },
+  { has: 'to the old mill', answer: { present: ['sora'] } },
 ];
 
 function nothing(task, input) {

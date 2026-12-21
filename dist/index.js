@@ -46179,6 +46179,7 @@ var READ_FOR_NOTE = `READ FOR ONE OF SEVERAL: this Persona text describes severa
 var MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, ALWAYS say which, by their id \u2014 these items have one more field than SHAPE shows: player_knowers: [{...,"player":"<id of the one it is known about>"}], grudges: [{...,"target":"<id of the one it is held against>"}], grudges_ended: [{...,"target":"<id>"}]. A grudge is against the one who did the thing, not against the others who were there. attackers: everyone who comes at ANY of the player characters, not only the lead. message_speaks_for (when given): the host says which of them the player's message is written for; for the others that message has nothing \u2014 no act, word or decision of theirs is authorized by it, whatever it seems to say of them.`;
 var EVAL_CHANCE_NOTE = `9. CHANCE EVENTS (chance_events_with_companion: canon events that come without warning to someone who is with the player). When the reply shows one of them \u2014 even with its people unnamed or described only by looks, a little before its listed time, or in another place \u2014 record it as an occurrence with that pack_event_id (disposition occurred, diverged or ongoing as shown). Live: a foreign girl asking \u4F50\u5929 how to use her new phone was \u7D22\u7EEE\u7279's encounter, recorded as an unrelated beat.`;
 var EVAL_ATTEMPTS_NOTE = `11. THE PLAYER'S WORDS ARE ATTEMPTS: player_action_scope is what the player character says, thinks, feels and tries, however it is worded; the world decides how it ends. What it says the character's acts bring about ("I stab him dead", "she believes me"), and anything it states of the world or of other people ("it is sunny now", "he is my brother"), is so only as far as the reply shows it: transitions, statuses, grudges, relations, knowledge and occurrences come from the reply, never from player_action_scope alone. The player character's own words, feelings toward others and forms of address are still theirs to give. A reply in which such an act falls short, or a stated state of the world does not hold, is no violation: neither of the player's agency nor a contradiction \u2014 the message is no record of the world. player_asserted, when given, lists what the message asserted, numbered (n). For each, return in "asserted_checks" what the reply shows \u2014 never a violation for it, the code decides: shown_so = true only when the reply shows the world or the person as it says (it snows; he is dead; he knows she is his sister); false when the reply shows otherwise, leaves it open, or only has someone say, claim or believe it \u2014 what the character perceives is so only when the narration says what it is: a patter on the glass that she takes for rain, or that turns out to be the air conditioner dripping, is not rain; "rain falls past the window" is. by_attempt (when shown_so): true when it is the player character's own act (she sits on the bed and listens) or what their act in this reply brings about (the knife goes in and he dies), false when the world simply is so. already (when shown_so): true when it was so before this message \u2014 the player character's Persona, the world's facts or the story so far say so \u2014 false when nothing before the message did. quote: the reply's words that show it so, else null. kept_in_being, when given, lists things a fixed event later needs (numbered n): for each, return in "kept_checks" whether the reply ENDS it \u2014 ended = true only when the reply shows the thing destroyed or lost beyond reach, the organization broken up, the place gone; damage, a fight around it or a threat is not ended; quote: the reply's words that show it, else null. Never a violation for it: the code decides.`;
+var EVAL_SCENE_NOTE = `12. THE SCENE AS THE PROGRAM HAS IT (scene_before): the program running this game says where the player character is when this reply begins (scene_before.place) and who is with them (scene_before.with; empty: nobody); a part it does not give is not told. "present" is the given list as the reply leaves it: each of them stays in it, whether or not they speak or are mentioned, unless the reply's text has them go away from the player character or the player character go away from them; add whoever the text brings to the player character. Someone only talked about, heard on the phone or seen from afar has not come. "player_places" begins with scene_before.place unless the reply's text takes the player character out of it to somewhere else (another room or corner of the same place is the same place).`;
 var EVAL_LEAP_NOTE = `10. TIME LEAP (time_leap): this reply is a time skip the player asked for, from the current time to time_leap.to; the GM writes the player character's life in it (their words, decisions and actions are allowed, gm_may_write lists every kind) but never against player_action_scope. The canon events of the leap are already settled (staged_offscreen): do not record them again (no occurrence with their pack_event_id) and report a violation only when the reply contradicts one. Record the player character's own life in the leap as a few occurrences at their times (origin "player"), and the landing scene as usual; scene_end is where the reply lands, at or after time_leap.to. Summarized years are not unsupported claims: what the reply tells of the leap is new history.`;
 var EXTRACT_GROUPS_NOTE = `Also return "scene_groups": when the message moves the scene (the player goes somewhere, a new scene starts, time skips to another situation), the ids from recognition_groups whose people are present or very likely present where the scene will be \u2014 named or as background (the students of a school at a school-wide event, colleagues at the workplace, a crowd at a big public event they would attend); [] when none; null when the message does not move the scene.`;
 var EVAL_GROUPS_NOTE = `8. RECOGNITION (recognition_groups: groups and people who know about the player, from the Persona \u2014 level "public" recognize the player's public standing on sight; "identity"/"secrets" know more). Return "scene_groups": the ids of those whose people are present in the scene at the END of the reply, named or as background (their uniforms, a crowd of them, someone the text says is one of them). Report a blocking violation (code "recognition") when someone the reply shows as one of them plainly acts as if they did not know what their group knows \u2014 asks who the player is, does not know the player's well-known rank or name, treats them as a stranger \u2014 unless the text gives a reason (they cannot see the player, a disguise, deliberate pretence). Not showing recognition is fine; only a shown ignorance counts. People not in these groups know only the public identity \u2014 knowing a secret stays the unsupported case above.`;
@@ -46353,7 +46354,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.81.0";
+var ENGINE_RELEASE = "1.82.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -49100,6 +49101,7 @@ function buildPacket(inp, compact = false) {
   if (inp.states) required.push(inp.states);
   if (inp.presence) required.push(inp.presence);
   if (inp.recognition) required.push(inp.recognition);
+  if (inp.days && !inp.review) required.push(inp.days);
   if (inp.companions && !inp.review) required.push(inp.companions);
   if (inp.decisions) required.push(inp.decisions);
   const canon = [...retrieval.canonEvents].map((id) => index.canonStatus(id, checkpointTick)).filter(Boolean);
@@ -50895,6 +50897,35 @@ async function assessImpact(port, input, signal, operationId, log) {
   return callStructured(port, "impact", PROMPTS.impact, input, { signal, operationId, log });
 }
 
+// src/core/runtime/days.ts
+function aboutOf(w) {
+  if (w.by === "commitment") return w.commitment.what;
+  const texts = w.doing.map((o) => o.text).filter((t2) => typeof t2 === "string" && !!t2);
+  return texts.length ? texts[texts.length - 1] : w.path.join(" / ");
+}
+function daysSection(days, world, index, here, named, origin) {
+  const arranged = new Set(days.people());
+  const cal = world.world.calendar, when2 = (t2) => formatTick(t2, origin, cal);
+  const placeName = (p) => p === null ? "" : index.entityExists(p) ? index.entityName(p) : p;
+  const lines = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const who of [...here, ...named]) {
+    if (seen.has(who) || !arranged.has(who) || !index.entityExists(who) || index.playerIds.includes(who)) continue;
+    seen.add(who);
+    const w = days.at(world, index, who);
+    if (w.by === "none") continue;
+    const until = Number.isFinite(w.to) ? `, until ${when2(w.to)}` : "";
+    const was = Number.isFinite(w.from) && w.from > -Infinity ? days.at(world, index, who, w.from - 1) : null;
+    const before = was && was.by !== "none" ? ` Before that, since ${when2(was.from)}: ${aboutOf(was)}.` : "";
+    if (here.includes(who)) {
+      const next = Number.isFinite(w.to) ? days.peek(world, index, who, w.to) : null;
+      lines.push(`- ${index.entityName(who)} (here): ${aboutOf(w)}${until}.${before}${next?.by === "commitment" ? ` Then: ${next.commitment.what}${next.place ? ` (${placeName(next.place)})` : ""}.` : ""}`);
+    } else if (w.place !== null) lines.push(`- ${index.entityName(who)} (not here): ${aboutOf(w)}${index.entityExists(w.place) ? `, at ${placeName(w.place)}` : ""}${until}.${before}`);
+  }
+  if (!lines.length) return "";
+  return [`PEOPLE'S DAYS (what each is about now and was before, as the world has it; not something you decide. Keep it true: someone who is not here is where their day has them, and comes into the scene only when something in it truly brings them there, in the time that takes. People know their own day; another's only as far as they would.)`, ...lines].join("\n");
+}
+
 // src/core/runtime/ooc.ts
 var OPEN = { "(": ")", "\uFF08": "\uFF09", "[": "]", "\u3010": "\u3011", "{": "}", "<": ">", "\u3008": "\u3009", "\u300A": "\u300B" };
 var CLOSERS = new Set(Object.values(OPEN));
@@ -51728,6 +51759,19 @@ var CanonEngine = class {
     if (!cur) return [];
     return kept(cur.index.pack, cur.replay.state, cur.replay.state.clock.lo, cur.index.playerIds).map((k) => ({ id: k.who, as: k.as, event: k.event.id, title: k.event.title, from: k.lo, until: k.hi }));
   }
+  /** The days of the world's people, when the program gave them (createGame's days). */
+  days = null;
+  /** The scene a message is written into: as the host told it with the message (say's scene), else as the reply
+   *  before it left it. present missing: not known. */
+  sceneAt(entry, prev, index) {
+    const t2 = entry?.role === "user" ? entry.scene : void 0;
+    if (!t2) return { told: null, present: prev?.present, entities: prev?.sceneEntities || [], places: prev?.places || [] };
+    const ok = (id) => index.entityExists(id);
+    const here = t2.with ? t2.with.filter(ok) : prev?.present;
+    const place = t2.place && ok(t2.place) ? [t2.place] : null;
+    const rest = (prev?.sceneEntities || []).filter((id) => ok(id) && (index.entityKind(id) !== "person" || !t2.with) && (index.entityKind(id) !== "place" || !place));
+    return { told: t2, present: here, entities: uniq([...t2.with ? here || [] : [], ...place || [], ...rest]), places: place || prev?.places || [] };
+  }
   /** The facts the host decides (settings.hostOwns), by predicate. */
   owned() {
     return new Set(this.settings.hostOwns || []);
@@ -51825,8 +51869,15 @@ var CanonEngine = class {
     };
     const record = this.host.readTranscript();
     const at = record.findIndex((e) => e.role === "user" && e.messageId === input.id);
-    if (at < 0) await this.appendEntry({ role: "user", id: input.id, text: input.text, ...input.speaksFor ? { speaksFor: input.speaksFor } : {} });
-    else if (record[at + 1]?.role === "gm") {
+    if (at < 0) {
+      const sc = input.scene, index = this.current?.index;
+      if (sc !== void 0) {
+        if (!sc || typeof sc !== "object" || sc.with !== void 0 && !Array.isArray(sc.with) || sc.place !== void 0 && typeof sc.place !== "string") throw new EngineError("invalid_input", 'say: "scene" is { place?, with? }: the id of a place, and the ids of the people with the player character');
+        if (sc.place !== void 0 && !(index?.entityExists(sc.place) && index.entityKind(sc.place) === "place")) throw new EngineError("invalid_input", `say: scene.place "${sc.place}" is not a place of this world`);
+        for (const w of sc.with || []) if (!(typeof w === "string" && index?.entityExists(w) && index.entityKind(w) === "person")) throw new EngineError("invalid_input", `say: scene.with "${String(w)}" is not a person of this world`);
+      }
+      await this.appendEntry({ role: "user", id: input.id, text: input.text, ...input.speaksFor ? { speaksFor: input.speaksFor } : {}, ...sc ? { scene: { ...sc.place !== void 0 ? { place: sc.place } : {}, ...sc.with ? { with: uniq(sc.with) } : {} } } : {} });
+    } else if (record[at + 1]?.role === "gm") {
       await this.exclusive(() => this.reconcileInner("say", { allowModel: false }));
       return kept2(record[at + 1].messageId, record[at + 1].text);
     } else if (at !== record.length - 1) throw new EngineError("invalid_input", `say: "${input.id}" was left without a reply and the record has moved on; write it under a new id`);
@@ -52244,7 +52295,7 @@ var CanonEngine = class {
     const tr = this.host.readTranscript().filter((e) => e.role !== "system");
     const i = tr.findIndex((e) => e.messageId === entry.messageId);
     const prev = (i < 0 ? tr : tr.slice(0, i)).reverse().find((e) => e.role === "gm");
-    return prev ? (interpretationsFor(c.interpretations, baseKey(prev))[0]?.present || []).filter((id) => index.entityExists(id)) : [];
+    return (this.sceneAt(entry, prev ? interpretationsFor(c.interpretations, baseKey(prev))[0] : null, index).present || []).filter((id) => index.entityExists(id));
   }
   /** What an interpretation was validated against: the state before its message, and what the earlier messages had
    *  told about the entities it is about (replay.ts: the fast path and scopeHolds). */
@@ -52272,7 +52323,8 @@ var CanonEngine = class {
       for (let k = idx - 1; k >= 0; k--) if (entries[k].role === "gm") return entries[k];
       return null;
     })();
-    const prevPresent = prevGm ? interpretationsFor(this.campaign().interpretations, baseKey(prevGm))[0]?.present || [] : [];
+    const sceneWas = this.sceneAt(userEntry, prevGm ? interpretationsFor(this.campaign().interpretations, baseKey(prevGm))[0] : null, index);
+    const prevPresent = sceneWas.present || [];
     const uInterp = userEntry ? interpretationsFor(this.campaign().interpretations, baseKey(userEntry)).find((x) => x.role === "user") : null;
     const leapTo = !this.settings.hostClock && uInterp?.leapTo && uInterp.leapTo > r.state.clock.lo && entries[idx - 1]?.role === "user" ? uInterp.leapTo : null;
     const lp = leapTo ? await this.stageLeap(index, userEntry, leapTo, uInterp?.leapFinal ?? null, signal, "reconcile") : null;
@@ -52286,7 +52338,7 @@ var CanonEngine = class {
       mode: "retained",
       plan: null,
       forced: false,
-      sceneSeeds: prevGm ? interpretationsFor(this.campaign().interpretations, baseKey(prevGm))[0]?.sceneEntities || [] : [],
+      sceneSeeds: sceneWas.entities,
       reevalReasons,
       stagedNotes: lp?.notes || [],
       stagedHard: lp?.stagedHard,
@@ -52502,8 +52554,8 @@ var CanonEngine = class {
     return out;
   }
   /** 战斗分析 of this turn: what only the engine knows (the lorebook as this game has it, the Persona, the scene) for combat/judge.ts. */
-  async judge(index, profile2, userEntry, userInterp, prevGm, prevGmInterp, tick, signal, operationId) {
-    const places = uniq([...userInterp?.sceneEntities || [], ...prevGmInterp?.sceneEntities || []]).filter((id) => index.entityKind(id) === "place");
+  async judge(index, profile2, userEntry, userInterp, prevGm, scene, tick, signal, operationId) {
+    const places = uniq([...userInterp?.sceneEntities || [], ...scene.entities]).filter((id) => index.entityKind(id) === "place");
     const told = (userInterp?.records || []).filter((r) => r.kind === "user_assertion").map((r) => `established: ${r.summary.replace(/^User asserted: /, "")}`);
     return judgeFight({
       port: this.host.model,
@@ -52524,7 +52576,7 @@ var CanonEngine = class {
       // who is here: as the last reply left it, and whoever the player's message has with them (live: a friend the
       // player was out shopping with in the first message was nobody present, and could not step in)
       places,
-      present: uniq([...prevGmInterp?.present || [], ...(userInterp?.sceneEntities || []).filter((id) => index.entityKind(id) === "person")]),
+      present: uniq([...scene.present || [], ...(userInterp?.sceneEntities || []).filter((id) => index.entityKind(id) === "person")]),
       attempts: !this.campaign()?.godMode,
       settings: { maxDepth: this.settings.combatMaxDepth ?? DEFAULT_COMBAT.maxDepth, fullDepth: this.settings.combatFullDepth ?? DEFAULT_COMBAT.fullDepth, budgetChars: this.settings.combatBudgetChars ?? DEFAULT_COMBAT.budgetChars },
       signal,
@@ -52810,7 +52862,7 @@ var CanonEngine = class {
     const groups = prof ? recognitionGroups(index, prof.profile) : [];
     const asserted = this.assertedIn(a.userEntry);
     const keptThings = this.keptThingsIn(index, a.text, a.userEntry);
-    const evalPrompt = [PROMPTS.evaluate, pack2.frames.frames.size ? EVAL_FRAMES_NOTE : "", groups.length ? EVAL_GROUPS_NOTE : "", EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : "", this.campaign()?.godMode ? "" : EVAL_ATTEMPTS_NOTE, index.playerIds.length > 1 ? MANY_PCS_NOTE : ""].filter(Boolean).join("\n");
+    const evalPrompt = [PROMPTS.evaluate, pack2.frames.frames.size ? EVAL_FRAMES_NOTE : "", groups.length ? EVAL_GROUPS_NOTE : "", EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : "", this.campaign()?.godMode ? "" : EVAL_ATTEMPTS_NOTE, a.userEntry?.scene ? EVAL_SCENE_NOTE : "", index.playerIds.length > 1 ? MANY_PCS_NOTE : ""].filter(Boolean).join("\n");
     const evalInput = {
       mode: a.mode,
       candidate: a.text,
@@ -52820,6 +52872,7 @@ var CanonEngine = class {
       ...keptThings.length ? { kept_in_being: keptThings.map((k, i) => ({ n: i + 1, name: index.entityName(k.who), id: k.who, until: k.event.title })) } : {},
       ...a.userEntry && this.ooc(a.userEntry.text).ooc.length ? { player_ooc_instructions: this.ooc(a.userEntry.text).ooc } : {},
       current_time: { label: formatTick(tick, this.campaign()?.binding.originDate || null), day: Math.floor(tick / 1440), minute: tick % 1440 },
+      ...a.userEntry?.scene ? { scene_before: { ...a.userEntry.scene.place && index.entityExists(a.userEntry.scene.place) ? { place: { id: a.userEntry.scene.place, name: index.entityName(a.userEntry.scene.place) } } : {}, ...a.userEntry.scene.with ? { with: a.userEntry.scene.with.filter((id) => index.entityExists(id)).map((id) => ({ id, name: index.entityName(id) })) } : {} } } : {},
       ...a.mode !== "retained" ? this.horaeTimeHint() : {},
       ...(() => {
         const j = a.jumpTo ?? this.jumpOf(a.userEntry, tick);
@@ -52946,6 +52999,14 @@ var CanonEngine = class {
     gate.warnings.push(...told.warnings);
     gate.timeBound = this.settings.hostClock ? null : settled.bound;
     if (timeAsk) gate.asks.push(timeAsk);
+    const withBefore = a.userEntry?.scene?.with;
+    if (withBefore && Array.isArray(evaluation.present) && !evaluation.flashback && !a.leapTo) {
+      const was = withBefore.filter((id) => index.entityExists(id));
+      for (const id of gate.present) if (!was.includes(id) && !index.playerIds.includes(id)) gate.asks.push({ who: id, here: true, by: "reply" });
+      for (const id of was) if (!gate.present.includes(id)) gate.asks.push({ who: id, here: false, by: "reply" });
+    }
+    const placeBefore = a.userEntry?.scene?.place;
+    if (placeBefore && index.entityExists(placeBefore) && gate.places.length && !gate.places.includes(placeBefore) && !evaluation.flashback && !a.leapTo) gate.asks.push({ to: gate.places, by: "reply" });
     if (passesOver && a.mode === "draft" && !a.accept) gate.violations.push(passesOver);
     const c = this.campaign();
     const manifest = c ? {
@@ -53265,6 +53326,7 @@ var CanonEngine = class {
           return null;
         })();
         const prevGmInterp = prevGm ? interpretationsFor(c.interpretations, baseKey(prevGm))[0] : null;
+        const scene = this.sceneAt(userEntry, prevGmInterp, index);
         const privateScene = !!c.nsfwMode && !leapTo;
         if (privateScene) this.debugLog("turn", "NSFW mode: the world does not reach out to the player in this reply");
         let integrationFailed = false;
@@ -53306,11 +53368,11 @@ var CanonEngine = class {
         const horaeScene = this.host.sceneTracker?.status().scene;
         const horaeSceneIds = horaeScene ? uniq([horaeScene.location || "", ...horaeScene.characters || []].flatMap((n) => n ? index.whoIs(n) : [])) : [];
         const userRefs = userInterp?.refs || [];
-        const sceneSeeds = uniq([...prevGmInterp?.sceneEntities || [], ...horaeSceneIds, ...userInterp?.sceneEntities || []]);
+        const sceneSeeds = uniq([...scene.entities, ...horaeSceneIds, ...userInterp?.sceneEntities || []]);
         const retrieval = retrieve(rIndex, {
           refs: lastIsUser || op !== "normal" ? userRefs : [],
           claims: [],
-          sceneEntityIds: uniq([...prevGmInterp?.sceneEntities || [], ...horaeSceneIds]),
+          sceneEntityIds: uniq([...scene.entities, ...horaeSceneIds]),
           causalSeedEntityIds: userInterp?.sceneEntities || [],
           freeText: [userEntry?.text || "", prevGm ? prevGm.text.slice(-600) : ""],
           checkpointTick: cp
@@ -53320,7 +53382,8 @@ var CanonEngine = class {
         await this.judgeForeknowledge(companions, abort.signal, operationId);
         const chance = companions.filter((x) => !privateScene && !x.declined && c.foreknowledge?.[foreknowKey(x)]?.knows === false).map((x) => ({ eventId: x.event.id, personId: x.personId, lo: companionDue(x).at, loose: companionDue(x).loose, title: x.event.title, who: index.entityName(x.personId) }));
         const opps = legacy ? this.opportunities(index, clock).filter((o) => !eng.blockedBy({ eventId: o.id }, clock)) : [];
-        const sceneLabel = [horaeScene?.location ? `Location (${this.host.sceneTracker.name}, supporting): ${horaeScene.location}.` : "", horaeScene?.characters?.length ? `Present: ${horaeScene.characters.join(", ")}.` : "", horaeNote].filter(Boolean).join(" ");
+        const toldScene = scene.told ? `As the program running this game has it: ${[scene.told.place && scene.places.length ? `the scene is at ${rIndex.entityName(scene.places[0])}` : "", scene.told.with ? scene.present?.length ? `with the player character: ${scene.present.map((id) => rIndex.entityName(id)).join(", ")}, and nobody else` : "nobody is with the player character" : ""].filter(Boolean).join("; ")}.` : "";
+        const sceneLabel = [toldScene, horaeScene?.location ? `Location (${this.host.sceneTracker.name}, supporting): ${horaeScene.location}.` : "", horaeScene?.characters?.length ? `Present: ${horaeScene.characters.join(", ")}.` : "", horaeNote].filter(Boolean).join(" ");
         const packetArgs = {
           pack: pack2,
           index: rIndex,
@@ -53340,7 +53403,8 @@ var CanonEngine = class {
           leap: lp?.section,
           presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) + this.speaksForNote(rIndex, userEntry) : void 0,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : void 0,
-          present: prevGmInterp?.present || (horaeSceneIds.length ? horaeSceneIds : void 0),
+          present: scene.present || (horaeSceneIds.length ? horaeSceneIds : void 0),
+          days: this.days && !leapTo ? daysSection(this.days, { world: rIndex.pack, _state: rIndex.state, _index: rIndex }, rIndex, scene.present || [], uniq([...sceneSeeds, ...userEntry ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : []]), c.binding.originDate) || void 0 : void 0,
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
           // (a message that moves the scene leaves the last scene's people and places behind)
           recognition: prof ? recognitionSection(presentGroups(
@@ -53358,11 +53422,11 @@ var CanonEngine = class {
           worldLore: this.worldLoreSection(),
           minds: void 0,
           combat: void 0,
-          states: statesSection(rIndex, uniq([...prof ? [prof.profile.playerId, ...rIndex.playerIds.slice(1)] : [], ...prevGmInterp?.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]), (id) => this.fighterName(rIndex, prof?.profile ?? null, id), cp) || void 0
+          states: statesSection(rIndex, uniq([...prof ? [prof.profile.playerId, ...rIndex.playerIds.slice(1)] : [], ...scene.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]), (id) => this.fighterName(rIndex, prof?.profile ?? null, id), cp) || void 0
         };
         const turnCombat = await combatBeforeReply(rIndex, !leapTo && !continuing, async () => {
           this.setStatus("planning", "Judging the fight\u2026");
-          const r = await this.timeStep("fight", this.judge(rIndex, prof?.profile ?? null, userEntry, userInterp, prevGm, prevGmInterp, jumpTo ?? cp, abort.signal, operationId));
+          const r = await this.timeStep("fight", this.judge(rIndex, prof?.profile ?? null, userEntry, userInterp, prevGm, scene, jumpTo ?? cp, abort.signal, operationId));
           this.checkFences(fences, excludeLast);
           return r;
         }, (id) => this.fighterName(rIndex, prof?.profile ?? null, id));
@@ -53370,7 +53434,7 @@ var CanonEngine = class {
         const combatFailed = turnCombat.failed !== null;
         if (turnCombat.failed) this.rejects.push(`combat: the fight was not judged this turn (${turnCombat.failed})`);
         packetArgs.combat = turnCombat.section ?? void 0;
-        const settingOwners = uniq([...rIndex.playerIds, ...prevGmInterp?.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]);
+        const settingOwners = uniq([...rIndex.playerIds, ...scene.present || [], ...sceneSeeds, ...fightNow(rIndex.state).participants]);
         const settingCarried = jumpTo != null || leapTo ? [] : inPlayAfter2(prevGmInterp?.setting, this.settings.settingCarryTurns);
         const inPlay = !leapTo && this.settings.settingInPlay !== false ? settingInPlay(rIndex, { texts: userEntry ? [this.ooc(userEntry.text).story] : [], owners: settingOwners, actors: rIndex.playerIds, carried: settingCarried, touched: userInterp?.touched, unmeant: userInterp?.unmeant, settings: { budgetChars: this.settings.settingBudgetChars, namedMax: this.settings.settingNamedMax } }) : null;
         const settingRead = inPlay?.read ?? null;
@@ -53380,14 +53444,14 @@ var CanonEngine = class {
           index: rIndex,
           tick: jumpTo ?? cp,
           playerId: prof.profile.playerId,
-          places: (Array.isArray(userInterp?.sceneGroups) ? userInterp.sceneEntities : prevGmInterp?.places?.length ? prevGmInterp.places : horaeSceneIds).filter((x) => rIndex.entityExists(x) && rIndex.entityKind(x) === "place"),
+          places: (Array.isArray(userInterp?.sceneGroups) && !scene.told?.place ? userInterp.sceneEntities : scene.places.length ? scene.places : horaeSceneIds).filter((x) => rIndex.entityExists(x) && rIndex.entityKind(x) === "place"),
           orgs: playerOrgs(rIndex, prof.profile, cp).filter(isIn).map((o) => o.id),
           dangers: { on: this.settings.dangers !== false, level: this.settings.dangerLevel || "medium" },
           seed: c.sessionId
         }) : null;
         packetArgs.hostile = hostile ? hostileSection(rIndex, hostile, { name: prof.profile.personaName || rIndex.entityName(prof.profile.playerId), looks: [prof.profile.publicIdentity, prof.profile.summary].filter(Boolean).join("; ").slice(0, 400) }) : void 0;
         packetArgs.words = c.godMode ? GOD_WORDS : attemptsSection(rIndex, leapTo ? [] : uniq([
-          ...prevGmInterp?.present || [],
+          ...scene.present || [],
           ...sceneSeeds,
           ...fightNow(rIndex.state).participants,
           ...fresh ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : []
@@ -53464,7 +53528,7 @@ var CanonEngine = class {
               operationId,
               facts: review.facts,
               log: (l) => this.debugLog("task", l),
-              companions: (prevGmInterp?.present || []).filter((id) => review.gate.present.includes(id))
+              companions: (scene.present || []).filter((id) => review.gate.present.includes(id))
             });
             adjTo = end.lo;
             this.checkFences(fences, excludeLast);
@@ -53522,7 +53586,7 @@ var CanonEngine = class {
             shown.forEach((a, k) => {
               if (!rulings[k] || rulings[k].ok !== false) return;
               const why = String(rulings[k].why || "it is not possible as things stand").slice(0, 300);
-              violations.push("time" in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
+              violations.push("to" in a ? `The reply takes the player character to ${rIndex.entityName(a.to[0])}, and it cannot: ${why}. The player character is still ${scene.places.length ? `at ${rIndex.entityName(scene.places[0])}` : "where the scene is"} when this reply ends: they may set out, and the reply ends there.` : "who" in a ? a.here ? `The reply brings ${rIndex.entityName(a.who)} to the player character, and it cannot: ${why}. ${rIndex.entityName(a.who)} does not come into this reply.` : `The reply has ${rIndex.entityName(a.who)} leave the player character, and it cannot: ${why}. ${rIndex.entityName(a.who)} stays where the scene is.` : "time" in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
             });
           }
           trace.attempts.push({
