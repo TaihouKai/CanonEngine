@@ -8,7 +8,7 @@ import { effectTarget, effectToDelta } from '../game/effects';
 import { sceneRoot } from './scenes';
 import { loadPinnedPack, validatePack, validatePackText, type LoadedPack, type LintIssue } from '../game/pack';
 import { renderSummary, type EventSummary } from '../game/summary';
-import { buildBootstrap, causeOf, eventsOfNow, isDue, kept, pendingHard, forcedCompletion, linkedCompletion, focusedLive, type Kept } from '../game/schedule';
+import { buildBootstrap, causeOf, eventsOfNow, isDue, kept, ends, preempts, pendingHard, forcedCompletion, linkedCompletion, focusedLive, type Kept } from '../game/schedule';
 import { loreOverrideMap, overlayPack, searchTerms, termsFor, textHash, worldBatches, worldItems, worldResults, type WorldAddition, type WorldChange, type WorldCheckOut, type WorldOverride, type WorldSettings } from './worldset';
 import { GameIndex } from '../game/game-index';
 import type { WorldState } from '../game/ledger';
@@ -267,6 +267,13 @@ const ORG_STANDING_ZH = { member: '成员', joined_in_play: '成员（剧情中�
 const ORG_STANDING_EN = { member: 'member', joined_in_play: 'member (joined in play)', left_in_play: 'left (in play)', not_joined_yet: 'not joined yet', former: 'former member' } as const;
 
 type Foreknown = NonNullable<CampaignData['foreknowledge']>[string];
+/** What the pack says of someone in an event's cast about knowing of it beforehand (CastMember.foreknown), as a
+ *  judgement; undefined when the pack does not say. */
+export function castForeknown(ev: import('../game/types').PackEvent | undefined, who: Id): Foreknown | undefined {
+  const m = ev?.cast?.find((c) => c.entity_id === who);
+  if (!m?.foreknown) return undefined;
+  return m.foreknown === 'none' ? { knows: false, how: '' } : { knows: true, how: m.role, ahead: m.foreknown };
+}
 /** A judgement that can be used: one made before "from how long before" was asked is asked again. */
 const judged = (f: Foreknown | undefined): boolean => !!f && (!f.knows || !!f.ahead);
 /** Whether someone knows now of an event they are at, `gap` before it starts: what stands days ahead, always; what
@@ -758,14 +765,13 @@ export class CanonEngine {
       const fixed = Number.isFinite(from) && to > from ? this.fixedAt(index, input.who, from, to) : null;
       // (checks who and the span, and gives what the ledger has them undertake then)
       const all = arrange.held(world, { who: input.who, from, to, commitments: fixed ? [{ ...fixed, place: (fixed as Commitment).place ?? null, firm: true }] : [] });
-      const key = fixed ? `${fixed.id.replace(/^event:/, '')}|${input.who}` : '';
       const ev = fixed && index.pack.events.get(fixed.id.replace(/^event:/, ''));
-      if (fixed && ev && !judged(c.foreknowledge?.[key])) {
+      if (fixed && ev && !judged(this.foreknown(index, ev.id, input.who))) {
         await this.judgeForeknowledge([{ personId: input.who, event: ev, lo: fixed.from, hi: fixed.to, exact: true, declined: false }], new AbortController().signal, 'held');
-        if (!judged(c.foreknowledge?.[key])) throw new EngineError('provider_failure', `Whether ${index.entityName(input.who)} knows beforehand of "${ev.title}" could not be judged (${this.rejects.at(-1) || 'no answer'}); ask again.`);
+        if (!judged(this.foreknown(index, ev.id, input.who))) throw new EngineError('provider_failure', `Whether ${index.entityName(input.who)} knows beforehand of "${ev.title}" could not be judged (${this.rejects.at(-1) || 'no answer'}); ask again.`);
         await this.host.save();
       }
-      return all.map((h) => ({ ...h, known: h.firm && h.id === fixed?.id ? knownBy(c.foreknowledge?.[key], h.from - now, index.pack.calendar) : true }));
+      return all.map((h) => ({ ...h, known: h.firm && h.id === fixed?.id ? knownBy(this.foreknown(index, fixed.id.replace(/^event:/, ''), input.who), h.from - now, index.pack.calendar) : true }));
     });
   }
 
@@ -825,19 +831,47 @@ export class CanonEngine {
       if (this.host.readTranscript().some((e) => e.role === 'host' && e.messageId === input.id)) return { taken: false, now };
       // checked against the game as it stands before anything is added
       const records = establishedRecords({ index: 0, messageId: input.id, variantId: '', contentHash: '', role: 'host', name: '', text: '', entries: input.entries }, cur.replay.state, cur.index.pack);
-      // what the story still needs is kept from the program's own simulation as from a reply (gate.ts): with the
-      // player's acts taken as attempts, nobody a fixed event to come needs is dead before it
-      if (!this.campaign()?.godMode) {
-        const needed = new Map(kept(cur.index.pack, cur.replay.state, now, cur.index.playerIds).filter((k) => k.as === 'alive').map((k) => [k.who, k]));
-        for (const r of records) for (const d of r.factsSetOrUnset || []) {
-          const k = d.op === 'set' && d.predicate === 'alive' && d.value === false ? needed.get(d.entity_id) : undefined;
-          if (k) throw new EngineError('story_needs', `${cur.index.entityName(k.who)} cannot be dead now: the fixed event "${k.event.title}" (${formatTick(k.lo)}) still needs them alive. Nothing was established.`, { id: k.who, as: k.as, event: k.event.id, title: k.event.title, from: k.lo, until: k.hi });
-        }
-      }
+      this.refuseEstablished(records, cur.index, cur.replay.state, now);
       await this.appendEntry({ role: 'host', id: input.id, entries: input.entries });
       await this.reconcileInner('establish', { allowModel: false });
       return { taken: true, now };
     });
+  }
+
+  /** What a program may not establish, checked against the game as it stands before anything is added. These are
+   *  the world's rules, and a reply is held to the same ones (gate.ts), by the same functions where code decides:
+   *  - nobody who is dead acts or undertakes anything (their `alive` fact is false at the entry's time: as the game
+   *    stands, or by an entry before it in this batch). A world whose dead still act does not call them dead;
+   *  - what a fixed event near at hand brings about comes about by that event, and by nothing before it (preempts);
+   *  - with god mode off, what the story still needs is not ended: nobody a fixed event to come needs dies, and no
+   *    thing it is about ceases to exist (ends). */
+  private refuseEstablished(records: RecordDraft[], index: GameIndex, state: WorldState, now: number): void {
+    const pack = index.pack, name = (id: Id) => (index.entityExists(id) ? index.entityName(id) : id);
+    const set = new Map<Id, { alive: boolean; at: number }>();
+    const dead = (id: Id, tick: number): boolean => {
+      const own = set.get(id);
+      if (own && own.at <= tick) return !own.alive;
+      const f = factAt(state, id, 'alive', { tick });
+      return f.known && f.value === false;
+    };
+    for (const r of records) {
+      const doers = uniq([...(r.occurrences || []).flatMap((o) => o.actors), ...(r.consequences || []).filter((c) => !c.over).flatMap((c) => c.by)]);
+      const gone = doers.find((id) => dead(id, r.storyTime.lo));
+      if (gone) throw new EngineError('contradiction', `${name(gone)} is dead at that time (${formatTick(r.storyTime.lo)}), and an entry has them act or undertake something ("${r.summary}"). Nothing was established.`, { id: gone, predicate: 'alive', at: r.storyTime.lo });
+      for (const d of r.factsSetOrUnset || []) if (d.op === 'set' && d.predicate === 'alive' && typeof d.value === 'boolean') set.set(d.entity_id, { alive: d.value, at: r.storyTime.lo });
+    }
+    for (const r of records) for (const d of r.factsSetOrUnset || []) {
+      const c = preempts(pack, state, d, r.storyTime.hi);
+      if (c) throw new EngineError('story_needs', `${name(d.entity_id)}.${d.predicate} becomes so by the fixed event "${c.event.title}" (${formatTick(c.lo)}), and by nothing before it. Nothing was established.`, { id: d.entity_id, as: 'outcome', predicate: d.predicate, event: c.event.id, title: c.event.title, from: c.lo, until: c.hi });
+    }
+    if (this.campaign()?.godMode) return;
+    const needed = kept(pack, state, now, index.playerIds);
+    for (const r of records) for (const d of r.factsSetOrUnset || []) {
+      const k = ends(needed, d);
+      if (k) throw new EngineError('story_needs', k.as === 'alive'
+        ? `${name(k.who)} cannot be dead now: the fixed event "${k.event.title}" (${formatTick(k.lo)}) still needs them alive. Nothing was established.`
+        : `${name(k.who)} cannot cease to exist now: the fixed event "${k.event.title}" (${formatTick(k.lo)}) is still about it. Nothing was established.`, { id: k.who, as: k.as, event: k.event.id, title: k.event.title, from: k.lo, until: k.hi });
+    }
   }
 
   /** Time moves to `to`, or less far: to the first thing within the stretch that the world has for a player
@@ -1385,7 +1419,7 @@ export class CanonEngine {
   private elsewhere(index: GameIndex, tick: number): Elsewhere {
     return (who, from, to) => {
       const h = this.fixedAt(index, who, from, to);
-      if (h) return { what: h.what, from: h.from, to: h.to, known: knownBy(this.campaign()?.foreknowledge?.[`${h.id.replace(/^event:/, '')}|${who}`], h.from - tick, index.pack.calendar) };
+      if (h) return { what: h.what, from: h.from, to: h.to, known: knownBy(this.foreknown(index, h.id.replace(/^event:/, ''), who), h.from - tick, index.pack.calendar) };
       const w = wasAt(index, who, from, to);
       return w ? { what: w.what, from: w.from, to: w.to, known: true } : null;
     };
@@ -1401,7 +1435,7 @@ export class CanonEngine {
     for (const t of arrangedTimes(read, { calendar: index.pack.calendar, from: index.state.clock.lo })) for (const who of t.who) {
       const h = this.fixedAt(index, who, t.at, t.until);
       const ev = h && index.pack.events.get(h.id.replace(/^event:/, ''));
-      if (!ev || judged(c.foreknowledge?.[`${ev.id}|${who}`]) || todo.some((x) => x.event.id === ev.id && x.personId === who)) continue;
+      if (!ev || judged(this.foreknown(index, ev.id, who)) || todo.some((x) => x.event.id === ev.id && x.personId === who)) continue;
       todo.push({ personId: who, event: ev, lo: h.from, hi: h.to, exact: true, declined: false });
     }
     if (todo.length) await this.judgeForeknowledge(todo, signal ?? new AbortController().signal, operationId);
@@ -1414,7 +1448,7 @@ export class CanonEngine {
       proposedBefore: proposedBefore || [],
       // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
       // the hour comes the event has them — missedRecords then says who did not come, and why)
-      held: (who, from, to) => { const h = this.fixedAt(index, who, from, to); return h && knownBy(this.campaign()?.foreknowledge?.[`${h.id.replace(/^event:/, '')}|${who}`], h.from - index.state.clock.lo, index.pack.calendar) ? h : null; },
+      held: (who, from, to) => { const h = this.fixedAt(index, who, from, to); return h && knownBy(this.foreknown(index, h.id.replace(/^event:/, ''), who), h.from - index.state.clock.lo, index.pack.calendar) ? h : null; },
       away: (who, from, to) => wasAt(index, who, from, to),
       // (at: the time the reply is written for — where the player's message moved it to)
       absent: new Set(arrangementsNow(index).filter((x) => notComing(x, at, index.pack.calendar.scene, this.elsewhere(index, at)).some((n) => n.due)).map((x) => x.id)),
@@ -1612,8 +1646,14 @@ export class CanonEngine {
     }
   }
 
+  /** Whether someone knows beforehand of an event they are at, and from how long before: what the pack says of
+   *  them in the event's cast, else what was judged for this game (judgeForeknowledge); undefined: not known yet. */
+  private foreknown(index: GameIndex, eventId: Id, who: Id): Foreknown | undefined {
+    return castForeknown(index.pack.events.get(eventId), who) ?? this.campaign()?.foreknowledge?.[`${eventId}|${who}`];
+  }
+
   /** Whether people know the canon events they are at in advance, and from how long before: asked once per (event,
-   *  person) and kept; without an answer the GM gets both cases. */
+   *  person) the pack does not speak of (foreknown), and kept; without an answer the GM gets both cases. */
   private async judgeForeknowledge(list: import('./integration').CompanionEvent[], signal: AbortSignal, operationId: string): Promise<void> {
     const c = this.campaign();
     if (!c || !list.length) return;
@@ -1624,7 +1664,7 @@ export class CanonEngine {
     await m?.asking('foreknow', PROMPTS.foreknow);
     const keyOf = (x: (typeof list)[number]) => memoKey('foreknow', PROMPTS.foreknow, pairOf(x));
     const todo: typeof list = [];
-    for (const x of list.filter((y) => !judged(c.foreknowledge?.[foreknowKey(y)]))) {
+    for (const x of list.filter((y) => !judged(this.foreknown(index, y.event.id, y.personId)))) {
       const got = m ? await m.get<Foreknown>(keyOf(x)) : undefined;
       if (got) (c.foreknowledge ||= {})[foreknowKey(x)] = got;
       else todo.push(x);
@@ -2366,7 +2406,7 @@ export class CanonEngine {
         const legacy = (!prof || integrationFailed) && !privateScene;
         const companions = leapTo ? [] : companionEvents(index, uniq([...sceneSeeds, ...horaeSceneIds]), prof?.profile.playerId ?? null, ctxClock);
         await this.judgeForeknowledge(companions, abort.signal, operationId);
-        const chance: GateInput['chanceCompanions'] = companions.filter((x) => !privateScene && !x.declined && c.foreknowledge?.[foreknowKey(x)]?.knows === false)
+        const chance: GateInput['chanceCompanions'] = companions.filter((x) => !privateScene && !x.declined && this.foreknown(index, x.event.id, x.personId)?.knows === false)
           .map((x) => ({ eventId: x.event.id, personId: x.personId, lo: companionDue(x).at, loose: companionDue(x).loose, title: x.event.title, who: index.entityName(x.personId) }));
         const opps = legacy ? this.opportunities(index, clock).filter((o) => !eng.blockedBy({ eventId: o.id }, clock)) : [];
         const toldScene = scene.told ? `As the program running this game has it: ${[scene.told.place && scene.places.length ? `the scene is at ${rIndex.entityName(scene.places[0])}${rIndex.placesAround(scene.places[0]).map((p) => `, in ${rIndex.entityName(p)}`).join('')}` : '', scene.told.with ? (scene.present?.length ? `with the player character: ${scene.present.map((id) => rIndex.entityName(id)).join(', ')}, and nobody else` : 'nobody is with the player character') : ''].filter(Boolean).join('; ')}.` : '';
@@ -2388,7 +2428,7 @@ export class CanonEngine {
             Array.isArray(userInterp?.sceneGroups) ? userInterp!.sceneEntities : uniq([...sceneSeeds, ...horaeSceneIds]),
             (userInterp?.sceneGroups ?? prevGmInterp?.sceneGroups) || [])) || undefined : undefined,
           decisions: decisionsSection(eng.lines(clock)) || undefined,
-          companions: companionSection(index, companions, c.foreknowledge || {}, ctxClock, c.binding.originDate, causeOf) || undefined,
+          companions: companionSection(index, companions, Object.fromEntries(companions.flatMap((x) => { const f = this.foreknown(index, x.event.id, x.personId); return f ? [[foreknowKey(x), f]] : []; })), ctxClock, c.binding.originDate, causeOf) || undefined,
           reaction: offered ? worldReactionSection(index, offered, c.binding.originDate) : undefined,
           requiredContacts: requiredSection(index, required, c.binding.originDate) || undefined,
           privateScene: privateScene ? NSFW_SECTION : undefined,

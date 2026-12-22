@@ -20,7 +20,7 @@ and compare (`tests/unit/runtime-api.test.ts`, RA8).
 | `answers.mjs` | Written answers in place of a model, so that the run costs nothing and never changes. |
 | `expected.txt` | What the program prints with the written answers. |
 
-## The ten paths
+## The eleven paths
 
 1. **A day and a half with nobody writing.** The program moves time and locks and opens its gate; the story's own event
    is settled on the way. No model is asked anything.
@@ -70,6 +70,14 @@ and compare (`tests/unit/runtime-api.test.ts`, RA8).
       not among what she is offered, so there is nothing to choose, and she says why.
     - *Sora* is free then: she is offered both, chooses, says her line, and the program establishes the meeting. At
       18:20 Rei is at the Lantern Night and Sora on her way to the bakery.
+11. **The player character is held to her word, and the program to the world's rules.**
+    - Yui tells Ms. Arai she will bring the storeroom key back at eight. That is an arrangement by her (in a reply
+      the game reads it from the player's own words; here the program establishes it). Nobody acts it out for her:
+      time stops when it comes due, and when it runs out without her the game writes down that she did not come.
+      Ms. Arai knows it.
+    - What the program establishes is what happened, by its word. Three things are refused all the same, by the
+      rules a reply is held to: what a fixed event brings about, before that event (`story_needs`); the end of a
+      thing a fixed event is about (`story_needs`); and anything done by someone who is dead (`contradiction`).
 
 ## With a real model
 
@@ -97,7 +105,8 @@ numbers; without that list a model put the Thursday on the Friday every time. A 
 | What code decides: settling the story's events, what stops time, asks and rulings, what a fact is after each step, where everyone is | yes, exactly | yes |
 | What code decides about an arrangement: whether it can stand (a double booking, a fixed event's cast, the program's rule), whose day it changes, that it took place or was missed | yes, exactly | yes |
 | What has someone at a time (`held`), and which options are open to them | yes, exactly | yes |
-| Whether someone knows beforehand of a fixed event they are in | no: the answer is written | yes: asked once for a person and an event, then kept |
+| Whether someone knows beforehand of a fixed event they are in | yes, exactly: the pack says it (`foreknown` in the event's cast) | yes: the pack says it, nothing is asked |
+| What a program may not establish (a fixed event's outcome before its time, the end of what the story needs, the dead acting), and what a player character undertook and did not keep | yes, exactly | yes |
 | Whether a reply's words are an agreement at all ("fine, five" against "what for?") | no: the answers are written | yes; measured on fixed texts in two languages at low and high temperature |
 | Which day a named day is ("Thursday", "the day after tomorrow") | no: the answers are written | yes; measured the same way, with the list of the coming days the engine gives |
 | How a model reads free text, and what people decide to do | no: the answers are written | yes, and it varies from run to run |

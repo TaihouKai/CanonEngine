@@ -200,6 +200,55 @@ describe('a game driven by a program', () => {
     expect(query.fact(x.w(), 'hall', 'held').value).toBe(true);
   });
 
+  it('RA10 the world\'s rules hold for a program\'s own entries as for a reply: a fixed event\'s outcome comes about by that event, a thing it is about is not ended before it, and the dead do not act', async () => {
+    // Wednesday morning: the blackout (fixed, Wednesday 20:10) takes the school's power
+    const x = await begun({}, tick(2, 9, 0));
+    const facts = (id: string, entity: string, predicate: string, set: boolean) => ({ id, entries: [{ type: 'facts' as const, note: id, changes: [{ entity, predicate, set }] }] });
+    const early = await x.g.establish(facts('dark', 'school', 'power', false)).catch((e) => e);
+    expect(early).toMatchObject({ kind: 'story_needs', details: { id: 'school', as: 'outcome', predicate: 'power', event: 'blackout', from: tick(2, 20, 10) } });
+    expect(early.message).toMatch(/Linden Hall\.power becomes so by the fixed event "The storm takes the power" \(D2 20:10\), and by nothing before it\. Nothing was established\./);
+    expect(x.g.record().some((e) => e.role === 'host')).toBe(false);
+    // the value that already holds is no change; another fact of the school is the program's own
+    expect((await x.g.establish(facts('lit', 'school', 'power', true))).taken).toBe(true);
+    // the event brings it about: time passes over it, and afterwards the fact is the program's again
+    const thu = await x.g.advance({ id: 'thu', to: tick(3, 9, 0) });
+    expect(thu.settled.find((e) => e.event === 'blackout')).toMatchObject({ disposition: 'occurred' });
+    expect((await x.g.establish(facts('out-again', 'school', 'power', false))).taken).toBe(true);
+    // ---- the hall the Lantern Night is held in ----
+    expect(x.g.needs().map((n) => [n.id, n.as])).toEqual([['rei', 'alive'], ['hall', 'being']]);
+    const gone = await x.g.establish(facts('fire', 'hall', 'exists', false)).catch((e) => e);
+    expect(gone).toMatchObject({ kind: 'story_needs', details: { id: 'hall', as: 'being', event: 'lantern-night', from: tick(4, 18, 0) } });
+    expect(gone.message).toMatch(/The assembly hall cannot cease to exist now: the fixed event "The Lantern Night" \(D4 18:00\) is still about it/i);
+    expect(query.fact(x.w(), 'hall', 'exists').value).not.toBe(false);
+    // harm short of that is the program's to establish
+    expect((await x.g.establish({ id: 'smoke', entries: [{ type: 'state', who: 'hall', text: 'the stage curtain is scorched' }] })).taken).toBe(true);
+    // ---- the dead do not act ----
+    expect((await x.g.establish(facts('tobe-dies', 'tobe', 'alive', false))).taken).toBe(true);
+    const acts = await x.g.establish({ id: 'ghost', entries: [{ type: 'event', at: tick(3, 9, 0), title: 'Mr. Tobe locks the gate', actors: ['tobe'], places: ['gate'] }] }).catch((e) => e);
+    expect(acts).toMatchObject({ kind: 'contradiction', details: { id: 'tobe', predicate: 'alive' } });
+    expect(acts.message).toMatch(/Mr\. Tobe is dead at that time \(D3 09:00\), and an entry has them act or undertake something \("Mr\. Tobe locks the gate"\)/);
+    await expect(x.g.establish({ id: 'ghost-2', entries: [{ type: 'consequence', id: 'round', what: 'Mr. Tobe makes his round', by: ['tobe'], to: ['gate'], comes: tick(3, 20, 0) }] })).rejects.toMatchObject({ kind: 'contradiction' });
+    // what is done to them is another matter, and so is what they did before they died
+    expect((await x.g.establish({ id: 'burial', entries: [{ type: 'event', at: tick(3, 9, 0), title: 'Ms. Arai finds Mr. Tobe', actors: ['arai'], affected: ['tobe'] }] })).taken).toBe(true);
+    expect((await x.g.establish({ id: 'before', entries: [{ type: 'event', at: tick(2, 22, 0), title: 'Mr. Tobe locked the gate on Wednesday night', actors: ['tobe'], places: ['gate'] }] })).taken).toBe(true);
+    // within one batch: someone dies in what they do (taken), and does nothing after it (refused, nothing of the batch added)
+    const n = x.g.record().length;
+    await expect(x.g.establish({ id: 'batch', entries: [
+      { type: 'event', at: tick(3, 9, 0), title: 'Sora falls from the mill roof', actors: ['sora'], changes: [{ entity: 'sora', predicate: 'alive', set: false }] },
+      { type: 'event', at: tick(3, 9, 0), title: 'Sora walks home', actors: ['sora'] }] })).rejects.toMatchObject({ kind: 'contradiction', details: { id: 'sora' } });
+    expect(x.g.record()).toHaveLength(n);
+    expect(query.fact(x.w(), 'sora', 'alive').value).not.toBe(false);
+    expect((await x.g.establish({ id: 'fall', entries: [{ type: 'event', at: tick(3, 9, 0), title: 'Sora falls from the mill roof', actors: ['sora'], changes: [{ entity: 'sora', predicate: 'alive', set: false }] }] })).taken).toBe(true);
+    // a world whose dead come back says so: alive again, they act
+    expect((await x.g.establish({ id: 'back-up', entries: [{ type: 'facts', note: 'Sora was only stunned', changes: [{ entity: 'sora', predicate: 'alive', set: true }] }, { type: 'event', at: tick(3, 9, 0), title: 'Sora sits up', actors: ['sora'] }] })).taken).toBe(true);
+    // god mode on: the story is not kept (the hall can go), but an outcome still comes about by its event, and the dead still do not act
+    await x.g.godMode(true);
+    await expect(x.g.establish({ id: 'ghost-3', entries: [{ type: 'event', at: tick(3, 9, 0), title: 'Mr. Tobe opens the gate', actors: ['tobe'] }] })).rejects.toMatchObject({ kind: 'contradiction' });
+    await expect(x.g.establish(facts('held-early', 'hall', 'held', true))).rejects.toMatchObject({ kind: 'story_needs', details: { as: 'outcome', event: 'lantern-night' } });
+    expect((await x.g.establish(facts('fire', 'hall', 'exists', false))).taken).toBe(true);
+    expect(x.g.needs().map((n) => n.id)).toEqual(['rei']);
+  });
+
   it('RA8 the example program (examples/runtime-host) runs on the built file and prints what it is said to print', () => {
     execFileSync(process.execPath, ['scripts/build-core.mjs'], { cwd: ROOT });
     const out = execFileSync(process.execPath, ['examples/runtime-host/host.mjs'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, MODEL_URL: '' } });

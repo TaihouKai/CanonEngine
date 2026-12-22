@@ -5,16 +5,22 @@
 // is with, and the place; comes, lapses), which is what the days of the world's people keep to and what stops time
 // for a player character. Whether one with a player character took place is decided by code: its people were
 // together in its time (met), or its time ran out without that (an occurrence: they waited, nobody came).
-import { type Id, type Occurrence, type StoryTime, type Calendar, comingAt, dayNamed, newId, quoteInText, sha256, toTick, uniq, fromTick } from '../kernel';
+// A player character is held to their word like anyone: what they undertake themselves for someone of the world, in
+// the player's own words, is an arrangement by them. Nobody acts it out for them and nothing keeps them from
+// undertaking two things for one hour; but when its time runs out without their having come to those it was for,
+// code writes down that they did not, and those people know it.
+import { type Id, type Occurrence, type StoryTime, type Calendar, comingAt, dayNamed, factAt, newId, quoteInText, sha256, toTick, uniq, fromTick } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import type { RecordDraft } from '../runtime/types';
 
 /** The review's part (evaluate): each thing proposed for a later time with how the one asked answers in the reply
  *  (only a yes is taken: asked to say which, the reviewer tells a question back from a yes; asked only for what was
  *  arranged, it returned the player character's request as arranged, 16 of 18 times measured), and what a reply does
- *  to an arrangement that stands. */
+ *  to an arrangement that stands. own: what a player character undertakes themselves, where nobody is asked (told to
+ *  write it as a yes, the reviewer found it 8 times of 8 and answered "open" 4 times of them, the other having said
+ *  no yes: an answer of its own is what fits). */
 export interface ArrangementsEvalOut {
-  arrangements?: { id?: string | null; status?: 'made' | 'changed' | 'called_off'; answer?: 'yes' | 'no' | 'open'; who?: string[]; with?: string[]; what?: string; place?: string | null;
+  arrangements?: { id?: string | null; status?: 'made' | 'changed' | 'called_off'; answer?: 'yes' | 'no' | 'open' | 'own'; who?: string[]; with?: string[]; what?: string; place?: string | null;
     /** the day of the week the words name for it ("" none): code looks the day up by it */
     on?: string | null;
     at?: { day: number; minute: number } | null; until?: { day: number; minute: number } | null; quote?: string }[];
@@ -137,31 +143,48 @@ export type Away = (who: Id, from: number, to: number) => { what: string } | nul
  *  together: for each, what happened instead, as an occurrence those concerned know of. The one who undertook it
  *  kept to it and the player character did not come; unless the original story had them elsewhere at that time
  *  (`away`: a fixed event nobody saw coming took them): then they are the one who did not come, and it says why.
+ *  One a player character undertook themselves: they did not come to those it was for (not counting one who was
+ *  dead by then, or whom the original story had elsewhere: nobody was let down there).
  *  Decided by code: no reply has to tell it. `index`: the world with what happened in that time already in it. */
 export function missedRecords(index: GameIndex, from: number, to: number, when: (tick: number) => string, skip: ReadonlySet<string> = new Set(), away?: Away): RecordDraft[] {
   const players = new Set(index.playerIds), name = (id: Id) => index.entityName(id);
+  const dead = (id: Id, tick: number) => { const f = factAt(index.state, id, 'alive', { tick }); return f.known && f.value === false; };
   const out: RecordDraft[] = [];
   for (const a of arrangementsNow(index, from)) {
     if (a.met || skip.has(a.id) || a.lapses === undefined || a.lapses > to || a.comes >= a.lapses) continue;
     // it still stood when its time ran out: one whose people died on the way did not wait (the index holds what
     // the world did within the time crossed)
     if (!arrangementsNow(index, a.lapses - 1).some((x) => x.id === a.id)) continue;
-    const absent = a.to.filter((x) => players.has(x));
+    const absent = uniq([...a.by, ...a.to]).filter((x) => players.has(x));
     if (!absent.length) continue;
-    const people = uniq([...a.by, ...a.to.filter((x) => x !== a.place)]);
     const st: StoryTime = { lo: a.comes, hi: a.lapses, precision: 'minute' };
     const id = `missed:${a.id}:${a.comes}`;
-    const taken = a.by.map((p) => ({ p, at: away?.(p, a.comes, a.lapses!) ?? null })).filter((x) => x.at), kept = a.by.filter((p) => !taken.some((x) => x.p === p));
-    const why = taken.map((x) => `${name(x.p)} did not come: at that time ${name(x.p)} was at "${x.at!.what}".`).join(' ');
-    const title = kept.length ? `${kept.map(name).join(', ')} waited; ${absent.map(name).join(', ')} did not come` : `${a.by.map(name).join(', ')} did not come: ${a.what}`;
+    const doers = a.by.filter((p) => !players.has(p));
+    let people: Id[], title: string, occ: Omit<Occurrence, 'visibility'>;
+    const rest = { locations: a.place ? [a.place] : [], time: st, outcome: [], causes: [], refPhrases: [], origin: 'offscreen' as const };
+    if (!doers.length) {
+      const lapses = a.lapses;
+      // (as with one they waited for: it is told as what happened to the people of the world, who were there for it)
+      const let_down = a.to.filter((x) => x !== a.place && !players.has(x) && index.entityExists(x) && index.entityKind(x) === 'person' && !dead(x, lapses - 1) && !away?.(x, a.comes, lapses));
+      if (!let_down.length) continue;
+      const them = absent.map(name).join(', '), those = let_down.map(name).join(', ');
+      people = uniq([...absent, ...let_down]);
+      title = `${them} did not keep to it: ${a.what}`;
+      occ = { occurrenceId: id, title, account: `${them} had undertaken, for ${those}: ${a.what} (${when(a.comes)}). Until ${when(lapses)} ${them} did not come to ${those}, and sent no word.`, actors: let_down, affected: absent, ...rest };
+    } else {
+      people = uniq([...a.by, ...a.to.filter((x) => x !== a.place)]);
+      const taken = doers.map((p) => ({ p, at: away?.(p, a.comes, a.lapses!) ?? null })).filter((x) => x.at), kept = doers.filter((p) => !taken.some((x) => x.p === p));
+      const why = taken.map((x) => `${name(x.p)} did not come: at that time ${name(x.p)} was at "${x.at!.what}".`).join(' ');
+      title = kept.length ? `${kept.map(name).join(', ')} waited; ${absent.map(name).join(', ')} did not come` : `${doers.map(name).join(', ')} did not come: ${a.what}`;
+      occ = {
+        occurrenceId: id, title, account: kept.length
+          ? `It was arranged: ${a.what} (${when(a.comes)}). ${kept.map(name).join(', ')} kept to it${a.place ? ` at ${name(a.place)}` : ''} until ${when(a.lapses)}; ${absent.map(name).join(', ')} did not come, and sent no word.${why ? ` ${why}` : ''}`
+          : `It was arranged: ${a.what} (${when(a.comes)}). It did not take place. ${why} ${doers.map(name).join(', ')} sent no word beforehand.`,
+        actors: kept.length ? kept : doers, affected: absent, ...rest,
+      };
+    }
     const visibility = { mode: 'restricted' as const, knower_ids: people };
-    const occ: Occurrence = {
-      occurrenceId: id, title, account: kept.length
-        ? `It was arranged: ${a.what} (${when(a.comes)}). ${kept.map(name).join(', ')} kept to it${a.place ? ` at ${name(a.place)}` : ''} until ${when(a.lapses)}; ${absent.map(name).join(', ')} did not come, and sent no word.${why ? ` ${why}` : ''}`
-        : `It was arranged: ${a.what} (${when(a.comes)}). It did not take place. ${why} ${a.by.map(name).join(', ')} sent no word beforehand.`,
-      actors: kept.length ? kept : a.by, affected: absent, locations: a.place ? [a.place] : [], time: st, outcome: [], causes: [], refPhrases: [], origin: 'offscreen', visibility,
-    };
-    out.push({ recordId: newId('rec'), kind: 'world_event', storyTime: st, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [id], occurrences: [occ], visibility, summary: title.slice(0, 300), evidenceKind: 'direct' });
+    out.push({ recordId: newId('rec'), kind: 'world_event', storyTime: st, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [id], occurrences: [{ ...occ, visibility }], visibility, summary: title.slice(0, 300), evidenceKind: 'direct' });
   }
   return out;
 }
@@ -194,6 +217,10 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     const quote = String(r.quote || '').trim(), ref = r.id ? String(r.id).trim() : '';
     return { r, quote, old: ref ? standing.get(ref) : undefined, prop: ref ? openBefore.find((p) => p.ref === ref) : undefined, ref, status: r.status || 'made', label: String(r.what || r.id || quote).slice(0, 60) };
   });
+  // what a player character undertakes themselves: nobody of the world is named as undertaking it (one that stands
+  // being moved: it was theirs)
+  const worldly = (r: Read) => ids(r.who).filter((p) => a.isPerson(p) && !players.has(p));
+  const ownOf = (x: (typeof every)[number]): boolean => !worldly(x.r).length && (x.old ? x.old.by.some((p) => players.has(p)) && !x.old.by.some((p) => !players.has(p)) : ids(x.r.who).some((p) => players.has(p)));
   // ---- proposed and not answered: carried to the next reply while those asked are still here and its time is ahead ----
   const answered = new Set(every.filter((x) => x.prop && (x.r.answer === 'yes' || x.r.answer === 'no')).map((x) => x.prop!.ref));
   const proposed = new Map<string, Proposal>();
@@ -211,11 +238,13 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     const ref = x.prop?.ref ?? `prop.${sha256(`${[...who].sort().join(',')}|${at ?? ''}|${place ?? ''}`).slice(0, 10)}`;
     proposed.set(ref, { ref, who, with: x.r.with?.length ? ids(x.r.with).filter((p) => !who.includes(p)) : x.prop?.with || [], what, place, at, until: until !== null && at !== null && until > at ? until : null });
   }
-  const read = every.filter((x) => x.status === 'called_off' || x.r.answer === 'yes').filter((x) => {
+  const read = every.filter((x) => x.status === 'called_off' || x.r.answer === 'yes' || x.r.answer === 'own').filter((x) => {
     // their own words bear it out: an arrangement is made, moved or called off in the reply (the player's message
     // asks). One with a player character is also off when the player character says so: that is theirs to say
+    // What a player character undertakes themselves is in the player's own words, and only there
+    if (x.status !== 'called_off' && ownOf(x)) { if (x.quote && quoteInText(x.quote, a.userText)) return true; warnings.push(`arrangement "${x.label}" ignored: a player character undertakes it, and its words are not in the player's message`); return false; }
     if (x.quote && quoteInText(x.quote, a.text)) return true;
-    if (x.quote && x.status === 'called_off' && x.old?.to.some((p) => players.has(p)) && quoteInText(x.quote, a.userText)) return true;
+    if (x.quote && x.status === 'called_off' && x.old && [...x.old.by, ...x.old.to].some((p) => players.has(p)) && quoteInText(x.quote, a.userText)) return true;
     warnings.push(`arrangement "${x.label}" ignored: its words are not in the reply`);
     return false;
   });
@@ -236,12 +265,13 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     const { r, old, label } = x;
     // one that stands, named by its id: it is that one as it now stands (moved, or only said again), not a second one
     const moved = !!old && !gone.has(old.id);
-    // those who undertake it are people of the world (what a player character means to do is the player's)
-    const named = ids(r.who).filter((p) => a.isPerson(p) && !players.has(p));
+    // those who undertake it are people of the world; a player character only for what they undertake themselves
+    // (own), and one named beside people of the world is whom it is with
+    const named = worldly(r), mine = ids(r.who).filter((p) => players.has(p)), own = ownOf(x);
     // a yes to something proposed before: by its id, or — when the yes gives no time — the one thing open with them
     const prop = moved ? undefined : x.prop ?? (tickOf(r.at) === null && named.length ? (() => { const m = openBefore.filter((p) => sameSet(p.who, named)); return m.length === 1 ? m[0] : undefined; })() : undefined);
-    const who = (named.length ? named : moved ? old!.by : prop?.who || []).filter((p) => !players.has(p));
-    if (!who.length) { warnings.push(`arrangement "${label}" ignored: nobody of the world undertakes it`); continue; }
+    const who = own ? (moved ? old!.by : mine) : (named.length ? named : moved ? old!.by : prop?.who || []).filter((p) => !players.has(p));
+    if (!who.length) { warnings.push(`arrangement "${label}" ignored: nobody undertakes it`); continue; }
     const at = tickOf(r.at) ?? (moved ? old!.comes : prop?.at ?? null);
     if (at === null) { warnings.push(`arrangement "${label}" ignored: no time that can be told`); continue; }
     if (at <= now) { warnings.push(`arrangement "${label}" ignored: its time is not ahead`); continue; }
@@ -250,7 +280,17 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     const lapses = untilGiven !== null && untilGiven > at ? untilGiven : at + (moved && old!.lapses !== undefined ? old!.lapses - old!.comes : a.calendar.scene);
     const placeGiven = r.place ? a.resolve(String(r.place).trim()) : null;
     const place = placeGiven && a.isPlace(placeGiven) ? placeGiven : moved ? old!.place : prop?.place ?? null;
-    const withWhom = r.with?.length ? ids(r.with).filter((p) => !who.includes(p)) : moved ? old!.to.filter((p) => p !== old!.place) : prop?.with || [];
+    const withWhom = uniq([...(r.with?.length ? ids(r.with).filter((p) => !who.includes(p)) : moved ? old!.to.filter((p) => p !== old!.place) : prop?.with || []), ...(own ? [] : mine)]);
+    if (own) {
+      const those = withWhom.filter((p) => a.isPerson(p) && !players.has(p));
+      if (!those.length) { warnings.push(`arrangement "${label}" ignored: a player character undertakes it for nobody of the world`); continue; }
+      // what is asked of someone is not also undertaken apart from them: when the same reading has those people
+      // asked for that time, their answer is the whole of it (a yes is their arrangement, with the player
+      // character in it; anything else was a request they did not grant). The same for one of theirs that stands
+      const asked = every.some((y) => y !== x && y.status !== 'called_off' && !ownOf(y) && worldly(y.r).some((p) => those.includes(p)) && [null, at].includes(tickOf(y.r.at)));
+      const theirs = [...standing.values()].some((s) => s.id !== old?.id && !gone.has(s.id) && s.by.some((p) => those.includes(p)) && [...s.by, ...s.to].some((p) => who.includes(p)) && s.comes < lapses && at < (s.lapses ?? s.comes + a.calendar.scene));
+      if (asked || theirs) { warnings.push(`arrangement "${label}" not kept apart: ${asked ? 'the same is asked of those it is for, and their answer decides it' : 'those it is for have undertaken it with the player character already'}`); continue; }
+    }
     const what = String(r.what || (moved ? old!.what : prop?.what || '')).trim().slice(0, 200);
     if (!what) { warnings.push(`arrangement "${label}" ignored: it does not say what`); continue; }
     if (prop) proposed.delete(prop.ref);
@@ -261,8 +301,9 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     // said again, it stands as it is (the same people, time and place; an end estimated anew changes nothing)
     if (same && !gone.has(id) && same.comes === at && same.place === place && (x.status !== 'changed' || (same.lapses ?? null) === lapses)) continue;
     // free then: nothing that cannot be otherwise has them, and nothing they undertook before and did not call off
+    // (a player character is free to undertake two things for one hour: which they keep is the player's to choose)
     let clash = '';
-    for (const p of who) {
+    for (const p of own ? [] : who) {
       const h = a.held?.(p, at, lapses);
       if (h) { clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and cannot: from ${a.when(h.from)} to ${a.when(h.to)} ${name(p)} is at "${h.what}", which takes place whatever is arranged. ${name(p)} knows it: in this reply they say so, and refuse or offer another time.`; break; }
       const other = [...standing.values()].find((s) => s.id !== id && !gone.has(s.id) && s.by.includes(p) && s.comes < lapses && at < (s.lapses ?? s.comes + a.calendar.scene));
@@ -282,7 +323,9 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
   // writes down neither, and the reply stands for itself)
   const met = new Set<string>(), untold = new Set<string>();
   for (const s of standing.values()) {
-    if (s.met || gone.has(s.id) || taken.has(s.id) || s.comes > a.sceneEnd.hi || !s.to.some((p) => players.has(p)) || !s.by.every((p) => here.has(p))) continue;
+    // (whom the player character has to be with for it: those who undertook it, or — their own — those it is for)
+    const doers = s.by.filter((p) => !players.has(p)), others = doers.length ? doers : s.to.filter((p) => p !== s.place && !players.has(p) && a.isPerson(p));
+    if (s.met || gone.has(s.id) || taken.has(s.id) || s.comes > a.sceneEnd.hi || ![...s.by, ...s.to].some((p) => players.has(p)) || !others.length || !others.every((p) => here.has(p))) continue;
     if (s.lapses !== undefined && s.lapses <= a.sceneEnd.lo) { untold.add(s.id); continue; }
     met.add(s.id);
     records.push(record(a.sceneEnd, `Took place: ${s.what}`, { ...asChange(s), met: true, source: 'play' }));

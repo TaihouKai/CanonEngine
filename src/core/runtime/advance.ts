@@ -5,7 +5,8 @@ import { type Id, comingAt } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 
 /** Why time stopped before the time asked for. event: an original event the player character has taken up begins.
- *  coming: something that comes of what happened reaches a player character (a grudge acted on, a consequence). */
+ *  coming: something that comes of what happened reaches a player character (a grudge acted on, a consequence), or
+ *  the time has come of something a player character undertook themselves. */
 export type Stop =
   | { why: 'event'; at: number; event: Id; title: string }
   | { why: 'coming'; at: number; id: string; what: string; by: Id[]; to: Id[]; hostile: boolean };
@@ -29,7 +30,7 @@ export function firstStop(index: GameIndex, from: number, to: number): Stop | nu
   const players = new Set(index.playerIds);
   // (what is in force now: one that comes within the stretch has not lapsed by the time it comes)
   for (const c of comingAt(state, from)) {
-    if (c.comes <= from || c.comes > to || !c.to.some((x) => players.has(x))) continue;
+    if (c.comes <= from || c.comes > to || ![...c.to, ...c.by].some((x) => players.has(x))) continue;
     stops.push({ why: 'coming', at: c.comes, id: c.kind === 'grudge' ? c.key ?? c.id : c.id, what: c.what, by: c.by, to: c.to, hostile: !!c.hostile });
   }
   stops.sort((a, b) => a.at - b.at || (a.why < b.why ? -1 : a.why > b.why ? 1 : 0));

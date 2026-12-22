@@ -449,7 +449,8 @@
             "day": 1,
             "minute": 1170
           },
-          "role": "the one who slips out"
+          "role": "the one who slips out",
+          "foreknown": "day"
         }
       ],
       "canonical_preconditions": {
@@ -711,7 +712,8 @@
             "day": 3,
             "minute": 990
           },
-          "role": "asks the questions"
+          "role": "asks the questions",
+          "foreknown": "long"
         }
       ],
       "canonical_preconditions": {
@@ -788,7 +790,8 @@
             "minute": 1080
           },
           "role": "opens the night",
-          "essential": true
+          "essential": true,
+          "foreknown": "long"
         }
       ],
       "canonical_preconditions": {

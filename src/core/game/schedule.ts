@@ -1,9 +1,9 @@
 // Due-event ordering, crossed-interval collection and deterministic default adjudication.
 import { SUMMARY_LABELS, summarySection } from './summary';
 export { SUMMARY_LABELS, summarySection };
-import { type FactDelta, type Id, type LedgerRecord, type Occurrence, type StoryTime, factAt, formatTick, newId } from '../kernel';
+import { type FactDelta, type Id, type LedgerRecord, type Occurrence, type StoryTime, applyChange, factAt, formatTick, newId } from '../kernel';
 import { type Effect } from './types';
-import { effectToDelta, withOutcomes } from './effects';
+import { deltaMeets, effectToDelta, withOutcomes } from './effects';
 import type { PackEvent, Condition } from './types';
 import type { LoadedPack } from './pack';
 import type { WorldState } from './ledger';
@@ -78,10 +78,32 @@ export function neededBy(pack: LoadedPack, ev: PackEvent): { people: Id[]; thing
   return { people: uniqIds.filter((i) => kind(i) === 'person'), things: uniqIds.filter((i) => ['object', 'organization', 'place'].includes(kind(i) || '')) };
 }
 
+/** The pending HARD event a change pre-empts: the change establishes that event's exact required value (as a change,
+ *  not the value already holding) while the event is near (nearHard). Such a fact comes about by the event taking
+ *  place, and by nothing before it. Other values of the same fact are ordinary story (someone's whereabouts changes
+ *  long before a HARD event that later requires a particular one). The rule is the same whoever brings the change: a
+ *  reply (the gate) or a program's own entries (establish). */
+export function preempts(pack: LoadedPack, state: WorldState, d: FactDelta, at: number, pending: Candidate[] = pendingHard(pack, state)): Candidate | undefined {
+  if (d.op === 'unset') return undefined;
+  const cur = factAt(state, d.entity_id, d.predicate, { tick: Number.MAX_SAFE_INTEGER });
+  if (applyChange(cur.known ? cur.value : undefined, d) === 'same') return undefined;
+  return nearHard(pending, at).find((c) => c.event.outcomes.some((o) => o.entity_id === d.entity_id && o.predicate === d.predicate && deltaMeets(d, o)));
+}
+
 export interface Kept { who: Id; event: PackEvent; lo: number; hi: number; as: 'alive' | 'being' }
 
+/** The fact that says something is no more: a person's `alive`, and for a thing (an object, an organization, a place)
+ *  `exists`. Both are booleans a world declares when it has use for them; false is the end. */
+export const ENDED = { alive: 'alive', being: 'exists' } as const;
+
+/** Which of what the story still needs (kept) a change ends: it sets their fact of being (ENDED) false. */
+export function ends(needed: readonly Kept[], d: FactDelta): Kept | undefined {
+  if (d.op !== 'set' || d.value !== false) return undefined;
+  return needed.find((k) => k.who === d.entity_id && ENDED[k.as] === d.predicate);
+}
+
 /** What the story still needs, until the first HARD event still to come that needs it (neededBy): people alive,
- *  things in being. Not people already dead (the event is then the forced route's matter) and not `except` (the
+ *  things in being (ENDED: the facts that say so). Not people already dead (the event is then the forced route's matter) and not `except` (the
  *  player character). With the player's acts taken as attempts (上帝模式 off), whatever is attempted against them
  *  falls short. */
 export function kept(pack: LoadedPack, state: WorldState, tick: number, except: readonly Id[] = []): Kept[] {
@@ -94,7 +116,13 @@ export function kept(pack: LoadedPack, state: WorldState, tick: number, except: 
       if (alive.known && alive.value === false) continue;
       out.set(who, { who, event: c.event, lo: c.lo, hi: c.hi, as: 'alive' });
     }
-    for (const who of things) if (!out.has(who)) out.set(who, { who, event: c.event, lo: c.lo, hi: c.hi, as: 'being' });
+    for (const who of things) {
+      if (out.has(who)) continue;
+      // (a thing already gone is like someone already dead: the event is then the forced route's matter)
+      const there = factAt(state, who, ENDED.being, { tick });
+      if (there.known && there.value === false) continue;
+      out.set(who, { who, event: c.event, lo: c.lo, hi: c.hi, as: 'being' });
+    }
   }
   return [...out.values()];
 }

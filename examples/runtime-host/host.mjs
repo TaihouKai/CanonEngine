@@ -3,7 +3,7 @@
 // of its term); the program keeps its own clock and its own things (whether the gate stands open, who has the key),
 // and the engine keeps the story true, has the world answer what the player writes, and settles what time crosses.
 //
-// It uses the public interface only (the one built file) and walks ten paths:
+// It uses the public interface only (the one built file) and walks eleven paths:
 //   1. a day and a half with nobody writing: the original story runs its course, and no model is asked anything;
 //   2. the player talks the watchman into opening the gate: the reply would open it, the program rules that the key
 //      breaks, the reply is written again; the program's receipt of the failure, sent twice, counts once;
@@ -21,6 +21,9 @@
 //  10. the program decides for its people, and no reply is written: it asks what has someone at a time (the rule of
 //      path 9, with no text to read), offers them only what they could do, has them choose, gets the line they say,
 //      and establishes what came of it.
+//  11. the player character is held to her word like anyone, and the program to the world's rules: what she undertook
+//      herself stops time when it comes due and is written down when she does not keep it; and an entry that would
+//      undo a fixed event, or have the dead act, is refused.
 //
 // Run:  node examples/runtime-host/host.mjs        (what it prints with the written answers: expected.txt)
 // By default the model is a table of written answers (answers.mjs: no network, no cost, the same every run). To play
@@ -268,5 +271,23 @@ say(`\n10. Friday 07:30, no reply written. Yui asks each of them to meet her at 
 say(`   Rei — ${await asked('rei', 'Rei meets Yui at the bakery at ten past six', 'town', evening)}`);
 say(`   Sora — ${await asked('sora', 'Sora meets Yui at the bakery at ten past six', 'town', evening)}`);
 say(`   Friday 18:20, Rei: ${about(game.whereabouts({ who: 'rei', at: t(4, 18, 20) }))}; Sora: ${about(game.whereabouts({ who: 'sora', at: t(4, 18, 20) }))}.`);
+
+// ---- 11. the player character is held to her word, and the program to the world's rules ------------------------------
+// What a player character undertakes herself is an arrangement by her: in a reply it is read from the player's own
+// words; here the program establishes it (on a screen of its own the player picked "I will bring it back by eight").
+// Nobody acts it out for her. When its time comes, time stops; when it runs out without her, the game writes it down.
+await game.establish({ id: 'yui-word', entries: [{ type: 'consequence', id: 'yui-key', what: 'Yui brings Ms. Arai the storeroom key back', by: [meYui], to: ['arai', 'dorm'], comes: t(4, 8, 0), lapses: t(4, 8, 20) }] });
+say(`\n11. Yui tells Ms. Arai she will bring the storeroom key back at eight. Held, Friday 08:00, Yui: ${(await game.held({ who: meYui, from: t(4, 8, 0) })).map((h) => h.what).join('; ')}.`);
+moved = await game.advance({ id: 'fri-0900', to: t(4, 9, 0) });
+say(`   The program asks for Friday 09:00. Time stops at ${when(query.now(game.world()))}: ${moved.stopped?.why === 'coming' ? moved.stopped.what : 'nothing'}.`);
+moved = await game.advance({ id: 'fri-0900-on', to: t(4, 9, 0) });
+const notKept = query.recall(game.world(), { about: ['arai'], viewer: 'arai' }).filter((e) => /did not keep/.test(e.title));
+say(`   Yui does not go. On to ${when(query.now(game.world()))}. Written down by the game, and known to Ms. Arai: ${notKept.map((e) => e.account).join(' ') || 'nothing'}`);
+// The program's own entries are what happened, by its word; three things the world does not take all the same.
+const tried = (id, entries) => game.establish({ id, entries }).then(() => 'taken', (e) => `${e.kind}: ${e.message}`);
+say(`   The program has the Lantern Night held this morning (the hall is "held"): ${await tried('held-early', [{ type: 'facts', note: 'the lanterns are lit early', changes: [{ entity: 'hall', predicate: 'held', set: true }] }])}`);
+say(`   The program has the hall burn down: ${await tried('hall-burns', [{ type: 'facts', note: 'the hall burns down', changes: [{ entity: 'hall', predicate: 'exists', set: false }] }])}`);
+say(`   In one receipt, Mr. Tobe dies in the night and locks the gate in the morning: ${await tried('tobe', [{ type: 'facts', note: 'Mr. Tobe dies in his sleep', changes: [{ entity: 'tobe', predicate: 'alive', set: false }] }, { type: 'event', title: 'Mr. Tobe locks the gate', actors: ['tobe'], places: ['gate'] }])}`);
+say(`   Mr. Tobe is alive: ${query.fact(game.world(), 'tobe', 'alive').value !== false}.`);
 
 if (!real) say(`\nAsked of the model in all: ${written.asked.filter((a) => a === 'story').length} replies, ${written.asked.filter((a) => a !== 'story').length} questions.`);

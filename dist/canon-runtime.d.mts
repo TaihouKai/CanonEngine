@@ -369,7 +369,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.18.0";
+export declare const API_VERSION = "0.19.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1995,6 +1995,7 @@ interface EngineErrorKinds {
 	configuration_conflict: true;
 	busy: true;
 	story_needs: true;
+	contradiction: true;
 }
 /** One day of the world's calendar: its number, and its first tick and the next day's. */
 export interface DayOf {
@@ -2025,7 +2026,8 @@ export interface Arranged extends Arrangement {
 	quote: string;
 }
 /** Why time stopped before the time asked for. event: an original event the player character has taken up begins.
- *  coming: something that comes of what happened reaches a player character (a grudge acted on, a consequence). */
+ *  coming: something that comes of what happened reaches a player character (a grudge acted on, a consequence), or
+ *  the time has come of something a player character undertook themselves. */
 export type Stop = {
 	why: "event";
 	at: number;

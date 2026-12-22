@@ -1,4 +1,4 @@
-Canon Engine runtime 0.18.0 — written answers
+Canon Engine runtime 0.19.0 — written answers
 
 1. Monday 08:00. The player character is in the world: Yui Hara.
    Tuesday 20:00. Settled on the way: Sora slips out to the town — occurred.
@@ -69,4 +69,12 @@ Canon Engine runtime 0.18.0 — written answers
    Sora — held by nothing; offered: agree, refuse; Sora Minami: "Ten past six at the bakery. Fine, I will be there."
    Friday 18:20, Rei: The Lantern Night; Sora: Sora meets Yui at the bakery at ten past six.
 
-Asked of the model in all: 13 replies, 79 questions.
+11. Yui tells Ms. Arai she will bring the storeroom key back at eight. Held, Friday 08:00, Yui: Yui brings Ms. Arai the storeroom key back.
+   The program asks for Friday 09:00. Time stops at D4 08:00: Yui brings Ms. Arai the storeroom key back.
+   Yui does not go. On to D4 09:00. Written down by the game, and known to Ms. Arai: Yui Hara had undertaken, for Ms. Arai: Yui brings Ms. Arai the storeroom key back (D4 08:00). Until D4 08:20 Yui Hara did not come to Ms. Arai, and sent no word.
+   The program has the Lantern Night held this morning (the hall is "held"): story_needs: the assembly hall.held becomes so by the fixed event "The Lantern Night" (D4 18:00), and by nothing before it. Nothing was established.
+   The program has the hall burn down: story_needs: the assembly hall cannot cease to exist now: the fixed event "The Lantern Night" (D4 18:00) is still about it. Nothing was established.
+   In one receipt, Mr. Tobe dies in the night and locks the gate in the morning: contradiction: Mr. Tobe is dead at that time (D4 09:00), and an entry has them act or undertake something ("Mr. Tobe locks the gate"). Nothing was established.
+   Mr. Tobe is alive: true.
+
+Asked of the model in all: 13 replies, 78 questions.

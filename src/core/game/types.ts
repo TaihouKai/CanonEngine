@@ -33,7 +33,11 @@ export interface PackEvent {
 }
 /** essential: the event cannot happen without this person — they bring its result about (who strikes, takes,
  *  decides). Not a witness or companion. The world keeps an essential person alive until the event (schedule.ts neededBy). */
-export interface CastMember { entity_id: Id; at: PackTime; role: string; essential?: boolean }
+export interface CastMember { entity_id: Id; at: PackTime; role: string; essential?: boolean;
+  /** From how long before this person knows they will be at the event: long (it stands days ahead: a duty, a
+   *  ceremony, an appointment), day (they come to know the day before), moment (only as it comes about), none (it
+   *  comes on them without warning). Left out: the engine has a model judge it once (runtime foreknow). */
+  foreknown?: 'long' | 'day' | 'moment' | 'none' }
 export interface PackEdge { id: Id; from: Id; to: Id; relation: 'enables' | 'motivates' | 'precedes' | 'related'; basis: string; source_refs: Id[]; note: string }
 export interface PackArc { id: Id; title: string; summary: string; event_ids: Id[] }
 export interface CanonPack {
@@ -109,7 +113,7 @@ declare module '../kernel/util' {
     invalid_pack: true; pack_missing: true; pack_outdated: true; unresolved_start_time: true; conflicting_transcript: true;
     provider_failure: true; invalid_model_json: true; narrative_validation_failure: true; stale_response: true;
     incompatible_adapter: true; stale_memory: true; persistence_failure: true; capacity: true; cancelled: true;
-    configuration_conflict: true; busy: true; story_needs: true;
+    configuration_conflict: true; busy: true; story_needs: true; contradiction: true;
   }
 }
 // The game's fields on the kernel's records and occurrences (the kernel reads none of them).

@@ -237,6 +237,37 @@ describe('上帝模式: the player\'s acts as attempts', () => {
     expect(x.host.chat.at(-1)!.text).toContain('KA12b');
   });
 
+  it('KA12b the fact that says a thing is gone (`exists` false) is held to the same rule by code: set by a reply it is sent back, and a thing already gone is no longer kept', async () => {
+    const withExists = pack;   // (the demo pack declares `exists`)
+    const x = makeEngine();
+    await x.engine.bind(withExists, { startTick: tick(2, 7, 0), mode: 'new' });
+    await x.engine.reconcile('test');
+    const s = x.engine.current!.replay.state, p = x.engine.current!.index.pack;
+    expect(kept(p, s, tick(2, 7, 0)).filter((k) => k.as === 'being').map((k) => k.who)).toContain('union');
+    x.host.addUser('I set fire to the Union hall.');
+    x.model.draft('The Union hall burns and the Union is no more. [KA12c]', 'The fire is put out; the Union holds. [KA12d]');
+    // the reviewer does not flag it in prose; the typed fact says it
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA12c'), { scene_end: at(2, 7, 20), occurrences: [occ('o1', 'The Union hall burns', 'the Union is no more', { actors: ['player'], affected: ['union'] })],
+      transitions: [{ op: 'set', entity_id: 'union', predicate: 'exists', value: false, quote: 'the Union is no more', occurrence_ref: 'o1' }], kept_checks: [{ n: 1, ended: false, quote: null }] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('KA12d'), { scene_end: at(2, 7, 20), kept_checks: [{ n: 1, ended: false, quote: null }] });
+    expect(await x.engine.runOperation('normal')).toBe(true);
+    expect(x.engine.lastTrace!.attempts[0].violations.join(' ')).toMatch(/The Union is ended in this reply, but the world keeps it in being until the fixed event/);
+    expect(x.host.chat.at(-1)!.text).toContain('KA12d');
+    // god mode on: it stands, and from then on the story no longer keeps it
+    const y = makeEngine();
+    await y.engine.bind(withExists, { startTick: tick(2, 7, 0), mode: 'new' });
+    await y.engine.reconcile('test');
+    await y.engine.setGodMode(true);
+    y.host.addUser('I set fire to the Union hall.');
+    y.model.draft('The Union hall burns and the Union is no more. [KA12c]');
+    y.model.on('evaluate', (i) => String(i.candidate).includes('KA12c'), { scene_end: at(2, 7, 20), occurrences: [occ('o1', 'The Union hall burns', 'the Union is no more', { actors: ['player'], affected: ['union'] })],
+      transitions: [{ op: 'set', entity_id: 'union', predicate: 'exists', value: false, quote: 'the Union is no more', occurrence_ref: 'o1' }] });
+    expect(await y.engine.runOperation('normal')).toBe(true);
+    const after = y.engine.current!.replay.state;
+    expect(factAt(after, 'union', 'exists', { tick: tick(2, 8, 0) }).value).toBe(false);
+    expect(kept(p, after, tick(2, 8, 0)).map((k) => k.who)).not.toContain('union');
+  });
+
   it('KA13 a later repair is told what an earlier draft of the turn was sent back for (live: the stated rain, removed by repair 1, came back in repair 2)', async () => {
     const x = await setup();
     x.host.addUser('The harbor is gone.');

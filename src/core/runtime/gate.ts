@@ -13,7 +13,7 @@ import { type Change, type TimeEvidence } from '../kernel';
 import { gateCombat, holderOf, type CombatEvalOut, type CombatReview } from '../combat';
 import { gateHostility, type HostilityEvalOut, type HostilityReview } from '../hostility';
 import { gateArrangements, type Arranged, type ArrangementsEvalOut, type Proposal } from '../arrangements';
-import { isDue, keptAlive, nearHard, pendingHard, type Kept } from '../game/schedule';
+import { ends, isDue, kept as keptNow, preempts, pendingHard, type Kept } from '../game/schedule';
 import type { ClaimInput, Retrieval } from './context';
 import { withUntil } from './ends';
 import { opportunityBy, reached } from './integration';
@@ -359,19 +359,10 @@ export function runGate(g: GateInput): GateResult {
 
   // ---- HARD invariants ------------------------------------------------------------------------
   const pendingHardMap = new Map(pendingHard(pack, index.state).map((c) => [c.event.id, c]));
-  const hardOutcomeKeys = new Map<string, Id[]>();
-  for (const [id, c] of pendingHardMap) for (const o of c.event.outcomes) { const k = `${o.entity_id}|${o.predicate}`; hardOutcomeKeys.set(k, [...(hardOutcomeKeys.get(k) || []), id]); }
-  /** A change pre-empts a pending HARD event only when it establishes that event's exact required value
-   *  (as a change, not the value already holding) while the event is near (one of the next two pending HARD
-   *  events, or its window opens within 2 days of the scene). Other values of the same fact are ordinary story (e.g. someone's whereabouts changes long
-   *  before a HARD event that later requires a particular whereabouts). */
-  const preempted = (d: FactDelta, at: number): Id | undefined => {
-    if (d.op === 'unset') return undefined;
-    const cur = factAt(index.state, d.entity_id, d.predicate, { tick: Number.MAX_SAFE_INTEGER });
-    if (applyChange(cur.known ? cur.value : undefined, d) === 'same') return undefined;
-    const near = new Set(nearHard([...pendingHardMap.values()], at).map((c) => c.event.id));
-    return (hardOutcomeKeys.get(`${d.entity_id}|${d.predicate}`) || []).find((id) => near.has(id) && pendingHardMap.get(id)!.event.outcomes.some((o) => deltaMeets(d, o)));
-  };
+  /** A change pre-empts a pending HARD event (game/schedule.ts preempts: the rule a program's entries are held to
+   *  as well). */
+  const pendingList = [...pendingHardMap.values()];
+  const preempted = (d: FactDelta, at: number): Id | undefined => preempts(pack, index.state, d, at, pendingList)?.event.id;
 
   // occurrences
   const occByRef = new Map<string, Occurrence>();
@@ -976,15 +967,19 @@ export function runGate(g: GateInput): GateResult {
   // 上帝模式 off: the player's acts are attempts, and the world keeps alive whom its fixed events still need (whatever
   // the reply records: an event's change, a fact of the reply, a state claim taken as a change)
   if (g.attempts) {
-    const kept = new Map(keptAlive(pack, index.state, g.clockTick, g.playerIds || (g.playerId ? [g.playerId] : [])).map((k) => [k.who, k]));
-    const killed = new Set<Id>();
+    const needed = keptNow(pack, index.state, g.clockTick, g.playerIds || (g.playerId ? [g.playerId] : []));
+    const ended = new Map<Id, Kept>();
     for (const r of records) {
-      // (the fixed event itself may be their death)
+      // (the fixed event itself may be their death, or the thing's end)
       if (r.packEventId && pack.events.get(r.packEventId)?.classification === 'HARD') continue;
-      for (const d of r.factsSetOrUnset) if (d.op === 'set' && d.predicate === 'alive' && d.value === false && kept.has(d.entity_id)) killed.add(d.entity_id);
+      for (const d of r.factsSetOrUnset) { const k = ends(needed, d); if (k) ended.set(k.who, k); }
     }
-    for (const who of killed) {
-      const k = kept.get(who)!;
+    // (a thing: the fact that says it is gone, set by the reply; what the prose shows without a fact is the
+    // reviewer's kept_checks below)
+    for (const k of ended.values()) if (k.as === 'being') violations.push(`${index.entityName(k.who)} is ended in this reply, but the world keeps it in being until the fixed event "${k.event.title}" (${formatTick(k.lo)}), which is about it: the player's act is an attempt. Write the attempt falling short of ending it by a concrete cause in the scene that fits; harm short of that can happen. Nobody in the story knows why.`);
+    for (const k of ended.values()) {
+      if (k.as !== 'alive') continue;
+      const who = k.who;
       violations.push(`${index.entityName(who)} dies in this reply, but the world keeps them alive until the fixed event "${k.event.title}" (${formatTick(k.lo)}), in which they take part: the player's act is an attempt. Write the attempt falling short by a concrete cause in the scene that fits (someone arrives or steps in, they get away or are carried off, the blow misses or is not fatal), a cause outside the player character: they do what the player wrote with all they have, never giving up of their own accord; nobody in the story knows why.`);
     }
   }

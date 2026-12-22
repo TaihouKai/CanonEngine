@@ -989,6 +989,10 @@
               "essential": {
                 "type": "boolean",
                 "description": "The event cannot happen without this person: they bring its result about (who strikes, takes, decides). Not a witness or companion. Only for HARD events; the people its outcomes name are needed anyway."
+              },
+              "foreknown": {
+                "enum": ["long", "day", "moment", "none"],
+                "description": "From how long before this person knows they will be at the event. long: it stands days ahead (a duty, a ceremony, an appointment). day: they come to know the day before. moment: only as it comes about. none: it comes on them without warning. It decides whether they would agree to be elsewhere at that time. Left out: the engine has a model judge it once per game."
               }
             },
             "required": [

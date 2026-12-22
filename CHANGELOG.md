@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.86.0 — 2026-12-22
+
+Interface 0.19.0 (was 0.18.0). The engine's runtime, for every host; the kernel is unchanged. In the extension and Play the first point changes what happens in a game.
+
+- **A player character is held to their word like anyone.** People of the world were kept to what they agreed to, and a player character could promise anything and nothing came of it. Now what a player character undertakes themselves for someone, in the player's own words ("I'll bring you the notes at eight"), is kept as an arrangement by them. Reference: <https://taihoukai.github.io/CanonEngine/api/#game-arranged>.
+  - Only the player's message makes one, and a request is not one: "meet me at five?" is asked of the other and their answer decides it, as before. Nobody acts it out for the player character, and they are free to undertake two things for one hour.
+  - The narrator is told of it for the people it concerns. Time stops when it comes due (`advance`: `stopped.by` is the player character). With those it is for in its time, it took place. When its time runs out without that, the game writes down with no model that the player character did not come to them, and they know it; not for someone who was dead by then or whom a fixed event had elsewhere.
+  - What was arranged with someone and not kept is now told the narrator outright whenever that person is in the scene, for as long as the two have not been in anything together since. Until now the narrator learned of a missed meeting only when a search of the history happened to find it.
+  - Measured with the model the tavern uses, in English and Chinese. Of 20 readings of an undertaking, 16 were read as the player character's own, 3 as the other person's arrangement (they said they would be there: kept just the same), 1 was not read. A request was never read as an undertaking (16 of 16). A plan the player character only mentions was read as one once, before the wording was tightened, and not after (2 of 2). What people of the world agree to is read as before (50 of 52, the two being the case that a request of its own answers).
+- **The world's rules hold for a program's own entries as for a reply** (`establish`). A program that drives a game with data never passes the review of a reply, and three rules lived only there. They are now functions both call. Reference: <https://taihoukai.github.io/CanonEngine/api/#game-establish>.
+  - What a fixed event brings about cannot be established before that event while it is near (`story_needs`, `as: 'outcome'`).
+  - With god mode off, a thing a fixed event is about cannot be ended (`story_needs`, `as: 'being'`). The fact that says so is `exists`, as `alive` is for people; a reply that sets it is sent back by code as well, where until now only the reviewer's reading of the prose decided. A thing already gone is no longer kept.
+  - Someone who is dead does not act or undertake anything (a new kind of error, `contradiction`). What is done to them, what they did before, and the entry they die in are taken.
+  - A program that relied on such entries being taken gets an error now.
+- **A history pack can say who knows of a fixed event beforehand.** `foreknown` on a person in an event's cast: `long`, `day`, `moment` or `none`. It decides whether they would agree to be elsewhere at that time. With it, `game.held` and the review of a reply ask no model; without it, a model is asked once per game as before. The two example packs of the original stories do not say it yet. Authoring guide: `docs/HISTORY_PACK_AUTHORING_GUIDE.md`.
+- The example program (`examples/runtime-host`) has an eleventh path for all of this, and its pack says `foreknown` for its three casts: one question fewer is asked of the model.
+
 ## 1.85.0 — 2026-12-22
 
 Interface 0.18.0 (was 0.17.0). The engine's open interface (the runtime, the kernel). The extension and Play are the same to use.
