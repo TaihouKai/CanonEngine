@@ -2576,7 +2576,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.17.0";
+var API_VERSION = "0.18.0";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -12187,6 +12187,18 @@ var arrange = {
       if (w.place !== null && (!places || places.has(w.place))) out.push(w);
     }
     return out;
+  },
+  /** What has someone within a span of time (from, up to and not including to; left out: a scene long): what the
+   *  ledger has them committed to (something coming by them, from the time it comes until it lapses or was settled;
+   *  one with no end, a scene long) and the caller's own commitments, as far as they overlap the span. Those that
+   *  cannot be otherwise first, then the soonest. Empty: nothing has them then. With no model: the question to ask
+   *  before someone is offered to undertake something for that time. */
+  held(s, input) {
+    if (!input || typeof input.who !== "string" || !s._index.entityExists(input.who)) throw new EngineError("invalid_input", `arrange.held: unknown entity "${String(input?.who)}"`);
+    const scene = s.world.calendar.scene, from = input.from, to = input.to ?? from + scene;
+    if (!Number.isFinite(from) || !Number.isFinite(to) || !(to > from)) throw new EngineError("invalid_input", 'arrange.held: "from" is a time in ticks, and "to" a later one');
+    for (const c of input.commitments || []) if (!c || typeof c.id !== "string" || !Number.isFinite(c.from) || !(c.to > c.from)) throw new EngineError("invalid_input", "arrange.held: each commitment has an id, a from and a later to");
+    return [...committed(s, input.who, (comes) => comes + scene), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].filter((c) => c.from < to && from < c.to).sort((a, b) => Number(!!b.firm) - Number(!!a.firm) || a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 };
 function placeIn(doing) {
@@ -50514,7 +50526,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.84.0";
+var ENGINE_RELEASE = "1.85.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -56357,6 +56369,33 @@ var CanonEngine = class {
     if (!cur) return [];
     return kept(cur.index.pack, cur.replay.state, cur.replay.state.clock.lo, cur.index.playerIds).map((k) => ({ id: k.who, as: k.as, event: k.event.id, title: k.event.title, from: k.lo, until: k.hi }));
   }
+  /** What has someone within a time to come, and whether they know of it now: what they undertook before (an
+   *  arrangement of the ledger: they know), and a fixed event of the original story with them in its cast (by their
+   *  day where the program tells days, else by the event's own time). It is the rule a reply is held to when someone
+   *  in it agrees to something (arrangeInput, arrangements/review.ts): there the review reads the agreement out of
+   *  the text; a program that decides by itself what its people do asks here before it offers them to agree.
+   *  Whether someone knows of a fixed event beforehand, and from how long before, is asked of the model once for a
+   *  person and an event and kept with the game (judgeForeknowledge); with that answer the rest is code. */
+  async held(input) {
+    return this.drive(async () => {
+      await this.reconcileInner("held", { allowModel: false });
+      const cur = this.current;
+      if (!cur || cur.replay.issue) throw new EngineError("conflicting_transcript", "The game's record is not read through yet.");
+      const index = cur.index, c = this.campaign();
+      const world = { world: index.pack, _state: index.state, _index: index };
+      const now2 = index.state.clock.lo, from = input?.from, to = input?.to ?? from + index.pack.calendar.scene;
+      const fixed2 = Number.isFinite(from) && to > from ? this.fixedAt(index, input.who, from, to) : null;
+      const all = arrange.held(world, { who: input.who, from, to, commitments: fixed2 ? [{ ...fixed2, place: fixed2.place ?? null, firm: true }] : [] });
+      const key2 = fixed2 ? `${fixed2.id.replace(/^event:/, "")}|${input.who}` : "";
+      const ev = fixed2 && index.pack.events.get(fixed2.id.replace(/^event:/, ""));
+      if (fixed2 && ev && !judged(c.foreknowledge?.[key2])) {
+        await this.judgeForeknowledge([{ personId: input.who, event: ev, lo: fixed2.from, hi: fixed2.to, exact: true, declined: false }], new AbortController().signal, "held");
+        if (!judged(c.foreknowledge?.[key2])) throw new EngineError("provider_failure", `Whether ${index.entityName(input.who)} knows beforehand of "${ev.title}" could not be judged (${this.rejects.at(-1) || "no answer"}); ask again.`);
+        await this.host.save();
+      }
+      return all.map((h) => ({ ...h, known: h.firm && h.id === fixed2?.id ? knownBy(c.foreknowledge?.[key2], h.from - now2, index.pack.calendar) : true }));
+    });
+  }
   /** The days of the world's people, when the program gave them (createGame's days). */
   days = null;
   /** The scene a message is written into: as the host told it with the message (say's scene), else as the reply
@@ -61061,6 +61100,7 @@ function createGame(o) {
       if (!days || !cur || !w) throw new EngineError("invalid_input", days ? "present: no game is open" : 'present: this game was given no "days"');
       return days.present(w, cur.index, input);
     },
+    held: (input) => engine.held(input),
     establish: (input) => engine.establish(input),
     advance: (input) => engine.advance(input),
     say: (input) => engine.say(input),

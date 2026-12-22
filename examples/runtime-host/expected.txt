@@ -1,4 +1,4 @@
-Canon Engine runtime 0.17.0 — written answers
+Canon Engine runtime 0.18.0 — written answers
 
 1. Monday 08:00. The player character is in the world: Yui Hara.
    Tuesday 20:00. Settled on the way: Sora slips out to the town — occurred.
@@ -64,4 +64,9 @@ Canon Engine runtime 0.17.0 — written answers
    Yui does not go. On to D3 18:30. Written down by the game: Sora Minami waited; Yui Hara did not come. It was arranged: Sora meets Yui in the assembly hall (D3 17:00). Sora Minami kept to it at the assembly hall until D3 17:45; Yui Hara did not come, and sent no word.
    D4 07:30. The world answers: Sora does not look up from her toast. "I stood in that hall for three quarters of an hour yesterday."
 
-Asked of the model in all: 13 replies, 76 questions.
+10. Friday 07:30, no reply written. Yui asks each of them to meet her at the bakery in Lower Linden at ten past six.
+   Rei — held by The Lantern Night; offered: refuse; Rei Kanzaki: "Ten past six? The Lantern Night starts at six, and I carry the first lantern. Not today."
+   Sora — held by nothing; offered: agree, refuse; Sora Minami: "Ten past six at the bakery. Fine, I will be there."
+   Friday 18:20, Rei: The Lantern Night; Sora: Sora meets Yui at the bakery at ten past six.
+
+Asked of the model in all: 13 replies, 79 questions.

@@ -369,7 +369,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.17.0";
+export declare const API_VERSION = "0.18.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1965,6 +1965,17 @@ export declare const arrange: {
 		seed: string;
 		kept?: Record<string, string[]>;
 	}): Whereabouts<O>[];
+	/** What has someone within a span of time (from, up to and not including to; left out: a scene long): what the
+	 *  ledger has them committed to (something coming by them, from the time it comes until it lapses or was settled;
+	 *  one with no end, a scene long) and the caller's own commitments, as far as they overlap the span. Those that
+	 *  cannot be otherwise first, then the soonest. Empty: nothing has them then. With no model: the question to ask
+	 *  before someone is offered to undertake something for that time. */
+	held(s: State, input: {
+		who: Id;
+		from: number;
+		to?: number;
+		commitments?: Commitment[];
+	}): Commitment[];
 };
 interface EngineErrorKinds {
 	invalid_pack: true;
@@ -2207,6 +2218,11 @@ export type Advanced = Advance & {
  *  the caller's own: the same id again is the same thing said twice, and counts once — a call that failed is taken
  *  up by calling it again. Calls are taken one after another; a call while a reply is being written throws busy. */
 /** Someone or something the story still needs: until the fixed event `event` (its title, and its time from–until). */
+/** Something that has a person within a time (game.held): a Commitment of the kernel's arrange, and whether the
+ *  person knows of it at the time of asking. */
+export type Hold = Commitment & {
+	known: boolean;
+};
 export interface Need {
 	id: Id;
 	as: "alive" | "being";
@@ -2252,6 +2268,18 @@ export interface Game {
 		places?: string[];
 		at?: number;
 	}): Whereabouts[];
+	/** What has someone within a time to come (from, up to `to`; left out: a scene long), and whether they know of it
+	 *  now: what they undertook before (an arrangement: known), and a fixed event of the original story they are in
+	 *  the cast of (firm; known when they know of it that far ahead: a duty, a ceremony, and not a fight that comes on
+	 *  them). Empty: nothing has them. It is the rule a reply is held to when someone in it agrees to something; a
+	 *  program that decides by itself what its people do asks it before offering them to agree: held and known, they
+	 *  would not; held and not known, they agree in good faith and do not come. Whether someone knows of a fixed event
+	 *  beforehand is asked of the model once for a person and an event and kept with the game; the rest is code. */
+	held(input: {
+		who: Id;
+		from: number;
+		to?: number;
+	}): Promise<Hold[]>;
 	/** What the story still needs, each until the first fixed event still to come that needs it (from, until: that
 	 *  event's time): people alive, things in being. Read from the pack and the game, no model. With god mode off the
 	 *  world keeps them: a reply that ends one is written again, and establish refuses a death of one. */

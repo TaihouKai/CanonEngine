@@ -9,7 +9,7 @@ import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
 import * as runtime from '../../src/core/runtime/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.17.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.18.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -29,12 +29,12 @@ describe('the public interface holds', () => {
     expect(Object.keys(api.deliberate).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.choose).sort()).toEqual(['accept', 'draw', 'offer', 'prepare']);
     expect(Object.keys(api.speak).sort()).toEqual(['accept', 'prepare']);
-    expect(Object.keys(api.arrange).sort()).toEqual(['at', 'present']);
+    expect(Object.keys(api.arrange).sort()).toEqual(['at', 'held', 'present']);
     expect(Object.keys(api.judge).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.touch).sort()).toEqual(['accept', 'acceptAll', 'prepare', 'prepareAll', 'settle']);
-    expect(api.API_VERSION).toMatch(/^0[.]17[.]\d+$/);   // the fixture is contract-0.17: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]18[.]\d+$/);   // the fixture is contract-0.18: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {
@@ -116,7 +116,7 @@ describe('the schemas and the types of the public interface', () => {
     expect(Object.keys(runtime).filter((n) => !(n in api)).sort()).toEqual(['GM_PROMPT_EN', 'GM_PROMPT_ZH', 'chatCompletions', 'createGame']);
     for (const n of Object.keys(api)) expect((runtime as Record<string, unknown>)[n], n).toBe((api as Record<string, unknown>)[n]);
     const game = runtime.createGame({ complete: async () => '' });
-    expect(Object.keys(game).sort()).toEqual(['advance', 'cancel', 'doing', 'establish', 'godMode', 'needs', 'onChange', 'players', 'present', 'record', 'resume', 'saved', 'say', 'start', 'whereabouts', 'world']);
+    expect(Object.keys(game).sort()).toEqual(['advance', 'cancel', 'doing', 'establish', 'godMode', 'held', 'needs', 'onChange', 'players', 'present', 'record', 'resume', 'saved', 'say', 'start', 'whereabouts', 'world']);
     expect(runtime.API_VERSION).toBe(api.API_VERSION);
   });
 

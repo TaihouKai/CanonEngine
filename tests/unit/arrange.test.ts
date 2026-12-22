@@ -157,4 +157,32 @@ describe('arrange', () => {
     expect(at(17, 40, [meet, { ...roll, firm: undefined }]).commitment!.id).toBe('meet');
     expect(at(17, 40, [{ ...roll, firm: undefined }, meet]).commitment!.id).toBe('meet');
   });
+
+  it('AG8 what has someone within a time: what the ledger has them undertake and the caller\'s own, as far as they overlap it; what cannot be otherwise first; no model', () => {
+    const s = reduce(world(), [...OPEN, { type: 'time', at: t(9, 12) },
+      { type: 'consequence', at: t(9, 12), id: 'meet-mio', what: 'Rin meets Mio at the gate', by: ['rin'], to: ['mio', 'gate'], comes: t(9, 17), lapses: t(9, 17, 45) },
+      { type: 'consequence', at: t(9, 12), id: 'book', what: 'Rin brings the book back', by: ['rin'], to: ['library'], comes: t(10, 9) },   // no end: a scene long
+      { type: 'consequence', at: t(9, 12), id: 'off', what: 'Rin helps in the kitchen', by: ['rin'], to: ['dorm'], comes: t(9, 17), lapses: t(9, 18) },
+      { type: 'consequence', at: t(9, 12), id: 'off', over: true },
+      { type: 'grudge', at: t(9, 12), holder: 'rin', target: 'saki', why: 'Saki told on her', comes: t(9, 17) },
+    ]);
+    const roll: Commitment = { id: 'roll', from: t(9, 17, 30), to: t(9, 18), what: 'the roll call', place: 'school', firm: true };
+    const ids = (from: number, to?: number, commitments?: Commitment[]) => arrange.held(s, { who: 'rin', from, ...(to ? { to } : {}), commitments }).map((c) => c.id);
+    // free before it, held from when it comes until it lapses; a span that only touches its end is free
+    expect(ids(t(9, 16), t(9, 17))).toEqual([]);
+    expect(arrange.held(s, { who: 'rin', from: t(9, 17, 10), to: t(9, 17, 40) })).toEqual([{ id: 'meet-mio', from: t(9, 17), to: t(9, 17, 45), what: 'Rin meets Mio at the gate', place: 'gate', made: t(9, 12) }]);
+    expect(ids(t(9, 17, 45), t(9, 19))).toEqual([]);
+    // what was called off, and a grudge, have nobody; someone else is not held by her meeting
+    expect(arrange.held(s, { who: 'mio', from: t(9, 17), to: t(9, 18) })).toEqual([]);
+    // the caller's own, what cannot be otherwise first
+    expect(ids(t(9, 17), t(9, 19), [roll])).toEqual(['roll', 'meet-mio']);
+    // one with no end holds a scene long; a span left out is a scene long too
+    const scene = s.world.calendar.scene;
+    expect(ids(t(10, 9) + scene - 1, t(10, 9) + scene + 60)).toEqual(['book']);
+    expect(ids(t(10, 9) + scene, t(10, 9) + scene + 60)).toEqual([]);
+    expect(ids(t(10, 9) - scene + 1)).toEqual(['book']);
+    expect(ids(t(10, 9) - scene)).toEqual([]);
+    expect(() => arrange.held(s, { who: 'ghost', from: 0 })).toThrow(/unknown entity "ghost"/);
+    expect(() => arrange.held(s, { who: 'rin', from: t(9, 17), to: t(9, 17) })).toThrow(/a later one/);
+  });
 });

@@ -73,6 +73,9 @@ function nothing(task, input) {
     case 'integrate': return { assessments: [], opportunities: [] };
     // (whether someone knows beforehand of an event of the story they are in: Rei opens the Lantern Night, and knows it)
     case 'foreknow': return { judgements: (input.pairs || []).filter((p) => /Lantern Night/.test(p.event)).map((p) => ({ id: p.id, knows: true, ahead: 'long', how: 'her duty that night' })) };
+    // (path 10, the kernel's own steps, called by the program: which of what is open someone does, and the line they say)
+    case 'choose': return { choice: input.options[0].id, why: 'She has nothing else on then.' };
+    case 'speak': return { line: input.person.id === 'rei' ? 'Ten past six? The Lantern Night starts at six, and I carry the first lantern. Not today.' : 'Ten past six at the bakery. Fine, I will be there.', manner: null };
     case 'world_check': return { items: [], additions: [] };
     case 'mind': return { minds: [] };
     case 'affiliations': return { organizations: [] };

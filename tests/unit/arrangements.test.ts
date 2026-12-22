@@ -275,6 +275,59 @@ describe('约定: what people undertake for a later time', () => {
     expect([...x.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toEqual([`missed:${x.id}:${tick(2, 17, 0)}`]);
   });
 
+  it('AN7h a program that decides by itself what its people do asks the same rule before it offers them to agree: what has her then, and whether she knows', async () => {
+    const x = await begun({}, tick(4, 9, 0));
+    const me = x.g.players()[0];
+    x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, ahead: 'long', how: 'her duty' })) }));
+    // free at five; at ten past six the Lantern Night has her, and she knows (the model is asked once, for her and that event)
+    expect(await x.g.held({ who: 'rei', from: tick(4, 17, 0), to: tick(4, 17, 30) })).toEqual([]);
+    expect(x.model.calls).toEqual([]);
+    const night = await x.g.held({ who: 'rei', from: tick(4, 18, 10), to: tick(4, 18, 40) });
+    expect(night).toEqual([{ id: 'event:lantern-night', from: tick(4, 18, 0), to: tick(4, 19, 0), what: 'The Lantern Night', place: 'hall', firm: true, known: true }]);
+    expect(await x.g.held({ who: 'rei', from: tick(4, 18, 30) })).toMatchObject([{ id: 'event:lantern-night', known: true }]);
+    expect(x.model.calls.map((c) => c.task)).toEqual(['foreknow']);
+    // the answer is kept with the game: a game continued from its save does not ask again
+    const y = game();
+    y.model.on('foreknow', null, () => { throw new Error('asked again'); });
+    await y.g.resume(PACK, x.saves.at(-1)!);
+    expect(await y.g.held({ who: 'rei', from: tick(4, 18, 10) })).toMatchObject([{ id: 'event:lantern-night', known: true }]);
+    // nobody else is held by it
+    expect(await x.g.held({ who: 'sora', from: tick(4, 18, 10) })).toEqual([]);
+    // what she undertook before has her too, and she knows: the program said so itself (no reply, no review)
+    await x.g.establish({ id: 'agree', entries: [{ type: 'consequence', id: 'meet-rei', what: 'Rei meets Yui in the boarding house', by: ['rei'], to: [me, 'dorm'], comes: tick(4, 19, 0), lapses: tick(4, 19, 30) }] });
+    expect(await x.g.held({ who: 'rei', from: tick(4, 19, 10), to: tick(4, 19, 40) })).toEqual([{ id: 'meet-rei', from: tick(4, 19, 0), to: tick(4, 19, 30), what: 'Rei meets Yui in the boarding house', place: 'dorm', made: tick(4, 9, 0), known: true }]);
+    // across both: what cannot be otherwise first
+    expect((await x.g.held({ who: 'rei', from: tick(4, 18, 30), to: tick(4, 19, 10) })).map((h) => [h.id, h.known])).toEqual([['event:lantern-night', true], ['meet-rei', true]]);
+    await expect(x.g.held({ who: 'ghost', from: tick(4, 18, 0) })).rejects.toThrow(/unknown entity "ghost"/);
+    await expect(x.g.held({ who: 'rei', from: tick(4, 18, 0), to: tick(4, 17, 0) })).rejects.toThrow(/a later one/);
+  });
+
+  it('AN7i how far ahead she knows, asked by a program: held and not known days ahead, known when the day has come; with no days told the event has her all the same; no answer is no verdict', async () => {
+    // known from the day before only: on Wednesday she does not know of Friday's night; on Friday morning she does
+    const x = await begun({}, tick(2, 9, 0));
+    x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, ahead: 'day', how: 'told the evening before' })) }));
+    expect(await x.g.held({ who: 'rei', from: tick(4, 18, 10) })).toMatchObject([{ id: 'event:lantern-night', firm: true, known: false }]);
+    await x.g.advance({ id: 'c1', to: tick(4, 9, 0) });
+    expect(await x.g.held({ who: 'rei', from: tick(4, 18, 10) })).toMatchObject([{ id: 'event:lantern-night', firm: true, known: true }]);
+    expect(x.model.calls.filter((c) => c.task === 'foreknow')).toHaveLength(1);
+    // it comes on her without warning: held, and never known beforehand
+    const z = await begun({}, tick(4, 17, 50));
+    z.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: false, how: 'comes without warning' })) }));
+    expect(await z.g.held({ who: 'rei', from: tick(4, 18, 10) })).toMatchObject([{ id: 'event:lantern-night', known: false }]);
+    // a program that tells no days: the fixed event has her by its own time
+    const n = await begun({ days: undefined }, tick(4, 9, 0));
+    n.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, ahead: 'long', how: 'her duty' })) }));
+    expect(await n.g.held({ who: 'rei', from: tick(4, 18, 10) })).toMatchObject([{ id: 'event:lantern-night', firm: true, known: true }]);
+    expect(await n.g.held({ who: 'rei', from: tick(4, 16, 0), to: tick(4, 17, 0) })).toEqual([]);
+    // the model gives no answer: the call fails (nothing is taken for "does not know"), and the same call again asks again
+    const f = await begun({}, tick(4, 9, 0));
+    let fail = true;
+    f.model.on('foreknow', null, (i: any) => { if (fail) throw new Error('no answer'); return { judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, ahead: 'long', how: 'her duty' })) }; });
+    await expect(f.g.held({ who: 'rei', from: tick(4, 18, 10) })).rejects.toMatchObject({ kind: 'provider_failure' });
+    fail = false;
+    expect(await f.g.held({ who: 'rei', from: tick(4, 18, 10) })).toMatchObject([{ known: true }]);
+  });
+
   it('AN7b a fixed event she does not see coming: she agrees in good faith; when the hour comes the event has her, and it is written down who did not come and why', async () => {
     for (const days of [true, false]) {
       const x = await begun(days ? {} : { days: undefined }, tick(4, 9, 0));

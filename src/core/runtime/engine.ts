@@ -2,7 +2,7 @@
 // commit), journal recovery, backup. Host-independent (see host.ts).
 import { loreFor, type LoreBackground, type LoreEntry } from './lore';
 import type { Persona } from './host';
-import { type State, daysAhead, mindOf, checkTimeEvidence, evidenceLine, settleSceneEnd, type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { type State, arrange, type Commitment, daysAhead, mindOf, checkTimeEvidence, evidenceLine, settleSceneEnd, type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
 import { eventTimeText } from '../game/when';
 import { effectTarget, effectToDelta } from '../game/effects';
 import { sceneRoot } from './scenes';
@@ -738,6 +738,35 @@ export class CanonEngine {
     const cur = this.current;
     if (!cur) return [];
     return kept(cur.index.pack, cur.replay.state, cur.replay.state.clock.lo, cur.index.playerIds).map((k) => ({ id: k.who, as: k.as, event: k.event.id, title: k.event.title, from: k.lo, until: k.hi }));
+  }
+
+  /** What has someone within a time to come, and whether they know of it now: what they undertook before (an
+   *  arrangement of the ledger: they know), and a fixed event of the original story with them in its cast (by their
+   *  day where the program tells days, else by the event's own time). It is the rule a reply is held to when someone
+   *  in it agrees to something (arrangeInput, arrangements/review.ts): there the review reads the agreement out of
+   *  the text; a program that decides by itself what its people do asks here before it offers them to agree.
+   *  Whether someone knows of a fixed event beforehand, and from how long before, is asked of the model once for a
+   *  person and an event and kept with the game (judgeForeknowledge); with that answer the rest is code. */
+  async held(input: { who: Id; from: number; to?: number }): Promise<(Commitment & { known: boolean })[]> {
+    return this.drive(async () => {
+      await this.reconcileInner('held', { allowModel: false });
+      const cur = this.current;
+      if (!cur || cur.replay.issue) throw new EngineError('conflicting_transcript', 'The game\'s record is not read through yet.');
+      const index = cur.index, c = this.campaign()!;
+      const world: State = { world: index.pack, _state: index.state, _index: index };
+      const now = index.state.clock.lo, from = input?.from, to = input?.to ?? from + index.pack.calendar.scene;
+      const fixed = Number.isFinite(from) && to > from ? this.fixedAt(index, input.who, from, to) : null;
+      // (checks who and the span, and gives what the ledger has them undertake then)
+      const all = arrange.held(world, { who: input.who, from, to, commitments: fixed ? [{ ...fixed, place: (fixed as Commitment).place ?? null, firm: true }] : [] });
+      const key = fixed ? `${fixed.id.replace(/^event:/, '')}|${input.who}` : '';
+      const ev = fixed && index.pack.events.get(fixed.id.replace(/^event:/, ''));
+      if (fixed && ev && !judged(c.foreknowledge?.[key])) {
+        await this.judgeForeknowledge([{ personId: input.who, event: ev, lo: fixed.from, hi: fixed.to, exact: true, declined: false }], new AbortController().signal, 'held');
+        if (!judged(c.foreknowledge?.[key])) throw new EngineError('provider_failure', `Whether ${index.entityName(input.who)} knows beforehand of "${ev.title}" could not be judged (${this.rejects.at(-1) || 'no answer'}); ask again.`);
+        await this.host.save();
+      }
+      return all.map((h) => ({ ...h, known: h.firm && h.id === fixed?.id ? knownBy(c.foreknowledge?.[key], h.from - now, index.pack.calendar) : true }));
+    });
   }
 
   /** The days of the world's people, when the program gave them (createGame's days). */

@@ -3,7 +3,7 @@
 // of its term); the program keeps its own clock and its own things (whether the gate stands open, who has the key),
 // and the engine keeps the story true, has the world answer what the player writes, and settles what time crosses.
 //
-// It uses the public interface only (the one built file) and walks nine paths:
+// It uses the public interface only (the one built file) and walks ten paths:
 //   1. a day and a half with nobody writing: the original story runs its course, and no model is asked anything;
 //   2. the player talks the watchman into opening the gate: the reply would open it, the program rules that the key
 //      breaks, the reply is written again; the program's receipt of the failure, sent twice, counts once;
@@ -18,12 +18,15 @@
 //   9. what people agree to: a meeting agreed in a reply is kept by the game; moved by agreement; a change the
 //      program's house rule refuses; the one who agreed cannot get there (the program's receipt, counted once);
 //      someone a fixed event needs cannot agree to be elsewhere; and a meeting the player character misses.
+//  10. the program decides for its people, and no reply is written: it asks what has someone at a time (the rule of
+//      path 9, with no text to read), offers them only what they could do, has them choose, gets the line they say,
+//      and establishes what came of it.
 //
 // Run:  node examples/runtime-host/host.mjs        (what it prints with the written answers: expected.txt)
 // By default the model is a table of written answers (answers.mjs: no network, no cost, the same every run). To play
 // it with a real model, set MODEL_URL (an OpenAI-compatible API's base address), MODEL_KEY and MODEL_NAME.
 import { readFileSync } from 'node:fs';
-import { createGame, chatCompletions, query, API_VERSION } from '../../dist/canon-runtime.mjs';
+import { createGame, chatCompletions, choose, speak, query, API_VERSION } from '../../dist/canon-runtime.mjs';
 import { writtenAnswers } from './answers.mjs';
 import { days } from './days.mjs';
 
@@ -231,5 +234,39 @@ say(`   Yui does not go. On to ${when(query.now(game.world()))}. Written down by
 await game.advance({ id: 'fri-0730', to: t(4, 7, 30) });
 said = await game.say({ id: 'morning', text: 'I say good morning to Sora.', scene: { place: 'dorm', with: ['sora'] } });
 say(`   ${when(query.now(game.world()))}. The world answers: ${said.reply}`);
+
+// ---- 10. the program decides for its people, and no reply is written ------------------------------------------------
+// A game that shows its scenes itself does not have the world write a reply. It lists what someone could do, has them
+// choose (the kernel's choose), gets the line they say for it (speak), and establishes what came of it. Before it
+// offers someone to agree to a time it asks what has them then (held): the rule a reply is held to in path 9.
+const meYui = game.players()[0];
+const step = async (X, input) => {                                         // one step of the kernel: the call is the program's
+  let s = X.prepare(game.world(), input);
+  for (let tries = 0; tries < 3; tries++) {
+    const out = await complete(s.messages, { task: s.task, maxTokens: s.maxTokens });
+    const r = X.accept(game.world(), s, typeof out === 'string' ? out : out.text);
+    if (r.ok) return r;
+    s = { ...s, messages: r.retry };
+  }
+  throw new Error(`no usable answer for ${s.task}`);
+};
+const asked = async (who, what, place, span) => {
+  const has = (await game.held({ who, ...span })).filter((h) => h.known);   // what has them then, that they know of
+  const options = [
+    ...(has.length ? [] : [{ id: 'agree', text: `${name(who)} agrees: ${what}` }]),
+    { id: 'refuse', text: has.length ? `${name(who)} says she cannot: at that time she is at ${has[0].what}` : `${name(who)} says no` },
+  ];
+  const open = choose.offer(game.world(), { options }).open;
+  const moment = `Yui asks ${name(who)}: ${what}?`;
+  const choice = open.length > 1 ? (await step(choose, { who, options, text: moment })).choice : open[0].id;   // one thing open: nothing to ask
+  const line = (await step(speak, { who, to: [meYui], act: options.find((o) => o.id === choice).text, text: moment, leave: [meYui] })).line;
+  if (choice === 'agree') await game.establish({ id: `agreed-${who}`, entries: [{ type: 'consequence', id: `meet-${who}`, what, by: [who], to: [meYui, place], comes: span.from, lapses: span.to }] });
+  return `held by ${has.map((h) => h.what).join(', ') || 'nothing'}; offered: ${open.map((o) => o.id).join(', ')}; ${name(who)}: "${line}"`;
+};
+const evening = { from: t(4, 18, 10), to: t(4, 18, 40) };
+say(`\n10. Friday 07:30, no reply written. Yui asks each of them to meet her at the bakery in Lower Linden at ten past six.`);
+say(`   Rei — ${await asked('rei', 'Rei meets Yui at the bakery at ten past six', 'town', evening)}`);
+say(`   Sora — ${await asked('sora', 'Sora meets Yui at the bakery at ten past six', 'town', evening)}`);
+say(`   Friday 18:20, Rei: ${about(game.whereabouts({ who: 'rei', at: t(4, 18, 20) }))}; Sora: ${about(game.whereabouts({ who: 'sora', at: t(4, 18, 20) }))}.`);
 
 if (!real) say(`\nAsked of the model in all: ${written.asked.filter((a) => a === 'story').length} replies, ${written.asked.filter((a) => a !== 'story').length} questions.`);

@@ -34,6 +34,7 @@ function run(text: string): unknown {
     if (name === 'choose' && half === 'draw') return choose.draw(state, (args[0] ?? {}) as Parameters<typeof choose.draw>[1]);
     if (name === 'arrange' && half === 'at') return arrange.at(state, (args[0] ?? {}) as Parameters<typeof arrange.at>[1]);
     if (name === 'arrange' && half === 'present') return arrange.present(state, (args[0] ?? {}) as Parameters<typeof arrange.present>[1]);
+    if (name === 'arrange' && half === 'held') return arrange.held(state, (args[0] ?? {}) as Parameters<typeof arrange.held>[1]);
     const f = (query as unknown as Record<string, (...x: unknown[]) => unknown>)[a.op];
     if (typeof f !== 'function' || !Object.prototype.hasOwnProperty.call(query, a.op)) throw Object.assign(new Error(`unknown op "${a.op}"`), { code: 'invalid_input' });
     return f(state, ...args) ?? null;

@@ -369,7 +369,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.17.0";
+export declare const API_VERSION = "0.18.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1965,6 +1965,17 @@ export declare const arrange: {
 		seed: string;
 		kept?: Record<string, string[]>;
 	}): Whereabouts<O>[];
+	/** What has someone within a span of time (from, up to and not including to; left out: a scene long): what the
+	 *  ledger has them committed to (something coming by them, from the time it comes until it lapses or was settled;
+	 *  one with no end, a scene long) and the caller's own commitments, as far as they overlap the span. Those that
+	 *  cannot be otherwise first, then the soonest. Empty: nothing has them then. With no model: the question to ask
+	 *  before someone is offered to undertake something for that time. */
+	held(s: State, input: {
+		who: Id;
+		from: number;
+		to?: number;
+		commitments?: Commitment[];
+	}): Commitment[];
 };
 
 export {};

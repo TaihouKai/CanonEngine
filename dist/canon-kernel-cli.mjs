@@ -2267,7 +2267,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.17.0";
+var API_VERSION = "0.18.0";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -11877,6 +11877,18 @@ var arrange = {
       if (w.place !== null && (!places || places.has(w.place))) out2.push(w);
     }
     return out2;
+  },
+  /** What has someone within a span of time (from, up to and not including to; left out: a scene long): what the
+   *  ledger has them committed to (something coming by them, from the time it comes until it lapses or was settled;
+   *  one with no end, a scene long) and the caller's own commitments, as far as they overlap the span. Those that
+   *  cannot be otherwise first, then the soonest. Empty: nothing has them then. With no model: the question to ask
+   *  before someone is offered to undertake something for that time. */
+  held(s, input) {
+    if (!input || typeof input.who !== "string" || !s._index.entityExists(input.who)) throw new EngineError("invalid_input", `arrange.held: unknown entity "${String(input?.who)}"`);
+    const scene = s.world.calendar.scene, from = input.from, to = input.to ?? from + scene;
+    if (!Number.isFinite(from) || !Number.isFinite(to) || !(to > from)) throw new EngineError("invalid_input", 'arrange.held: "from" is a time in ticks, and "to" a later one');
+    for (const c of input.commitments || []) if (!c || typeof c.id !== "string" || !Number.isFinite(c.from) || !(c.to > c.from)) throw new EngineError("invalid_input", "arrange.held: each commitment has an id, a from and a later to");
+    return [...committed(s, input.who, (comes) => comes + scene), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].filter((c) => c.from < to && from < c.to).sort((a, b) => Number(!!b.firm) - Number(!!a.firm) || a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
 };
 function placeIn(doing) {
@@ -11903,6 +11915,7 @@ function run(text) {
     if (name === "choose" && half === "draw") return choose2.draw(state, args[0] ?? {});
     if (name === "arrange" && half === "at") return arrange.at(state, args[0] ?? {});
     if (name === "arrange" && half === "present") return arrange.present(state, args[0] ?? {});
+    if (name === "arrange" && half === "held") return arrange.held(state, args[0] ?? {});
     const f = query[a.op];
     if (typeof f !== "function" || !Object.prototype.hasOwnProperty.call(query, a.op)) throw Object.assign(new Error(`unknown op "${a.op}"`), { code: "invalid_input" });
     return f(state, ...args) ?? null;

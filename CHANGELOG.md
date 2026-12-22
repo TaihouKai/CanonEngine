@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.85.0 — 2026-12-22
+
+Interface 0.18.0 (was 0.17.0). The engine's open interface (the runtime, the kernel). The extension and Play are the same to use.
+
+- **Someone who knows they are held does not agree, in a game with no replies too.** The engine already sent back a reply in which someone agreed to be elsewhere while a fixed event of the original story had them, or while they had undertaken something else. That rule was reachable only by having a reply written: a program that decides by itself what its people do had no way to ask it, and its people could agree to anything. Reference: <https://taihoukai.github.io/CanonEngine/api/#game-held>.
+  - Runtime: `game.held({ who, from, to? })` gives what has someone within a time to come and whether they know of it now: what they undertook before (they know), and a fixed event they are in the cast of (known when they know of it that far ahead). Held and known: the program does not offer them to agree. Held and not known: they agree in good faith, and when the time comes the game writes down that they did not come.
+  - Whether someone knows of a fixed event beforehand is asked of the model once for a person and an event, as before, and kept with the game; the rest is code. No answer is never taken for "does not know": the call fails and can be made again.
+  - Kernel: `arrange.held(s, { who, from, to?, commitments? })`, the same question over the ledger's commitments and the caller's own, with no model.
+  - `establish` is as it was: what a program establishes is what happened, and only what would undo a fixed event is refused. Whether someone would agree is asked before the choice.
+- The example program (`examples/runtime-host`) has a tenth path: nobody writes a reply; the program asks what has Rei and Sora on Friday evening, offers each what she could do, has her choose and say her line, and establishes the meeting.
+- `TODO.md` lists what else is still a check on a reply's text only, found by going through the gate rule by rule.
+
 ## 1.84.0 — 2026-12-22
 
 Interface 0.17.0 (was 0.16.0). The engine's open interface (the kernel, the runtime) and the pack format: two things a game that stages its own scenes was missing. The extension and Play are the same to use.
