@@ -264,6 +264,17 @@ describe('约定: what people undertake for a later time', () => {
     expect(made.quote).toBe('Five o\'clock, in the hall. I will be there.');
   });
 
+  it('AN5c a reply that passes over a day and a half, with events of the story settled on the way: the meeting whose time ran out within it is written down as missed', async () => {
+    const x = await agreed();
+    const end = { lo: T(tick(3, 20, 0)), hi: T(tick(3, 20, 0)), precision: 'minute' };
+    x.model.draft('[later] Two days on, in the evening, Yui is alone in the room.');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[later]'), { scene_end: end, present: [] });
+    await x.g.say({ id: 'm2', text: 'I stay in bed with a cold for two days.', scene: { place: 'dorm', with: [] } });
+    expect(x.g.world()!._state.clock.lo).toBe(tick(3, 20, 0));
+    expect([...x.g.world()!._state.settled.keys()].length).toBeGreaterThan(0);
+    expect([...x.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toEqual([`missed:${x.id}:${tick(2, 17, 0)}`]);
+  });
+
   it('AN7b a fixed event she does not see coming: she agrees in good faith; when the hour comes the event has her, and it is written down who did not come and why', async () => {
     for (const days of [true, false]) {
       const x = await begun(days ? {} : { days: undefined }, tick(4, 9, 0));

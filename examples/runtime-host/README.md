@@ -56,7 +56,9 @@ and compare (`tests/unit/runtime-api.test.ts`, RA8).
      settles the arrangement in one receipt; sent twice with the same id, it counts once. Nobody waited in vain, and
      that evening she says what kept her.
    - *Near a fixed event.* Rei is asked to come down to the town on Friday at six, when the Lantern Night has her. A
-     reply in which she agrees is sent back by the engine, and she says why she cannot.
+     reply in which she agrees is sent back by the engine, and she says why she cannot. She knows of the night
+     beforehand (she opens it): the engine asks that once. Had it been something nobody sees coming, she would have
+     agreed, and afterwards the game would have written down that she did not come, and why.
    - *Missed.* A new meeting on Thursday at five. Time stops when it comes; the player character does not go. When
      its time has run out the game writes down, with no model, that Sora waited and Yui did not come. Sora knows it
      the next morning.
