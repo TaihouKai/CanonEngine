@@ -71,7 +71,8 @@ function nothing(task, input) {
         hard_checks: (input.due_hard || []).map((h) => ({ event_id: h.event_id, status: 'not_due', occurrence_ref: null, quote: null })), scene_entities: [], summary: '' };
     }
     case 'integrate': return { assessments: [], opportunities: [] };
-    case 'foreknow': return { judgements: [] };
+    // (whether someone knows beforehand of an event of the story they are in: Rei opens the Lantern Night, and knows it)
+    case 'foreknow': return { judgements: (input.pairs || []).filter((p) => /Lantern Night/.test(p.event)).map((p) => ({ id: p.id, knows: true, how: 'her duty that night' })) };
     case 'world_check': return { items: [], additions: [] };
     case 'mind': return { minds: [] };
     case 'affiliations': return { organizations: [] };

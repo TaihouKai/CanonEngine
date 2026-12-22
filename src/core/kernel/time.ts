@@ -86,6 +86,21 @@ export function daysAhead(tick: number, origin?: { y: number; m: number; d: numb
   });
 }
 
+/** The day a text means when it names it by its day of the week, looked up and not counted. `day`: the day number a
+ *  model gave for it; `name`: the day of the week it read in the words. When the day given is not a day of that name
+ *  (or is already past), it is the day of that name nearest to it among the coming days (daysAhead: from the day of
+ *  `tick` to the end of the next week; of two as near, the earlier). The day as given when the calendar has no days
+ *  of the week or the name is none of them. Live: in a long review a model that quoted "Saturday at ten" gave the
+ *  Friday's number nine times in sixteen, list or no list; the name it read was right every time. */
+export function dayNamed(day: number, name: string | null | undefined, tick: number, origin?: { y: number; m: number; d: number } | null, cal: Calendar = STANDARD_CALENDAR): number {
+  const want = String(name || '').trim().toLowerCase();
+  if (!want) return day;
+  const rows = daysAhead(tick, origin, cal).filter((r) => r.weekday.toLowerCase() === want);
+  if (!rows.length) return day;
+  if (day >= fromTick(tick, cal).day && weekdayOf(day * cal.day!, origin, cal)?.toLowerCase() === want) return day;
+  return rows.reduce((best, r) => (Math.abs(r.day - day) < Math.abs(best.day - day) ? r : best)).day;
+}
+
 /** How long before `now` a time was, for a model reading history ("3 days ago", "about a year ago"): a day number
  *  alone does not show that something is long over (live: D-313 next to D61 was read as current). */
 export function agoLabel(then: number, now: number, cal: Calendar = STANDARD_CALENDAR): string {

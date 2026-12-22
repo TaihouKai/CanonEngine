@@ -399,7 +399,7 @@ export function taskMessages(task: TaskName, system: string, input: unknown): Ch
 }
 
 export async function callStructured<T>(port: ModelPort, task: TaskName, system: string, input: unknown, opts: StructuredOpts = {}): Promise<T> {
-  return runStructured<T>(port, task, taskMessages(task, system, input), opts);
+  return runStructured<T>(port, task, taskMessages(task, system, input), opts, input && typeof input === 'object' ? Object.keys(input) : []);
 }
 
 /** A follow-up question in a task's own conversation (its messages and the answer it gave): the model answers what
@@ -408,7 +408,7 @@ export async function callFollowUp<T>(port: ModelPort, task: TaskName, conversat
   return runStructured<T>(port, task, [...conversation, { role: 'user', content: question }], opts);
 }
 
-async function runStructured<T>(port: ModelPort, task: TaskName, messages: ChatMsg[], opts: StructuredOpts): Promise<T> {
+async function runStructured<T>(port: ModelPort, task: TaskName, messages: ChatMsg[], opts: StructuredOpts, inputKeys: readonly string[] = []): Promise<T> {
   const maxAttempts = Math.max(1, opts.maxAttempts ?? 3);
   let lastErr = '';
   let budget = opts.maxTokens || 4096;
@@ -463,6 +463,10 @@ async function runStructured<T>(port: ModelPort, task: TaskName, messages: ChatM
       const normNotes: string[] = [];
       data = wrapBareItem(data, TASK_SCHEMAS[task], normNotes);
       data = normalizeToSchema(data, TASK_SCHEMAS[task], normNotes);
+      // A field of the input copied into the answer is no part of the answer (live: `days_ahead`, in most readings of a
+      // player's message, each one asked again for it): left out, not sent back.
+      const props = (TASK_SCHEMAS[task] as { properties?: Record<string, unknown> }).properties;
+      if (props && data && typeof data === 'object' && !Array.isArray(data)) for (const k of inputKeys) if (k in (data as object) && !(k in props)) { delete (data as Record<string, unknown>)[k]; normNotes.push(`left out "${k}", a field of the input copied into the answer`); }
       const drops = normNotes.filter((n) => n.startsWith('dropped'));
       for (const n of drops) try { taskDefaults.onReject?.(task, `kept after a fix: ${n}`); } catch { /* UI only */ }
       if (normNotes.length > drops.length) opts.log?.({ task, attempt, ok: true, error: `normalized: ${normNotes.filter((n) => !n.startsWith('dropped')).slice(0, 8).join('; ')}`, operationId: opts.operationId });

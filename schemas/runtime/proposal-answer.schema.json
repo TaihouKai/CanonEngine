@@ -5,6 +5,7 @@
    "id": { "type": "string", "maxLength": 200 },
    "answer": { "enum": ["yes", "no", "open"] },
    "quote": { "type": ["string", "null"], "maxLength": 600 },
+   "on": { "type": ["string", "null"], "maxLength": 40 },
    "at": { "anyOf": [{ "type": "null" }, { "type": "object", "properties": { "day": { "type": "integer" }, "minute": { "type": "integer", "minimum": 0, "maximum": 1439 } }, "required": ["day", "minute"], "additionalProperties": false }] }
   }, "required": ["id", "answer"], "additionalProperties": false } }
  },

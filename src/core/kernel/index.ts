@@ -20,7 +20,7 @@ export { PERCEIVE_KINDS, UNKNOWN } from './types';
 export type * from './types';
 export { EngineError, deepClone, extractJson, hashObject, newId, quickHash, quoteInText, sha256, stableStringify, uniq } from './util';
 export { claimComparable, claimMatches, coerceClaimValue, normalizeName, normalizeValue, pairKey, valuesEqual } from './values';
-export { DAY, agoLabel, formatStoryTime, formatTick, fromTick, occurrenceTime, parseDateLabel, parseOriginLabel, parseTickLabel, toTick, type Calendar, daysAhead, weekdayOf } from './time';
+export { DAY, agoLabel, formatStoryTime, formatTick, fromTick, occurrenceTime, parseDateLabel, parseOriginLabel, parseTickLabel, toTick, type Calendar, dayNamed, daysAhead, weekdayOf } from './time';
 export { MAIN_FRAME, conversionText, frameName, indexFrames, localTime, parseLocal } from './frames';
 export type { FrameIndex } from './frames';
 export { ASPECTS, aspectReader, aspectWritten, holdsNow, lintAspects } from './aspects';

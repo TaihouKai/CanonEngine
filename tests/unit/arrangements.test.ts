@@ -233,6 +233,8 @@ describe('约定: what people undertake for a later time', () => {
     const x = await begun({}, tick(4, 9, 0));
     const me = x.g.players()[0];
     const yes = '[rei-yes] Rei nods. "Ten past six in the house. I will come."';
+    // she opens the night: she knows of it beforehand (asked once, for her and that event)
+    x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, how: 'her duty' })) }));
     x.model.draft(yes, '[rei-no] Rei shakes her head. "The Lantern Night is at six. After it, at seven, in the house."');
     const gateAt = (t: number, quote: string) => ({ arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei meets Yui in the boarding house', place: 'dorm', at: T(t), until: T(t + 30), quote }], present: ['rei'] });
     x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes]'), gateAt(tick(4, 18, 10), 'Ten past six in the house. I will come.'));
@@ -260,6 +262,48 @@ describe('约定: what people undertake for a later time', () => {
     expect([...x.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toHaveLength(1);
     const made: Arranged = x.turn.arranged[0];
     expect(made.quote).toBe('Five o\'clock, in the hall. I will be there.');
+  });
+
+  it('AN7b a fixed event she does not see coming: she agrees in good faith; when the hour comes the event has her, and it is written down who did not come and why', async () => {
+    for (const days of [true, false]) {
+      const x = await begun(days ? {} : { days: undefined }, tick(4, 9, 0));
+      const me = x.g.players()[0];
+      x.model.draft('[rei-yes] Rei nods. "Ten past six in the house. I will come."');
+      x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei meets Yui in the boarding house', place: 'dorm', at: T(tick(4, 18, 10)), until: T(tick(4, 18, 40)), quote: 'Ten past six in the house. I will come.' }], present: ['rei'] });
+      x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: false, how: 'comes without warning' })) }));
+      const turn = await x.g.say({ id: 'm1', text: 'I ask Rei to meet me in the house at ten past six.', scene: { place: 'school', with: ['rei'] } });
+      expect(turn.reply).toContain('[rei-yes]');
+      expect(turn.arranged).toMatchObject([{ status: 'made', by: ['rei'], comes: tick(4, 18, 10) }]);
+      const asked = x.model.calls.filter((c) => c.task === 'foreknow');
+      expect(asked).toHaveLength(1);
+      expect(asked[0].input.pairs).toMatchObject([{ person: 'Rei Kanzaki', event: 'The Lantern Night' }]);
+      // the event has her all the same (where the program tells days, her day shows it)
+      if (days) expect(x.g.whereabouts({ who: 'rei', at: tick(4, 18, 20) })).toMatchObject({ by: 'commitment', place: 'hall', commitment: { id: 'event:lantern-night' } });
+      // the time is stopped at for the player character; she goes on, the night takes place, and the meeting did not
+      const stop = await x.g.advance({ id: 't1', to: tick(4, 20, 0) });
+      const end = stop.stopped ? await x.g.advance({ id: 't2', to: tick(4, 20, 0) }) : stop;
+      expect(end.now).toBe(tick(4, 20, 0));
+      const missed = [...x.g.world()!._state.occurrences.values()].filter((o: any) => String(o.occurrenceId).startsWith('missed:')) as any[];
+      expect(missed).toHaveLength(1);
+      expect(missed[0].title).toBe('Rei Kanzaki did not come: Rei meets Yui in the boarding house');
+      expect(missed[0].account).toContain('It did not take place. Rei Kanzaki did not come: at that time Rei Kanzaki was at "The Lantern Night".');
+      // asked once: a second reading of the same pair asks nothing
+      x.model.draft('[again] "I said I would come," Rei says.');
+      await x.g.say({ id: 'm2', text: 'I ask her again.', scene: { place: 'school', with: ['rei'] } });
+      expect(x.model.calls.filter((c) => c.task === 'foreknow')).toHaveLength(1);
+    }
+  });
+
+  it('AN7c with no days told by the program, a fixed event she knows of has her all the same', async () => {
+    const x = await begun({ days: undefined }, tick(4, 9, 0));
+    const me = x.g.players()[0];
+    x.model.draft('[rei-yes] Rei nods. "Ten past six in the house. I will come."', '[rei-no] Rei shakes her head. "The Lantern Night is at six. I cannot."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei meets Yui in the boarding house', place: 'dorm', at: T(tick(4, 18, 10)), until: T(tick(4, 18, 40)), quote: 'Ten past six in the house. I will come.' }], present: ['rei'] });
+    x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, how: 'her duty' })) }));
+    const turn = await x.g.say({ id: 'm1', text: 'I ask Rei to meet me in the house at ten past six.', scene: { place: 'school', with: ['rei'] } });
+    expect(turn.reply).toContain('[rei-no]');
+    expect(turn.arranged).toEqual([]);
+    expect(drafts(x)[1]).toContain('and cannot: from D4 18:00 to D4 21:00 Rei Kanzaki is at \\"The Lantern Night\\", which takes place whatever is arranged.');
   });
 
   it('AN9b taken back by the player before it was answered: "okay, off it is" is no yes, even when the request about what is open reads one', async () => {

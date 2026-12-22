@@ -88,6 +88,17 @@ describe('top-level extra fields', () => {
     const p = port([bad, bad, bad]);
     await expect(callStructured<any>(p, 'discover', 'sys', {})).rejects.toThrow(/additional properties/);
   });
+
+  it('leaves out a field of the input that the answer copies (live: days_ahead), without asking again; a field that is in neither is still refused', async () => {
+    const days = [{ day: 3, weekday: 'Wednesday', is: 'today' }];
+    const p = port([{ references: [ref('direct')], claims: [claim('state')], days_ahead: days }]);
+    const out = await callStructured<any>(p, 'discover', 'sys', { text: 'x', days_ahead: days });
+    expect(out).not.toHaveProperty('days_ahead');
+    expect(out.references).toHaveLength(1);
+    expect(p.seen.length).toBe(1);
+    const bad = { references: [ref('direct')], claims: [claim('state')], other: 1 };
+    await expect(callStructured<any>(port([bad, bad, bad]), 'discover', 'sys', { text: 'x', days_ahead: days })).rejects.toThrow(/additional properties/);
+  });
 });
 
 describe('per-call timeout', () => {

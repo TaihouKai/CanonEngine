@@ -33,8 +33,8 @@ import { dangerSources, grudgesForReview, grudgesNow, hostileDue, hostileSection
 import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromMessage, fightNow, fightNowInput, identifyInFight, judgeFight, panelRecord, rulingForReview, rulingRecord, statesSection, type CombatChange, type CombatViewData, type FightOut, type Ruling } from '../combat';
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
 import type { HostEntry, ManualRecord, PackRef, Scene } from './types';
-import { daysSection, type GameDays } from './days';
-import { answersIntoReview, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, missedRecords, proposalsForReview, type Arranged, type ArrangementsViewData, type Proposal } from '../arrangements';
+import { daysSection, fixedHold, wasAt, type GameDays } from './days';
+import { answersIntoReview, arrangedTimes, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, missedRecords, proposalsForReview, type Arranged, type ArrangementsViewData, type Proposal } from '../arrangements';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -1333,12 +1333,38 @@ export class CanonEngine {
 
   /** 约定, for the review of a reply: who the host told is with the player character, what cannot be otherwise that
    *  has someone at a time (their day: the cast of a fixed event), and times in the game's words. */
-  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined): Pick<GateInput, 'toldWith' | 'held' | 'when' | 'proposedBefore'> {
-    const days = this.days, origin = this.campaign()?.binding.originDate || null;
+  /** The fixed event of the original story that has someone within a time to come, whether they know of it or not:
+   *  by their day where the program tells days, else by the event's own time. */
+  private fixedAt(index: GameIndex, who: Id, from: number, to: number): { id: string; what: string; from: number; to: number } | null {
+    if (!index.entityExists(who)) return null;
+    return this.days ? this.days.held({ world: index.pack, _state: index.state, _index: index }, index, who, from, to) : fixedHold(index, who, from, to);
+  }
+
+  /** Before the gate: for each person a reading has undertake something at a time when a fixed event has them, whether
+   *  they know of that event beforehand (a duty, an appointment) or it comes on them without warning. Asked once for
+   *  a person and an event (foreknow; kept with the game, and with the pack's memo). */
+  private async foreknowHolds(index: GameIndex, read: Parameters<typeof arrangedTimes>[0], signal: AbortSignal | undefined, operationId: string): Promise<void> {
+    const c = this.campaign();
+    if (!c || !read.length) return;
+    const todo: import('./integration').CompanionEvent[] = [];
+    for (const t of arrangedTimes(read, { calendar: index.pack.calendar, from: index.state.clock.lo })) for (const who of t.who) {
+      const h = this.fixedAt(index, who, t.at, t.until);
+      const ev = h && index.pack.events.get(h.id.replace(/^event:/, ''));
+      if (!ev || c.foreknowledge?.[`${ev.id}|${who}`] || todo.some((x) => x.event.id === ev.id && x.personId === who)) continue;
+      todo.push({ personId: who, event: ev, lo: h.from, hi: h.to, exact: true, declined: false });
+    }
+    if (todo.length) await this.judgeForeknowledge(todo, signal ?? new AbortController().signal, operationId);
+  }
+
+  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined): Pick<GateInput, 'toldWith' | 'held' | 'away' | 'when' | 'proposedBefore'> {
+    const origin = this.campaign()?.binding.originDate || null;
     return {
       toldWith: userEntry?.scene?.with || [],
       proposedBefore: proposedBefore || [],
-      held: days ? (who, from, to) => days.held({ world: index.pack, _state: index.state, _index: index }, index, who, from, to) : undefined,
+      // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
+      // the hour comes the event has them — missedRecords then says who did not come, and why)
+      held: (who, from, to) => { const h = this.fixedAt(index, who, from, to); return h && this.campaign()?.foreknowledge?.[`${h.id.replace(/^event:/, '')}|${who}`]?.knows ? h : null; },
+      away: (who, from, to) => wasAt(index, who, from, to),
       when: (t) => formatTick(t, origin),
     };
   }
@@ -1365,7 +1391,8 @@ export class CanonEngine {
       });
       for (const r of adj.records) r.triggerCommitId = commitId;
       // an arrangement with a player character whose time ran out on the way: they waited, nobody came
-      const missed = missedRecords(new GameIndex(pack, this.overlay(state, adj.records)), from, to, (t) => formatTick(t, this.campaign()?.binding.originDate || null));
+      const after = new GameIndex(pack, this.overlay(state, adj.records));
+      const missed = missedRecords(after, from, to, (t) => formatTick(t, this.campaign()?.binding.originDate || null), new Set(), (who, a, b) => wasAt(after, who, a, b));
       for (const r of missed) r.triggerCommitId = commitId;
       interp.records.push(...adj.records, ...missed, this.timeAdvance({ lo: to, hi: to, precision: 'minute' }, commitId));
       interp.offscreenBasis = adj.basis;
@@ -1833,13 +1860,14 @@ export class CanonEngine {
     // 约定: what was proposed before this reply and not answered yet is asked about beside the review, by its own
     // request (the review reads what this reply itself proposes)
     const openProposals = a.leapTo ? [] : a.proposed || [];
-    const answering = openProposals.length ? callStructured<{ answers: { id: string; answer: 'yes' | 'no' | 'open'; quote?: string | null; at?: { day: number; minute: number } | null }[] }>(this.host.model, 'proposal_answer', PROMPTS.proposal_answer,
+    const answering = openProposals.length ? callStructured<{ answers: { id: string; answer: 'yes' | 'no' | 'open'; quote?: string | null; on?: string | null; at?: { day: number; minute: number } | null }[] }>(this.host.model, 'proposal_answer', PROMPTS.proposal_answer,
       { open: proposalsForReview(index, openProposals, (t) => formatTick(t, this.campaign()?.binding.originDate || null)), player_message: a.userEntry ? this.ooc(a.userEntry.text).story : '', reply: a.text, current_time: evalInput.current_time, ...this.daysAheadInput(index, tick) },
       { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog('task', l), maxTokens: 800 }).catch((e) => { if (a.signal?.aborted) throw e; this.host.log('warn', `proposal_answer failed: ${(e as Error).message}`); return null; }) : null;
     const evaluation = await this.withTimeout(callStructured<EvalOutput>(this.host.model, 'evaluate', evalPrompt, evalInput,
       { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(a.text) }), this.settings.taskTimeoutMs * 4, a.signal);
     const answers = answering ? await this.withTimeout(answering, this.settings.taskTimeoutMs, a.signal) : null;
     if (answers) evaluation.arrangements = answersIntoReview(evaluation.arrangements || [], openProposals, answers.answers || [], index.pack.calendar);
+    await this.foreknowHolds(index, evaluation.arrangements || [], a.signal, a.operationId);
     // how long each fact the reply sets holds: a result of a canon event it shows that is that event's own effect holds
     // as the pack says (nothing asked); the rest as the analysis gave it, else asked of it again (src/core/runtime/ends.ts)
     for (const t of evaluation.transitions) {

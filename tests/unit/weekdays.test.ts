@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { ROOT } from './helpers';
 import { ScriptedModel, tick } from './fake';
 import * as K from '../../src/core/kernel/api';
-import { STANDARD_CALENDAR, daysAhead, weekdayOf } from '../../src/core/kernel/time';
+import { STANDARD_CALENDAR, dayNamed, daysAhead, weekdayOf } from '../../src/core/kernel/time';
 import { createGame } from '../../src/core/runtime/api';
 
 const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -80,5 +80,35 @@ describe('the days of the week', () => {
     const z = await run({ ...raw, calendar }, { y: 2027, m: 3, d: 1 });
     expect(z.evaluate.input.days_ahead[2]).toEqual({ day: 3, weekday: 'Thursday', date: '2027-03-04' });
     expect(z.draft).toContain(', a Tuesday.');
+  });
+  it('WD4 a day named by its day of the week is looked up by the name, whatever number the reading gave', async () => {
+    // 2020-07-19 (day 0) was a Sunday; now is Wednesday D3: Saturday is D6, the next one D13
+    const origin = { y: 2020, m: 7, d: 19 }, now = tick(3, 16, 40);
+    expect(dayNamed(5, 'Saturday', now, origin)).toBe(6);
+    expect(dayNamed(6, ' saturday ', now, origin)).toBe(6);
+    expect(dayNamed(12, 'Saturday', now, origin)).toBe(13);
+    expect(dayNamed(13, 'Saturday', now, origin)).toBe(13);
+    expect(dayNamed(-1, 'Saturday', now, origin)).toBe(6);   // a Saturday, but past
+    expect(dayNamed(5, '', now, origin)).toBe(5);
+    expect(dayNamed(5, null, now, origin)).toBe(5);
+    expect(dayNamed(5, 'Caturday', now, origin)).toBe(5);
+    expect(dayNamed(5, 'Saturday', now)).toBe(5);   // a calendar with no days of the week
+    expect(dayNamed(1, 'Market', tick(4, 0, 0), null, { ...STANDARD_CALENDAR, week: ['Firstday', 'Midday', 'Market'] })).toBe(5);
+
+    // in a game: the review quotes "Saturday at ten" and gives the Friday's number (live, nine times in sixteen)
+    const raw = readFileSync(join(ROOT, 'examples/runtime-host/linden-hall.canon.json'), 'utf8');
+    const model = new ScriptedModel();
+    const g = createGame({ complete: (messages, c) => (c.story ? model.generateDraft({ messages } as any) : model.runTask(c.task!, messages)), questionTimeoutMs: 5000, replyTimeoutMs: 5000 });
+    await g.start(raw, { at: tick(1, 16, 30), players: [{ name: 'Yui Hara', description: 'A boarder.' }] });
+    const me = g.players()[0];
+    model.draft('[sat] Sora checks her planner. "Fine, Saturday at ten, then. In the hall."');
+    model.on('evaluate', (i) => String(i.candidate).includes('[sat]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['sora'], with: [me], what: 'Sora meets Yui in the assembly hall', place: 'hall', on: 'Saturday', at: { day: 4, minute: 600 }, until: { day: 4, minute: 660 }, quote: 'Fine, Saturday at ten, then.' }], present: ['sora'] });
+    const said = await g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall on Saturday at ten.', scene: { place: 'dorm', with: ['sora'] } });
+    expect(said.arranged).toMatchObject([{ status: 'made', by: ['sora'], place: 'hall', comes: tick(5, 10, 0), lapses: tick(5, 11, 0) }]);
+    // moved to another named day, the number again the old day's
+    model.draft('[sun] "Sunday at ten instead? All right, Sunday."');
+    model.on('evaluate', (i) => String(i.candidate).includes('[sun]'), { arrangements: [{ id: said.arranged[0].id, status: 'changed', answer: 'yes', who: ['sora'], with: [me], what: 'Sora meets Yui in the assembly hall', place: 'hall', on: 'Sunday', at: { day: 5, minute: 600 }, until: { day: 5, minute: 660 }, quote: 'All right, Sunday.' }], present: ['sora'] });
+    const moved = await g.say({ id: 'm2', text: 'I ask her whether Sunday at ten would do instead.', scene: { place: 'dorm', with: ['sora'] } });
+    expect(moved.arranged).toMatchObject([{ status: 'changed', comes: tick(6, 10, 0), lapses: tick(6, 11, 0) }]);
   });
 });

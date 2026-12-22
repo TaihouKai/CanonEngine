@@ -47,6 +47,36 @@ export function castCommitments(index: GameIndex, who: Id, stretches: readonly S
   return out;
 }
 
+/** In a game whose program tells no days: what cannot be otherwise that has someone within a time — a fixed event of
+ *  the original story still to come with them in its cast, whose time is known to within a day (from its time until
+ *  the end of its window; a scene long when it has one time). */
+export function fixedHold(index: GameIndex, who: Id, from: number, to: number): Commitment | null {
+  const { pack, state } = index, day = pack.calendar.day;
+  for (const id of castEvents(pack, who)) {
+    const ev = pack.events.get(id)!;
+    if (ev.classification !== 'HARD' || state.settled.get(id)) continue;
+    const t = pack.timeIndex.find((x) => x.id === id)!;
+    if (day && t.hi - t.lo >= day) continue;
+    const end = t.hi > t.lo ? t.hi : t.lo + pack.calendar.scene;
+    if (t.lo < to && from < end) return { id: `event:${id}`, from: t.lo, to: end, what: ev.title, place: ev.location_ids.find((l) => pack.entities.get(l)?.kind === 'place') ?? null, firm: true };
+  }
+  return null;
+}
+
+/** What had someone within a time that is past: an event of the original story that took place in this game with
+ *  them in its cast (its time known to within a day). */
+export function wasAt(index: GameIndex, who: Id, from: number, to: number): { id: Id; what: string; from: number; to: number } | null {
+  const { pack, state } = index, day = pack.calendar.day;
+  for (const id of castEvents(pack, who)) {
+    if (state.settled.get(id)?.disposition !== 'occurred') continue;
+    const t = pack.timeIndex.find((x) => x.id === id)!;
+    if (day && t.hi - t.lo >= day) continue;
+    const end = t.hi > t.lo ? t.hi : t.lo + pack.calendar.scene;
+    if (t.lo < to && from < end) return { id, what: pack.events.get(id)!.title, from: t.lo, to: end };
+  }
+  return null;
+}
+
 /** The days of a game: asked by person or by place, with what was looked at kept. */
 export class GameDays<O extends DrawOption = DrawOption> {
   constructor(private days: Days<O>, private o: { seed: () => string; kept: () => Record<string, string[]>; keep: (key: string, path: string[]) => void }) {}

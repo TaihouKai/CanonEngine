@@ -63,4 +63,4 @@ Canon Engine runtime 0.16.0 — written answers
    Yui does not go. On to D3 18:30. Written down by the game: Sora Minami waited; Yui Hara did not come. It was arranged: Sora meets Yui in the assembly hall (D3 17:00). Sora Minami kept to it at the assembly hall until D3 17:45; Yui Hara did not come, and sent no word.
    D4 07:30. The world answers: Sora does not look up from her toast. "I stood in that hall for three quarters of an hour yesterday."
 
-Asked of the model in all: 13 replies, 75 questions.
+Asked of the model in all: 13 replies, 76 questions.
