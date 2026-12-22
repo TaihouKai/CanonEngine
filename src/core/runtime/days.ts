@@ -69,10 +69,10 @@ export function fixedHold(index: GameIndex, who: Id, from: number, to: number, e
   return storyHas(index, who, endOf).filter((h) => h.firm && within(h, from, to));
 }
 
-/** What the original story has or had someone at within a time, as a fact of this game: a fixed event (it takes
- *  place whatever is arranged), and any other event once it took place. Why someone did not come. */
-export function storyAt(index: GameIndex, who: Id, from: number, to: number, endOf?: (at: number) => number | undefined): StoryHold | null {
-  return storyHas(index, who, endOf).find((h) => (h.firm || h.occurred) && within(h, from, to)) ?? null;
+/** What the original story has or had someone at within a time, as a fact of this game: each fixed event (it takes
+ *  place whatever is arranged), and any other event once it took place, the soonest first. Why someone did not come. */
+export function storyIn(index: GameIndex, who: Id, from: number, to: number, endOf?: (at: number) => number | undefined): StoryHold[] {
+  return storyHas(index, who, endOf).filter((h) => (h.firm || h.occurred) && within(h, from, to));
 }
 
 /** The days of a game: asked by person or by place, with what was looked at kept. */

@@ -859,4 +859,113 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
       expect(x.model.calls.filter((c) => c.task === 'foreknow')).toHaveLength(0);
     }
   });
+
+  // ---- several fixed events within one time (1.86.3): what the world has someone at is one thing, what they know
+  // another. Any one they know of is enough for them not to agree, wherever it stands among the others ----
+  /** Friday: the council's inquiry as a fixed event from 17:30 to 17:45, then the Lantern Night at 18:00, each with
+   *  what the pack says Rei knows of it beforehand (undefined: the pack does not say) */
+  const twoFixed = (inquiry: string | undefined, lantern: string | undefined) => {
+    const p = JSON.parse(PACK), a = p.events.find((e: any) => e.id === 'council-inquiry'), b = p.events.find((e: any) => e.id === 'lantern-night');
+    Object.assign(a, { classification: 'HARD', required_description: 'Rei asks the boarders where each was during the blackout.', outcomes: [{ entity_id: 'council', predicate: 'exists', value: true }],
+      canonical_effects: [{ op: 'set', fact: { entity_id: 'council', predicate: 'exists', value: true }, until: 'lasting' }] });
+    a.when = { ...a.when, precision: 'range', earliest: T(tick(4, 17, 30)), latest: T(tick(4, 17, 45)), label: 'Friday, 17:30 to 17:45' };
+    a.cast[0].at = T(tick(4, 17, 30));
+    if (inquiry) a.cast[0].foreknown = inquiry;
+    if (lantern) b.cast[0].foreknown = lantern;
+    return JSON.stringify(p);
+  };
+  const INQUIRY = 'event:council-inquiry', LANTERN = 'event:lantern-night';
+  /** Yui asks Rei to stay in town with her from `from` until half past six; the first draft has her agree */
+  async function invited(pack: string, from: number, o: Partial<GameOptions> = {}) {
+    const x = game(o);
+    // (Friday noon: the events are further off than what someone with the player is asked about at the start of a
+    // turn — integration.ts companionEvents — so what is asked here is asked for the agreement)
+    await x.g.start(pack, { at: tick(4, 12, 0), players: [ME], seed: 'seed-1' });
+    x.model.calls.length = 0;
+    const me = x.g.players()[0], quote = 'I will go to town with you and stay until half past six.';
+    x.model.draft(`[rei-yes] Rei nods. "${quote}"`, '[rei-no] Rei shakes her head. "Sorry, I cannot."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei stays in town with Yui', place: 'town', at: T(from), until: T(tick(4, 18, 30)), quote }], present: ['rei'] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-no]'), { arrangements: [], present: ['rei'] });
+    const ask = () => x.g.say({ id: 'm1', text: 'I ask Rei to stay in town with me until half past six.', scene: { place: 'school', with: ['rei'] } });
+    const known = async () => (await x.g.held({ who: 'rei', from, to: tick(4, 18, 30) })).filter((h) => h.firm).map((h) => [h.id, h.known]);
+    const foreknow = () => x.model.calls.filter((c) => c.task === 'foreknow');
+    /** what the draft that agreed was sent back with */
+    const sentBack = () => (drafts(x)[1] || '').split('undertakes this for').slice(1).join('');
+    return { ...x, ask, known, foreknow, sentBack };
+  }
+
+  it('AN7m two fixed events within the time asked: she refuses for one she knows of whichever comes first, agrees in good faith when she knows of neither, and is never told of the one she does not know', async () => {
+    const F = tick(4, 17, 30), S6 = tick(4, 18, 0);
+    for (const days of [true, false]) for (const [inquiry, lantern, from, refusedFor] of [
+      ['long', 'long', F, 'The council\'s inquiry'], ['none', 'none', F, null], ['long', 'none', F, 'The council\'s inquiry'],
+      ['none', 'long', S6, 'The Lantern Night'], ['none', 'long', F, 'The Lantern Night'], ['moment', 'day', F, 'The Lantern Night'],
+    ] as [string, string, number, string | null][]) {
+      const x = await invited(twoFixed(inquiry, lantern), from, days ? {} : { days: undefined });
+      const turn = await x.ask();
+      const label = `${inquiry}/${lantern} from ${from - tick(4, 0, 0)} ${days ? 'days' : 'no days'}`;
+      if (refusedFor) {
+        expect(turn.reply, label).toContain('[rei-no]');
+        expect(turn.arranged, label).toEqual([]);
+        expect(x.sentBack(), label).toContain(`Rei Kanzaki is at \\"${refusedFor}\\", which takes place whatever is arranged. Rei Kanzaki knows it`);
+        // the one she does not know of is no part of why
+        for (const other of ['The council\'s inquiry', 'The Lantern Night']) if (other !== refusedFor) expect(x.sentBack(), label).not.toContain(other);
+      } else {
+        expect(turn.reply, label).toContain('[rei-yes]');
+        expect(turn.arranged, label).toMatchObject([{ by: ['rei'], comes: from, lapses: tick(4, 18, 30) }]);
+      }
+      // a program's question says the same of each, and the reply was held to exactly that
+      const known = await x.known();
+      expect(known.map(([id]) => id), label).toEqual(from === F ? [INQUIRY, LANTERN] : [LANTERN]);
+      expect(known.some(([, k]) => k), label).toBe(!!refusedFor);
+      // the pack says what she knows: nothing was asked of a model
+      expect(x.foreknow(), label).toHaveLength(0);
+    }
+  });
+
+  it('AN7n where the pack does not say who knows of them: a reply and a program\'s question ask the same judgement, once, about every one of them; nothing more is asked where one known already decides it', async () => {
+    const F = tick(4, 17, 30);
+    const judge = (knows: Record<string, boolean>) => (i: any) => ({ judgements: i.pairs.map((p: any) => (knows[p.event] ? { id: p.id, knows: true, ahead: 'long', how: 'her duty' } : { id: p.id, knows: false, how: 'comes without warning' })) });
+    const asked = (x: Awaited<ReturnType<typeof invited>>) => x.foreknow().map((c) => c.input.pairs.map((p: any) => p.event));
+    // the first is not known and the second is: the reply first, then the program's question
+    let x = await invited(twoFixed(undefined, undefined), F);
+    x.model.on('foreknow', null, judge({ 'The Lantern Night': true }));
+    expect((await x.ask()).reply).toContain('[rei-no]');
+    expect(x.sentBack()).toContain('Rei Kanzaki is at \\"The Lantern Night\\"');
+    expect(x.sentBack()).not.toContain('inquiry');
+    expect(asked(x)).toEqual([['The council\'s inquiry', 'The Lantern Night']]);
+    expect(await x.known()).toEqual([[INQUIRY, false], [LANTERN, true]]);
+    expect(asked(x)).toHaveLength(1);
+    // the other way round: the program's question first, then the reply — the same answers, asked once
+    x = await invited(twoFixed(undefined, undefined), F);
+    x.model.on('foreknow', null, judge({ 'The Lantern Night': true }));
+    expect(await x.known()).toEqual([[INQUIRY, false], [LANTERN, true]]);
+    expect((await x.ask()).reply).toContain('[rei-no]');
+    expect(asked(x)).toEqual([['The council\'s inquiry', 'The Lantern Night']]);
+    // she knows of neither: she agrees in good faith, and both were asked about in the one request
+    x = await invited(twoFixed(undefined, undefined), F);
+    x.model.on('foreknow', null, judge({}));
+    expect((await x.ask()).arranged).toMatchObject([{ by: ['rei'], comes: F }]);
+    expect(asked(x)).toEqual([['The council\'s inquiry', 'The Lantern Night']]);
+    expect(await x.known()).toEqual([[INQUIRY, false], [LANTERN, false]]);
+    // the pack says she knows of the second: that decides it, and a reply asks nothing about the first; a program
+    // that wants to know of each asks about the one left
+    x = await invited(twoFixed(undefined, 'long'), F);
+    x.model.on('foreknow', null, judge({}));
+    expect((await x.ask()).reply).toContain('[rei-no]');
+    expect(asked(x)).toEqual([]);
+    expect(await x.known()).toEqual([[INQUIRY, false], [LANTERN, true]]);
+    expect(asked(x)).toEqual([['The council\'s inquiry']]);
+  });
+
+  it('AN7o an arrangement that stands across two fixed events: the narrator is told she cannot keep it by the one she knows of, before its time', async () => {
+    const x = game();
+    await x.g.start(twoFixed('none', 'long'), { at: tick(4, 15, 0), players: [ME], seed: 'seed-1' });
+    const me = x.g.players()[0];
+    await x.g.establish({ id: 'e1', entries: [{ type: 'consequence', id: 'in-town', what: 'Rei stays in town with Yui', by: ['rei'], to: [me, 'town'], comes: tick(4, 17, 30), lapses: tick(4, 18, 30) }] });
+    x.model.draft('[later] Rei looks at the clock.');
+    await x.g.say({ id: 'm1', text: 'I ask Rei about this evening.', scene: { place: 'school', with: ['rei'] } });
+    const told = drafts(x).at(-1)!;
+    expect(told).toContain('Rei Kanzaki knows by now that this cannot be kept (from D4 18:00 to D4 19:00 Rei Kanzaki is at \\"The Lantern Night\\", which takes place whatever is arranged), and says so at the first chance.');
+    expect(told.split('Rei stays in town with Yui')[1].split('\\n')[0]).not.toContain('inquiry');
+  });
 });

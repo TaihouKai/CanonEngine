@@ -48513,7 +48513,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.86.2";
+var ENGINE_RELEASE = "1.86.3";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -53460,8 +53460,8 @@ var within = (h, from, to) => h.from < to && from < h.to;
 function fixedHold(index, who, from, to, endOf) {
   return storyHas(index, who, endOf).filter((h) => h.firm && within(h, from, to));
 }
-function storyAt(index, who, from, to, endOf) {
-  return storyHas(index, who, endOf).find((h) => (h.firm || h.occurred) && within(h, from, to)) ?? null;
+function storyIn(index, who, from, to, endOf) {
+  return storyHas(index, who, endOf).filter((h) => (h.firm || h.occurred) && within(h, from, to));
 }
 function aboutOf(w) {
   if (w.by === "commitment") return w.commitment.what;
@@ -54364,10 +54364,8 @@ var CanonEngine = class {
         if (still) throw new EngineError("provider_failure", `Whether ${index.entityName(input.who)} knows beforehand of "${still.what}" could not be judged (${this.rejects.at(-1) || "no answer"}); ask again.`);
         await this.host.save();
       }
-      return all.map((h) => {
-        const f = h.firm ? fixed2.find((x) => x.id === h.id) : void 0;
-        return { ...h, known: f ? this.knowsOf(index, f, input.who, now) : true };
-      });
+      const flags = new Map(this.holdsOf(index, input.who, from, to, now).map((h) => [h.id, h.known]));
+      return all.map((h) => ({ ...h, known: (h.firm ? flags.get(h.id) : void 0) ?? true }));
     });
   }
   /** The days of the world's people, when the program gave them (createGame's days). */
@@ -55047,13 +55045,11 @@ var CanonEngine = class {
   fixedIn(index, who, from, to) {
     return index.entityExists(who) ? fixedHold(index, who, from, to, this.dayEnd(index, who)) : [];
   }
-  fixedAt(index, who, from, to) {
-    return this.fixedIn(index, who, from, to)[0] ?? null;
-  }
-  /** What the original story has or had someone at within a time, as a fact of this game: a fixed event, and any
-   *  other event once it took place. */
-  storyAt(index, who, from, to) {
-    return index.entityExists(who) ? storyAt(index, who, from, to, this.dayEnd(index, who)) : null;
+  /** What the original story has or had someone at within a time, as a fact of this game: each fixed event, and any
+   *  other event once it took place, the soonest first. What happened, whatever anyone knew: why someone did not
+   *  come (the first of them is what took them). */
+  storyIn(index, who, from, to) {
+    return index.entityExists(who) ? storyIn(index, who, from, to, this.dayEnd(index, who)) : [];
   }
   /** It has begun at `tick`: it took place (settled, with its time perhaps not over yet), or its time has come. */
   begun(h, tick) {
@@ -55064,11 +55060,18 @@ var CanonEngine = class {
   knowsOf(index, h, who, tick) {
     return this.begun(h, tick) || knownBy(this.foreknown(index, h.event, who), h.from - tick, index.pack.calendar);
   }
+  /** The fixed events that have someone within a time, each with whether they know of it at `tick`. What the world
+   *  has them at is one thing and what they know another: someone decides by those they know of — any one of them
+   *  is enough not to agree to be elsewhere, wherever it stands among the others — and one they do not know of is
+   *  nothing to them yet. The one rule for a program's question (held) and for a reply (arrangeInput). */
+  holdsOf(index, who, from, to, tick) {
+    return this.fixedIn(index, who, from, to).map((h) => ({ ...h, known: this.knowsOf(index, h, who, tick) }));
+  }
   /** Whom a fixed event of the story has within a time (still to come, or having taken place), and whether they know
    *  of it at `tick`: what the narrator and the reviewer are told of who does not come to an arrangement. */
   elsewhere(index, tick) {
     return (who, from, to) => {
-      const h = this.storyAt(index, who, from, to);
+      const all = this.storyIn(index, who, from, to), h = all.find((x) => this.knowsOf(index, x, who, tick)) ?? all[0];
       return h ? { what: h.what, from: h.from, to: h.to, known: this.knowsOf(index, h, who, tick) } : null;
     };
   }
@@ -55080,10 +55083,12 @@ var CanonEngine = class {
     if (!c || !read3.length) return;
     const todo = [];
     for (const t2 of arrangedTimes(read3, { calendar: index.pack.calendar, from: index.state.clock.lo })) for (const who of t2.who) {
-      const h = this.fixedAt(index, who, t2.at, t2.until);
-      const ev = h && index.pack.events.get(h.event);
-      if (!ev || this.begun(h, index.state.clock.lo) || judged(this.foreknown(index, ev.id, who)) || todo.some((x) => x.event.id === ev.id && x.personId === who)) continue;
-      todo.push({ personId: who, event: ev, lo: h.from, hi: h.to, exact: true, declined: false });
+      const holds = this.holdsOf(index, who, t2.at, t2.until, index.state.clock.lo);
+      if (holds.some((h) => h.known)) continue;
+      for (const h of holds) {
+        if (judged(this.foreknown(index, h.event, who)) || todo.some((x) => x.event.id === h.event && x.personId === who)) continue;
+        todo.push({ personId: who, event: index.pack.events.get(h.event), lo: h.from, hi: h.to, exact: true, declined: false });
+      }
     }
     if (todo.length) await this.judgeForeknowledge(todo, signal ?? new AbortController().signal, operationId);
   }
@@ -55094,11 +55099,8 @@ var CanonEngine = class {
       proposedBefore: proposedBefore || [],
       // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
       // the hour comes the event has them — missedRecords then says who did not come, and why)
-      held: (who, from, to) => {
-        const h = this.fixedAt(index, who, from, to);
-        return h && this.knowsOf(index, h, who, index.state.clock.lo) ? h : null;
-      },
-      away: (who, from, to) => this.storyAt(index, who, from, to),
+      held: (who, from, to) => this.holdsOf(index, who, from, to, index.state.clock.lo).find((h) => h.known) ?? null,
+      away: (who, from, to) => this.storyIn(index, who, from, to)[0] ?? null,
       // (at: the time the reply is written for — where the player's message moved it to)
       absent: new Set(arrangementsNow(index).filter((x) => notComing(x, at, index.pack.calendar.scene, this.elsewhere(index, at)).some((n) => n.due)).map((x) => x.id)),
       when: (t2) => formatTick(t2, origin)
@@ -55152,7 +55154,7 @@ var CanonEngine = class {
       });
       for (const r of adj.records) r.triggerCommitId = commitId;
       const after = new GameIndex(pack2, this.overlay(state, adj.records));
-      const missed = missedRecords(after, from, to, (t2) => formatTick(t2, this.campaign()?.binding.originDate || null), /* @__PURE__ */ new Set(), (who, a, b) => this.storyAt(after, who, a, b));
+      const missed = missedRecords(after, from, to, (t2) => formatTick(t2, this.campaign()?.binding.originDate || null), /* @__PURE__ */ new Set(), (who, a, b) => this.storyIn(after, who, a, b)[0] ?? null);
       for (const r of missed) r.triggerCommitId = commitId;
       interp.records.push(...adj.records, ...missed, this.timeAdvance({ lo: to, hi: to, precision: "minute" }, commitId));
       interp.offscreenBasis = adj.basis;

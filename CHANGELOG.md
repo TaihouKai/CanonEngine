@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.86.3 — 2026-12-23
+
+Interface 0.19.3. A correction in the engine's runtime, in the text turn, found by an outside review of 1.86.2 with a reproduction on the example pack. It was so since 1.83.0; the extension and Play get the correction too. The kernel is unchanged.
+
+- **Several fixed events within the time someone agrees to: any one they know of is enough for them not to agree.** The review of a reply looked at the first fixed event within that time only. With one they do not know of at 17:30 and one they do know of at 18:00, someone asked to be elsewhere from 17:30 to 18:30 agreed; asked from 18:00, they refused. `game.held` gave both with the right `known`, so a program and a reply disagreed. Reference: <https://taihoukai.github.io/CanonEngine/api/#game-held>.
+  - A reply and a program's question now answer by one function: the fixed events within the time, each with whether the person knows of it. What the world has someone at and what they know stay two things: the draft is sent back for the event they know of and names that one only; one they do not know of is never given as a reason, and with none known they agree in good faith as before.
+  - Where the pack does not say who knows of an event, every fixed event within the time is asked about in the one request (only the first was). Nothing is asked where one that is known already decides it.
+  - An arrangement that stands across two such events: the narrator is told the person cannot keep it by the one they know of, before its time (it was told only when the first of them was known).
+- Why someone did not come (written down afterwards) is still told by the first event that had them: that is what happened, whatever they knew.
+
 ## 1.86.2 — 2026-12-23
 
 Interface 0.19.2. A correction in the engine's runtime, found by an outside review of 1.86.1 with a reproduction on the example pack. The kernel is unchanged.
