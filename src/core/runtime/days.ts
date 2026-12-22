@@ -1,6 +1,7 @@
 // The days of the world's people in a game driven by a program (createGame's `days`): where each one is and what
 // they are about, worked out with no model by the kernel's arrange — from the stretches of a day the program gives,
-// what the game's ledger has them committed to, and what the original story needs them at. Nothing is stored for a
+// what the game's ledger has them committed to, and what the original story needs them at (storyHas: the story's own,
+// whatever the program tells of anyone's day). Nothing is stored for a
 // day nobody looked at; what was looked at once it began is kept (so that what the program showed does not change
 // when its options are weighed differently later), in the game's save.
 import { EngineError, arrange, formatTick, type Commitment, type DrawOption, type Stretch, type Whereabouts, type State, type Id } from '../kernel';
@@ -27,54 +28,49 @@ function castEvents(pack: LoadedPack, who: Id): Id[] {
   return m.get(who) || [];
 }
 
-/** What the original story has someone at: each event they are in the cast of whose time lies within one stretch of
- *  their day (one whose time is only known to within days does not say where they are at an hour) — one that
- *  happened, and one still to come unless its original conditions have failed (a fixed event happens all the same).
- *  From its time until the end of its window, or of the stretch when it has one time. */
-export function castCommitments(index: GameIndex, who: Id, stretches: readonly Stretch[]): Commitment[] {
-  const { pack, state } = index, now = state.clock.hi;
-  const out: Commitment[] = [];
+/** Everyone who is in the cast of an event of the original story. */
+function castPeople(pack: LoadedPack): Id[] { castEvents(pack, ''); return [...castOf.get(pack)!.keys()]; }
+
+/** Something the original story has someone at. event: the pack event; occurred: it took place in this game (else
+ *  it is still to come). firm (a Commitment's): a fixed event, which takes place whatever is arranged. */
+export interface StoryHold extends Commitment { event: Id; occurred: boolean }
+
+/** What the original story has someone at: each event they are in the cast of whose time is known to within a day
+ *  (one whose time is only known to within days does not say where they are at an hour) — one that took place, and
+ *  one still to come unless its original conditions have failed (a fixed event happens all the same). From its time
+ *  until the end of its window; one with a single time, until `endOf` says (the end of the part of their day it
+ *  falls in, where the program tells their days), else a scene long.
+ *  This is the story's, and asks nothing of how the program arranges anyone's day: someone whose day it does not
+ *  tell, and an event that runs across two parts of a day or into the next day, are held all the same. The soonest
+ *  first. */
+export function storyHas(index: GameIndex, who: Id, endOf?: (at: number) => number | undefined): StoryHold[] {
+  const { pack, state } = index, now = state.clock.hi, day = pack.calendar.day;
+  const out: StoryHold[] = [];
   for (const id of castEvents(pack, who)) {
     const settled = state.settled.get(id);
     if (settled && settled.disposition !== 'occurred') continue;
     const t = pack.timeIndex.find((x) => x.id === id)!, ev = pack.events.get(id)!;
-    const S = stretches.find((x) => x.from <= t.lo && t.lo < x.to);
-    if (!S || t.hi >= S.to) continue;
-    if (!settled && ev.classification !== 'HARD' && evalCondition(ev.canonical_preconditions, state, pack, { tick: now }) === false) continue;
-    const place = ev.location_ids.find((l) => pack.entities.get(l)?.kind === 'place') ?? null;
-    out.push({ id: `event:${id}`, from: t.lo, to: t.hi > t.lo ? t.hi : S.to, what: ev.title, place, ...(ev.classification === 'HARD' ? { firm: true } : {}) });
-  }
-  return out;
-}
-
-/** In a game whose program tells no days: what cannot be otherwise that has someone within a time — a fixed event of
- *  the original story still to come with them in its cast, whose time is known to within a day (from its time until
- *  the end of its window; a scene long when it has one time). */
-export function fixedHold(index: GameIndex, who: Id, from: number, to: number): Commitment | null {
-  const { pack, state } = index, day = pack.calendar.day;
-  for (const id of castEvents(pack, who)) {
-    const ev = pack.events.get(id)!;
-    if (ev.classification !== 'HARD' || state.settled.get(id)) continue;
-    const t = pack.timeIndex.find((x) => x.id === id)!;
     if (day && t.hi - t.lo >= day) continue;
-    const end = t.hi > t.lo ? t.hi : t.lo + pack.calendar.scene;
-    if (t.lo < to && from < end) return { id: `event:${id}`, from: t.lo, to: end, what: ev.title, place: ev.location_ids.find((l) => pack.entities.get(l)?.kind === 'place') ?? null, firm: true };
+    if (!settled && ev.classification !== 'HARD' && evalCondition(ev.canonical_preconditions, state, pack, { tick: now }) === false) continue;
+    const end = t.hi > t.lo ? t.hi : endOf?.(t.lo);
+    const place = ev.location_ids.find((l) => pack.entities.get(l)?.kind === 'place') ?? null;
+    out.push({ id: `event:${id}`, event: id, occurred: !!settled, from: t.lo, to: end !== undefined && end > t.lo ? end : t.lo + pack.calendar.scene, what: ev.title, place, ...(ev.classification === 'HARD' ? { firm: true } : {}) });
   }
-  return null;
+  return out.sort((x, y) => x.from - y.from || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+}
+const within = (h: Commitment, from: number, to: number) => h.from < to && from < h.to;
+
+/** What cannot be otherwise that has someone within a time: the fixed events of the original story still to come
+ *  with them in its cast, as far as they overlap it. */
+export function fixedHold(index: GameIndex, who: Id, from: number, to: number, endOf?: (at: number) => number | undefined): StoryHold[] {
+  return storyHas(index, who, endOf).filter((h) => h.firm && !h.occurred && within(h, from, to));
 }
 
 /** What had someone within a time that is past: an event of the original story that took place in this game with
- *  them in its cast (its time known to within a day). */
-export function wasAt(index: GameIndex, who: Id, from: number, to: number): { id: Id; what: string; from: number; to: number } | null {
-  const { pack, state } = index, day = pack.calendar.day;
-  for (const id of castEvents(pack, who)) {
-    if (state.settled.get(id)?.disposition !== 'occurred') continue;
-    const t = pack.timeIndex.find((x) => x.id === id)!;
-    if (day && t.hi - t.lo >= day) continue;
-    const end = t.hi > t.lo ? t.hi : t.lo + pack.calendar.scene;
-    if (t.lo < to && from < end) return { id, what: pack.events.get(id)!.title, from: t.lo, to: end };
-  }
-  return null;
+ *  them in its cast. */
+export function wasAt(index: GameIndex, who: Id, from: number, to: number, endOf?: (at: number) => number | undefined): { id: Id; what: string; from: number; to: number } | null {
+  const h = storyHas(index, who, endOf).find((x) => x.occurred && within(x, from, to));
+  return h ? { id: h.event, what: h.what, from: h.from, to: h.to } : null;
 }
 
 /** The days of a game: asked by person or by place, with what was looked at kept. */
@@ -83,8 +79,11 @@ export class GameDays<O extends DrawOption = DrawOption> {
 
   people(): Id[] { return typeof this.days.people === 'function' ? this.days.people() : this.days.people; }
 
-  /** The stretches of someone's day around a time: that day's and the day before's (one of them may run on). */
+  /** The stretches of someone's day around a time: that day's and the day before's (one of them may run on). None
+   *  for someone the program tells no days of (`people` says whose days are told: nothing is drawn for anyone else,
+   *  and only what binds them says where they are). */
   stretches(world: State, who: Id, at: number): Stretch<O>[] {
+    if (!this.people().includes(who)) return [];
     const len = world.world.calendar.day;
     const dayOf = (n: number): DayOf => (len ? { n, from: n * len, to: (n + 1) * len } : { n: 0, from: -Infinity, to: Infinity });
     const out: Stretch<O>[] = [];
@@ -97,8 +96,7 @@ export class GameDays<O extends DrawOption = DrawOption> {
 
   private work(world: State, index: GameIndex, who: Id, at: number): Whereabouts<O> {
     if (!index.entityExists(who)) throw new EngineError('invalid_input', `whereabouts: unknown entity "${who}"`);
-    const stretches = this.stretches(world, who, at);
-    return arrange.at(world, { who, at, seed: this.o.seed(), stretches, commitments: castCommitments(index, who, stretches), kept: this.o.kept() });
+    return arrange.at(world, { who, at, seed: this.o.seed(), stretches: this.stretches(world, who, at), commitments: this.story(world, index, who), kept: this.o.kept() });
   }
   /** What has begun and was looked at stands from now on. */
   private looked(world: State, w: Whereabouts<O>): Whereabouts<O> {
@@ -106,12 +104,13 @@ export class GameDays<O extends DrawOption = DrawOption> {
     return w;
   }
 
-  /** What cannot be otherwise that has someone within a time: an event of the original story that takes place
-   *  whatever is arranged, with them in its cast. */
-  held(world: State, index: GameIndex, who: Id, from: number, to: number): Commitment | null {
-    if (!index.entityExists(who)) return null;
-    return castCommitments(index, who, this.stretches(world, who, from)).find((c) => c.firm && c.from < to && from < c.to) ?? null;
+  /** Until when a time in someone's day runs as the program has it: the end of the stretch it falls in (none: not
+   *  said). */
+  endOf(world: State, who: Id): (at: number) => number | undefined {
+    return (at) => this.stretches(world, who, at).find((x) => x.from <= at && at < x.to)?.to;
   }
+  /** What the original story has someone at, in their day: whatever stretches they have, or none. */
+  story(world: State, index: GameIndex, who: Id): StoryHold[] { return storyHas(index, who, this.endOf(world, who)); }
 
   /** As at, for a look that keeps nothing (what comes next for someone). */
   peek(world: State, index: GameIndex, who: Id, at: number): Whereabouts<O> { return this.work(world, index, who, at); }
@@ -121,15 +120,31 @@ export class GameDays<O extends DrawOption = DrawOption> {
     return this.looked(world, this.work(world, index, who, at));
   }
 
+  /** The people of the world something may bind at a time: those in the cast of an event of the original story, and
+   *  those something of the ledger is coming by. Not the player characters: where they are is the program's. */
+  private bound(world: State, index: GameIndex): Id[] {
+    const ids = new Set<Id>(castPeople(index.pack));
+    for (const c of world._state.consequences) for (const p of c.by) ids.add(p);
+    return [...ids].filter((p) => index.entityExists(p) && index.entityKind(p) === 'person' && !index.playerIds.includes(p)).sort();
+  }
+
   /** Who is at one of these places (omitted: everyone who is somewhere), each with what they are about. */
   present(world: State, index: GameIndex, input: { places?: string[]; at?: number } = {}): Whereabouts<O>[] {
     // (someone in a room of the house is at the house: a place asked for stands for its parts too)
     const at = input.at ?? world._state.clock.hi, places = input.places ? new Set(input.places.flatMap((p) => [p, ...index.placesInside(p)])) : null;
     const out: Whereabouts<O>[] = [];
-    for (const who of [...new Set(this.people())]) {
+    const told = new Set(this.people());
+    for (const who of told) {
       if (!index.entityExists(who)) continue;
       const w = this.work(world, index, who, at);
       if (w.place !== null && (!places || places.has(w.place))) out.push(this.looked(world, w));
+    }
+    // someone whose day the program does not tell is still where the world has them: at what they undertook, and at
+    // what the original story has them at (asked by person or by place, the answer is the same)
+    for (const who of this.bound(world, index)) {
+      if (told.has(who)) continue;
+      const w = this.work(world, index, who, at);
+      if (w.place !== null && (!places || places.has(w.place))) out.push(w);
     }
     return out;
   }
@@ -144,15 +159,15 @@ export function aboutOf(w: Whereabouts): string {
 
 /** For the GM: what the people of the scene are about by their day, and where those named who are not here are. */
 export function daysSection(days: GameDays, world: State, index: GameIndex, here: readonly Id[], named: readonly Id[], origin: { y: number; m: number; d: number } | null): string {
-  const arranged = new Set(days.people());
   const cal = world.world.calendar, when = (t: number) => formatTick(t, origin, cal);
   const placeName = (p: string | null) => (p === null ? '' : index.entityExists(p) ? index.entityName(p) : p);
   const lines: string[] = [];
   const seen = new Set<Id>();
   for (const who of [...here, ...named]) {
-    if (seen.has(who) || !arranged.has(who) || !index.entityExists(who) || index.playerIds.includes(who)) continue;
+    if (seen.has(who) || !index.entityExists(who) || index.playerIds.includes(who)) continue;
     seen.add(who);
     const w = days.at(world, index, who);
+    // (someone whose day the program does not tell: told when something binds them now)
     if (w.by === 'none') continue;
     const until = Number.isFinite(w.to) ? `, until ${when(w.to)}` : '';
     // what they were about before this, so that what is said of their day so far is true too

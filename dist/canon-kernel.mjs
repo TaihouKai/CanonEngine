@@ -2264,7 +2264,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.19.0";
+var API_VERSION = "0.19.1";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -11827,7 +11827,7 @@ var arrange = {
     if (alive.known && alive.value === false) return none(at, at, null);
     const stretches = [...input.stretches].sort((a, b) => a.from - b.from);
     const S = stretches.find((x) => x.from <= at && at < x.to) ?? null;
-    const endOf = (t) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t;
+    const endOf = (t) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t + s.world.calendar.scene;
     const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const covering = all.filter((c) => c.from <= at && at < c.to);
     const on = covering.find((c) => c.firm) ?? covering[0];

@@ -185,4 +185,23 @@ describe('arrange', () => {
     expect(() => arrange.held(s, { who: 'ghost', from: 0 })).toThrow(/unknown entity "ghost"/);
     expect(() => arrange.held(s, { who: 'rin', from: t(9, 17), to: t(9, 17) })).toThrow(/a later one/);
   });
+
+  it('AG9 what someone undertook holds whatever stretches the caller gives: with none, with one that does not cover its time, and by person or by place the same', () => {
+    const s = reduce(world(), [...OPEN, { type: 'time', at: t(9, 12) },
+      { type: 'consequence', at: t(9, 12), id: 'book', what: 'Rin brings the book back', by: ['rin'], to: ['library'], comes: t(10, 1) },   // no end, before the day's first stretch
+      { type: 'consequence', at: t(9, 12), id: 'meet-mio', what: 'Rin meets Mio at the gate', by: ['rin'], to: ['mio', 'gate'], comes: t(10, 23, 30), lapses: t(11, 0, 30) },   // after its last, over midnight
+    ]);
+    const scene = s.world.calendar.scene;
+    for (const stretches of [[], day(10), [...day(9), ...day(10)]]) {
+      // one with no end, where no stretch is: a scene long, as held has it
+      expect(arrange.at(s, { who: 'rin', at: t(10, 1, 5), seed: 'g1', stretches })).toMatchObject({ by: 'commitment', place: 'library', from: t(10, 1), to: t(10, 1) + scene, commitment: { id: 'book' } });
+      expect(arrange.at(s, { who: 'rin', at: t(10, 1) + scene, seed: 'g1', stretches }).by).toBe('none');
+      expect(arrange.held(s, { who: 'rin', from: t(10, 1, 5), to: t(10, 1, 6) }).map((c) => [c.id, c.to])).toEqual([['book', t(10, 1) + scene]]);
+      for (const at of [t(10, 23, 40), t(11, 0, 10)]) expect(arrange.at(s, { who: 'rin', at, seed: 'g1', stretches })).toMatchObject({ by: 'commitment', place: 'gate', from: t(10, 23, 30), to: t(11, 0, 30) });
+      expect(arrange.present(s, { people: [{ who: 'rin', stretches }], places: ['library'], at: t(10, 1, 5), seed: 'g1' }).map((w) => w.who)).toEqual(['rin']);
+    }
+    // in a stretch it is as before: to the end of the stretch
+    const late = reduce(world(), [...OPEN, { type: 'time', at: t(9, 12) }, { type: 'consequence', at: t(9, 12), id: 'tea', what: 'Rin has tea with the matron', by: ['rin'], to: ['dorm'], comes: t(10, 17) }]);
+    expect(arrange.at(late, { who: 'rin', at: t(10, 17, 30), seed: 'g1', stretches: day(10) })).toMatchObject({ by: 'commitment', from: t(10, 17), to: t(10, 19) });
+  });
 });

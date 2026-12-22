@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.86.1 — 2026-12-23
+
+Interface 0.19.1. A correction in the engine (runtime and kernel), found by an outside review of 1.80 to 1.86 with a reproduction on the example pack. Nothing changes in the extension or Play: they tell no days.
+
+- **What the original story has someone at no longer depends on the days a program gives.** In a game with `days`, an event bound its cast only when its time lay within one stretch of that person's day. So a fixed event was lost for someone the program gave no day (or no stretch at that hour), for an event running from one stretch into the next or over midnight, and `game.held` lost it when the span asked began the day before. An ordinary appointment could then stand where a fixed event should (`whereabouts`). Now it is read from the story alone, by one function for a game with days and one without: an event whose time the pack knows to within a day has its cast from its time to the end of its window. The days only say how long an event with a single time lasts (to the end of the stretch it falls in, as before; a scene long where there is none). Reference: <https://taihoukai.github.io/CanonEngine/api/#game-days>.
+  - `game.held` gives every fixed event within the span, the soonest first; it gave one.
+  - `present` also finds someone outside `days.people` whom something binds at the place (what they undertook, an event they are in the cast of): asked by person or by place, the answer is the same. The narrator is told of them likewise.
+  - `days.people` is the one word on whose days are told: nothing is drawn for anyone else, and `days.of` is not asked about them.
+  - What changes for a pack with coarse times, in a game with days: an event known only as a window (part of a day, a day) now has its cast for the whole window; before, it did not bind at all unless the window lay inside one stretch.
+- **Kernel, `arrange.at`:** something of the ledger coming by someone, with no end, at a time no stretch covers, was dropped; it holds a scene long, as `arrange.held` already had it.
+
 ## 1.86.0 — 2026-12-22
 
 Interface 0.19.0 (was 0.18.0). The engine's runtime, for every host; the kernel is unchanged. In the extension and Play the first point changes what happens in a game.

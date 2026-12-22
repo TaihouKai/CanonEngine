@@ -10089,7 +10089,7 @@ var arrange = {
     if (alive.known && alive.value === false) return none(at, at, null);
     const stretches = [...input.stretches].sort((a, b) => a.from - b.from);
     const S = stretches.find((x) => x.from <= at && at < x.to) ?? null;
-    const endOf = (t2) => stretches.find((x) => x.from <= t2 && t2 < x.to)?.to ?? t2;
+    const endOf = (t2) => stretches.find((x) => x.from <= t2 && t2 < x.to)?.to ?? t2 + s.world.calendar.scene;
     const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const covering = all.filter((c) => c.from <= at && at < c.to);
     const on = covering.find((c) => c.firm) ?? covering[0];
@@ -48513,7 +48513,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.86.0";
+var ENGINE_RELEASE = "1.86.1";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -53441,28 +53441,28 @@ function castEvents(pack2, who) {
   }
   return m.get(who) || [];
 }
-function fixedHold(index, who, from, to) {
-  const { pack: pack2, state } = index, day = pack2.calendar.day;
+function storyHas(index, who, endOf) {
+  const { pack: pack2, state } = index, now = state.clock.hi, day = pack2.calendar.day;
+  const out = [];
   for (const id of castEvents(pack2, who)) {
-    const ev = pack2.events.get(id);
-    if (ev.classification !== "HARD" || state.settled.get(id)) continue;
-    const t2 = pack2.timeIndex.find((x) => x.id === id);
+    const settled = state.settled.get(id);
+    if (settled && settled.disposition !== "occurred") continue;
+    const t2 = pack2.timeIndex.find((x) => x.id === id), ev = pack2.events.get(id);
     if (day && t2.hi - t2.lo >= day) continue;
-    const end = t2.hi > t2.lo ? t2.hi : t2.lo + pack2.calendar.scene;
-    if (t2.lo < to && from < end) return { id: `event:${id}`, from: t2.lo, to: end, what: ev.title, place: ev.location_ids.find((l) => pack2.entities.get(l)?.kind === "place") ?? null, firm: true };
+    if (!settled && ev.classification !== "HARD" && evalCondition(ev.canonical_preconditions, state, pack2, { tick: now }) === false) continue;
+    const end = t2.hi > t2.lo ? t2.hi : endOf?.(t2.lo);
+    const place = ev.location_ids.find((l) => pack2.entities.get(l)?.kind === "place") ?? null;
+    out.push({ id: `event:${id}`, event: id, occurred: !!settled, from: t2.lo, to: end !== void 0 && end > t2.lo ? end : t2.lo + pack2.calendar.scene, what: ev.title, place, ...ev.classification === "HARD" ? { firm: true } : {} });
   }
-  return null;
+  return out.sort((x, y) => x.from - y.from || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 }
-function wasAt(index, who, from, to) {
-  const { pack: pack2, state } = index, day = pack2.calendar.day;
-  for (const id of castEvents(pack2, who)) {
-    if (state.settled.get(id)?.disposition !== "occurred") continue;
-    const t2 = pack2.timeIndex.find((x) => x.id === id);
-    if (day && t2.hi - t2.lo >= day) continue;
-    const end = t2.hi > t2.lo ? t2.hi : t2.lo + pack2.calendar.scene;
-    if (t2.lo < to && from < end) return { id, what: pack2.events.get(id).title, from: t2.lo, to: end };
-  }
-  return null;
+var within = (h, from, to) => h.from < to && from < h.to;
+function fixedHold(index, who, from, to, endOf) {
+  return storyHas(index, who, endOf).filter((h) => h.firm && !h.occurred && within(h, from, to));
+}
+function wasAt(index, who, from, to, endOf) {
+  const h = storyHas(index, who, endOf).find((x) => x.occurred && within(x, from, to));
+  return h ? { id: h.event, what: h.what, from: h.from, to: h.to } : null;
 }
 function aboutOf(w) {
   if (w.by === "commitment") return w.commitment.what;
@@ -53470,13 +53470,12 @@ function aboutOf(w) {
   return texts.length ? texts[texts.length - 1] : w.path.join(" / ");
 }
 function daysSection(days, world, index, here, named, origin) {
-  const arranged = new Set(days.people());
   const cal = world.world.calendar, when3 = (t2) => formatTick(t2, origin, cal);
   const placeName = (p) => p === null ? "" : index.entityExists(p) ? index.entityName(p) : p;
   const lines = [];
   const seen = /* @__PURE__ */ new Set();
   for (const who of [...here, ...named]) {
-    if (seen.has(who) || !arranged.has(who) || !index.entityExists(who) || index.playerIds.includes(who)) continue;
+    if (seen.has(who) || !index.entityExists(who) || index.playerIds.includes(who)) continue;
     seen.add(who);
     const w = days.at(world, index, who);
     if (w.by === "none") continue;
@@ -54357,15 +54356,19 @@ var CanonEngine = class {
       const index = cur.index, c = this.campaign();
       const world = { world: index.pack, _state: index.state, _index: index };
       const now = index.state.clock.lo, from = input?.from, to = input?.to ?? from + index.pack.calendar.scene;
-      const fixed2 = Number.isFinite(from) && to > from ? this.fixedAt(index, input.who, from, to) : null;
-      const all = arrange.held(world, { who: input.who, from, to, commitments: fixed2 ? [{ ...fixed2, place: fixed2.place ?? null, firm: true }] : [] });
-      const ev = fixed2 && index.pack.events.get(fixed2.id.replace(/^event:/, ""));
-      if (fixed2 && ev && !judged(this.foreknown(index, ev.id, input.who))) {
-        await this.judgeForeknowledge([{ personId: input.who, event: ev, lo: fixed2.from, hi: fixed2.to, exact: true, declined: false }], new AbortController().signal, "held");
-        if (!judged(this.foreknown(index, ev.id, input.who))) throw new EngineError("provider_failure", `Whether ${index.entityName(input.who)} knows beforehand of "${ev.title}" could not be judged (${this.rejects.at(-1) || "no answer"}); ask again.`);
+      const fixed2 = Number.isFinite(from) && to > from ? this.fixedIn(index, input.who, from, to) : [];
+      const all = arrange.held(world, { who: input.who, from, to, commitments: fixed2.map(({ event: _e, occurred: _o, ...h }) => h) });
+      const unknown = fixed2.filter((f) => !judged(this.foreknown(index, f.event, input.who)));
+      if (unknown.length) {
+        await this.judgeForeknowledge(unknown.map((f) => ({ personId: input.who, event: index.pack.events.get(f.event), lo: f.from, hi: f.to, exact: true, declined: false })), new AbortController().signal, "held");
+        const still = unknown.find((f) => !judged(this.foreknown(index, f.event, input.who)));
+        if (still) throw new EngineError("provider_failure", `Whether ${index.entityName(input.who)} knows beforehand of "${still.what}" could not be judged (${this.rejects.at(-1) || "no answer"}); ask again.`);
         await this.host.save();
       }
-      return all.map((h) => ({ ...h, known: h.firm && h.id === fixed2?.id ? knownBy(this.foreknown(index, fixed2.id.replace(/^event:/, ""), input.who), h.from - now, index.pack.calendar) : true }));
+      return all.map((h) => {
+        const f = h.firm ? fixed2.find((x) => x.id === h.id) : void 0;
+        return { ...h, known: f ? knownBy(this.foreknown(index, f.event, input.who), h.from - now, index.pack.calendar) : true };
+      });
     });
   }
   /** The days of the world's people, when the program gave them (createGame's days). */
@@ -55035,19 +55038,30 @@ var CanonEngine = class {
   }
   /** 约定, for the review of a reply: who the host told is with the player character, what cannot be otherwise that
    *  has someone at a time (their day: the cast of a fixed event), and times in the game's words. */
-  /** The fixed event of the original story that has someone within a time to come, whether they know of it or not:
-   *  by their day where the program tells days, else by the event's own time. */
+  /** Until when a time in someone's day runs, where the program tells days (how long an event with a single time
+   *  has them); nothing else of what the story has them at depends on the days. */
+  dayEnd(index, who) {
+    return this.days?.endOf({ world: index.pack, _state: index.state, _index: index }, who);
+  }
+  /** The fixed events of the original story that have someone within a time to come, whether they know of them or
+   *  not, the soonest first. By the event's own time: whether or not the program tells this person's day. */
+  fixedIn(index, who, from, to) {
+    return index.entityExists(who) ? fixedHold(index, who, from, to, this.dayEnd(index, who)) : [];
+  }
   fixedAt(index, who, from, to) {
-    if (!index.entityExists(who)) return null;
-    return this.days ? this.days.held({ world: index.pack, _state: index.state, _index: index }, index, who, from, to) : fixedHold(index, who, from, to);
+    return this.fixedIn(index, who, from, to)[0] ?? null;
+  }
+  /** An event of the original story that took place with someone in its cast, within a time. */
+  wasAt(index, who, from, to) {
+    return index.entityExists(who) ? wasAt(index, who, from, to, this.dayEnd(index, who)) : null;
   }
   /** Whom a fixed event of the story has within a time (still to come, or having taken place), and whether they know
    *  of it at `tick`: what the narrator and the reviewer are told of who does not come to an arrangement. */
   elsewhere(index, tick) {
     return (who, from, to) => {
       const h = this.fixedAt(index, who, from, to);
-      if (h) return { what: h.what, from: h.from, to: h.to, known: knownBy(this.foreknown(index, h.id.replace(/^event:/, ""), who), h.from - tick, index.pack.calendar) };
-      const w = wasAt(index, who, from, to);
+      if (h) return { what: h.what, from: h.from, to: h.to, known: knownBy(this.foreknown(index, h.event, who), h.from - tick, index.pack.calendar) };
+      const w = this.wasAt(index, who, from, to);
       return w ? { what: w.what, from: w.from, to: w.to, known: true } : null;
     };
   }
@@ -55060,7 +55074,7 @@ var CanonEngine = class {
     const todo = [];
     for (const t2 of arrangedTimes(read3, { calendar: index.pack.calendar, from: index.state.clock.lo })) for (const who of t2.who) {
       const h = this.fixedAt(index, who, t2.at, t2.until);
-      const ev = h && index.pack.events.get(h.id.replace(/^event:/, ""));
+      const ev = h && index.pack.events.get(h.event);
       if (!ev || judged(this.foreknown(index, ev.id, who)) || todo.some((x) => x.event.id === ev.id && x.personId === who)) continue;
       todo.push({ personId: who, event: ev, lo: h.from, hi: h.to, exact: true, declined: false });
     }
@@ -55075,9 +55089,9 @@ var CanonEngine = class {
       // the hour comes the event has them — missedRecords then says who did not come, and why)
       held: (who, from, to) => {
         const h = this.fixedAt(index, who, from, to);
-        return h && knownBy(this.foreknown(index, h.id.replace(/^event:/, ""), who), h.from - index.state.clock.lo, index.pack.calendar) ? h : null;
+        return h && knownBy(this.foreknown(index, h.event, who), h.from - index.state.clock.lo, index.pack.calendar) ? h : null;
       },
-      away: (who, from, to) => wasAt(index, who, from, to),
+      away: (who, from, to) => this.wasAt(index, who, from, to),
       // (at: the time the reply is written for — where the player's message moved it to)
       absent: new Set(arrangementsNow(index).filter((x) => notComing(x, at, index.pack.calendar.scene, this.elsewhere(index, at)).some((n) => n.due)).map((x) => x.id)),
       when: (t2) => formatTick(t2, origin)
@@ -55131,7 +55145,7 @@ var CanonEngine = class {
       });
       for (const r of adj.records) r.triggerCommitId = commitId;
       const after = new GameIndex(pack2, this.overlay(state, adj.records));
-      const missed = missedRecords(after, from, to, (t2) => formatTick(t2, this.campaign()?.binding.originDate || null), /* @__PURE__ */ new Set(), (who, a, b) => wasAt(after, who, a, b));
+      const missed = missedRecords(after, from, to, (t2) => formatTick(t2, this.campaign()?.binding.originDate || null), /* @__PURE__ */ new Set(), (who, a, b) => this.wasAt(after, who, a, b));
       for (const r of missed) r.triggerCommitId = commitId;
       interp.records.push(...adj.records, ...missed, this.timeAdvance({ lo: to, hi: to, precision: "minute" }, commitId));
       interp.offscreenBasis = adj.basis;

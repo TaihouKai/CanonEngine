@@ -202,4 +202,104 @@ describe('the days of the world\'s people', () => {
     await expect(x.g.say({ id: 'm6', text: 'x', scene: { with: ['nobody'] } })).rejects.toThrow(/not a person/);
     expect(x.g.record().some((r) => r.id === 'm5' || r.id === 'm6')).toBe(false);
   });
+
+  // ---- what the original story has someone at is the story's: it does not depend on what the program tells of
+  // anyone's day (1.86.1; before, it was read off the stretches of the day, and was lost without them) ----
+  const FRI = tick(4, 18, 0);
+  const onlySora = { people: ['sora'], of: (who: string, d: DayOf) => (who === 'sora' ? student()(who, d) : []) };
+  const lantern = <T extends { id: string }>(hs: T[]) => hs.filter((h) => h.id === 'event:lantern-night');
+  /** the example's pack with one event changed */
+  const packWith = (id: string, change: (ev: any) => void) => { const p = JSON.parse(PACK); change(p.events.find((e: any) => e.id === id)); return JSON.stringify(p); };
+  async function begunWith(pack: string, o: Partial<GameOptions> = {}, startAt = tick(0, 8, 0)) {
+    const x = game(o);
+    await x.g.start(pack, { at: startAt, players: [ME], seed: 'seed-1' });
+    x.model.calls.length = 0;
+    return x;
+  }
+
+  it('RD7 a fixed event has its people whatever days the program tells: none, everyone\'s, someone else\'s only, an empty day; and a longer span never loses it', async () => {
+    const emptyDay = { people: STUDENTS, of: (who: string, d: DayOf) => (who === 'sora' ? student()(who, d) : null) };
+    for (const d of [undefined, days(), onlySora, emptyDay]) {
+      const x = await begun({ days: d });
+      // the same hold from one minute before it, from that midnight, from a minute before that midnight, from now
+      for (const from of [FRI + 1, tick(4, 0, 0), tick(3, 23, 59), tick(0, 8, 0)]) {
+        expect(lantern(await x.g.held({ who: 'rei', from, to: FRI + 2 }))).toMatchObject([{ firm: true, known: true, from: FRI, place: 'hall' }]);
+      }
+      expect(lantern(await x.g.held({ who: 'rei', from: tick(4, 12, 0), to: tick(4, 17, 0) }))).toEqual([]);
+      expect(lantern(await x.g.held({ who: 'sora', from: tick(0, 8, 0), to: tick(6, 0, 0) }))).toEqual([]);
+      expect(x.model.calls).toHaveLength(0);
+    }
+  });
+
+  it('RD8 someone whose day the program does not tell is where the world has them: a fixed event holds over what they undertook, and asked by place they are found', async () => {
+    const x = await begun({ days: onlySora });
+    const me = x.g.players()[0];
+    await x.g.establish({ id: 'e1', entries: [
+      { type: 'consequence', id: 'at-bakery', what: 'Rei meets Yui at the bakery', by: ['rei'], to: [me, 'town'], comes: FRI, lapses: FRI + 30 },
+      { type: 'consequence', id: 'tobe-errand', what: 'Mr. Tobe fetches the lamp oil from the town', by: ['tobe'], to: ['town'], comes: tick(2, 17, 0), lapses: tick(2, 18, 0) },
+      { type: 'consequence', id: 'my-word', what: 'Yui brings Sora the notes', by: [me], to: ['sora', 'hall'], comes: FRI, lapses: FRI + 30 },
+    ] });
+    expect(x.g.whereabouts({ who: 'rei', at: FRI + 1 })).toMatchObject({ by: 'commitment', place: 'hall', commitment: { id: 'event:lantern-night', firm: true }, from: FRI });
+    // by place: Rei in the hall and not in the town; never the player character, whom the program places
+    expect(x.g.present({ places: ['hall'], at: FRI + 1 }).map((w) => w.who)).toEqual(['rei']);
+    expect(x.g.present({ places: ['town'], at: FRI + 1 }).map((w) => w.who)).not.toContain('rei');
+    // what someone undertook has them too, and nothing is drawn for a day the program does not tell
+    expect(x.g.present({ places: ['town'], at: tick(2, 17, 10) }).map((w) => [w.who, w.by])).toContainEqual(['tobe', 'commitment']);
+    expect(x.g.present({ at: tick(2, 16, 0) }).map((w) => w.who)).toEqual(['sora']);
+    expect(x.g.whereabouts({ who: 'rei', at: tick(2, 16, 0) })).toMatchObject({ by: 'none', place: null });
+    // by person or by place, the same
+    for (const at of [FRI + 1, tick(2, 17, 10), tick(2, 16, 0)]) for (const w of x.g.present({ at })) expect(x.g.whereabouts({ who: w.who, at }).place).toBe(w.place);
+    expect(x.model.calls).toHaveLength(0);
+  });
+
+  it('RD9 an event that runs across two parts of a day, or into the next day, or falls where no part of the day is, holds all the same', async () => {
+    const when = (lo: [number, number, number], hi: [number, number, number]) => (ev: any) => {
+      ev.when = { ...ev.when, precision: 'range', earliest: { day: lo[0], minute: lo[1] * 60 + lo[2] }, latest: { day: hi[0], minute: hi[1] * 60 + hi[2] } };
+      for (const c of ev.cast) c.at = ev.when.earliest;
+    };
+    // 18:00 to 19:30: the afternoon ends at 19:00 and the night begins
+    let x = await begunWith(packWith('lantern-night', when([4, 18, 0], [4, 19, 30])));
+    expect(x.g.whereabouts({ who: 'rei', at: tick(4, 19, 10) })).toMatchObject({ by: 'commitment', place: 'hall', from: FRI, to: tick(4, 19, 30) });
+    expect(lantern(await x.g.held({ who: 'rei', from: tick(4, 19, 5), to: tick(4, 19, 10) }))).toMatchObject([{ from: FRI, to: tick(4, 19, 30) }]);
+    expect(x.g.whereabouts({ who: 'rei', at: tick(4, 19, 40) })).toMatchObject({ by: 'draw', place: 'dorm' });
+    // Thursday 23:30 to Friday 00:30: over midnight
+    x = await begunWith(packWith('lantern-night', when([3, 23, 30], [4, 0, 30])));
+    for (const at of [tick(3, 23, 40), tick(4, 0, 10)]) expect(x.g.whereabouts({ who: 'rei', at })).toMatchObject({ by: 'commitment', place: 'hall', from: tick(3, 23, 30), to: tick(4, 0, 30) });
+    for (const [from, to] of [[tick(3, 23, 0), tick(4, 1, 0)], [tick(4, 0, 0), tick(4, 0, 5)], [tick(2, 12, 0), tick(4, 0, 5)]]) expect(lantern(await x.g.held({ who: 'rei', from, to }))).toHaveLength(1);
+    expect(lantern(await x.g.held({ who: 'rei', from: tick(4, 0, 30), to: tick(4, 1, 0) }))).toEqual([]);
+    // Rei's day as the program tells it has lessons only: at 18:00 no part of her day is, and the event has her as
+    // long as it has her in a game that tells no days
+    const lessonsOnly = { people: STUDENTS, of: (who: string, d: DayOf) => (who === 'rei' ? student()(who, d).slice(0, 1) : student()(who, d)) };
+    const plain = lantern(await (await begun({ days: undefined })).g.held({ who: 'rei', from: FRI, to: FRI + 1 }))[0];
+    x = await begun({ days: lessonsOnly });
+    expect(lantern(await x.g.held({ who: 'rei', from: FRI, to: FRI + 1 }))[0]).toMatchObject({ from: plain.from, to: plain.to });
+    expect(x.g.whereabouts({ who: 'rei', at: FRI + 1 })).toMatchObject({ by: 'commitment', place: 'hall', from: plain.from, to: plain.to });
+    expect(x.model.calls).toHaveLength(0);
+  });
+
+  /** the council's inquiry as a second fixed event with Rei in its cast (what a fixed event has to say: its outcome) */
+  const HARD_INQUIRY = (ev: any) => { Object.assign(ev, { classification: 'HARD', required_description: 'Rei asks the boarders where each was during the blackout.', outcomes: [{ entity_id: 'council', predicate: 'exists', value: true }], canonical_effects: [{ op: 'set', fact: { entity_id: 'council', predicate: 'exists', value: true }, until: 'lasting' }] }); };
+  it('RD10 every fixed event within a span is given, the soonest first', async () => {
+    for (const d of [undefined, days(), onlySora]) {
+      const x = await begunWith(packWith('council-inquiry', HARD_INQUIRY), { days: d });
+      const ids = async (from: number, to: number) => (await x.g.held({ who: 'rei', from, to })).filter((h) => h.firm).map((h) => h.id);
+      expect(await ids(tick(3, 16, 0), tick(4, 19, 0))).toEqual(['event:council-inquiry', 'event:lantern-night']);
+      expect(await ids(tick(0, 8, 0), tick(6, 0, 0))).toEqual(['event:council-inquiry', 'event:lantern-night']);
+      expect(await ids(tick(4, 0, 0), tick(4, 19, 0))).toEqual(['event:lantern-night']);
+      expect(await ids(tick(3, 16, 0), tick(3, 17, 0))).toEqual(['event:council-inquiry']);
+      expect(x.model.calls).toHaveLength(0);
+    }
+  });
+
+  it('RD11 the narrator is told where a fixed event has someone whose day the program does not tell', async () => {
+    const x = await begun({ days: onlySora }, tick(4, 17, 0));
+    await x.g.advance({ id: 'c1', to: FRI + 10 });
+    x.model.draft('[RD11] The hall is full of lanterns. Rei reads the address.');
+    x.model.on('evaluate', () => true, { present: ['rei'] });
+    await x.g.say({ id: 'm1', text: 'I stand at the back of the hall and watch.', scene: { place: 'hall', with: ['rei'] } });
+    const story = JSON.stringify(x.model.calls.find((c) => c.task === 'draft')!.input);
+    expect(story).toContain('Rei Kanzaki (here): The Lantern Night');
+    // and nothing of a day for someone the program tells none of and nothing binds
+    expect(story).not.toContain('Ms. Arai (');
+  });
 });

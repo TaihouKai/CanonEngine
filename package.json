@@ -1,6 +1,6 @@
 {
   "name": "canonengine",
-  "version": "1.86.0",
+  "version": "1.86.1",
   "private": true,
   "description": "CanonEngine: a narrative world engine. AI writes the story; CanonEngine runs the world. Runs as a web page, a SillyTavern extension, or a kernel in your own program.",
   "license": "MIT",

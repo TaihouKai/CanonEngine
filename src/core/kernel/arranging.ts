@@ -54,7 +54,7 @@ const placeOf = (s: State, ids: readonly Id[]): string | null => ids.find((i) =>
 
 /** What the ledger has someone committed to: each thing that is coming by them (not a grudge, which is a standing
  *  with someone and no errand), from the time it comes until it lapses or was settled; one with no end holds until
- *  `until(comes)` (the end of the stretch it comes in). One settled before its time never held. */
+ *  `until(comes)` (the end of the stretch it comes in, or a scene long). One settled before its time never held. */
 export function committed(s: State, who: Id, until: (comes: number) => number): Commitment[] {
   const seen = new Map<string, { made: number; comes: number; lapses?: number; what: string; to: Id[]; by: Id[]; over?: number }>();
   for (const c of s._state.consequences) {
@@ -96,7 +96,9 @@ export const arrange = {
     if (alive.known && alive.value === false) return none(at, at, null);
     const stretches = [...input.stretches].sort((a, b) => a.from - b.from);
     const S = stretches.find((x) => x.from <= at && at < x.to) ?? null;
-    const endOf = (t: number) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t;
+    // (one with no end: to the end of the stretch it comes in; where no stretch is, a scene long, as held has it —
+    // what someone undertook holds whether or not the caller tells that part of their day)
+    const endOf = (t: number) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t + s.world.calendar.scene;
     const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))]
       .sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const covering = all.filter((c) => c.from <= at && at < c.to);
