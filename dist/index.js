@@ -46756,7 +46756,7 @@ var EVAL_ARRANGEMENTS = `   arrangements: what is proposed for a later time betw
 var PROPOSAL_ANSWER = `TASK: Earlier in this conversation something was proposed to someone for a later time (to meet, to come, to bring something), and they had not answered: they asked back, hesitated or spoke of something else. Decide from the newest exchange whether they have answered now.
 INPUT: open (each: id, who \u2014 the one asked \u2014, what, at, place), player_message (what the player character says and does now), reply (the story text that follows it), current_time, days_ahead (when given: the coming days, each with its number and its day of the week; a day named in words is the one listed there).
 answers: one for each item of open, by its id.
-answer "yes": in reply the one asked agrees to it \u2014 in so many words ("fine, five then", "I'll be there"), or plainly in context: while the talk is still about it, a bare "fine", "all right", "okay", "if you say so", a nod, or giving in to the player character's pressing or explaining is a yes, even when nothing of it is named again. "no": they refuse it or put it off ("not tomorrow", "I can't", "leave it"). "open": they still ask back, hesitate, say maybe or we'll see, talk of something else, or do not appear in reply at all. When their words do not plainly settle it, the answer is open.
+answer "yes": in reply the one asked agrees to it \u2014 in so many words ("fine, five then", "I'll be there"), or plainly in context: while the talk is still about it, a bare "fine", "all right", "okay", "if you say so", a nod, or giving in to the player character's pressing or explaining is a yes, even when nothing of it is named again. "no": they refuse it or put it off ("not tomorrow", "I can't", "leave it"); or the player character takes it back in player_message ("forget it", "I can't come after all", "it's off") \u2014 what the one asked then says to that ("all right", "okay, off it is", "fine by me") agrees to its being off, and is never a yes. "open": they still ask back, hesitate, say maybe or we'll see, talk of something else, or do not appear in reply at all. When their words do not plainly settle it, the answer is open.
 quote: for yes or no, the words (or the narrated gesture) in which they answer, verbatim from reply; for open "".
 at: only when their yes moves it to another time ("fine, but make it six"): that time as {"day","minute"}, computed from current_time and staying in the same half of the day as the time proposed; otherwise null.
 SHAPE: {"answers":[{"id":"","answer":"open","quote":"","at":null}]}`;
@@ -47258,7 +47258,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.82.0";
+var ENGINE_RELEASE = "1.83.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -50116,6 +50116,23 @@ function arrangementsNow(index, tick = index.state.clock.lo) {
 function arrangementsForReview(index, people, label) {
   const set = new Set(people);
   return arrangementsNow(index).filter((a) => [...a.by, ...a.to].some((x) => set.has(x))).map((a) => ({ id: a.id, who: a.by.map((x) => `${x} | ${index.entityName(x)}`), what: a.what, at: label(a.comes), time: fromTick(a.comes, index.pack.calendar), ...a.lapses !== void 0 ? { until: label(a.lapses) } : {} }));
+}
+function answersIntoReview(read3, open, answers, cal) {
+  const byRef = new Map(open.map((p) => [p.ref, p]));
+  const own = read3.filter((x) => !x.id || !byRef.has(String(x.id)));
+  const theirs = (x, p) => (x.who || []).some((w) => p.who.includes(w));
+  const against = (p) => own.some((x) => (x.status === "called_off" || x.answer === "no") && theirs(x, p));
+  const taken = answers.filter((x) => byRef.has(x.id) && x.answer !== "open").map((x) => {
+    const answer = x.answer === "yes" && against(byRef.get(x.id)) ? "no" : x.answer;
+    return { id: x.id, status: "made", answer, quote: x.quote || "", ...x.at && answer === "yes" ? { at: x.at } : {} };
+  });
+  const again = (x) => !x.id && x.status !== "called_off" && x.answer === "yes" && taken.some((y) => {
+    const p = byRef.get(y.id);
+    if (y.answer !== "yes" || !theirs(x, p)) return false;
+    const minute = y.at ? y.at.minute : p.at === null ? null : fromTick(p.at, cal).minute;
+    return !!x.quote && !!y.quote && (quoteInText(x.quote, y.quote) || quoteInText(y.quote, x.quote)) || !!x.at && minute !== null && x.at.minute === minute;
+  });
+  return [...own.filter((x) => !again(x)), ...taken];
 }
 function proposalsForReview(index, open, label) {
   return open.map((p) => ({ id: p.ref, who: p.who.map((x) => `${x} | ${index.entityName(x)}`), what: p.what, ...p.at !== null ? { at: label(p.at) } : {}, ...p.place ? { place: p.place } : {} }));
@@ -54110,13 +54127,7 @@ var CanonEngine = class {
       { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog("task", l), maxTokens: outputBudget(a.text) }
     ), this.settings.taskTimeoutMs * 4, a.signal);
     const answers = answering ? await this.withTimeout(answering, this.settings.taskTimeoutMs, a.signal) : null;
-    if (answers) {
-      const refs2 = new Set(openProposals.map((p) => p.ref));
-      evaluation.arrangements = [
-        ...(evaluation.arrangements || []).filter((x) => !x.id || !refs2.has(String(x.id))),
-        ...answers.answers.filter((x) => refs2.has(x.id) && x.answer !== "open").map((x) => ({ id: x.id, status: "made", answer: x.answer, quote: x.quote || "", ...x.at ? { at: x.at } : {} }))
-      ];
-    }
+    if (answers) evaluation.arrangements = answersIntoReview(evaluation.arrangements || [], openProposals, answers.answers || [], index.pack.calendar);
     for (const t2 of evaluation.transitions) {
       const pe = t2.op === "set" && t2.occurrence_ref ? pack2.events.get(evaluation.occurrences.find((o) => o.ref === t2.occurrence_ref)?.pack_event_id || "") : void 0;
       const own = pe?.canonical_effects.find((e) => e.op === "set" && e.fact.entity_id === t2.entity_id && e.fact.predicate === t2.predicate && valuesEqual(e.fact.value, t2.value));

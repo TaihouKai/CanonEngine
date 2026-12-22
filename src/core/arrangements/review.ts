@@ -47,6 +47,35 @@ export function arrangementsForReview(index: GameIndex, people: readonly Id[], l
     .map((a) => ({ id: a.id, who: a.by.map((x) => `${x} | ${index.entityName(x)}`), what: a.what, at: label(a.comes), time: fromTick(a.comes, index.pack.calendar), ...(a.lapses !== undefined ? { until: label(a.lapses) } : {}) }));
 }
 
+/** The answers of the request about what was open (proposal_answer), put into the review's reading: for what was
+ *  open only that request answers (the review's own entries naming it are dropped). Two things code decides, both
+ *  seen live:
+ *  - a yes does not stand when the review read, from the same people in the same reply, a refusal or a calling off
+ *    (the player character took the proposal back, and "okay, off it is" was read as agreeing to it). Two readings
+ *    that contradict each other make no commitment: the proposal is answered no;
+ *  - the same words make one arrangement. The review, which is not told what was open, reads "Fine. Five, by the
+ *    side door." as something new (and for today), while the request reads it as the yes to what was asked for
+ *    tomorrow. The review's entry is the second reading of that yes when it is by the same people and cites the
+ *    same words, or is for the same time of day: it is dropped. */
+export function answersIntoReview(read: NonNullable<ArrangementsEvalOut['arrangements']>, open: readonly Proposal[],
+  answers: readonly { id: string; answer: 'yes' | 'no' | 'open'; quote?: string | null; at?: { day: number; minute: number } | null }[], cal: Calendar): NonNullable<ArrangementsEvalOut['arrangements']> {
+  const byRef = new Map(open.map((p) => [p.ref, p]));
+  const own = read.filter((x) => !x.id || !byRef.has(String(x.id)));
+  const theirs = (x: (typeof read)[number], p: Proposal) => (x.who || []).some((w) => p.who.includes(w));
+  const against = (p: Proposal) => own.some((x) => (x.status === 'called_off' || x.answer === 'no') && theirs(x, p));
+  const taken = answers.filter((x) => byRef.has(x.id) && x.answer !== 'open').map((x) => {
+    const answer = x.answer === 'yes' && against(byRef.get(x.id)!) ? 'no' as const : x.answer;
+    return { id: x.id, status: 'made' as const, answer, quote: x.quote || '', ...(x.at && answer === 'yes' ? { at: x.at } : {}) };
+  });
+  const again = (x: (typeof read)[number]) => !x.id && x.status !== 'called_off' && x.answer === 'yes' && taken.some((y) => {
+    const p = byRef.get(y.id)!;
+    if (y.answer !== 'yes' || !theirs(x, p)) return false;
+    const minute = y.at ? y.at.minute : p.at === null ? null : fromTick(p.at, cal).minute;
+    return (!!x.quote && !!y.quote && (quoteInText(x.quote, y.quote) || quoteInText(y.quote, x.quote))) || (!!x.at && minute !== null && x.at.minute === minute);
+  });
+  return [...own.filter((x) => !again(x)), ...taken];
+}
+
 /** What is proposed and not yet answered, as the reviewer gets it (to say which one a yes or a no in this reply is to). */
 export function proposalsForReview(index: GameIndex, open: readonly Proposal[], label: (tick: number) => string): { id: string; who: string[]; what: string; at?: string; place?: string }[] {
   return open.map((p) => ({ id: p.ref, who: p.who.map((x) => `${x} | ${index.entityName(x)}`), what: p.what, ...(p.at !== null ? { at: label(p.at) } : {}), ...(p.place ? { place: p.place } : {}) }));

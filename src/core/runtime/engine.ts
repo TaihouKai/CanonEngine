@@ -34,7 +34,7 @@ import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromM
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
 import type { HostEntry, ManualRecord, PackRef, Scene } from './types';
 import { daysSection, type GameDays } from './days';
-import { arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, missedRecords, proposalsForReview, type Arranged, type ArrangementsViewData, type Proposal } from '../arrangements';
+import { answersIntoReview, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, missedRecords, proposalsForReview, type Arranged, type ArrangementsViewData, type Proposal } from '../arrangements';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -1839,12 +1839,7 @@ export class CanonEngine {
     const evaluation = await this.withTimeout(callStructured<EvalOutput>(this.host.model, 'evaluate', evalPrompt, evalInput,
       { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(a.text) }), this.settings.taskTimeoutMs * 4, a.signal);
     const answers = answering ? await this.withTimeout(answering, this.settings.taskTimeoutMs, a.signal) : null;
-    if (answers) {
-      const refs = new Set(openProposals.map((p) => p.ref));
-      // (the review does not answer for what was open: only this request does)
-      evaluation.arrangements = [...(evaluation.arrangements || []).filter((x) => !x.id || !refs.has(String(x.id))),
-        ...answers.answers.filter((x) => refs.has(x.id) && x.answer !== 'open').map((x) => ({ id: x.id, status: 'made' as const, answer: x.answer, quote: x.quote || '', ...(x.at ? { at: x.at } : {}) }))];
-    }
+    if (answers) evaluation.arrangements = answersIntoReview(evaluation.arrangements || [], openProposals, answers.answers || [], index.pack.calendar);
     // how long each fact the reply sets holds: a result of a canon event it shows that is that event's own effect holds
     // as the pack says (nothing asked); the rest as the analysis gave it, else asked of it again (src/core/runtime/ends.ts)
     for (const t of evaluation.transitions) {

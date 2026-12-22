@@ -262,6 +262,42 @@ describe('约定: what people undertake for a later time', () => {
     expect(made.quote).toBe('Five o\'clock, in the hall. I will be there.');
   });
 
+  it('AN9b taken back by the player before it was answered: "okay, off it is" is no yes, even when the request about what is open reads one', async () => {
+    const x = await begun();
+    const me = x.g.players()[0];
+    const open = { ...meet(me).arrangements[0], answer: 'open', quote: '' };
+    x.model.draft('[back] Sora frowns. "At five? In the hall? What did you find?"');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[back]'), { arrangements: [open], present: ['sora'] });
+    await x.g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall at five.', scene: SCENE });
+    // the review reads the calling off (of something that never stood: its id is nothing known); the request reads a yes
+    x.model.draft('[off] Sora shrugs. "Okay," she says. "Off it is."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[off]'), { arrangements: [{ id: 'arr_occ_3d357bbc', status: 'called_off', answer: 'no', who: ['sora'], with: [me], what: 'Yui and Sora meet in the hall', place: 'hall', at: { day: 2, minute: 1020 }, until: null, quote: 'I tell Sora I cannot come after all; it is off.' }], present: ['sora'] });
+    x.model.on('proposal_answer', (i) => String(i.reply).includes('[off]'), (i: any) => ({ answers: [{ id: i.open[0].id, answer: 'yes', quote: '"Okay," she says. "Off it is."', at: null }] }));
+    const second = await x.g.say({ id: 'm2', text: 'I tell Sora I cannot come after all; it is off.', scene: SCENE });
+    expect(second.arranged).toEqual([]);
+    expect(afternoon(x, 'sora').path).toEqual(['far']);
+    // and it is answered: nothing is open, nothing is asked again
+    x.model.draft('[end] Sora goes back to her book.');
+    await x.g.say({ id: 'm3', text: 'I thank her.', scene: SCENE });
+    expect(x.model.calls.filter((c) => c.task === 'proposal_answer')).toHaveLength(1);
+  });
+
+  it('AN9c the yes to what was open, read a second time by the review as something new: the same words make one arrangement', async () => {
+    const x = await begun();
+    const me = x.g.players()[0];
+    const open = { ...meet(me).arrangements[0], answer: 'open', quote: '' };
+    x.model.draft('[back] Sora frowns. "At five? In the hall? What did you find?"');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[back]'), { arrangements: [open], present: ['sora'] });
+    await x.g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall at five.', scene: SCENE });
+    // the review is not told what was open: it takes the yes for a new meeting, at the boarding house, on another day
+    x.model.draft('[door] Sora decides. "Fine. Five, by the side door. If Tobe is about, we wait him out."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[door]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['sora'], with: [me], what: 'Sora meets Yui by the side door of the boarding house', place: 'dorm', at: { day: 3, minute: 1020 }, until: { day: 3, minute: 1080 }, quote: '"Fine. Five, by the side door."' }], present: ['sora'] });
+    x.model.on('proposal_answer', (i) => String(i.reply).includes('[door]'), (i: any) => ({ answers: [{ id: i.open[0].id, answer: 'yes', quote: '"Fine. Five, by the side door. If Tobe is about, we wait him out."', at: null }] }));
+    const second = await x.g.say({ id: 'm2', text: 'I tell her I waited for her to open it.', scene: SCENE });
+    expect(second.arranged).toMatchObject([{ status: 'made', by: ['sora'], place: 'hall', comes: tick(2, 17, 0), what: 'Sora meets Yui in the assembly hall' }]);
+    expect(second.arranged).toHaveLength(1);
+  });
+
   it('AN9 asked back first, yes two messages later: what was proposed is kept while they are together, and the yes — which repeats neither time nor place — makes it', async () => {
     const x = await begun();
     const me = x.g.players()[0];
