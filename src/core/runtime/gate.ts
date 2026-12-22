@@ -47,7 +47,7 @@ export interface EvalOutput extends CombatEvalOut, HostilityEvalOut, Arrangement
   /** 上帝模式 off: for each of player_asserted, whether the reply shows it so, and whether the player character's own act brings it about. */
   /** 上帝模式 off: for each of kept_in_being, whether the reply ends it (destroyed, broken up, gone). */
   kept_checks?: { n: number; ended: boolean; quote?: string | null }[];
-  asserted_checks?: { n: number; shown_so: boolean; by_attempt?: boolean | null; already?: boolean | null; quote?: string | null }[];
+  asserted_checks?: { n: number; shown_so: boolean; by_attempt?: boolean | null; already?: boolean | null; not_coming?: string | null; quote?: string | null }[];
   summary?: string;
   /** Narrative integration: contacts from the world that reached the player in this reply. */
   contacts?: { quote: string; actors?: string[]; kind: ContactInfo['contactKind']; scope_kind: ScopeKind; scope_ref: string; scope_label?: string; opportunity_id?: string | null }[];
@@ -139,6 +139,9 @@ export interface GateInput {
   held?: (who: Id, from: number, to: number) => { what: string; from: number; to: number } | null;
   /** what had someone within a time that is past (arrangements: who did not come, and why) */
   away?: (who: Id, from: number, to: number) => { what: string } | null;
+  /** The standing arrangements someone does not come to by the world's own doing (a fixed event has them at its time,
+   *  which has come): that they did not come is no assertion of the player's, whoever says it. */
+  absent?: ReadonlySet<string>;
   /** times in words, as the game shows them */
   when?: (tick: number) => string;
   /** 称呼 the reading of this reply found (discovery: references with one candidate), whom its words mean. */
@@ -999,6 +1002,10 @@ export function runGate(g: GateInput): GateResult {
     // (already: it was so before this message — the Persona, the world's facts, the story so far — and the reply only shows it)
     if (!said || c.shown_so !== true || c.by_attempt === true || c.already === true) continue;
     if (!hasQuote(c.quote)) { warnings.push(`asserted «${said}» shown so, without a quote of the reply: not held`); continue; }
+    // the world's own doing: someone a fixed event has did not come to what was arranged (the reviewer says which
+    // arrangement the statement is about; that someone does not come to it is the code's: live, a reply that showed
+    // Mikoto kept away by the fight was sent back three times because the player had written that nobody came)
+    if (c.not_coming && g.absent?.has(c.not_coming)) { warnings.push(`asserted «${said}» is the world as it is (who does not come to ${c.not_coming}): not held`); continue; }
     // what the reply shows is the player character's own act, authorized by words inside this very statement (an act
     // read as an assertion is at worst an attempt: live, "我坐在床上听着雨声发呆" was sent back as making the sitting so).
     // Not when the statement is only a part of the act's words ("满城的雪" of "我看着满城的雪"): that is the world it sees.

@@ -34,7 +34,7 @@ import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromM
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
 import type { HostEntry, ManualRecord, PackRef, Scene } from './types';
 import { daysSection, fixedHold, wasAt, type GameDays } from './days';
-import { answersIntoReview, arrangedTimes, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, missedRecords, proposalsForReview, type Arranged, type ArrangementsViewData, type Proposal } from '../arrangements';
+import { answersIntoReview, arrangedTimes, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, missedRecords, notComing, arrangementsNow, proposalsForReview, type Arranged, type ArrangementsViewData, type Elsewhere, type Proposal } from '../arrangements';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -1351,6 +1351,17 @@ export class CanonEngine {
     return this.days ? this.days.held({ world: index.pack, _state: index.state, _index: index }, index, who, from, to) : fixedHold(index, who, from, to);
   }
 
+  /** Whom a fixed event of the story has within a time (still to come, or having taken place), and whether they know
+   *  of it at `tick`: what the narrator and the reviewer are told of who does not come to an arrangement. */
+  private elsewhere(index: GameIndex, tick: number): Elsewhere {
+    return (who, from, to) => {
+      const h = this.fixedAt(index, who, from, to);
+      if (h) return { what: h.what, from: h.from, to: h.to, known: knownBy(this.campaign()?.foreknowledge?.[`${h.id.replace(/^event:/, '')}|${who}`], h.from - tick, index.pack.calendar) };
+      const w = wasAt(index, who, from, to);
+      return w ? { what: w.what, from: w.from, to: w.to, known: true } : null;
+    };
+  }
+
   /** Before the gate: for each person a reading has undertake something at a time when a fixed event has them, whether
    *  they know of that event beforehand (a duty, an appointment) or it comes on them without warning. Asked once for
    *  a person and an event (foreknow; kept with the game, and with the pack's memo). */
@@ -1367,7 +1378,7 @@ export class CanonEngine {
     if (todo.length) await this.judgeForeknowledge(todo, signal ?? new AbortController().signal, operationId);
   }
 
-  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined): Pick<GateInput, 'toldWith' | 'held' | 'away' | 'when' | 'proposedBefore'> {
+  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined, at: number = index.state.clock.lo): Pick<GateInput, 'toldWith' | 'held' | 'away' | 'absent' | 'when' | 'proposedBefore'> {
     const origin = this.campaign()?.binding.originDate || null;
     return {
       toldWith: userEntry?.scene?.with || [],
@@ -1376,6 +1387,8 @@ export class CanonEngine {
       // the hour comes the event has them — missedRecords then says who did not come, and why)
       held: (who, from, to) => { const h = this.fixedAt(index, who, from, to); return h && knownBy(this.campaign()?.foreknowledge?.[`${h.id.replace(/^event:/, '')}|${who}`], h.from - index.state.clock.lo, index.pack.calendar) ? h : null; },
       away: (who, from, to) => wasAt(index, who, from, to),
+      // (at: the time the reply is written for — where the player's message moved it to)
+      absent: new Set(arrangementsNow(index).filter((x) => notComing(x, at, index.pack.calendar.scene, this.elsewhere(index, at)).some((n) => n.due)).map((x) => x.id)),
       when: (t) => formatTick(t, origin),
     };
   }
@@ -1856,7 +1869,7 @@ export class CanonEngine {
       player_entity: prof ? { id: prof.profile.playerId, name: prof.profile.personaName } : null,
       ...this.manyPcs(index, a.userEntry),
       grudges_now: grudgesForReview(index),
-      ...(a.leapTo ? {} : { arrangements_now: arrangementsForReview(index, uniq([...index.playerIds, ...a.sceneSeeds, ...retrieval.entities.keys()]), (t) => formatTick(t, this.campaign()?.binding.originDate || null)) }),
+      ...(a.leapTo ? {} : { arrangements_now: arrangementsForReview(index, uniq([...index.playerIds, ...a.sceneSeeds, ...retrieval.entities.keys()]), (t) => formatTick(t, this.campaign()?.binding.originDate || null), ...((at): [number, Elsewhere] => [at, this.elsewhere(index, at)])(a.jumpTo ?? this.jumpOf(a.userEntry, tick) ?? tick)) }),
       engagement: decisions,
       ...(a.required?.length ? { required_contacts: a.required.map((o) => ({ opportunity_id: o.id, scope_kind: o.scopeKind, scope_ref: o.scopeRef, about: o.scopeLabel, actors: o.actors, kind: o.kind, contact: o.contact, ...(o.forPlayer ? { reaches: index.entityName(o.forPlayer) } : {}) })) } : {}),
       offered_contact: a.offered ? { ...(a.offered.forPlayer ? { reaches: index.entityName(a.offered.forPlayer) } : {}), opportunity_id: a.offered.id, scope_kind: a.offered.scopeKind, scope_ref: a.offered.scopeRef, about: a.offered.scopeLabel, actors: a.offered.actors, kind: a.offered.kind, contact: a.offered.contact, direct_impact: a.offered.directImpact, cleared_by_engine: true } : null,
@@ -1933,7 +1946,7 @@ export class CanonEngine {
       evaluation, retrieval, claims, plan: a.plan, clockTick: tick, stagedHard: a.stagedHard || new Map(), mode: a.mode, forced: a.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: eng.binding(tick).length + eng.answers(tick).length, hasOoc: this.ooc(a.userEntry?.text).ooc.length > 0,
       playerId: prof?.profile.playerId || null, playerIds: index.playerIds, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
       combat: combatReview(pack, { leap: !!a.leapTo, draft: a.mode === 'draft', ruling: a.ruling ?? null, failed: !!a.combatFailed }),
-      hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept, ...this.arrangeInput(index, a.userEntry, a.proposed),
+      hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept, ...this.arrangeInput(index, a.userEntry, a.proposed, a.jumpTo ?? this.jumpOf(a.userEntry, tick) ?? tick),
       owned: this.owned(), attempts: !this.campaign()?.godMode, asserted, keptThings, framing: a.mode === 'draft' ? this.framing : [],
     });
     gate.warnings.push(...told.warnings);
@@ -2333,7 +2346,7 @@ export class CanonEngine {
           presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) + this.speaksForNote(rIndex, userEntry) : undefined,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : undefined,
           present: scene.present || (horaeSceneIds.length ? horaeSceneIds : undefined),
-          arranged: !leapTo ? arrangedSection(rIndex, uniq([...(scene.present || []), ...sceneSeeds]), jumpTo ?? cp, c.binding.originDate) || undefined : undefined,
+          arranged: !leapTo ? arrangedSection(rIndex, uniq([...(scene.present || []), ...sceneSeeds]), jumpTo ?? cp, c.binding.originDate, this.elsewhere(rIndex, jumpTo ?? cp)) || undefined : undefined,
           days: this.days && !leapTo ? daysSection(this.days, { world: rIndex.pack, _state: rIndex.state, _index: rIndex }, rIndex, scene.present || [], uniq([...sceneSeeds, ...(userEntry ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : [])]), c.binding.originDate) || undefined : undefined,
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
           // (a message that moves the scene leaves the last scene's people and places behind)
@@ -2479,7 +2492,7 @@ export class CanonEngine {
               pack, index: stagedIndex, text: candidate, userText: userEntry?.text || '', userSource: userEntry ? { messageId: userEntry.messageId, contentHash: userEntry.contentHash } : null,
               evaluation: review.evaluation, retrieval: review.retrieval, claims: review.claims, plan, clockTick: clock, stagedHard, mode: 'draft', forced: planInfo.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: (() => { const e = engagementView(stagedIndex.state, pack), t = stagedIndex.state.clock.lo; return e.binding(t).length + e.answers(t).length; })(), hasOoc: this.ooc(userEntry?.text).ooc.length > 0, playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered, required, chanceCompanions: chance, chanceBlocking: attempt === 0, leap: !!leapTo,
               combat: combatReview(pack, { leap: !!leapTo, draft: true, ruling, failed: combatFailed }),
-              hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds }, playerIds: stagedIndex.playerIds, names: review.names, accept: !!turn?.accept, ...this.arrangeInput(stagedIndex, userEntry, prevGmInterp?.proposed),
+              hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds }, playerIds: stagedIndex.playerIds, names: review.names, accept: !!turn?.accept, ...this.arrangeInput(stagedIndex, userEntry, prevGmInterp?.proposed, jumpTo ?? cp),
               owned: this.owned(), attempts: !c.godMode, asserted: this.assertedIn(lastIsUser || op !== 'continue' ? userEntry : null), keptThings: this.keptThingsIn(stagedIndex, candidate, lastIsUser || op !== 'continue' ? userEntry : null), framing: this.framing,
             });
             this.checkFences(fences, excludeLast);

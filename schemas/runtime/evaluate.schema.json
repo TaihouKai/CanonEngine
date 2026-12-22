@@ -740,6 +740,7 @@
           "shown_so": { "type": "boolean" },
           "by_attempt": { "type": ["boolean", "null"] },
           "already": { "type": ["boolean", "null"] },
+          "not_coming": { "type": ["string", "null"], "maxLength": 80 },
           "quote": { "type": ["string", "null"], "maxLength": 400 }
         },
         "required": ["n", "shown_so"],

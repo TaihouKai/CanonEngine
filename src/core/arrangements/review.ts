@@ -40,13 +40,28 @@ export function arrangementsNow(index: GameIndex, tick: number = index.state.clo
     .sort((a, b) => a.comes - b.comes || (a.id < b.id ? -1 : 1));
 }
 
+/** Whom the world has elsewhere within a time whatever is arranged (a fixed event of the original story), and whether
+ *  they know of it by now. */
+export type Elsewhere = (who: Id, from: number, to: number) => { what: string; from: number; to: number; known: boolean } | null;
+
+/** Those an arrangement is by who do not come to it, as far as that shows at a time: its time has come, or they know
+ *  by now that the world has them elsewhere. One who does not know yet still means to come: nothing is said of it. */
+export function notComing(a: Arrangement, tick: number, scene: number, elsewhere: Elsewhere | undefined): { who: Id; what: string; from: number; to: number; due: boolean }[] {
+  if (!elsewhere || a.met) return [];
+  const due = a.comes <= tick;
+  return a.by.flatMap((who) => { const e = elsewhere(who, a.comes, a.lapses ?? a.comes + scene); return e && (due || e.known) ? [{ who, what: e.what, from: e.from, to: e.to, due }] : []; });
+}
+
 /** The standing arrangements that concern these people, as the reviewer gets them (to call one off or move it, and
- *  not to make one twice). */
-export function arrangementsForReview(index: GameIndex, people: readonly Id[], label: (tick: number) => string): { id: string; who: string[]; what: string; at: string; time: { day: number; minute: number }; until?: string }[] {
+ *  not to make one twice); not_coming: who of those it is by the world has elsewhere then (at `tick`: see notComing). */
+export function arrangementsForReview(index: GameIndex, people: readonly Id[], label: (tick: number) => string, tick: number = index.state.clock.lo, elsewhere?: Elsewhere): { id: string; who: string[]; what: string; at: string; time: { day: number; minute: number }; until?: string; not_coming?: string[] }[] {
   const set = new Set(people);
   return arrangementsNow(index).filter((a) => [...a.by, ...a.to].some((x) => set.has(x)))
     // (time: its time as the reviewer writes times, so that one moved by an hour is moved on its own day)
-    .map((a) => ({ id: a.id, who: a.by.map((x) => `${x} | ${index.entityName(x)}`), what: a.what, at: label(a.comes), time: fromTick(a.comes, index.pack.calendar), ...(a.lapses !== undefined ? { until: label(a.lapses) } : {}) }));
+    .map((a) => {
+      const out = notComing(a, tick, index.pack.calendar.scene, elsewhere).map((x) => `${index.entityName(x.who)}: from ${label(x.from)} to ${label(x.to)} at "${x.what}", a fixed event of the story`);
+      return { id: a.id, who: a.by.map((x) => `${x} | ${index.entityName(x)}`), what: a.what, at: label(a.comes), time: fromTick(a.comes, index.pack.calendar), ...(a.lapses !== undefined ? { until: label(a.lapses) } : {}), ...(out.length ? { not_coming: out } : {}) };
+    });
 }
 
 type Read = NonNullable<ArrangementsEvalOut['arrangements']>[number];
