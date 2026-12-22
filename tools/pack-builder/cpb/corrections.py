@@ -350,6 +350,16 @@ def apply(pack, rv, rep=None, people=False):
                 miss.append(f'events.{eid}.at：{a} 不是包里的地点，或事件已在那里')
                 continue
             e['location_ids'].append(a)
+        # someone the event is about or told by, who is not at it (the one who tells of it afterwards, the other end of
+        # a call): they stay linked to the event and leave its cast, which the engine reads as who is there
+        for a in c.get('absent') or []:
+            cast = e.get('cast') or []
+            if not any(x['entity_id'] == a for x in cast):
+                miss.append(f'events.{eid}.absent：{a} 不在出场名单里')
+                continue
+            e['cast'] = [x for x in cast if x['entity_id'] != a]
+            if not e['cast']:
+                del e['cast']
         for a in c.get('about') or []:
             if a not in e['location_ids']:
                 miss.append(f'events.{eid}.about：事件本来就不在 {a}')

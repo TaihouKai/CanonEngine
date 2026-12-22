@@ -564,6 +564,30 @@ class ScenePlacesTest(unittest.TestCase):
         self.assertEqual(assemble.scene_places({'places': [], 'home': True}, '神塔', where), [])
 
 
+class CastTest(unittest.TestCase):
+    """Who is at an event (assemble.cast_there): the engine reads the cast as whom the event has at its time."""
+    by_id = {'ann': {'kind': 'person'}, 'bo': {'kind': 'person'}, 'guild': {'kind': 'organization'}}
+    ids = staticmethod(lambda n: {'安': ['ann'], '博': ['bo'], '公会': ['guild'], '安和博': ['ann', 'bo']}.get(n, []))
+    at = {'day': 3, 'minute': 600}
+
+    def cast(self, people, linked=('ann', 'bo', 'guild')):
+        return assemble.cast_there(people, self.ids, list(linked), self.by_id, self.at)
+
+    def test_one_person_alone_is_a_cast(self):
+        # live 2026-12-22 (toaru level-upper.001.b22): a fixed event with one person at it had no cast, so nothing
+        # knew whom it holds; the rule had been "two people or none"
+        self.assertEqual(self.cast([{'name': '安', 'presence': 'onsite', 'role': '击毁者'}]),
+                         [{'entity_id': 'ann', 'at': {'day': 3, 'minute': 600}, 'role': '击毁者'}])
+
+    def test_who_is_not_there(self):
+        people = [{'name': '安', 'presence': 'remote', 'role': '来电者'}, {'name': '公会', 'presence': 'onsite', 'role': ''},
+                  {'name': '博', 'presence': 'onsite', 'role': ''}, {'name': '安和博', 'presence': 'onsite', 'role': '同行'}]
+        # the caller is not there, an organization is not a person, nobody is listed twice; a pair named together is two
+        self.assertEqual([(c['entity_id'], c['role']) for c in self.cast(people)], [('bo', '在场'), ('ann', '同行')])
+        # someone the summary names whom the event is not linked to (a correction took them out) is not in the cast
+        self.assertEqual(self.cast(people, linked=['guild']), [])
+
+
 class PipelineTest(unittest.TestCase):
     """The whole pipeline on a tiny synthetic corpus with the stand-in model; the pack must pass canon-lint."""
 

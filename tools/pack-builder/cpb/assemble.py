@@ -1382,6 +1382,21 @@ def write_pack(project, path, pack):
     write_json(path, spelled(project, pack), indent=1)
 
 
+def cast_there(people, ids_of, linked, by_id, at):
+    """An event's cast: the people there, from the start of the event. One person alone is a cast too: the engine reads
+    the cast as whom the event has at its time (a person's day, what they cannot agree to be elsewhere for), so an
+    event one person is alone at holds that person like any other. Someone on the other end of a call ("remote") or
+    only spoken of is not there; neither is an organization, whose members the summary did not name."""
+    cast = []
+    for p in people:
+        if p['presence'] != 'onsite':
+            continue
+        for i in ids_of(p['name']):
+            if i in linked and by_id[i]['kind'] == 'person' and not any(x['entity_id'] == i for x in cast):
+                cast.append({'entity_id': i, 'at': dict(at), 'role': p['role'] or '在场'})
+    return cast
+
+
 def build(project, out_path=None, raw=False):
     """raw: without the steps that read a built pack and are applied to it (开局状态, deaths), for those steps."""
     c = corpus(project)
@@ -1659,13 +1674,7 @@ def build(project, out_path=None, raw=False):
             note += [f'【{k}】{v}' for k, v in b['extra'].items()]
             if note:
                 summ['note'] = ' '.join(note)
-            # cast: the people there, from the start of the event
-            cast = []
-            if len([p for p in ppl if p['presence'] == 'onsite']) >= 2:
-                for p in ppl:
-                    for i in RR(p['name']):
-                        if p['presence'] == 'onsite' and i in eids and i not in [x['entity_id'] for x in cast] and by_id[i]['kind'] == 'person':
-                            cast.append({'entity_id': i, 'at': dict(when['earliest']), 'role': p['role'] or '在场'})
+            cast = cast_there(ppl, RR, eids, by_id, when['earliest'])
             vis = {'mode': 'public', 'knower_ids': []}
             if b['secret']['is_secret']:
                 kn = [x for x in uniq([R(k) for k in b['secret']['knowers']]) if x]

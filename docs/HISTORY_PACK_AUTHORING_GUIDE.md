@@ -416,7 +416,7 @@ Rules:
 | `visibility` | Initial information availability, not blanket NPC omniscience |
 | `participation` | Whether to offer a relevant in-world player opportunity |
 | `source_refs`, `author_note` | Evidence and editorial explanation |
-| `cast` (optional) | Who is at the event and from when: `{ "entity_id", "at": {day, minute}, "role", "essential"? }` per person; `essential: true` marks a person the event's result cannot come about without (see below) |
+| `cast` (optional) | Who is at the event and from when: `{ "entity_id", "at": {day, minute}, "role", "essential"? }` per person, also when one person is there alone (code reads it as whom the event has at its time: that person's day follows it, and with a HARD event they do not agree to be elsewhere when they know of it beforehand). Not someone on the other end of a call or only spoken of; `essential: true` marks a person the event's result cannot come about without (see below) |
 
 **Structured summaries.** Write `summary` as an object with one field per section. Canon keeps the fields and renders them into text where it needs text (in the order below, with the labels 背景/起因/动机/经过/结果/后续/影响/备注 for a Chinese pack, Background/Cause/Motives/… otherwise). It shows an event under way to the GM one section per line, motives one per line with the characters present first; the short cause it shows for upcoming events and in “why (original story)” is the `trigger`.
 

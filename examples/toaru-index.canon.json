@@ -1,7 +1,7 @@
 {
  "schema_version": "3.0.0",
  "pack_id": "toaru-index-chronicle",
- "pack_version": "7.6.0",
+ "pack_version": "7.7.0",
  "title": "魔法禁书目录 编年史（旧约·新约·创约及外传）",
  "language": "zh-CN",
  "description": "《魔法禁书目录》系列（含超电磁炮、一方通行、未元物质、心理掌握、暗部少女共栖、幽幻姐妹等外传）的历史事件包。2.0 起由 canon-pack-builder 依据魔禁维基（灰机wiki）的篇章、时间线与考据页，以及英文 Toaru Wiki（fandom）的篇章页与人物经历逐篇细化；日期依考据页。HARD为主线关键节点，SOFT为可被玩家改变的重要事件（如角色死亡），FREE为背景与日常。恋爱关系一律不强制。",
@@ -64438,7 +64438,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：魔神诞生是背景设定，具体过程可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：魔神诞生是背景设定，具体过程可调整。",
+   "cast": [
+    {
+     "entity_id": "nephthys",
+     "at": {
+      "day": -737593,
+      "minute": 0
+     },
+     "role": "诞生的魔神"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b2",
@@ -64510,7 +64520,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：娘娘成魔神的背景设定，细节可变动。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：娘娘成魔神的背景设定，细节可变动。",
+   "cast": [
+    {
+     "entity_id": "niang-niang",
+     "at": {
+      "day": -737534,
+      "minute": 0
+     },
+     "role": "成为尸解仙者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b3",
@@ -64582,7 +64602,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：僧正成魔神的背景设定，细节可变动。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：僧正成魔神的背景设定，细节可变动。",
+   "cast": [
+    {
+     "entity_id": "sogyo",
+     "at": {
+      "day": -737443,
+      "minute": 0
+     },
+     "role": "成为魔神者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b4",
@@ -64659,7 +64689,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：展示奈芙蒂斯立场的小故事，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：展示奈芙蒂斯立场的小故事，可调整。",
+   "cast": [
+    {
+     "entity_id": "nephthys",
+     "at": {
+      "day": -737351,
+      "minute": 0
+     },
+     "role": "毁灭派系者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b5",
@@ -64738,7 +64778,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：十字教核心事件，但作为背景可简略或改变叙述方式。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：十字教核心事件，但作为背景可简略或改变叙述方式。",
+   "cast": [
+    {
+     "entity_id": "son-of-god",
+     "at": {
+      "day": -725844,
+      "minute": 900
+     },
+     "role": "受难并复活者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b6",
@@ -64801,7 +64851,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：圣彼得殉道是背景事件，细节可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：圣彼得殉道是背景事件，细节可调整。",
+   "cast": [
+    {
+     "entity_id": "st-peter",
+     "at": {
+      "day": -714434,
+      "minute": 600
+     },
+     "role": "被处死者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b7",
@@ -65143,7 +65203,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：雷蒂丽出生是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：雷蒂丽出生是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "ladylee-tangleroad",
+     "at": {
+      "day": -306273,
+      "minute": 600
+     },
+     "role": "出生者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b12",
@@ -65221,7 +65291,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：雷蒂丽获不死是背景设定，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：雷蒂丽获不死是背景设定，可调整。",
+   "cast": [
+    {
+     "entity_id": "ladylee-tangleroad",
+     "at": {
+      "day": -303716,
+      "minute": 600
+     },
+     "role": "吃下果实者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b13",
@@ -65453,7 +65533,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：特斯卡特利波卡诞生是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：特斯卡特利波卡诞生是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "tezcatlipoca",
+     "at": {
+      "day": -183187,
+      "minute": 600
+     },
+     "role": "诞生的魔神"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b17",
@@ -65581,7 +65671,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：沙勿略传教是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：沙勿略传教是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "st-francis-xavier",
+     "at": {
+      "day": -172003,
+      "minute": 600
+     },
+     "role": "传教士"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b19",
@@ -65881,7 +65981,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：照片记录背景，可自由变化。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：照片记录背景，可自由变化。",
+   "cast": [
+    {
+     "entity_id": "ladylee-tangleroad",
+     "at": {
+      "day": -54986,
+      "minute": 600
+     },
+     "role": "访问者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b24",
@@ -65938,7 +66048,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：亚雷斯塔出生是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：亚雷斯塔出生是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "aleister-crowley",
+     "at": {
+      "day": -52876,
+      "minute": 600
+     },
+     "role": "出生者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b25",
@@ -66050,7 +66170,18 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：后续章节以此为前提。布莱斯路之战导致黄金黎明覆灭与幻想杀手更换宿主，是后续魔法侧历史的重要前提。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：后续章节以此为前提。布莱斯路之战导致黄金黎明覆灭与幻想杀手更换宿主，是后续魔法侧历史的重要前提。",
+   "cast": [
+    {
+     "entity_id": "aleister-crowley",
+     "at": {
+      "day": -43939,
+      "minute": 600
+     },
+     "role": "发起者",
+     "essential": true
+    }
+   ]
   },
   {
    "id": "prehistory.001.b26",
@@ -66133,7 +66264,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：接触艾华斯是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：接触艾华斯是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "aleister-crowley",
+     "at": {
+      "day": -42471,
+      "minute": 720
+     },
+     "role": "接触者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b27",
@@ -66334,7 +66475,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：写作背景，可自由变化。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：写作背景，可自由变化。",
+   "cast": [
+    {
+     "entity_id": "aleister-crowley",
+     "at": {
+      "day": -37820,
+      "minute": 600
+     },
+     "role": "作者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b29",
@@ -66392,7 +66543,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：活动与宣言背景，可自由变化。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：活动与宣言背景，可自由变化。",
+   "cast": [
+    {
+     "entity_id": "aleister-crowley",
+     "at": {
+      "day": -36725,
+      "minute": 600
+     },
+     "role": "活动者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b30",
@@ -66816,7 +66977,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：圣日耳曼获得生命是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：圣日耳曼获得生命是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "st-germain",
+     "at": {
+      "day": -25758,
+      "minute": 0
+     },
+     "role": "获得生命者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b37",
@@ -67054,7 +67225,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：雅妮丝背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：雅妮丝背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "agnese-sanctis",
+     "at": {
+      "day": -16516,
+      "minute": 0
+     },
+     "role": "被收留者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b40",
@@ -67453,7 +67634,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：姬神村庄事件是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：姬神村庄事件是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "himegami-aisa",
+     "at": {
+      "day": -3821,
+      "minute": 0
+     },
+     "role": "吸血杀手"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b45",
@@ -67783,7 +67974,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：一方通行背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：一方通行背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "accelerator",
+     "at": {
+      "day": -2391,
+      "minute": 600
+     },
+     "role": "能力者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b48",
@@ -67862,7 +68063,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：御坂美琴交出DNA图谱是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：御坂美琴交出DNA图谱是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": -2391,
+      "minute": 660
+     },
+     "role": "交出者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b49",
@@ -67935,7 +68146,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：诸神之门计划失败是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：诸神之门计划失败是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "ureapaddy-exica",
+     "at": {
+      "day": -2026,
+      "minute": 600
+     },
+     "role": "幸存者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b50",
@@ -68101,7 +68322,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：后方之水战斗背景，可自由变化。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：后方之水战斗背景，可自由变化。",
+   "cast": [
+    {
+     "entity_id": "acqua-of-the-back",
+     "at": {
+      "day": -1217,
+      "minute": 0
+     },
+     "role": "交战者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b53",
@@ -68797,7 +69028,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：固法美伟加入大蜘蛛背景，可自由变化。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：固法美伟加入大蜘蛛背景，可自由变化。",
+   "cast": [
+    {
+     "entity_id": "konori-mii",
+     "at": {
+      "day": -779,
+      "minute": 0
+     },
+     "role": "加入者"
+    }
+   ]
   },
   {
    "id": "prehistory.001.b60",
@@ -68864,7 +69105,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：结标淡希心理阴影是背景，可调整。"
+   "author_note": "来源：前日谭（故事开始前的历史）。分类理由：结标淡希心理阴影是背景，可调整。",
+   "cast": [
+    {
+     "entity_id": "musujime-awaki",
+     "at": {
+      "day": -718,
+      "minute": 0
+     },
+     "role": "测试者"
+    }
+   ]
   },
   {
    "id": "railgun-past.001.b1",
@@ -69394,7 +69645,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 美琴过去篇（一年前）。分类理由：支仓赴巴黎是派阀失控的起因，但可改为其他短期离开。"
+   "author_note": "来源：超电磁炮 美琴过去篇（一年前）。分类理由：支仓赴巴黎是派阀失控的起因，但可改为其他短期离开。",
+   "cast": [
+    {
+     "entity_id": "hasekura-reiri",
+     "at": {
+      "day": -414,
+      "minute": 480
+     },
+     "role": "赴巴黎的派阀领袖"
+    }
+   ]
   },
   {
    "id": "railgun-past.001.b6",
@@ -73840,7 +74101,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少1 ITEM冠名篇。分类理由：察觉华野蹊跷由麦野推理得出，玩家可提供时间线证据加速或改变结论。"
+   "author_note": "来源：暗少1 ITEM冠名篇。分类理由：察觉华野蹊跷由麦野推理得出，玩家可提供时间线证据加速或改变结论。",
+   "cast": [
+    {
+     "entity_id": "mugino-shizuri",
+     "at": {
+      "day": -357,
+      "minute": 900
+     },
+     "role": "作出推断"
+    }
+   ]
   },
   {
    "id": "enemy-item.001.b20",
@@ -74298,7 +74569,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：生物黑客篇（一年前）。分类理由：幕后通讯只作铺垫，可不出场。"
+   "author_note": "来源：生物黑客篇（一年前）。分类理由：幕后通讯只作铺垫，可不出场。",
+   "cast": [
+    {
+     "entity_id": "matsuo-ryuusuke",
+     "at": {
+      "day": -355,
+      "minute": 700
+     },
+     "role": "策划放龙者"
+    }
+   ]
   },
   {
    "id": "biohacker.001.b4",
@@ -74576,7 +74857,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：生物黑客篇（一年前）。分类理由：干冰水枪的具体制法可换，但需有对抗手段。"
+   "author_note": "来源：生物黑客篇（一年前）。分类理由：干冰水枪的具体制法可换，但需有对抗手段。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": -355,
+      "minute": 755
+     },
+     "role": "组装装置者"
+    }
+   ]
   },
   {
    "id": "biohacker.001.b7",
@@ -76315,7 +76606,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：生物黑客篇（一年前）。分类理由：海美独自撤退可按玩家行动改变。"
+   "author_note": "来源：生物黑客篇（一年前）。分类理由：海美独自撤退可按玩家行动改变。",
+   "cast": [
+    {
+     "entity_id": "gokusai-kaibi",
+     "at": {
+      "day": -355,
+      "minute": 1045
+     },
+     "role": "撤退者"
+    }
+   ]
   },
   {
    "id": "biohacker.001.b24",
@@ -79364,7 +79665,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：生物黑客篇（一年前）。分类理由：蜜蚁独自离山是她的选择，可被玩家干预但默认发生。"
+   "author_note": "来源：生物黑客篇（一年前）。分类理由：蜜蚁独自离山是她的选择，可被玩家干预但默认发生。",
+   "cast": [
+    {
+     "entity_id": "mitsuari-ayu",
+     "at": {
+      "day": -353,
+      "minute": 825
+     },
+     "role": "独自离山者"
+    }
+   ]
   },
   {
    "id": "biohacker.001.b51",
@@ -79749,7 +80060,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：生物黑客篇（一年前）。分类理由：蜜蚁投湖未遂是她的心理收束，可被玩家干预但默认发生。"
+   "author_note": "来源：生物黑客篇（一年前）。分类理由：蜜蚁投湖未遂是她的心理收束，可被玩家干预但默认发生。",
+   "cast": [
+    {
+     "entity_id": "mitsuari-ayu",
+     "at": {
+      "day": -353,
+      "minute": 1350
+     },
+     "role": "投水者"
+    }
+   ]
   },
   {
    "id": "biohacker.001.b55",
@@ -80352,7 +80673,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少2 蜂蜜女王篇。分类理由：幕后角色的背景活动，不影响主线。"
+   "author_note": "来源：暗少2 蜂蜜女王篇。分类理由：幕后角色的背景活动，不影响主线。",
+   "cast": [
+    {
+     "entity_id": "hanano-choubi",
+     "at": {
+      "day": -350,
+      "minute": 1200
+     },
+     "role": "ITEM联络人"
+    }
+   ]
   },
   {
    "id": "honey-queen.001.b5",
@@ -81091,7 +81422,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少2 蜂蜜女王篇。分类理由：敌方视角的描写，展示鲇鱼女的性格。"
+   "author_note": "来源：暗少2 蜂蜜女王篇。分类理由：敌方视角的描写，展示鲇鱼女的性格。",
+   "cast": [
+    {
+     "entity_id": "ainame-caroline",
+     "at": {
+      "day": -349,
+      "minute": 1140
+     },
+     "role": "蜂蜜女王首领"
+    }
+   ]
   },
   {
    "id": "honey-queen.001.b12",
@@ -81728,7 +82069,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少2 蜂蜜女王篇。分类理由：上层施压，推动「电话里的声音」行动，但非直接冲突。"
+   "author_note": "来源：暗少2 蜂蜜女王篇。分类理由：上层施压，推动「电话里的声音」行动，但非直接冲突。",
+   "cast": [
+    {
+     "entity_id": "hanano-choubi",
+     "at": {
+      "day": -348,
+      "minute": 900
+     },
+     "role": "ITEM联络人"
+    }
+   ]
   },
   {
    "id": "honey-queen.001.b18",
@@ -82453,7 +82804,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少2 蜂蜜女王篇。分类理由：报告事件解决，展示上层对ITEM的监视。"
+   "author_note": "来源：暗少2 蜂蜜女王篇。分类理由：报告事件解决，展示上层对ITEM的监视。",
+   "cast": [
+    {
+     "entity_id": "hanano-choubi",
+     "at": {
+      "day": -346,
+      "minute": 660
+     },
+     "role": "ITEM联络人"
+    }
+   ]
   },
   {
    "id": "honey-queen.001.b24",
@@ -83934,7 +84295,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少3 正义篇。分类理由：貉山来电只是麦野与家族关系的侧写。"
+   "author_note": "来源：暗少3 正义篇。分类理由：貉山来电只是麦野与家族关系的侧写。",
+   "cast": [
+    {
+     "entity_id": "mugino-shizuri",
+     "at": {
+      "day": -324,
+      "minute": 600
+     },
+     "role": "拒绝援助"
+    }
+   ]
   },
   {
    "id": "dark-justice.001.b13",
@@ -85187,7 +85558,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少3 正义篇。分类理由：华野写报告与AI训斥只是过渡场景。"
+   "author_note": "来源：暗少3 正义篇。分类理由：华野写报告与AI训斥只是过渡场景。",
+   "cast": [
+    {
+     "entity_id": "hanano-choubi",
+     "at": {
+      "day": -323,
+      "minute": 160
+     },
+     "role": "报告者"
+    }
+   ]
   },
   {
    "id": "dark-justice.001.b23",
@@ -85480,7 +85861,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少4 麦野本家篇。分类理由：芙兰达醒来后决定返回学园都市，是她的自然反应。"
+   "author_note": "来源：暗少4 麦野本家篇。分类理由：芙兰达醒来后决定返回学园都市，是她的自然反应。",
+   "cast": [
+    {
+     "entity_id": "frenda-seivelun",
+     "at": {
+      "day": -313,
+      "minute": 360
+     },
+     "role": "被弃者"
+    }
+   ]
   },
   {
    "id": "mugino-family.001.b3",
@@ -85772,7 +86163,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少4 麦野本家篇。分类理由：芙蕾梅亚备战大霸星祭是日常场景，可自由变化。"
+   "author_note": "来源：暗少4 麦野本家篇。分类理由：芙蕾梅亚备战大霸星祭是日常场景，可自由变化。",
+   "cast": [
+    {
+     "entity_id": "fremea-seivelun",
+     "at": {
+      "day": -313,
+      "minute": 510
+     },
+     "role": "芙兰达之妹，小学生"
+    }
+   ]
   },
   {
    "id": "mugino-family.001.b7",
@@ -86407,7 +86808,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少4 麦野本家篇。分类理由：清晨洗漱是日常细节。"
+   "author_note": "来源：暗少4 麦野本家篇。分类理由：清晨洗漱是日常细节。",
+   "cast": [
+    {
+     "entity_id": "frenda-seivelun",
+     "at": {
+      "day": -312,
+      "minute": 180
+     },
+     "role": "洗漱者"
+    }
+   ]
   },
   {
    "id": "mugino-family.001.b14",
@@ -86903,7 +87314,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少4 麦野本家篇。分类理由：芙兰达决定追查贴纸手是她的个人行动。"
+   "author_note": "来源：暗少4 麦野本家篇。分类理由：芙兰达决定追查贴纸手是她的个人行动。",
+   "cast": [
+    {
+     "entity_id": "frenda-seivelun",
+     "at": {
+      "day": -312,
+      "minute": 328
+     },
+     "role": "追踪者"
+    }
+   ]
   },
   {
    "id": "mugino-family.001.b19",
@@ -86974,7 +87395,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少4 麦野本家篇。分类理由：炸夜转移据点是他个人的安排。"
+   "author_note": "来源：暗少4 麦野本家篇。分类理由：炸夜转移据点是他个人的安排。",
+   "cast": [
+    {
+     "entity_id": "mugino-sakuya",
+     "at": {
+      "day": -312,
+      "minute": 360
+     },
+     "role": "政变主谋"
+    }
+   ]
   },
   {
    "id": "mugino-family.001.b20",
@@ -87329,7 +87760,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少4 麦野本家篇。分类理由：芙兰达查出鱼中一助的身份是追查炸夜的关键线索。"
+   "author_note": "来源：暗少4 麦野本家篇。分类理由：芙兰达查出鱼中一助的身份是追查炸夜的关键线索。",
+   "cast": [
+    {
+     "entity_id": "frenda-seivelun",
+     "at": {
+      "day": -312,
+      "minute": 338
+     },
+     "role": "追查者"
+    }
+   ]
   },
   {
    "id": "mugino-family.001.b24",
@@ -88730,23 +89171,8 @@
    "canonical_preconditions": {
     "all": []
    },
-   "outcomes": [
-    {
-     "entity_id": "hanano-choubi",
-     "predicate": "whereabouts",
-     "value": "重新出现"
-    }
-   ],
+   "outcomes": [],
    "canonical_effects": [
-    {
-     "op": "set",
-     "fact": {
-      "entity_id": "hanano-choubi",
-      "predicate": "whereabouts",
-      "value": "重新出现"
-     },
-     "until": "lasting"
-    },
     {
      "op": "set",
      "fact": {
@@ -89070,7 +89496,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少5 D子篇（一年前大霸星祭）。分类理由：案件起因，可换死法或时间，但需一具离奇尸体。"
+   "author_note": "来源：暗少5 D子篇（一年前大霸星祭）。分类理由：案件起因，可换死法或时间，但需一具离奇尸体。",
+   "cast": [
+    {
+     "entity_id": "matsuba-sarina",
+     "at": {
+      "day": -304,
+      "minute": 420
+     },
+     "role": "兴奋剂检测负责人，被制裁者"
+    }
+   ]
   },
   {
    "id": "item-daihasei.001.b4",
@@ -91743,7 +92179,18 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少5 D子篇（一年前大霸星祭）。分类理由：本章的结局。本章目标是阻止上级实验室用炸弹掉包烟花、夺回泷壶的阴谋，烟花照常绽放即宣告威胁被解除。"
+   "author_note": "来源：暗少5 D子篇（一年前大霸星祭）。分类理由：本章的结局。本章目标是阻止上级实验室用炸弹掉包烟花、夺回泷壶的阴谋，烟花照常绽放即宣告威胁被解除。",
+   "cast": [
+    {
+     "entity_id": "frenda-seivelun",
+     "at": {
+      "day": -303,
+      "minute": 1235
+     },
+     "role": "拆弹者",
+     "essential": true
+    }
+   ]
   },
   {
    "id": "item-daihasei.001.b27",
@@ -91928,7 +92375,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少5 D子篇（一年前大霸星祭）。分类理由：华野与潮岸的通话可换内容。"
+   "author_note": "来源：暗少5 D子篇（一年前大霸星祭）。分类理由：华野与潮岸的通话可换内容。",
+   "cast": [
+    {
+     "entity_id": "hanano-choubi",
+     "at": {
+      "day": -302,
+      "minute": 720
+     },
+     "role": "致歉者"
+    }
+   ]
   },
   {
    "id": "item-daihasei.001.b29",
@@ -93440,7 +93897,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少6 勒索专家篇。分类理由：派黑色救援队是诺西卓的应对，可换成别的追杀手段。"
+   "author_note": "来源：暗少6 勒索专家篇。分类理由：派黑色救援队是诺西卓的应对，可换成别的追杀手段。",
+   "cast": [
+    {
+     "entity_id": "nositre-satellane",
+     "at": {
+      "day": -278,
+      "minute": 1040
+     },
+     "role": "下令者"
+    }
+   ]
   },
   {
    "id": "blackmailer.001.b14",
@@ -93623,7 +94090,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少6 勒索专家篇。分类理由：麦野向貉山请教是背景性通话。"
+   "author_note": "来源：暗少6 勒索专家篇。分类理由：麦野向貉山请教是背景性通话。",
+   "cast": [
+    {
+     "entity_id": "mugino-shizuri",
+     "at": {
+      "day": -277,
+      "minute": 880
+     },
+     "role": "询问者"
+    }
+   ]
   },
   {
    "id": "blackmailer.001.b16",
@@ -94159,7 +94636,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少6 勒索专家篇。分类理由：麦野独自思忖是内心独白。"
+   "author_note": "来源：暗少6 勒索专家篇。分类理由：麦野独自思忖是内心独白。",
+   "cast": [
+    {
+     "entity_id": "mugino-shizuri",
+     "at": {
+      "day": -274,
+      "minute": 1320
+     },
+     "role": "思忖者"
+    }
+   ]
   },
   {
    "id": "blackmailer.001.b21",
@@ -94369,7 +94856,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少7 第六位篇。分类理由：芙兰达布置陷阱是她的个人行动，可能被玩家发现或干扰。"
+   "author_note": "来源：暗少7 第六位篇。分类理由：芙兰达布置陷阱是她的个人行动，可能被玩家发现或干扰。",
+   "cast": [
+    {
+     "entity_id": "frenda-seivelun",
+     "at": {
+      "day": -267,
+      "minute": 1170
+     },
+     "role": "设陷阱者"
+    }
+   ]
   },
   {
    "id": "number-six.001.b3",
@@ -94504,7 +95001,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：暗少7 第六位篇。分类理由：弓箭猎虎放学是日常背景，可自由调整或省略。"
+   "author_note": "来源：暗少7 第六位篇。分类理由：弓箭猎虎放学是日常背景，可自由调整或省略。",
+   "cast": [
+    {
+     "entity_id": "yumiya-rakko",
+     "at": {
+      "day": -265,
+      "minute": 960
+     },
+     "role": "放学中的学生"
+    }
+   ]
   },
   {
    "id": "number-six.001.b5",
@@ -96612,7 +97119,7 @@
      {
       "who": "御坂妹",
       "entity_ids": [
-       "misaka-10032"
+       "misaka-sisters"
       ],
       "motive": "执行命令，摧毁原石研究设施。"
      }
@@ -96637,7 +97144,7 @@
     "notes": "编辑推定（原文没有确切时刻，按先后与剧情排定）"
    },
    "entity_ids": [
-    "misaka-10032",
+    "misaka-sisters",
     "gemstone-research-facility"
    ],
    "location_ids": [
@@ -96676,7 +97183,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：SS2 原石拯救篇。分类理由：妹妹们摧毁设施是本章主要行动，但具体过程可调整。"
+   "author_note": "来源：SS2 原石拯救篇。分类理由：妹妹们摧毁设施是本章主要行动，但具体过程可调整。",
+   "cast": [
+    {
+     "entity_id": "misaka-sisters",
+     "at": {
+      "day": 84,
+      "minute": 780
+     },
+     "role": "执行任务的克隆人"
+    }
+   ]
   },
   {
    "id": "gemstone.001.b21",
@@ -96983,7 +97500,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：SS2 原石拯救篇。分类理由：削板决心重新锻炼是后续成长的基础。"
+   "author_note": "来源：SS2 原石拯救篇。分类理由：削板决心重新锻炼是后续成长的基础。",
+   "cast": [
+    {
+     "entity_id": "sogiita-gunha",
+     "at": {
+      "day": 84,
+      "minute": 1140
+     },
+     "role": "第七位超能力者"
+    }
+   ]
   },
   {
    "id": "gemstone.001.b24",
@@ -97046,7 +97573,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：SS2 原石拯救篇。分类理由：旅挂警告亚雷斯塔是背景电话，无直接后续。"
+   "author_note": "来源：SS2 原石拯救篇。分类理由：旅挂警告亚雷斯塔是背景电话，无直接后续。",
+   "cast": [
+    {
+     "entity_id": "misaka-tabigake",
+     "at": {
+      "day": 84,
+      "minute": 1260
+     },
+     "role": "御坂美琴之父"
+    }
+   ]
   },
   {
    "id": "gemstone.001.b25",
@@ -97320,7 +97857,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：早期受害者的背景交代，可替换为任意昏迷案例。"
+   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：早期受害者的背景交代，可替换为任意昏迷案例。",
+   "cast": [
+    {
+     "entity_id": "kushiro-katabira",
+     "at": {
+      "day": -9,
+      "minute": 600
+     },
+     "role": "幻想御手使用者"
+    }
+   ]
   },
   {
    "id": "level-upper.001.b3",
@@ -97380,7 +97927,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：首起虚空爆破引出事件线，但作案细节可改。"
+   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：首起虚空爆破引出事件线，但作案细节可改。",
+   "cast": [
+    {
+     "entity_id": "kaitabi-hatsuya",
+     "at": {
+      "day": -8,
+      "minute": 600
+     },
+     "role": "炸弹犯"
+    }
+   ]
   },
   {
    "id": "level-upper.001.b4",
@@ -97700,7 +98257,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：风纪委员重伤推动追查升级，但伤者可换。"
+   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：风纪委员重伤推动追查升级，但伤者可换。",
+   "cast": [
+    {
+     "entity_id": "konori-mii",
+     "at": {
+      "day": -2,
+      "minute": 840
+     },
+     "role": "风纪委员"
+    }
+   ]
   },
   {
    "id": "level-upper.001.b8",
@@ -98044,7 +98611,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：泪子取得音频是其后昏迷的前提。"
+   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：泪子取得音频是其后昏迷的前提。",
+   "cast": [
+    {
+     "entity_id": "saten-ruiko",
+     "at": {
+      "day": 1,
+      "minute": 720
+     },
+     "role": "取得者"
+    }
+   ]
   },
   {
    "id": "level-upper.001.b12",
@@ -98318,7 +98895,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：白井取得音频样本是调查与治疗程序的前提之一。"
+   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：白井取得音频样本是调查与治疗程序的前提之一。",
+   "cast": [
+    {
+     "entity_id": "shirai-kuroko",
+     "at": {
+      "day": 1,
+      "minute": 1320
+     },
+     "role": "调查者"
+    }
+   ]
   },
   {
    "id": "level-upper.001.b15",
@@ -98377,7 +98964,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：排查过程可简可略。"
+   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：排查过程可简可略。",
+   "cast": [
+    {
+     "entity_id": "shirai-kuroko",
+     "at": {
+      "day": 3,
+      "minute": 600
+     },
+     "role": "调查者"
+    }
+   ]
   },
   {
    "id": "level-upper.001.b16",
@@ -98436,7 +99033,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：美琴重拾信心的心理描写，可省略。"
+   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：美琴重拾信心的心理描写，可省略。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 5,
+      "minute": 540
+     },
+     "role": "重拾信心者"
+    }
+   ]
   },
   {
    "id": "level-upper.001.b17",
@@ -98891,7 +99498,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：网络失控催生幻想猛兽，是最终战的前提。"
+   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：网络失控催生幻想猛兽，是最终战的前提。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 5,
+      "minute": 880
+     },
+     "role": "迎战者"
+    }
+   ]
   },
   {
    "id": "level-upper.001.b21",
@@ -99128,7 +99745,18 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：本章的结局。本章的核心威胁幻想猛兽在此被消灭，全城危机解除，是整条幻想御手线的收束点。"
+   "author_note": "来源：超电磁炮 幻想御手篇。分类理由：本章的结局。本章的核心威胁幻想猛兽在此被消灭，全城危机解除，是整条幻想御手线的收束点。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 5,
+      "minute": 930
+     },
+     "role": "击毁者",
+     "essential": true
+    }
+   ]
   },
   {
    "id": "level-upper.001.b23",
@@ -99506,7 +100134,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约1 禁书目录篇。分类理由：茵蒂克丝坠落阳台是偶然事件，但她是本章核心，默认发生。"
+   "author_note": "来源：旧约1 禁书目录篇。分类理由：茵蒂克丝坠落阳台是偶然事件，但她是本章核心，默认发生。",
+   "cast": [
+    {
+     "entity_id": "index",
+     "at": {
+      "day": 1,
+      "minute": 60
+     },
+     "role": "逃亡中的修女"
+    }
+   ]
   },
   {
    "id": "index.001.b3",
@@ -101170,7 +101808,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 卫星诱导车篇。分类理由：后续章节以此为前提。「将军」被远程劫持是整章的前提，后续所有应对都建立在此之上。"
+   "author_note": "来源：超电磁炮 卫星诱导车篇。分类理由：后续章节以此为前提。「将军」被远程劫持是整章的前提，后续所有应对都建立在此之上。",
+   "cast": [
+    {
+     "entity_id": "uiharu-kazari",
+     "at": {
+      "day": 13,
+      "minute": 600
+     },
+     "role": "警备员第七十三支部帮手"
+    }
+   ]
   },
   {
    "id": "satellite.001.b2",
@@ -101359,7 +102007,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 卫星诱导车篇。分类理由：初春推断目的地是剧情转折，但推断方式与警备员决策可变动。"
+   "author_note": "来源：超电磁炮 卫星诱导车篇。分类理由：初春推断目的地是剧情转折，但推断方式与警备员决策可变动。",
+   "cast": [
+    {
+     "entity_id": "yomikawa-aiho",
+     "at": {
+      "day": 13,
+      "minute": 630
+     },
+     "role": "车上警备员"
+    }
+   ]
   },
   {
    "id": "satellite.001.b4",
@@ -101444,7 +102102,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 卫星诱导车篇。分类理由：雇砂皿炸桥是警备员的选项，可换其他拦停手段。"
+   "author_note": "来源：超电磁炮 卫星诱导车篇。分类理由：雇砂皿炸桥是警备员的选项，可换其他拦停手段。",
+   "cast": [
+    {
+     "entity_id": "sunazara-chimitsu",
+     "at": {
+      "day": 13,
+      "minute": 650
+     },
+     "role": "受雇的破坏者"
+    }
+   ]
   },
   {
    "id": "satellite.001.b5",
@@ -105557,7 +106225,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 大蜘蛛篇。分类理由：蛇谷冒名下令是推动追查的默认手段，可换作其他挑衅。"
+   "author_note": "来源：超电磁炮 大蜘蛛篇。分类理由：蛇谷冒名下令是推动追查的默认手段，可换作其他挑衅。",
+   "cast": [
+    {
+     "entity_id": "hebitani-tsuguo",
+     "at": {
+      "day": 15,
+      "minute": 1260
+     },
+     "role": "下令者"
+    }
+   ]
   },
   {
    "id": "big-spider.001.b3",
@@ -106842,7 +107520,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约2 吸血杀手篇。分类理由：背景起因，实际被b2的合作关系取代"
+   "author_note": "来源：旧约2 吸血杀手篇。分类理由：背景起因，实际被b2的合作关系取代",
+   "cast": [
+    {
+     "entity_id": "himegami-aisa",
+     "at": {
+      "day": -11,
+      "minute": 600
+     },
+     "role": "被监禁的能力者"
+    }
+   ]
   },
   {
    "id": "deep-blood.001.b2",
@@ -108368,7 +109056,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约2 吸血杀手篇。分类理由：自行解除失忆的方式可换"
+   "author_note": "来源：旧约2 吸血杀手篇。分类理由：自行解除失忆的方式可换",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 20,
+      "minute": 1110
+     },
+     "role": "恢复记忆者"
+    }
+   ]
   },
   {
    "id": "deep-blood.001.b17",
@@ -111006,7 +111704,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约3/超电磁炮 妹妹篇。分类理由：后续章节以此为前提。树状图设计者已毁是美琴绝望与上条介入的关键转折，后续章节以此为前提。"
+   "author_note": "来源：旧约3/超电磁炮 妹妹篇。分类理由：后续章节以此为前提。树状图设计者已毁是美琴绝望与上条介入的关键转折，后续章节以此为前提。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 33,
+      "minute": 1020
+     },
+     "role": "潜入者、目击者"
+    }
+   ]
   },
   {
    "id": "sisters.001.b16",
@@ -112518,7 +113226,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮S 革命未明篇。分类理由：ITEM受骗击毁驱动铠属背景战斗，可替换或省略。"
+   "author_note": "来源：超电磁炮S 革命未明篇。分类理由：ITEM受骗击毁驱动铠属背景战斗，可替换或省略。",
+   "cast": [
+    {
+     "entity_id": "mugino-shizuri",
+     "at": {
+      "day": 36,
+      "minute": 600
+     },
+     "role": "ITEM首领"
+    }
+   ]
   },
   {
    "id": "silent-party.001.b3",
@@ -116684,7 +117402,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约4 天使坠落篇。分类理由：火野潜入上条家埋伏是随后搜查与制服的前提。"
+   "author_note": "来源：旧约4 天使坠落篇。分类理由：火野潜入上条家埋伏是随后搜查与制服的前提。",
+   "cast": [
+    {
+     "entity_id": "hino-jinsaku",
+     "at": {
+      "day": 41,
+      "minute": 690
+     },
+     "role": "潜入者"
+    }
+   ]
   },
   {
    "id": "angel-fall.001.b10",
@@ -117959,7 +118687,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约5 8月31日篇。分类理由：上条发现作业未做是本章喜剧基调的默认开场，可由玩家改变其细节。"
+   "author_note": "来源：旧约5 8月31日篇。分类理由：上条发现作业未做是本章喜剧基调的默认开场，可由玩家改变其细节。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 43,
+      "minute": 0
+     },
+     "role": "为暑假作业苦恼的学生"
+    }
+   ]
   },
   {
    "id": "three-stories.001.b2",
@@ -118722,7 +119460,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约5 8月31日篇。分类理由：暗咲逢魔入侵的过场，可自由改变或省略。"
+   "author_note": "来源：旧约5 8月31日篇。分类理由：暗咲逢魔入侵的过场，可自由改变或省略。",
+   "cast": [
+    {
+     "entity_id": "yamisaka-ouma",
+     "at": {
+      "day": 43,
+      "minute": 915
+     },
+     "role": "入侵的魔法师"
+    }
+   ]
   },
   {
    "id": "three-stories.001.b9",
@@ -120099,7 +120847,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约6 风斩冰华篇。分类理由：雪莉入侵是本章冲突的起点，但时间与路线可调整。"
+   "author_note": "来源：旧约6 风斩冰华篇。分类理由：雪莉入侵是本章冲突的起点，但时间与路线可调整。",
+   "cast": [
+    {
+     "entity_id": "sherry-cromwell",
+     "at": {
+      "day": 44,
+      "minute": 390
+     },
+     "role": "入侵的魔法师"
+    }
+   ]
   },
   {
    "id": "kazakiri.001.b3",
@@ -121174,7 +121932,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约6 风斩冰华篇。分类理由：雪莉锁定风斩是追击动机，但方式可变。"
+   "author_note": "来源：旧约6 风斩冰华篇。分类理由：雪莉锁定风斩是追击动机，但方式可变。",
+   "cast": [
+    {
+     "entity_id": "sherry-cromwell",
+     "at": {
+      "day": 44,
+      "minute": 690
+     },
+     "role": "施术者"
+    }
+   ]
   },
   {
    "id": "kazakiri.001.b14",
@@ -122078,7 +122846,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约6 风斩冰华篇。分类理由：小萌讲解风斩本质是认知转折，但可由其他角色揭示。"
+   "author_note": "来源：旧约6 风斩冰华篇。分类理由：小萌讲解风斩本质是认知转折，但可由其他角色揭示。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 44,
+      "minute": 925
+     },
+     "role": "询问者"
+    }
+   ]
   },
   {
    "id": "kazakiri.001.b22",
@@ -125485,7 +126263,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 学艺都市篇。分类理由：御坂破坏机场夺取救生艇是她的决定，是疏散的关键手段。"
+   "author_note": "来源：超电磁炮 学艺都市篇。分类理由：御坂破坏机场夺取救生艇是她的决定，是疏散的关键手段。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 48,
+      "minute": 1260
+     },
+     "role": "破坏机场夺取救生艇者"
+    }
+   ]
   },
   {
    "id": "liberal-arts.001.b10",
@@ -126761,7 +127549,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：一方通行 死灵术师篇。分类理由：亡本的决策是幕后事件，默认发生。"
+   "author_note": "来源：一方通行 死灵术师篇。分类理由：亡本的决策是幕后事件，默认发生。",
+   "cast": [
+    {
+     "entity_id": "nakimoto-rizou",
+     "at": {
+      "day": 45,
+      "minute": 1020
+     },
+     "role": "统括理事"
+    }
+   ]
   },
   {
    "id": "necromancer.001.b7",
@@ -126856,7 +127654,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：一方通行 死灵术师篇。分类理由：御坂妹妹传递口信是默认情节，但玩家可改变反应。"
+   "author_note": "来源：一方通行 死灵术师篇。分类理由：御坂妹妹传递口信是默认情节，但玩家可改变反应。",
+   "cast": [
+    {
+     "entity_id": "accelerator",
+     "at": {
+      "day": 45,
+      "minute": 60
+     },
+     "role": "伤者"
+    }
+   ]
   },
   {
    "id": "necromancer.001.b8",
@@ -130827,7 +131635,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：五和篇。分类理由：阿兰德斯取得死灵术书是支线交接，默认发生但不影响主线走向。"
+   "author_note": "来源：五和篇。分类理由：阿兰德斯取得死灵术书是支线交接，默认发生但不影响主线走向。",
+   "cast": [
+    {
+     "entity_id": "alanders-darksecret",
+     "at": {
+      "day": 52,
+      "minute": 1320
+     },
+     "role": "待唤醒之黑暗成员，接收死灵术书"
+    }
+   ]
   },
   {
    "id": "itsuwa.001.b5",
@@ -131530,7 +132348,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：五和篇。分类理由：辛西娅致电伊莉莎属于背景联络，可发生也可省略。"
+   "author_note": "来源：五和篇。分类理由：辛西娅致电伊莉莎属于背景联络，可发生也可省略。",
+   "cast": [
+    {
+     "entity_id": "elizard",
+     "at": {
+      "day": 53,
+      "minute": 120
+     },
+     "role": "接电话后组织修复"
+    }
+   ]
   },
   {
    "id": "itsuwa.001.b12",
@@ -135761,7 +136589,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：剧场版 恩底弥翁篇。分类理由：初春发现解体系统是技术性发现，玩家可参与搜索或提供线索。"
+   "author_note": "来源：剧场版 恩底弥翁篇。分类理由：初春发现解体系统是技术性发现，玩家可参与搜索或提供线索。",
+   "cast": [
+    {
+     "entity_id": "uiharu-kazari",
+     "at": {
+      "day": 61,
+      "minute": 1050
+     },
+     "role": "发现者"
+    }
+   ]
   },
   {
    "id": "endymion.001.b13",
@@ -136556,7 +137394,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约9-10 大霸星祭·使徒十字篇。分类理由：合作框架由萝拉主动提出，具体安排可随交涉变化。"
+   "author_note": "来源：旧约9-10 大霸星祭·使徒十字篇。分类理由：合作框架由萝拉主动提出，具体安排可随交涉变化。",
+   "cast": [
+    {
+     "entity_id": "aleister-crowley",
+     "at": {
+      "day": 62,
+      "minute": 540
+     },
+     "role": "学园都市统括理事长"
+    }
+   ]
   },
   {
    "id": "daihasei-index.001.b2",
@@ -143189,7 +144037,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 大霸星祭篇（第2部分）。分类理由：警策分析失手属过场。"
+   "author_note": "来源：超电磁炮 大霸星祭篇（第2部分）。分类理由：警策分析失手属过场。",
+   "cast": [
+    {
+     "entity_id": "kouzaku-mitori",
+     "at": {
+      "day": 63,
+      "minute": 750
+     },
+     "role": "分析者"
+    }
+   ]
   },
   {
    "id": "daihasei-railgun.002.b23",
@@ -143262,7 +144120,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 大霸星祭篇（第2部分）。分类理由：警策诱导美琴攻击无窗大楼是默认发展，可因玩家介入改变。"
+   "author_note": "来源：超电磁炮 大霸星祭篇（第2部分）。分类理由：警策诱导美琴攻击无窗大楼是默认发展，可因玩家介入改变。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 63,
+      "minute": 945
+     },
+     "role": "被引导者"
+    }
+   ]
   },
   {
    "id": "daihasei-railgun.002.b24",
@@ -148791,7 +149659,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 天赋梦路篇。分类理由：誉望万化的潜入是背景交代，可省略。"
+   "author_note": "来源：超电磁炮 天赋梦路篇。分类理由：誉望万化的潜入是背景交代，可省略。",
+   "cast": [
+    {
+     "entity_id": "yobou-banka",
+     "at": {
+      "day": 78,
+      "minute": 810
+     },
+     "role": "SCHOOL成员"
+    }
+   ]
   },
   {
    "id": "dream-ranker.001.b19",
@@ -149465,7 +150343,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 天赋梦路篇。分类理由：虚无之梦是象征性插曲，可自由处理。"
+   "author_note": "来源：超电磁炮 天赋梦路篇。分类理由：虚无之梦是象征性插曲，可自由处理。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 78,
+      "minute": 930
+     },
+     "role": "做梦者"
+    }
+   ]
   },
   {
    "id": "dream-ranker.001.b25",
@@ -153343,7 +154231,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约12-13 九三〇篇。分类理由：妹妹们的闲谈，不影响主线"
+   "author_note": "来源：旧约12-13 九三〇篇。分类理由：妹妹们的闲谈，不影响主线",
+   "cast": [
+    {
+     "entity_id": "misaka-sisters",
+     "at": {
+      "day": 73,
+      "minute": 660
+     },
+     "role": "克隆人姐妹"
+    }
+   ]
   },
   {
    "id": "academy-invasion.001.b4",
@@ -153530,7 +154428,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约12-13 九三〇篇。分类理由：伦敦方面的平行插曲"
+   "author_note": "来源：旧约12-13 九三〇篇。分类理由：伦敦方面的平行插曲",
+   "cast": [
+    {
+     "entity_id": "laura-stuart",
+     "at": {
+      "day": 73,
+      "minute": 780
+     },
+     "role": "英国清教最高主教"
+    }
+   ]
   },
   {
    "id": "academy-invasion.001.b6",
@@ -153581,7 +154489,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约12-13 九三〇篇。分类理由：伦敦方面的平行插曲"
+   "author_note": "来源：旧约12-13 九三〇篇。分类理由：伦敦方面的平行插曲",
+   "cast": [
+    {
+     "entity_id": "kanzaki-kaori",
+     "at": {
+      "day": 73,
+      "minute": 795
+     },
+     "role": "天草式十字凄教原教皇"
+    }
+   ]
   },
   {
    "id": "academy-invasion.001.b7",
@@ -153764,7 +154682,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约12-13 九三〇篇。分类理由：最后之作溜出公寓，是失踪线的开端"
+   "author_note": "来源：旧约12-13 九三〇篇。分类理由：最后之作溜出公寓，是失踪线的开端",
+   "cast": [
+    {
+     "entity_id": "last-order",
+     "at": {
+      "day": 73,
+      "minute": 840
+     },
+     "role": "溜出家门的克隆人司令塔"
+    }
+   ]
   },
   {
    "id": "academy-invasion.001.b9",
@@ -154167,7 +155095,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约12-13 九三〇篇。分类理由：入侵爆发，但具体过程可调整"
+   "author_note": "来源：旧约12-13 九三〇篇。分类理由：入侵爆发，但具体过程可调整",
+   "cast": [
+    {
+     "entity_id": "vento-of-the-front",
+     "at": {
+      "day": 73,
+      "minute": 1113
+     },
+     "role": "神之右席成员，入侵者"
+    }
+   ]
   },
   {
    "id": "academy-invasion.001.b13",
@@ -154324,7 +155262,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约12-13 九三〇篇。分类理由：上条发现异常，推动他行动"
+   "author_note": "来源：旧约12-13 九三〇篇。分类理由：上条发现异常，推动他行动",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 73,
+      "minute": 1120
+     },
+     "role": "发现异变者"
+    }
+   ]
   },
   {
    "id": "academy-invasion.001.b15",
@@ -155839,7 +156787,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约12-13 九三〇篇。分类理由：茵蒂克丝独自前往天使处"
+   "author_note": "来源：旧约12-13 九三〇篇。分类理由：茵蒂克丝独自前往天使处",
+   "cast": [
+    {
+     "entity_id": "index",
+     "at": {
+      "day": 73,
+      "minute": 1288
+     },
+     "role": "行动者"
+    }
+   ]
   },
   {
    "id": "academy-invasion.001.b29",
@@ -157392,7 +158350,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：心理掌握 万能结晶篇。分类理由：食蜂捣毁设施是主动调查行为，可被推迟或改变。"
+   "author_note": "来源：心理掌握 万能结晶篇。分类理由：食蜂捣毁设施是主动调查行为，可被推迟或改变。",
+   "cast": [
+    {
+     "entity_id": "shokuhou-misaki",
+     "at": {
+      "day": 81,
+      "minute": 538
+     },
+     "role": "食蜂派阀领导，调查者"
+    }
+   ]
   },
   {
    "id": "tokiwadai-election.001.b3",
@@ -160898,7 +161866,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：心理掌握 万能结晶篇。分类理由：败犬联盟结成是加巳野的提议，可因成员意愿改变。"
+   "author_note": "来源：心理掌握 万能结晶篇。分类理由：败犬联盟结成是加巳野的提议，可因成员意愿改变。",
+   "cast": [
+    {
+     "entity_id": "kamino-subaru",
+     "at": {
+      "day": 88,
+      "minute": 840
+     },
+     "role": "联盟组织者"
+    }
+   ]
   },
   {
    "id": "skill-out.001.b1",
@@ -161505,7 +162483,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约SS 武装无能力集团篇。分类理由：一方通行决定加班肃清残党，展示其性格"
+   "author_note": "来源：旧约SS 武装无能力集团篇。分类理由：一方通行决定加班肃清残党，展示其性格",
+   "cast": [
+    {
+     "entity_id": "accelerator",
+     "at": {
+      "day": 76,
+      "minute": 720
+     },
+     "role": "「GROUP」成员"
+    }
+   ]
   },
   {
    "id": "skill-out.001.b7",
@@ -162084,7 +163072,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约SS 武装无能力集团篇。分类理由：一方通行被迫接受暗杀任务，是冲突的催化剂"
+   "author_note": "来源：旧约SS 武装无能力集团篇。分类理由：一方通行被迫接受暗杀任务，是冲突的催化剂",
+   "cast": [
+    {
+     "entity_id": "accelerator",
+     "at": {
+      "day": 76,
+      "minute": 1370
+     },
+     "role": "被迫接受任务者"
+    }
+   ]
   },
   {
    "id": "skill-out.001.b12",
@@ -164559,7 +165557,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约14 C文书篇。分类理由：C文书发动是本章前提，但发动方式与时间可调整"
+   "author_note": "来源：旧约14 C文书篇。分类理由：C文书发动是本章前提，但发动方式与时间可调整",
+   "cast": [
+    {
+     "entity_id": "terra-of-the-left",
+     "at": {
+      "day": 75,
+      "minute": 480
+     },
+     "role": "C文书的发动者"
+    }
+   ]
   },
   {
    "id": "constantine.001.b3",
@@ -168545,7 +169553,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约15 暗部大战篇（第1部分）。分类理由：马场被困属支线收尾，可自由处理。"
+   "author_note": "来源：旧约15 暗部大战篇（第1部分）。分类理由：马场被困属支线收尾，可自由处理。",
+   "cast": [
+    {
+     "entity_id": "baba-yoshio",
+     "at": {
+      "day": 82,
+      "minute": 802
+     },
+     "role": "被困者"
+    }
+   ]
   },
   {
    "id": "battle-royale.001.b16",
@@ -170924,7 +171942,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约16 后方之水入侵篇（第1部分）。分类理由：战书与尸体是后方之水主动挑起冲突的默认开场，可换投递方式。"
+   "author_note": "来源：旧约16 后方之水入侵篇（第1部分）。分类理由：战书与尸体是后方之水主动挑起冲突的默认开场，可换投递方式。",
+   "cast": [
+    {
+     "entity_id": "itsuwa",
+     "at": {
+      "day": 84,
+      "minute": 600
+     },
+     "role": "被召来辨认左方之地尸体"
+    }
+   ]
   },
   {
    "id": "acqua.001.b2",
@@ -172547,7 +173575,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约16 后方之水入侵篇（第2部分）。分类理由：教皇震怒并重新评估上条，是梵蒂冈线的默认反应。"
+   "author_note": "来源：旧约16 后方之水入侵篇（第2部分）。分类理由：教皇震怒并重新评估上条，是梵蒂冈线的默认反应。",
+   "cast": [
+    {
+     "entity_id": "matthai-rees",
+     "at": {
+      "day": 87,
+      "minute": 480
+     },
+     "role": "罗马正教领袖，得知败报者"
+    }
+   ]
   },
   {
    "id": "acqua.002.b2",
@@ -173125,7 +174163,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约16 后方之水入侵篇（第2部分）。分类理由：萝拉获知消息是背景交代，可省略。"
+   "author_note": "来源：旧约16 后方之水入侵篇（第2部分）。分类理由：萝拉获知消息是背景交代，可省略。",
+   "cast": [
+    {
+     "entity_id": "laura-stuart",
+     "at": {
+      "day": 87,
+      "minute": 720
+     },
+     "role": "英国清教最高主教，获知消息者"
+    }
+   ]
   },
   {
    "id": "acqua.002.b8",
@@ -173285,7 +174333,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约16 后方之水入侵篇（第2部分）。分类理由：后方之水退往英国衔接下一章，是默认去向。"
+   "author_note": "来源：旧约16 后方之水入侵篇（第2部分）。分类理由：后方之水退往英国衔接下一章，是默认去向。",
+   "cast": [
+    {
+     "entity_id": "acqua-of-the-back",
+     "at": {
+      "day": 87,
+      "minute": 960
+     },
+     "role": "战败撤退者"
+    }
+   ]
   },
   {
    "id": "acqua.002.b10",
@@ -174706,7 +175764,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：超电磁炮 越狱风暴篇。分类理由：泪子的伪装潜伏依赖审问中的临场应变，可换方式。"
+   "author_note": "来源：超电磁炮 越狱风暴篇。分类理由：泪子的伪装潜伏依赖审问中的临场应变，可换方式。",
+   "cast": [
+    {
+     "entity_id": "saten-ruiko",
+     "at": {
+      "day": 89,
+      "minute": 120
+     },
+     "role": "潜入者"
+    }
+   ]
   },
   {
    "id": "jailbreaker.001.b10",
@@ -177202,7 +178270,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约17-18 不列颠万圣夜篇。分类理由：远程开锁是小型插曲，可省略或替换。"
+   "author_note": "来源：旧约17-18 不列颠万圣夜篇。分类理由：远程开锁是小型插曲，可省略或替换。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 91,
+      "minute": 660
+     },
+     "role": "求助者"
+    }
+   ]
   },
   {
    "id": "british.001.b12",
@@ -181095,7 +182173,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约19 暗部脱逃篇。分类理由：爱华斯与亚雷斯塔的对话是背景补充，可自由取舍。"
+   "author_note": "来源：旧约19 暗部脱逃篇。分类理由：爱华斯与亚雷斯塔的对话是背景补充，可自由取舍。",
+   "cast": [
+    {
+     "entity_id": "aiwass",
+     "at": {
+      "day": 91,
+      "minute": 10
+     },
+     "role": "「DRAGON」的真身"
+    }
+   ]
   },
   {
    "id": "wwiii.001.b1",
@@ -181823,7 +182911,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约20-22 第三次世界大战篇（第1部分）。分类理由：右方之火与托尔斯泰决裂是幕后通讯，玩家难以介入。"
+   "author_note": "来源：旧约20-22 第三次世界大战篇（第1部分）。分类理由：右方之火与托尔斯泰决裂是幕后通讯，玩家难以介入。",
+   "cast": [
+    {
+     "entity_id": "fiamma-of-the-right",
+     "at": {
+      "day": 103,
+      "minute": 380
+     },
+     "role": "背叛者"
+    }
+   ]
   },
   {
    "id": "wwiii.001.b7",
@@ -183668,7 +184766,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约20-22 第三次世界大战篇（第1部分）。分类理由：萝拉确认亚雷斯塔真身是伏笔场景，可延后或换人发现。"
+   "author_note": "来源：旧约20-22 第三次世界大战篇（第1部分）。分类理由：萝拉确认亚雷斯塔真身是伏笔场景，可延后或换人发现。",
+   "cast": [
+    {
+     "entity_id": "laura-stuart",
+     "at": {
+      "day": 103,
+      "minute": 680
+     },
+     "role": "确认者"
+    }
+   ]
   },
   {
    "id": "wwiii.001.b22",
@@ -184749,7 +185857,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约20-22 第三次世界大战篇（第2部分）。分类理由：爱华斯与风斩的对话是背景点缀，可删可留。"
+   "author_note": "来源：旧约20-22 第三次世界大战篇（第2部分）。分类理由：爱华斯与风斩的对话是背景点缀，可删可留。",
+   "cast": [
+    {
+     "entity_id": "kazakiri-hyouka",
+     "at": {
+      "day": 104,
+      "minute": 540
+     },
+     "role": "警告者"
+    }
+   ]
   },
   {
    "id": "wwiii.002.b20",
@@ -185345,7 +186463,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约20-22 第三次世界大战篇（第3部分）。分类理由：美琴劫机赴俄是其个人行动，可换交通工具或时机。"
+   "author_note": "来源：旧约20-22 第三次世界大战篇（第3部分）。分类理由：美琴劫机赴俄是其个人行动，可换交通工具或时机。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 103,
+      "minute": 60
+     },
+     "role": "劫机赴俄者"
+    }
+   ]
   },
   {
    "id": "wwiii.003.b26",
@@ -185650,7 +186778,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：旧约20-22 第三次世界大战篇（第3部分）。分类理由：空战与潜艇拦截是战况背景，可删可留。"
+   "author_note": "来源：旧约20-22 第三次世界大战篇（第3部分）。分类理由：空战与潜艇拦截是战况背景，可删可留。",
+   "cast": [
+    {
+     "entity_id": "kazakiri-hyouka",
+     "at": {
+      "day": 103,
+      "minute": 630
+     },
+     "role": "飞过战场者"
+    }
+   ]
   },
   {
    "id": "wwiii.003.b30",
@@ -186763,7 +187901,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约1 新入生篇。分类理由：麦野与最后之作的网络接触是并行小插曲。"
+   "author_note": "来源：新约1 新入生篇。分类理由：麦野与最后之作的网络接触是并行小插曲。",
+   "cast": [
+    {
+     "entity_id": "last-order",
+     "at": {
+      "day": 109,
+      "minute": 485
+     },
+     "role": "寻找一方通行"
+    }
+   ]
   },
   {
    "id": "freshmen.001.b7",
@@ -189186,7 +190334,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约2 探空仪要塞篇。分类理由：云川被催工是并行背景，可自由取舍。"
+   "author_note": "来源：新约2 探空仪要塞篇。分类理由：云川被催工是并行背景，可自由取舍。",
+   "cast": [
+    {
+     "entity_id": "kumokawa-seria",
+     "at": {
+      "day": 109,
+      "minute": 780
+     },
+     "role": "统括理事会智囊"
+    }
+   ]
   },
   {
    "id": "homecoming.001.b9",
@@ -190056,7 +191214,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约2 探空仪要塞篇。分类理由：神裂乘火箭升空是后续降落的必要前提，但发射方式可调整。"
+   "author_note": "来源：新约2 探空仪要塞篇。分类理由：神裂乘火箭升空是后续降落的必要前提，但发射方式可调整。",
+   "cast": [
+    {
+     "entity_id": "kanzaki-kaori",
+     "at": {
+      "day": 109,
+      "minute": 1140
+     },
+     "role": "降落者"
+    }
+   ]
   },
   {
    "id": "homecoming.001.b18",
@@ -190426,7 +191594,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约2 探空仪要塞篇。分类理由：一方找出第七学区发信机，是上条与滨面行动的前提，但方法可调整。"
+   "author_note": "来源：新约2 探空仪要塞篇。分类理由：一方找出第七学区发信机，是上条与滨面行动的前提，但方法可调整。",
+   "cast": [
+    {
+     "entity_id": "accelerator",
+     "at": {
+      "day": 109,
+      "minute": 1170
+     },
+     "role": "搜寻者"
+    }
+   ]
   },
   {
    "id": "homecoming.001.b22",
@@ -190818,7 +191996,18 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约2 探空仪要塞篇。分类理由：后续章节以此为前提。格雷姆林确认上条归来，是后续夏威夷篇的直接导火索，后续章节以此为前提。"
+   "author_note": "来源：新约2 探空仪要塞篇。分类理由：后续章节以此为前提。格雷姆林确认上条归来，是后续夏威夷篇的直接导火索，后续章节以此为前提。",
+   "cast": [
+    {
+     "entity_id": "kanzaki-kaori",
+     "at": {
+      "day": 109,
+      "minute": 1210
+     },
+     "role": "要塞上的生还者",
+     "essential": true
+    }
+   ]
   },
   {
    "id": "homecoming.001.b26",
@@ -191127,7 +192316,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约2 探空仪要塞篇。分类理由：柏德蔚警告亚雷斯塔是并行插曲，可自由取舍。"
+   "author_note": "来源：新约2 探空仪要塞篇。分类理由：柏德蔚警告亚雷斯塔是并行插曲，可自由取舍。",
+   "cast": [
+    {
+     "entity_id": "leivinia-birdway",
+     "at": {
+      "day": 109,
+      "minute": 1300
+     },
+     "role": "警告者"
+    }
+   ]
   },
   {
    "id": "homecoming.001.b29",
@@ -195687,7 +196886,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约4 巴格吉城篇。分类理由：玛丽安击落轰炸机群是默认战斗，但可因玩家干预而改变结果。"
+   "author_note": "来源：新约4 巴格吉城篇。分类理由：玛丽安击落轰炸机群是默认战斗，但可因玩家干预而改变结果。",
+   "cast": [
+    {
+     "entity_id": "marian-slingeneyer",
+     "at": {
+      "day": 117,
+      "minute": 725
+     },
+     "role": "灵装操控者"
+    }
+   ]
   },
   {
    "id": "baggage.001.b9",
@@ -195871,7 +197080,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约4 巴格吉城篇。分类理由：夏尔的目击是背景信息，可自由发生或不发生。"
+   "author_note": "来源：新约4 巴格吉城篇。分类理由：夏尔的目击是背景信息，可自由发生或不发生。",
+   "cast": [
+    {
+     "entity_id": "shar-berylan",
+     "at": {
+      "day": 117,
+      "minute": 795
+     },
+     "role": "科学守护者士兵"
+    }
+   ]
   },
   {
    "id": "baggage.001.b11",
@@ -199355,7 +200574,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约5-6 一端览祭篇（第1部分）。分类理由：灰姑娘定下目标属背景。"
+   "author_note": "来源：新约5-6 一端览祭篇（第1部分）。分类理由：灰姑娘定下目标属背景。",
+   "cast": [
+    {
+     "entity_id": "cendrillon",
+     "at": {
+      "day": 118,
+      "minute": 1280
+     },
+     "role": "复仇者"
+    }
+   ]
   },
   {
    "id": "ichihanaran.001.b19",
@@ -199416,7 +200645,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约5-6 一端览祭篇（第1部分）。分类理由：溜出医院是角色决定。"
+   "author_note": "来源：新约5-6 一端览祭篇（第1部分）。分类理由：溜出医院是角色决定。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 118,
+      "minute": 1300
+     },
+     "role": "逃院者"
+    }
+   ]
   },
   {
    "id": "ichihanaran.001.b20",
@@ -199968,7 +201207,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约5-6 一端览祭篇（第1部分）。分类理由：上条出院寻人是角色决定。。同一件事在 ichihanaran.005.b26（上条换装寻找芙罗兰）又讲了一遍，已并入此处"
+   "author_note": "来源：新约5-6 一端览祭篇（第1部分）。分类理由：上条出院寻人是角色决定。。同一件事在 ichihanaran.005.b26（上条换装寻找芙罗兰）又讲了一遍，已并入此处",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 119,
+      "minute": 480
+     },
+     "role": "追踪者"
+    }
+   ]
   },
   {
    "id": "ichihanaran.001.b25",
@@ -202905,7 +204154,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约5-6 一端览祭篇（第1部分）。分类理由：公园包扎是收尾独白。"
+   "author_note": "来源：新约5-6 一端览祭篇（第1部分）。分类理由：公园包扎是收尾独白。",
+   "cast": [
+    {
+     "entity_id": "thor",
+     "at": {
+      "day": 119,
+      "minute": 1110
+     },
+     "role": "包扎伤口者"
+    }
+   ]
   },
   {
    "id": "ichihanaran.001.b49",
@@ -203745,7 +205004,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约5-6 一端览祭篇（第5部分）。分类理由：芙蕾梅亚露宿是过场。"
+   "author_note": "来源：新约5-6 一端览祭篇（第5部分）。分类理由：芙蕾梅亚露宿是过场。",
+   "cast": [
+    {
+     "entity_id": "fremea-seivelun",
+     "at": {
+      "day": 119,
+      "minute": 0
+     },
+     "role": "露宿者"
+    }
+   ]
   },
   {
    "id": "ichihanaran.005.b22",
@@ -203909,7 +205178,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约5-6 一端览祭篇（第5部分）。分类理由：后续影响是收尾说明，可换叙述。。同一件事在 ichihanaran.004.b10（独角仙的都市传说）又讲了一遍，已并入此处"
+   "author_note": "来源：新约5-6 一端览祭篇（第5部分）。分类理由：后续影响是收尾说明，可换叙述。。同一件事在 ichihanaran.004.b10（独角仙的都市传说）又讲了一遍，已并入此处",
+   "cast": [
+    {
+     "entity_id": "fraulein-kreutune",
+     "at": {
+      "day": 119,
+      "minute": 1080
+     },
+     "role": "留在朋友身边者"
+    }
+   ]
   },
   {
    "id": "agitate.001.b1",
@@ -204354,7 +205633,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约7 人力资源篇（第1部分）。分类理由：诬陷黑夜海鸟是支线安排。"
+   "author_note": "来源：新约7 人力资源篇（第1部分）。分类理由：诬陷黑夜海鸟是支线安排。",
+   "cast": [
+    {
+     "entity_id": "kuroyoru-umidori",
+     "at": {
+      "day": 120,
+      "minute": 390
+     },
+     "role": "被诬陷者"
+    }
+   ]
   },
   {
    "id": "agitate.001.b5",
@@ -204686,7 +205975,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约7 人力资源篇（第1部分）。分类理由：潜入白羽社交应援会可换成其他调查方式。"
+   "author_note": "来源：新约7 人力资源篇（第1部分）。分类理由：潜入白羽社交应援会可换成其他调查方式。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 120,
+      "minute": 930
+     },
+     "role": "潜入搜查者"
+    }
+   ]
   },
   {
    "id": "agitate.001.b8",
@@ -204753,7 +206052,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约7 人力资源篇（第1部分）。分类理由：上条离开学舍之园可由其他契机触发。"
+   "author_note": "来源：新约7 人力资源篇（第1部分）。分类理由：上条离开学舍之园可由其他契机触发。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 120,
+      "minute": 960
+     },
+     "role": "受骗后脱离者"
+    }
+   ]
   },
   {
    "id": "agitate.001.b9",
@@ -215421,20 +216730,20 @@
    "author_note": "来源：新约8-10 欧提努斯篇（第5部分）。分类理由：欧提努斯放弃取回右眼，可换心理过程。。同一件事在 othinus.004.b11（密米尔之泉取回右眼）又讲了一遍，已并入此处",
    "cast": [
     {
+     "entity_id": "othinus",
+     "at": {
+      "day": 123,
+      "minute": 1010
+     },
+     "role": "放弃救赎者"
+    },
+    {
      "entity_id": "kamijou-touma",
      "at": {
       "day": 123,
       "minute": 1010
      },
      "role": "挑战者"
-    },
-    {
-     "entity_id": "othinus",
-     "at": {
-      "day": 123,
-      "minute": 1010
-     },
-     "role": "取回右眼的魔神"
     }
    ]
   },
@@ -215911,7 +217220,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约11 心理掌握篇。分类理由：食蜂的个人回忆巡礼，可因她的选择改变路线。"
+   "author_note": "来源：新约11 心理掌握篇。分类理由：食蜂的个人回忆巡礼，可因她的选择改变路线。",
+   "cast": [
+    {
+     "entity_id": "shokuhou-misaki",
+     "at": {
+      "day": 131,
+      "minute": 600
+     },
+     "role": "第五位超能力者，巡礼者"
+    }
+   ]
   },
   {
    "id": "mental-out.001.b2",
@@ -215971,7 +217290,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约11 心理掌握篇。分类理由：沿途回忆的细节场面，可增删。"
+   "author_note": "来源：新约11 心理掌握篇。分类理由：沿途回忆的细节场面，可增删。",
+   "cast": [
+    {
+     "entity_id": "shokuhou-misaki",
+     "at": {
+      "day": 131,
+      "minute": 630
+     },
+     "role": "巡礼者"
+    }
+   ]
   },
   {
    "id": "mental-out.001.b3",
@@ -216048,7 +217377,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约11 心理掌握篇。分类理由：发现景象不符是后续追查的起点，但具体排查过程可变。"
+   "author_note": "来源：新约11 心理掌握篇。分类理由：发现景象不符是后续追查的起点，但具体排查过程可变。",
+   "cast": [
+    {
+     "entity_id": "shokuhou-misaki",
+     "at": {
+      "day": 131,
+      "minute": 1140
+     },
+     "role": "第五位超能力者，调查者"
+    }
+   ]
   },
   {
    "id": "mental-out.001.b4",
@@ -216539,7 +217878,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约11 心理掌握篇。分类理由：铁锥验地揭穿磁控显示器伪装，是追查手段，可换方式达成。"
+   "author_note": "来源：新约11 心理掌握篇。分类理由：铁锥验地揭穿磁控显示器伪装，是追查手段，可换方式达成。",
+   "cast": [
+    {
+     "entity_id": "shokuhou-misaki",
+     "at": {
+      "day": 131,
+      "minute": 1425
+     },
+     "role": "验证者"
+    }
+   ]
   },
   {
    "id": "mental-out.001.b9",
@@ -223183,7 +224532,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约13 魔神僧正篇。分类理由：萝拉的独白是背景旁白，可省略。"
+   "author_note": "来源：新约13 魔神僧正篇。分类理由：萝拉的独白是背景旁白，可省略。",
+   "cast": [
+    {
+     "entity_id": "laura-stuart",
+     "at": {
+      "day": 137,
+      "minute": 915
+     },
+     "role": "幕后窃喜者"
+    }
+   ]
   },
   {
    "id": "magic-god-invasion.001.b32",
@@ -223232,7 +224591,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约13 魔神僧正篇。分类理由：美琴崩溃是本章收束的情绪落点，但具体表现可调整。"
+   "author_note": "来源：新约13 魔神僧正篇。分类理由：美琴崩溃是本章收束的情绪落点，但具体表现可调整。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 137,
+      "minute": 1380
+     },
+     "role": "崩溃者"
+    }
+   ]
   },
   {
    "id": "magic-god-invasion.001.b33",
@@ -225319,7 +226688,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约14 理想放逐篇。分类理由：亚雷斯塔的咆哮是背景独白，可自由增减。"
+   "author_note": "来源：新约14 理想放逐篇。分类理由：亚雷斯塔的咆哮是背景独白，可自由增减。",
+   "cast": [
+    {
+     "entity_id": "aleister-crowley",
+     "at": {
+      "day": 137,
+      "minute": 1430
+     },
+     "role": "计划者"
+    }
+   ]
   },
   {
    "id": "salome.001.b1",
@@ -225379,7 +226758,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约15 去鸣篇。分类理由：当麻的独自思考，可自由取舍。"
+   "author_note": "来源：新约15 去鸣篇。分类理由：当麻的独自思考，可自由取舍。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 138,
+      "minute": 30
+     },
+     "role": "思考幻想杀手本质的人"
+    }
+   ]
   },
   {
    "id": "salome.001.b2",
@@ -225634,7 +227023,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约15 去鸣篇。分类理由：唯一取得样本并伪装成明日香是后续潜入的默认路线。"
+   "author_note": "来源：新约15 去鸣篇。分类理由：唯一取得样本并伪装成明日香是后续潜入的默认路线。",
+   "cast": [
+    {
+     "entity_id": "kihara-yuiitsu",
+     "at": {
+      "day": 138,
+      "minute": 180
+     },
+     "role": "伪装者"
+    }
+   ]
   },
   {
    "id": "salome.001.b4",
@@ -226672,7 +228071,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约15 去鸣篇。分类理由：当麻得知去鸣失控，是后续介入的默认信息。"
+   "author_note": "来源：新约15 去鸣篇。分类理由：当麻得知去鸣失控，是后续介入的默认信息。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 139,
+      "minute": 440
+     },
+     "role": "得知消息者"
+    }
+   ]
   },
   {
    "id": "salome.001.b14",
@@ -226985,7 +228394,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约15 去鸣篇。分类理由：班级安排焚化炉，属背景安排。"
+   "author_note": "来源：新约15 去鸣篇。分类理由：班级安排焚化炉，属背景安排。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 139,
+      "minute": 760
+     },
+     "role": "班级成员"
+    }
+   ]
   },
   {
    "id": "salome.001.b18",
@@ -227047,7 +228466,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约15 去鸣篇。分类理由：秋川上课分心，属细节。"
+   "author_note": "来源：新约15 去鸣篇。分类理由：秋川上课分心，属细节。",
+   "cast": [
+    {
+     "entity_id": "akikawa-mie",
+     "at": {
+      "day": 139,
+      "minute": 810
+     },
+     "role": "无法集中者"
+    }
+   ]
   },
   {
    "id": "salome.001.b19",
@@ -227798,7 +229227,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约15 去鸣篇。分类理由：伪造娘娘形貌，属威吓手段之一。"
+   "author_note": "来源：新约15 去鸣篇。分类理由：伪造娘娘形貌，属威吓手段之一。",
+   "cast": [
+    {
+     "entity_id": "kihara-yuiitsu",
+     "at": {
+      "day": 139,
+      "minute": 1340
+     },
+     "role": "伪造者"
+    }
+   ]
   },
   {
    "id": "salome.001.b26",
@@ -227861,7 +229300,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约15 去鸣篇。分类理由：伪造四名魔神以震慑当麻一方，是唯一虚张声势的默认手段。"
+   "author_note": "来源：新约15 去鸣篇。分类理由：伪造四名魔神以震慑当麻一方，是唯一虚张声势的默认手段。",
+   "cast": [
+    {
+     "entity_id": "kihara-yuiitsu",
+     "at": {
+      "day": 139,
+      "minute": 1350
+     },
+     "role": "伪造者"
+    }
+   ]
   },
   {
    "id": "salome.001.b27",
@@ -228087,7 +229536,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约15 去鸣篇。分类理由：美琴发现A.A.A.，属支线接触。"
+   "author_note": "来源：新约15 去鸣篇。分类理由：美琴发现A.A.A.，属支线接触。",
+   "cast": [
+    {
+     "entity_id": "misaka-mikoto",
+     "at": {
+      "day": 139,
+      "minute": 1380
+     },
+     "role": "发现者"
+    }
+   ]
   },
   {
    "id": "salome.001.b30",
@@ -228400,7 +229859,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约15 去鸣篇。分类理由：唯一以减毒病毒改写大脑以使用理想放逐，是其取得力量的默认解释。"
+   "author_note": "来源：新约15 去鸣篇。分类理由：唯一以减毒病毒改写大脑以使用理想放逐，是其取得力量的默认解释。",
+   "cast": [
+    {
+     "entity_id": "kihara-yuiitsu",
+     "at": {
+      "day": 139,
+      "minute": 1410
+     },
+     "role": "改写大脑者"
+    }
+   ]
   },
   {
    "id": "salome.001.b33",
@@ -228673,7 +230142,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约16 大热浪篇。分类理由：放出元素是木原唯一的决定，可按玩家行动改变方式与时机。"
+   "author_note": "来源：新约16 大热浪篇。分类理由：放出元素是木原唯一的决定，可按玩家行动改变方式与时机。",
+   "cast": [
+    {
+     "entity_id": "kihara-yuiitsu",
+     "at": {
+      "day": 140,
+      "minute": 540
+     },
+     "role": "释放元素的疯狂科学家"
+    }
+   ]
   },
   {
    "id": "element.001.b2",
@@ -234635,7 +236114,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约18 亚雷斯塔篇。分类理由：幻象由亚雷斯塔主动展示，玩家可以选择是否接受这些信息。"
+   "author_note": "来源：新约18 亚雷斯塔篇。分类理由：幻象由亚雷斯塔主动展示，玩家可以选择是否接受这些信息。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 145,
+      "minute": 460
+     },
+     "role": "幻象观看者"
+    }
+   ]
   },
   {
    "id": "aleister.001.b6",
@@ -235495,7 +236984,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约19 演算战斗服篇。分类理由：滨面醒来已穿着战斗服是默认开局，但可由玩家选择以不同方式察觉。"
+   "author_note": "来源：新约19 演算战斗服篇。分类理由：滨面醒来已穿着战斗服是默认开局，但可由玩家选择以不同方式察觉。",
+   "cast": [
+    {
+     "entity_id": "hamazura-shiage",
+     "at": {
+      "day": 145,
+      "minute": 1040
+     },
+     "role": "被穿上战斗服者"
+    }
+   ]
   },
   {
    "id": "processor.001.b3",
@@ -235583,7 +237082,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约19 演算战斗服篇。分类理由：交易所遇袭为追捕提供背景，但袭击的具体目标可调整。"
+   "author_note": "来源：新约19 演算战斗服篇。分类理由：交易所遇袭为追捕提供背景，但袭击的具体目标可调整。",
+   "cast": [
+    {
+     "entity_id": "ao-francisca",
+     "at": {
+      "day": 145,
+      "minute": 1060
+     },
+     "role": "袭击者"
+    }
+   ]
   },
   {
    "id": "processor.001.b4",
@@ -235881,7 +237390,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约19 演算战斗服篇。分类理由：米娜返回学园都市是并行线，玩家可接触或忽略。"
+   "author_note": "来源：新约19 演算战斗服篇。分类理由：米娜返回学园都市是并行线，玩家可接触或忽略。",
+   "cast": [
+    {
+     "entity_id": "mina-mathers",
+     "at": {
+      "day": 145,
+      "minute": 1120
+     },
+     "role": "返回的AI"
+    }
+   ]
   },
   {
    "id": "processor.001.b7",
@@ -236696,7 +238215,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约19 演算战斗服篇。分类理由：米娜咬电线是背景细节，可自由取舍。"
+   "author_note": "来源：新约19 演算战斗服篇。分类理由：米娜咬电线是背景细节，可自由取舍。",
+   "cast": [
+    {
+     "entity_id": "mina-mathers",
+     "at": {
+      "day": 145,
+      "minute": 1335
+     },
+     "role": "咬电线者"
+    }
+   ]
   },
   {
    "id": "processor.001.b16",
@@ -236746,7 +238275,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约19 演算战斗服篇。分类理由：滨面在植物园醒来衔接遇袭后的局面，可因玩家行动改变醒来时机。"
+   "author_note": "来源：新约19 演算战斗服篇。分类理由：滨面在植物园醒来衔接遇袭后的局面，可因玩家行动改变醒来时机。",
+   "cast": [
+    {
+     "entity_id": "hamazura-shiage",
+     "at": {
+      "day": 145,
+      "minute": 1350
+     },
+     "role": "醒来者"
+    }
+   ]
   },
   {
    "id": "processor.001.b17",
@@ -240149,7 +241688,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：新约20-22 重返英国·科隆尊篇。分类理由：脱出封印是必然，飞行路线与落点可变。"
+   "author_note": "来源：新约20-22 重返英国·科隆尊篇。分类理由：脱出封印是必然，飞行路线与落点可变。",
+   "cast": [
+    {
+     "entity_id": "coronzon",
+     "at": {
+      "day": 147,
+      "minute": 1190
+     },
+     "role": "脱困者"
+    }
+   ]
   },
   {
    "id": "coronzon.001.b22",
@@ -244313,7 +245862,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约1 平安夜篇。分类理由：舞殿向高层报告只是交代其立场，可省略或改写。"
+   "author_note": "来源：创约1 平安夜篇。分类理由：舞殿向高层报告只是交代其立场，可省略或改写。",
+   "cast": [
+    {
+     "entity_id": "maidono-hoshimi",
+     "at": {
+      "day": 158,
+      "minute": 810
+     },
+     "role": "报告者"
+    }
+   ]
   },
   {
    "id": "christmas-eve.001.b10",
@@ -245813,7 +247372,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约2 圣诞节篇。分类理由：伦敦线提供关键信息，但事件细节可调整。"
+   "author_note": "来源：创约2 圣诞节篇。分类理由：伦敦线提供关键信息，但事件细节可调整。",
+   "cast": [
+    {
+     "entity_id": "stiyl-magnus",
+     "at": {
+      "day": 159,
+      "minute": 540
+     },
+     "role": "必要之恶教会魔法师"
+    }
+   ]
   },
   {
    "id": "christmas-day.001.b6",
@@ -248812,7 +250381,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约3 手铐行动篇。分类理由：安涅莉查到工匠是滨面线的关键线索，但可换一种查法。"
+   "author_note": "来源：创约3 手铐行动篇。分类理由：安涅莉查到工匠是滨面线的关键线索，但可换一种查法。",
+   "cast": [
+    {
+     "entity_id": "hyoga-ryogo",
+     "at": {
+      "day": 159,
+      "minute": 1092
+     },
+     "role": "死者"
+    }
+   ]
   },
   {
    "id": "handcuffs.001.b17",
@@ -252891,7 +254470,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约4 洛杉矶篇。分类理由：酒店房间探索是线索收集，可省略或替换"
+   "author_note": "来源：创约4 洛杉矶篇。分类理由：酒店房间探索是线索收集，可省略或替换",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 161,
+      "minute": 60
+     },
+     "role": "追踪线索"
+    }
+   ]
   },
   {
    "id": "los-angeles.001.b8",
@@ -254189,7 +255778,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约4 洛杉矶篇。分类理由：一方通行受审是支线，可简略"
+   "author_note": "来源：创约4 洛杉矶篇。分类理由：一方通行受审是支线，可简略",
+   "cast": [
+    {
+     "entity_id": "accelerator",
+     "at": {
+      "day": 161,
+      "minute": 900
+     },
+     "role": "被告人"
+    }
+   ]
   },
   {
    "id": "los-angeles.001.b20",
@@ -255227,7 +256826,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约5 手铐余波篇。分类理由：白井出动可由其他警备员替代。"
+   "author_note": "来源：创约5 手铐余波篇。分类理由：白井出动可由其他警备员替代。",
+   "cast": [
+    {
+     "entity_id": "shirai-kuroko",
+     "at": {
+      "day": 163,
+      "minute": 1028
+     },
+     "role": "接报的警备员"
+    }
+   ]
   },
   {
    "id": "post-handcuffs.001.b9",
@@ -255813,7 +257422,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约5 手铐余波篇。分类理由：影像揭示是情报来源，可换途径。"
+   "author_note": "来源：创约5 手铐余波篇。分类理由：影像揭示是情报来源，可换途径。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 163,
+      "minute": 1093
+     },
+     "role": "看到影像的人"
+    }
+   ]
   },
   {
    "id": "post-handcuffs.001.b14",
@@ -257157,7 +258776,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：由芹亚邀请推动的打工行程，可因玩家选择改换路线。"
+   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：由芹亚邀请推动的打工行程，可因玩家选择改换路线。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 165,
+      "minute": 540
+     },
+     "role": "打工者"
+    }
+   ]
   },
   {
    "id": "new-years-eve.001.b2",
@@ -257464,7 +259093,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：订单减少只是背景氛围与资金压力铺垫。"
+   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：订单减少只是背景氛围与资金压力铺垫。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 165,
+      "minute": 780
+     },
+     "role": "外卖员"
+    }
+   ]
   },
   {
    "id": "new-years-eve.001.b6",
@@ -257778,7 +259417,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：阿拉迪娅公开传教是冲突升级的契机，具体形式可变。"
+   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：阿拉迪娅公开传教是冲突升级的契机，具体形式可变。",
+   "cast": [
+    {
+     "entity_id": "aradia",
+     "at": {
+      "day": 165,
+      "minute": 1020
+     },
+     "role": "传教者"
+    }
+   ]
   },
   {
    "id": "new-years-eve.001.b10",
@@ -257944,7 +259593,18 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：本章的结局。本章的核心冲突（阿拉迪娅的袭击与传教）在当麻看穿术式后收束，众人进入跨年，是本篇章目标的达成点。"
+   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：本章的结局。本章的核心冲突（阿拉迪娅的袭击与传教）在当麻看穿术式后收束，众人进入跨年，是本篇章目标的达成点。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 165,
+      "minute": 1380
+     },
+     "role": "当事人",
+     "essential": true
+    }
+   ]
   },
   {
    "id": "new-years-eve.001.b12",
@@ -258020,7 +259680,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：刀夜来电告知电子支付，是解决资金困境的轻松收尾。"
+   "author_note": "来源：创约6 涩谷篇（除夕）。分类理由：刀夜来电告知电子支付，是解决资金困境的轻松收尾。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 166,
+      "minute": 0
+     },
+     "role": "被告知者"
+    }
+   ]
   },
   {
    "id": "new-year.001.b1",
@@ -261778,7 +263448,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：冥土追魂的懊悔与接诊属于背景铺陈，可省略或改写。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：冥土追魂的懊悔与接诊属于背景铺陈，可省略或改写。",
+   "cast": [
+    {
+     "entity_id": "heaven-canceller",
+     "at": {
+      "day": 173,
+      "minute": 540
+     },
+     "role": "医生"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b5",
@@ -261829,7 +263509,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：急诊室遗体复起是烘托异常现象的插曲，可替换为其他同类场景。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：急诊室遗体复起是烘托异常现象的插曲，可替换为其他同类场景。",
+   "cast": [
+    {
+     "entity_id": "heaven-canceller",
+     "at": {
+      "day": 173,
+      "minute": 559
+     },
+     "role": "目击医生"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b6",
@@ -261879,7 +263569,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：爱丽丝雨中独行是氛围描写，可自由取舍。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：爱丽丝雨中独行是氛围描写，可自由取舍。",
+   "cast": [
+    {
+     "entity_id": "alice-anotherbible",
+     "at": {
+      "day": 173,
+      "minute": 579
+     },
+     "role": "独行的超绝者"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b7",
@@ -263034,7 +264734,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：伊莎贝拉镇压是背景压力，可简可略。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：伊莎贝拉镇压是背景压力，可简可略。",
+   "cast": [
+    {
+     "entity_id": "isabella-theism",
+     "at": {
+      "day": 173,
+      "minute": 1140
+     },
+     "role": "镇压者"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b18",
@@ -263645,7 +265355,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：术式发动是默认高潮前置，发动时刻与目标可微调，但需保留被茵蒂克丝扭转方向的结果。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：术式发动是默认高潮前置，发动时刻与目标可微调，但需保留被茵蒂克丝扭转方向的结果。",
+   "cast": [
+    {
+     "entity_id": "coronzon",
+     "at": {
+      "day": 173,
+      "minute": 1380
+     },
+     "role": "术式发动者"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b26",
@@ -263906,7 +265626,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：地下水道路线是默认逃亡路径，可替换为其他通道。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：地下水道路线是默认逃亡路径，可替换为其他通道。",
+   "cast": [
+    {
+     "entity_id": "coronzon",
+     "at": {
+      "day": 174,
+      "minute": 30
+     },
+     "role": "逃亡者"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b29",
@@ -264096,7 +265826,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：地脉仪式被亚雷斯塔破坏是默认转折，破坏者与方式可调整。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：地脉仪式被亚雷斯塔破坏是默认转折，破坏者与方式可调整。",
+   "cast": [
+    {
+     "entity_id": "coronzon",
+     "at": {
+      "day": 174,
+      "minute": 60
+     },
+     "role": "逃亡者"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b31",
@@ -264767,7 +266507,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：位置暴露是默认情报转折，触发方式可调整。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：位置暴露是默认情报转折，触发方式可调整。",
+   "cast": [
+    {
+     "entity_id": "coronzon",
+     "at": {
+      "day": 174,
+      "minute": 140
+     },
+     "role": "被暴露者"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b38",
@@ -264827,7 +266577,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：LAShTAL只是拖延手段，可自由取舍。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：LAShTAL只是拖延手段，可自由取舍。",
+   "cast": [
+    {
+     "entity_id": "coronzon",
+     "at": {
+      "day": 174,
+      "minute": 150
+     },
+     "role": "发动者"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b39",
@@ -265020,7 +266780,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约12-14 复活篇。分类理由：一方通行导弹掩护是默认支援，可由玩家协调或替代。"
+   "author_note": "来源：创约12-14 复活篇。分类理由：一方通行导弹掩护是默认支援，可由玩家协调或替代。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 174,
+      "minute": 220
+     },
+     "role": "被掩护者"
+    }
+   ]
   },
   {
    "id": "resurrection.001.b41",
@@ -266286,7 +268056,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约15 前厅篇。分类理由：布洛德薇德脱身的细节属于背景交代，可增删。"
+   "author_note": "来源：创约15 前厅篇。分类理由：布洛德薇德脱身的细节属于背景交代，可增删。",
+   "cast": [
+    {
+     "entity_id": "good-old-mary",
+     "at": {
+      "day": 174,
+      "minute": 1035
+     },
+     "role": "追查者"
+    }
+   ]
   },
   {
    "id": "narthex.001.b5",
@@ -266976,7 +268756,17 @@
    "source_refs": [
     "source-scripts"
    ],
-   "author_note": "来源：创约16 第三学期篇。分类理由：体育考试是背景事件。"
+   "author_note": "来源：创约16 第三学期篇。分类理由：体育考试是背景事件。",
+   "cast": [
+    {
+     "entity_id": "kamijou-touma",
+     "at": {
+      "day": 181,
+      "minute": 540
+     },
+     "role": "应考学生"
+    }
+   ]
   },
   {
    "id": "third-term.001.b7",

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.83.1 — 2026-12-22
+
+The history packs and the pack builder. No change to the engine's code or its interface (0.16.0).
+
+- **An event one person is alone at has a cast.** The builder wrote a cast only when two or more people were there, a rule from when the cast was a line for the game master. The engine now reads the cast as whom an event has at its time (a person's day, what they cannot agree to be elsewhere for, whom a fixed event needs), so a fixed event with one person at it held nobody: found in the real tavern, where Mikoto agreed to go to a bookshop at the hour she destroys the AIM burst. One person alone is now a cast.
+- **Re-import the packs:** Index 7.7.0 (181 more events with a cast; 208 of its 214 fixed events have one, the six others have nobody at a scene or name only an organization) and FGO 1.9.0 (108 more). Every new entry was read by hand. In the Index, five people are marked as needed by their fixed event, one is not; one wrong person was replaced (the Sisters abroad, not No. 10032), one teller taken out of the cast, and one false "reappeared" removed.
+- Builder: a review file can say `absent` for someone linked to an event who is not at it (the one who tells of it afterwards, the other end of a call).
+
 ## 1.83.0 — 2026-12-22
 
 Interface 0.16.0 (was 0.15.0). Mostly the engine's open interface (the runtime and the kernel). The extension and Play get the same thing by themselves, with one new section in the inspector.

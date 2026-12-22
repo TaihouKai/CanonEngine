@@ -93,6 +93,17 @@ class CorrectionsTest(unittest.TestCase):
         self.assertEqual(len(p['events'][0]['canonical_effects']), 1)
         self.assertEqual(corrections.apply(p, rv), ['events.a.001.b1.about：事件本来就不在 far'])
 
+    def test_someone_an_event_is_told_by_is_not_at_it(self):
+        # live 2026-12-22 (toaru element.001.b19): the one who tells of a hunt afterwards was listed as there; the
+        # engine reads the cast as who the event has at its time
+        e = ev('a.001.b1', 1, ents=['ann', 'bo'], cast=[{'entity_id': 'ann', 'at': {'day': 1, 'minute': 0}, 'role': '转述者'}])
+        p = pack([e], [dict(x) for x in PEOPLE])
+        rv = {'events': {'a.001.b1': {'absent': ['ann']}}}
+        self.assertEqual(corrections.apply(p, rv), [])
+        self.assertNotIn('cast', p['events'][0])
+        self.assertEqual(p['events'][0]['entity_ids'], ['ann', 'bo'])
+        self.assertEqual(corrections.apply(p, rv), ['events.a.001.b1.absent：ann 不在出场名单里'])
+
     def test_a_new_entity_by_a_persons_word(self):
         # the summaries told an Alter under the original's name: a person adds her, and a recast moves her events
         e1 = ev('a.001.b1', 1, [setf('ann', 'status', '被打倒')], ents=['ann', 'bo'])
