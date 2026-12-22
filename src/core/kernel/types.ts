@@ -338,11 +338,12 @@ export interface NameBinding { words: string; id: Id; quote: string; source: 'pl
  *  this record on (a record with the id of an earlier one changes that one). what: what will happen; because: the
  *  events it comes of; by: who does it (nobody: it happens by itself); to: whom or what it reaches; informs: who comes
  *  to know of its causes when it happens; comes: the earliest story time; lapses: from then on it no longer comes;
- *  over: settled (ended: how, when that is said). kind grudge: one holds it against one other (by: the holder, to: the
+ *  over: settled (ended: how, when that is said); met: those it is by and those it is with have come together for it
+ *  (it is taking place, and holds until it lapses or is over). kind grudge: one holds it against one other (by: the holder, to: the
  *  target, or nobody for a record made before targets were written: that game's one player character; key: one of
  *  several of the pair). quote: the words it was read from; source: play, or the panel / the caller (ui). */
 export interface ConsequenceChange { id: string; kind?: 'grudge'; key?: string; what: string; because?: string[]; by: Id[]; to: Id[]; informs?: Id[]; comes: number; lapses?: number; hostile?: boolean;
-  over?: boolean; ended?: 'avenged' | 'reconciled' | 'ui'; quote?: string; source?: 'play' | 'ui' }
+  over?: boolean; met?: boolean; ended?: 'avenged' | 'reconciled' | 'ui'; quote?: string; source?: 'play' | 'ui' }
 export interface RuntimeEntity {
   id: Id; // rt.<...>
   name: string;

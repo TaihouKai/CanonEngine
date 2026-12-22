@@ -1187,6 +1187,26 @@
         "additionalProperties": false
       }
     },
+    "arrangements": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": ["string", "null"], "maxLength": 200 },
+          "status": { "enum": ["made", "changed", "called_off"] },
+          "answer": { "enum": ["yes", "no", "open"] },
+          "who": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 200 } },
+          "with": { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 200 } },
+          "what": { "type": "string", "maxLength": 400 },
+          "place": { "type": ["string", "null"], "maxLength": 200 },
+          "at": { "anyOf": [{ "type": "null" }, { "type": "object", "properties": { "day": { "type": "integer" }, "minute": { "type": "integer", "minimum": 0, "maximum": 1439 } }, "required": ["day", "minute"], "additionalProperties": false }] },
+          "until": { "anyOf": [{ "type": "null" }, { "type": "object", "properties": { "day": { "type": "integer" }, "minute": { "type": "integer", "minimum": 0, "maximum": 1439 } }, "required": ["day", "minute"], "additionalProperties": false }] },
+          "quote": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
     "player_places": {
       "type": "array",
       "maxItems": 6,

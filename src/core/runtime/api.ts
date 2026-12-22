@@ -12,6 +12,7 @@ import { EngineError, type Id, type State, type Whereabouts } from '../kernel';
 import { GameDays, type Days } from './days';
 import { validatePackText } from '../game/pack';
 import type { Ask } from './gate';
+import type { Arranged } from '../arrangements';
 import type { Advance } from './advance';
 import type { HostEntry, Scene } from './types';
 import { RecordHost, type RecordItem, type Ruling } from './record-host';
@@ -23,6 +24,7 @@ export { chatCompletions, type Complete, type Completion, type Connection } from
 export type { ChatMsg, TaskName } from './model';
 export type { HostEntry, Scene } from './types';
 export type { Ask } from './gate';
+export type { Arranged } from '../arrangements';
 export type { Advance, Stop } from './advance';
 export type { Days, DayOf } from './days';
 export { GM_PROMPT_EN, GM_PROMPT_ZH } from './gm-prompt';
@@ -125,7 +127,7 @@ export interface Game {
    *  the people in it are about by their days. Told who is there (scene.with), the program is asked about whoever
    *  the reply's text brings to the player character or has leave them: an ask each ({ who, here }), ruled on like
    *  the others. */
-  say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled'] }>;
+  say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled']; arranged: Arranged[] }>;
   /** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). On,
    *  nothing is kept for the story either: what a fixed event needs can be ended, and the event is then judged as
    *  the game stands when its time comes. */

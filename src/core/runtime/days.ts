@@ -42,7 +42,7 @@ export function castCommitments(index: GameIndex, who: Id, stretches: readonly S
     if (!S || t.hi >= S.to) continue;
     if (!settled && ev.classification !== 'HARD' && evalCondition(ev.canonical_preconditions, state, pack, { tick: now }) === false) continue;
     const place = ev.location_ids.find((l) => pack.entities.get(l)?.kind === 'place') ?? null;
-    out.push({ id: `event:${id}`, from: t.lo, to: t.hi > t.lo ? t.hi : S.to, what: ev.title, place });
+    out.push({ id: `event:${id}`, from: t.lo, to: t.hi > t.lo ? t.hi : S.to, what: ev.title, place, ...(ev.classification === 'HARD' ? { firm: true } : {}) });
   }
   return out;
 }
@@ -74,6 +74,13 @@ export class GameDays<O extends DrawOption = DrawOption> {
   private looked(world: State, w: Whereabouts<O>): Whereabouts<O> {
     if (w.by === 'draw' && w.key && w.from <= world._state.clock.hi && !this.o.kept()[w.key]) this.o.keep(w.key, w.path);
     return w;
+  }
+
+  /** What cannot be otherwise that has someone within a time: an event of the original story that takes place
+   *  whatever is arranged, with them in its cast. */
+  held(world: State, index: GameIndex, who: Id, from: number, to: number): Commitment | null {
+    if (!index.entityExists(who)) return null;
+    return castCommitments(index, who, this.stretches(world, who, from)).find((c) => c.firm && c.from < to && from < c.to) ?? null;
   }
 
   /** As at, for a look that keeps nothing (what comes next for someone). */

@@ -34,6 +34,7 @@ import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromM
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
 import type { HostEntry, ManualRecord, PackRef, Scene } from './types';
 import { daysSection, type GameDays } from './days';
+import { arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, missedRecords, proposalsForReview, type Arranged, type ArrangementsViewData, type Proposal } from '../arrangements';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -143,7 +144,7 @@ export function candidateId(index: GameIndex, x: string): Id | null {
   return index.whoOne(x.replace(/[-_.]+/g, ' ').trim());
 }
 
-const TASK_LABEL: Record<string, string> = { extract_user: 'reading the player message', discover: 'finding references', evaluate: 'checking consistency', plan: 'planning', adjudicate: 'offscreen events', impact: 'impact check', profile: 'reading the Persona', integrate: 'how the world reacts to the player', foreknow: 'what the people with you have planned', leap: 'planning the time leap', world_check: 'checking the lorebook against this game', mind: 'what the people here think and plan', relate: 'how the relations change', combat: 'judging the fight', combat_fill: 'what the fighters are', combat_who: 'who the fighters are', setting_touch: 'what of the setting the message means', setting_holder: 'whose an ability is', setting_meant: 'whether a name is meant', address_uses: 'what people call each other', address_said: 'who says a form of address', persona_abilities: 'reading what your character can do', world_changes: 'reading this game world changes', world_confirm: 'a second look at a rewrite of this game world' };
+const TASK_LABEL: Record<string, string> = { extract_user: 'reading the player message', discover: 'finding references', evaluate: 'checking consistency', plan: 'planning', adjudicate: 'offscreen events', impact: 'impact check', profile: 'reading the Persona', integrate: 'how the world reacts to the player', foreknow: 'what the people with you have planned', leap: 'planning the time leap', world_check: 'checking the lorebook against this game', mind: 'what the people here think and plan', relate: 'how the relations change', combat: 'judging the fight', combat_fill: 'what the fighters are', combat_who: 'who the fighters are', setting_touch: 'what of the setting the message means', setting_holder: 'whose an ability is', setting_meant: 'whether a name is meant', address_uses: 'what people call each other', address_said: 'who says a form of address', proposal_answer: 'reading an answer', persona_abilities: 'reading what your character can do', world_changes: 'reading this game world changes', world_confirm: 'a second look at a rewrite of this game world' };
 
 /** Length and provider stats of the published reply, shown after the turn timings. */
 export interface ReplyStats { chars: number; finish?: string; outputTokens?: number; reasoningTokens?: number; maxTokens?: number }
@@ -828,7 +829,7 @@ export class CanonEngine {
    *  establish. A turn that comes to no reply throws what stopped it; the message stays in the record, and the same
    *  call again writes the reply. The same id after its reply was kept gives that reply again. settled: the original
    *  events the reply itself had happen or not (the scene played one out). */
-  async say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene }): Promise<{ reply: string; asks: Ask[]; settled: { event: Id; title: string; disposition: string }[] }> {
+  async say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene }): Promise<{ reply: string; asks: Ask[]; settled: { event: Id; title: string; disposition: string }[]; arranged: Arranged[] }> {
     const c = this.campaign();
     if (!c || !c.enabled) throw new EngineError('invalid_input', 'No game is open.');
     if (this.opActive) throw new EngineError('busy', 'A reply is being written; call again when it is done.');
@@ -836,7 +837,7 @@ export class CanonEngine {
     const kept = (messageId: string, reply: string) => {
       const interp = this.current?.replay.applied.find((a) => a.interp.role === 'gm' && a.interp.messageId === messageId)?.interp;
       const pack = this.current?.index.pack;
-      return { reply, asks: interp?.asks || [], settled: (interp?.records || []).filter((r) => r.packEventId && r.disposition).map((r) => ({ event: r.packEventId!, title: pack?.events.get(r.packEventId!)?.title || '', disposition: r.disposition! })) };
+      return { reply, asks: interp?.asks || [], arranged: interp?.arranged || [], settled: (interp?.records || []).filter((r) => r.packEventId && r.disposition).map((r) => ({ event: r.packEventId!, title: pack?.events.get(r.packEventId!)?.title || '', disposition: r.disposition! })) };
     };
     const record = this.host.readTranscript();
     const at = record.findIndex((e) => e.role === 'user' && e.messageId === input.id);
@@ -1266,7 +1267,8 @@ export class CanonEngine {
     let userEntry: SourceEntry | null = null;
     for (let k = idx - 1; k >= 0; k--) if (entries[k].role === 'user') { userEntry = entries[k]; break; }
     const prevGm = (() => { for (let k = idx - 1; k >= 0; k--) if (entries[k].role === 'gm') return entries[k]; return null; })();
-    const sceneWas = this.sceneAt(userEntry, prevGm ? interpretationsFor(this.campaign()!.interpretations, baseKey(prevGm))[0] : null, index);
+    const prevGmInterp = prevGm ? interpretationsFor(this.campaign()!.interpretations, baseKey(prevGm))[0] : null;
+    const sceneWas = this.sceneAt(userEntry, prevGmInterp, index);
     const prevPresent = sceneWas.present || [];
     // the reply to a time leap is checked with the leap staged again (its plan and the canon events it crosses)
     const uInterp = userEntry ? interpretationsFor(this.campaign()!.interpretations, baseKey(userEntry)).find((x) => x.role === 'user') : null;
@@ -1276,7 +1278,7 @@ export class CanonEngine {
     const rIndex = lp ? lp.index : index;
     const review = await this.reviewCandidate({
       text: entry.text, index: rIndex, userEntry, operationId: 'reconcile', signal, mode: 'retained', plan: null, forced: false,
-      sceneSeeds: sceneWas.entities, reevalReasons,
+      sceneSeeds: sceneWas.entities, reevalReasons, proposed: prevGmInterp?.proposed,
       stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, leapTo, accept,
     });
     const gate = review.gate;
@@ -1321,6 +1323,18 @@ export class CanonEngine {
     return interp;
   }
 
+  /** 约定, for the review of a reply: who the host told is with the player character, what cannot be otherwise that
+   *  has someone at a time (their day: the cast of a fixed event), and times in the game's words. */
+  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined): Pick<GateInput, 'toldWith' | 'held' | 'when' | 'proposedBefore'> {
+    const days = this.days, origin = this.campaign()?.binding.originDate || null;
+    return {
+      toldWith: userEntry?.scene?.with || [],
+      proposedBefore: proposedBefore || [],
+      held: days ? (who, from, to) => days.held({ world: index.pack, _state: index.state, _index: index }, index, who, from, to) : undefined,
+      when: (t) => formatTick(t, origin),
+    };
+  }
+
   /** A clock entry read: time moves to the time asked for, or to the first thing the world has for a player
    *  character before it (advance.ts); the original events whose window closes by then are settled away from the
    *  player, as in any stretch of time a reply crosses. */
@@ -1342,7 +1356,10 @@ export class CanonEngine {
         signal, operationId: 'advance', facts: this.recentSituation(index), log: (l) => this.debugLog('task', l),
       });
       for (const r of adj.records) r.triggerCommitId = commitId;
-      interp.records.push(...adj.records, this.timeAdvance({ lo: to, hi: to, precision: 'minute' }, commitId));
+      // an arrangement with a player character whose time ran out on the way: they waited, nobody came
+      const missed = missedRecords(new GameIndex(pack, this.overlay(state, adj.records)), from, to, (t) => formatTick(t, this.campaign()?.binding.originDate || null));
+      for (const r of missed) r.triggerCommitId = commitId;
+      interp.records.push(...adj.records, ...missed, this.timeAdvance({ lo: to, hi: to, precision: 'minute' }, commitId));
       interp.offscreenBasis = adj.basis;
       for (const x of await this.relationRecords(state, interp.records, signal, 'advance')) { x.triggerCommitId = commitId; interp.records.push(x); }
       interp.advance = { asked, reached: to, ...(stop ? { stopped: stop } : {}) };
@@ -1651,7 +1668,7 @@ export class CanonEngine {
       ...(gate.present.length ? { present: gate.present } : {}),
       ...(gate.places.length ? { places: gate.places } : {}),
       ...this.sceneGroupsOf(index, userEntry, review.evaluation.scene_groups || []),
-      ...(gate.asks.length ? { asks: gate.asks } : {}),
+      ...(gate.asks.length ? { asks: gate.asks } : {}), ...(gate.arranged.length ? { arranged: gate.arranged } : {}), ...(gate.proposed.length ? { proposed: gate.proposed } : {}),
       offscreenBasis: [], warnings: gate.warnings.slice(0, 20), manifestId: review.manifest?.manifestId,
     };
   }
@@ -1690,6 +1707,8 @@ export class CanonEngine {
     fences?: Fences; attempt?: number; expectedEnd?: number;
     /** The story time the player's message jumps to (this turn), when known. */
     jumpTo?: number | null;
+    /** 约定: what was proposed for a later time before this reply and not yet answered (the reply before it). */
+    proposed?: Proposal[];
     /** The world reaction offered to the GM this turn (narrative integration). */
     offered?: Opportunity | null;
     /** The contacts this reply must make (the player's own position binds them to the matter). */
@@ -1788,6 +1807,7 @@ export class CanonEngine {
       player_entity: prof ? { id: prof.profile.playerId, name: prof.profile.personaName } : null,
       ...this.manyPcs(index, a.userEntry),
       grudges_now: grudgesForReview(index),
+      ...(a.leapTo ? {} : { arrangements_now: arrangementsForReview(index, uniq([...index.playerIds, ...a.sceneSeeds, ...retrieval.entities.keys()]), (t) => formatTick(t, this.campaign()?.binding.originDate || null)) }),
       engagement: decisions,
       ...(a.required?.length ? { required_contacts: a.required.map((o) => ({ opportunity_id: o.id, scope_kind: o.scopeKind, scope_ref: o.scopeRef, about: o.scopeLabel, actors: o.actors, kind: o.kind, contact: o.contact, ...(o.forPlayer ? { reaches: index.entityName(o.forPlayer) } : {}) })) } : {}),
       offered_contact: a.offered ? { ...(a.offered.forPlayer ? { reaches: index.entityName(a.offered.forPlayer) } : {}), opportunity_id: a.offered.id, scope_kind: a.offered.scopeKind, scope_ref: a.offered.scopeRef, about: a.offered.scopeLabel, actors: a.offered.actors, kind: a.offered.kind, contact: a.offered.contact, direct_impact: a.offered.directImpact, cleared_by_engine: true } : null,
@@ -1801,8 +1821,21 @@ export class CanonEngine {
       ...(a.ruling ? { fight_ruling: rulingForReview(index, a.ruling) } : {}),
       ...(a.chance?.length ? { chance_events_with_companion: a.chance.map((x) => ({ event_id: x.eventId, title: x.title, comes_to: x.who, ...(x.loose ? { by: formatTick(x.lo) } : { starts: formatTick(x.lo) }), what: (pack.events.get(x.eventId)?.summary || '').slice(0, 400) })) } : {}),
     };
+    // 约定: what was proposed before this reply and not answered yet is asked about beside the review, by its own
+    // request (the review reads what this reply itself proposes)
+    const openProposals = a.leapTo ? [] : a.proposed || [];
+    const answering = openProposals.length ? callStructured<{ answers: { id: string; answer: 'yes' | 'no' | 'open'; quote?: string | null; at?: { day: number; minute: number } | null }[] }>(this.host.model, 'proposal_answer', PROMPTS.proposal_answer,
+      { open: proposalsForReview(index, openProposals, (t) => formatTick(t, this.campaign()?.binding.originDate || null)), player_message: a.userEntry ? this.ooc(a.userEntry.text).story : '', reply: a.text, current_time: evalInput.current_time },
+      { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog('task', l), maxTokens: 800 }).catch((e) => { if (a.signal?.aborted) throw e; this.host.log('warn', `proposal_answer failed: ${(e as Error).message}`); return null; }) : null;
     const evaluation = await this.withTimeout(callStructured<EvalOutput>(this.host.model, 'evaluate', evalPrompt, evalInput,
       { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(a.text) }), this.settings.taskTimeoutMs * 4, a.signal);
+    const answers = answering ? await this.withTimeout(answering, this.settings.taskTimeoutMs, a.signal) : null;
+    if (answers) {
+      const refs = new Set(openProposals.map((p) => p.ref));
+      // (the review does not answer for what was open: only this request does)
+      evaluation.arrangements = [...(evaluation.arrangements || []).filter((x) => !x.id || !refs.has(String(x.id))),
+        ...answers.answers.filter((x) => refs.has(x.id) && x.answer !== 'open').map((x) => ({ id: x.id, status: 'made' as const, answer: x.answer, quote: x.quote || '', ...(x.at ? { at: x.at } : {}) }))];
+    }
     // how long each fact the reply sets holds: a result of a canon event it shows that is that event's own effect holds
     // as the pack says (nothing asked); the rest as the analysis gave it, else asked of it again (src/core/runtime/ends.ts)
     for (const t of evaluation.transitions) {
@@ -1844,7 +1877,9 @@ export class CanonEngine {
         // the reply's text runs past something the world has for a player character: time will stop there when the
         // host moves it, and the text would have told a stretch that did not pass
         const stop = firstStop(index, tick, reached);
-        if (stop) passesOver = `The reply passes over ${formatTick(stop.at)} ("${quote.slice(0, 200)}"), and it cannot: at that time something reaches the player character, which this reply does not tell. End the reply before that time, in the present of the scene; do not say what is coming.`;
+        if (stop) passesOver = stop.why === 'coming' && !stop.hostile && stop.by.length
+          ? `The reply passes over ${formatTick(stop.at)} ("${quote.slice(0, 200)}"), and it cannot: for that time it is arranged that ${stop.what}, which this reply does not tell. End the reply before that time, in the present of the scene.`
+          : `The reply passes over ${formatTick(stop.at)} ("${quote.slice(0, 200)}"), and it cannot: at that time something reaches the player character, which this reply does not tell. End the reply before that time, in the present of the scene; do not say what is coming.`;
       } else if (meant > tick) timeAsk = { time: meant, quote: said?.intents?.find((x) => x.summary.startsWith('[time_proposal]'))?.quote || this.ooc(a.userEntry?.text).story.slice(0, 200), by: 'player' };
       evaluation.scene_end = null;
     }
@@ -1853,10 +1888,12 @@ export class CanonEngine {
       evaluation, retrieval, claims, plan: a.plan, clockTick: tick, stagedHard: a.stagedHard || new Map(), mode: a.mode, forced: a.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: eng.binding(tick).length + eng.answers(tick).length, hasOoc: this.ooc(a.userEntry?.text).ooc.length > 0,
       playerId: prof?.profile.playerId || null, playerIds: index.playerIds, personaName: prof?.profile.personaName, offered: a.offered || null, required: a.required || [], chanceCompanions: a.chance || [], chanceBlocking: (a.attempt ?? 0) === 0, leap: !!a.leapTo,
       combat: combatReview(pack, { leap: !!a.leapTo, draft: a.mode === 'draft', ruling: a.ruling ?? null, failed: !!a.combatFailed }),
-      hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept,
+      hostility: { due: a.mode === 'draft' ? a.hostile ?? null : null, playerId: prof?.profile.playerId || null, playerIds: index.playerIds }, names, accept: !!a.accept, ...this.arrangeInput(index, a.userEntry, a.proposed),
       owned: this.owned(), attempts: !this.campaign()?.godMode, asserted, keptThings, framing: a.mode === 'draft' ? this.framing : [],
     });
     gate.warnings.push(...told.warnings);
+    // what someone undertakes for a later time, or an arrangement moved: the host may know why it cannot be
+    for (const x of gate.arranged) if (x.status !== 'called_off') gate.asks.push({ arrange: x, by: 'reply' });
     gate.timeBound = this.settings.hostClock ? null : settled.bound;
     if (timeAsk) gate.asks.push(timeAsk);
     // The host told who is with the player character: whom the reply's text brings to them, and whom it has leave,
@@ -2251,6 +2288,7 @@ export class CanonEngine {
           presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) + this.speaksForNote(rIndex, userEntry) : undefined,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : undefined,
           present: scene.present || (horaeSceneIds.length ? horaeSceneIds : undefined),
+          arranged: !leapTo ? arrangedSection(rIndex, uniq([...(scene.present || []), ...sceneSeeds]), jumpTo ?? cp, c.binding.originDate) || undefined : undefined,
           days: this.days && !leapTo ? daysSection(this.days, { world: rIndex.pack, _state: rIndex.state, _index: rIndex }, rIndex, scene.present || [], uniq([...sceneSeeds, ...(userEntry ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : [])]), c.binding.originDate) || undefined : undefined,
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
           // (a message that moves the scene leaves the last scene's people and places behind)
@@ -2366,7 +2404,7 @@ export class CanonEngine {
             candidate = fixed.text;
           }
           void readReply(candidate);
-          let review = await this.reviewCandidate({ text: candidate, index: rIndex, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, settingCarried, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
+          let review = await this.reviewCandidate({ text: candidate, index: rIndex, proposed: prevGmInterp?.proposed, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, settingCarried, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: lp?.notes || [], stagedHard: lp?.stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
           this.checkFences(fences, excludeLast);
           // Interval adjudication for the proposed advance. The review that sees the staged results may place the
           // reply's end later: then the events whose windows close in the extra time are settled too (live finding:
@@ -2390,13 +2428,13 @@ export class CanonEngine {
             // The evaluator must see staged offscreen history: review again with it (not a repair).
             const stagedIndex = new GameIndex(pack, this.overlay(rIndex.state, adj.records.filter((r) => r.storyTime.lo <= end.lo)));
             const stagedHard = new Map([...(lp?.stagedHard || []), ...adj.stagedHard]);
-            review = await this.reviewCandidate({ text: candidate, index: stagedIndex, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, settingCarried, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: [...(lp?.notes || []), ...adj.notes], stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
+            review = await this.reviewCandidate({ text: candidate, index: stagedIndex, proposed: prevGmInterp?.proposed, userEntry: lastIsUser || op !== 'continue' ? userEntry : null, operationId, signal: abort.signal, settingCarried, mode: 'draft', plan, forced: planInfo.forced, sceneSeeds, reevalReasons: null, stagedNotes: [...(lp?.notes || []), ...adj.notes], stagedHard, fences, attempt, offered, required, jumpTo, chance, leapTo, ruling, combatFailed, hostile, accept: !!turn?.accept });
             // Gate HARD crossing with staged offscreen occurrences against the committed clock
             review.gate = runGate({
               pack, index: stagedIndex, text: candidate, userText: userEntry?.text || '', userSource: userEntry ? { messageId: userEntry.messageId, contentHash: userEntry.contentHash } : null,
               evaluation: review.evaluation, retrieval: review.retrieval, claims: review.claims, plan, clockTick: clock, stagedHard, mode: 'draft', forced: planInfo.forced, voice: playerVoice(this.settings.playerVoice), bindingDecisions: (() => { const e = engagementView(stagedIndex.state, pack), t = stagedIndex.state.clock.lo; return e.binding(t).length + e.answers(t).length; })(), hasOoc: this.ooc(userEntry?.text).ooc.length > 0, playerId: prof?.profile.playerId || null, personaName: prof?.profile.personaName, offered, required, chanceCompanions: chance, chanceBlocking: attempt === 0, leap: !!leapTo,
               combat: combatReview(pack, { leap: !!leapTo, draft: true, ruling, failed: combatFailed }),
-              hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds }, playerIds: stagedIndex.playerIds, names: review.names, accept: !!turn?.accept,
+              hostility: { due: hostile, playerId: prof?.profile.playerId || null, playerIds: stagedIndex.playerIds }, playerIds: stagedIndex.playerIds, names: review.names, accept: !!turn?.accept, ...this.arrangeInput(stagedIndex, userEntry, prevGmInterp?.proposed),
               owned: this.owned(), attempts: !c.godMode, asserted: this.assertedIn(lastIsUser || op !== 'continue' ? userEntry : null), keptThings: this.keptThingsIn(stagedIndex, candidate, lastIsUser || op !== 'continue' ? userEntry : null), framing: this.framing,
             });
             this.checkFences(fences, excludeLast);
@@ -2411,7 +2449,8 @@ export class CanonEngine {
             shown.forEach((a, k) => {
               if (!rulings[k] || rulings[k].ok !== false) return;
               const why = String(rulings[k].why || 'it is not possible as things stand').slice(0, 300);
-              violations.push('to' in a ? `The reply takes the player character to ${rIndex.entityName(a.to[0])}, and it cannot: ${why}. The player character is still ${scene.places.length ? `at ${rIndex.entityName(scene.places[0])}` : 'where the scene is'} when this reply ends: they may set out, and the reply ends there.`
+              violations.push('arrange' in a ? `${a.arrange.by.map((p) => rIndex.entityName(p)).join(', ')} undertake${a.arrange.by.length > 1 ? '' : 's'} this for ${formatTick(a.arrange.comes, c.binding.originDate || null)} ("${a.arrange.quote.slice(0, 200)}"), and cannot: ${why}. In this reply they do not agree to it: they say what stands in the way, or offer something else.`
+                : 'to' in a ? `The reply takes the player character to ${rIndex.entityName(a.to[0])}, and it cannot: ${why}. The player character is still ${scene.places.length ? `at ${rIndex.entityName(scene.places[0])}` : 'where the scene is'} when this reply ends: they may set out, and the reply ends there.`
                 : 'who' in a ? (a.here ? `The reply brings ${rIndex.entityName(a.who)} to the player character, and it cannot: ${why}. ${rIndex.entityName(a.who)} does not come into this reply.` : `The reply has ${rIndex.entityName(a.who)} leave the player character, and it cannot: ${why}. ${rIndex.entityName(a.who)} stays where the scene is.`)
                 : 'time' in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.`
                 : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
@@ -4070,6 +4109,27 @@ export class CanonEngine {
     c.configRevisions.push({ at: this.host.now(), summary: rec.summary });
     await this.host.save();
     await this.reconcile('hostility_edited');
+    return true;
+  }
+
+  /** 约定: what people have undertaken for a later time and stands now (arrangements/panel.ts). */
+  arrangementsView(): ArrangementsViewData | null {
+    if (!this.campaign() || !this.current) return null;
+    return arrangementsView(this.current.index, this.campaign()!.binding.originDate);
+  }
+
+  /** 约定 from the panel: this arrangement no longer stands; a record like any other. False: nothing by that id. */
+  async endArrangement(id: string): Promise<boolean> {
+    if (this.opActive) throw new EngineError('incompatible_adapter', 'CanonEngine is working on a reply; try again when it is done.');
+    const c = this.campaign();
+    if (!c || !this.current) return false;
+    const rec = arrangementPanelRecord(this.current.index, id, this.current.replay.state.clock.lo);
+    if (!rec) return false;
+    const last = this.host.readTranscript().filter((e) => e.role !== 'system').slice(-1)[0];
+    c.manualRecords = [...(c.manualRecords || []), { afterMessageId: last ? last.messageId : null, record: rec, at: this.host.now() }];
+    c.configRevisions.push({ at: this.host.now(), summary: rec.summary });
+    await this.host.save();
+    await this.reconcile('arrangement_edited');
     return true;
   }
 

@@ -17,8 +17,9 @@ import { EngineError } from './util';
 /** A stretch of someone's day (ticks: from, up to and not including to) and what they could do in it. */
 export interface Stretch<O extends DrawOption = DrawOption> { id: string; from: number; to: number; options: O[] }
 /** A time someone is spoken for: from when to when, what for, where (null: not said), and when it was made (what was
- *  not made yet when a free part of the day began did not shorten it; left out: known from the start). */
-export interface Commitment { id: string; from: number; to: number; what: string; place: string | null; made?: number }
+ *  not made yet when a free part of the day began did not shorten it; left out: known from the start). firm: it holds
+ *  over the others where they overlap (something that cannot be otherwise; of the rest, the one that began first). */
+export interface Commitment { id: string; from: number; to: number; what: string; place: string | null; made?: number; firm?: boolean }
 /** Where someone is and what they are about at a time. from, to: the span this holds for. by: a draw among the
  *  options of the stretch, a commitment, or none (no stretch covers the time, nothing was open, or they are dead).
  *  doing / path: the options drawn, first to last. place: the place of the last drawn option that has one, or the
@@ -98,8 +99,12 @@ export const arrange = {
     const endOf = (t: number) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t;
     const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))]
       .sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    const on = all.find((c) => c.from <= at && at < c.to);
-    if (on) return { who, at, from: on.from, to: on.to, by: 'commitment', stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
+    const covering = all.filter((c) => c.from <= at && at < c.to);
+    const on = covering.find((c) => c.firm) ?? covering[0];
+    // (it holds until its end, or until a firm one takes them from it)
+    const cut = on && !on.firm ? Math.min(on.to, ...all.filter((c) => c.firm && c.from > at).map((c) => c.from)) : on?.to;
+    const since = on && !on.firm ? Math.max(on.from, ...all.filter((c) => c.firm && c.to <= at && c.to > on.from).map((c) => c.to)) : on?.from;
+    if (on) return { who, at, from: since!, to: cut!, by: 'commitment', stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
     if (!S) {
       const before = Math.max(-Infinity, ...stretches.filter((x) => x.to <= at).map((x) => x.to), ...all.filter((c) => c.to <= at).map((c) => c.to));
       const after = Math.min(Infinity, ...stretches.filter((x) => x.from > at).map((x) => x.from), ...all.filter((c) => c.from > at).map((c) => c.from));

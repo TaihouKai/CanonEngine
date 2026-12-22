@@ -26,17 +26,18 @@ import settingHolderSchema from '../../../schemas/runtime/setting-holder.schema.
 import settingMeantSchema from '../../../schemas/runtime/setting-meant.schema.json';
 import addressUsesSchema from '../../../schemas/runtime/address-uses.schema.json';
 import addressSaidSchema from '../../../schemas/runtime/address-said.schema.json';
+import proposalAnswerSchema from '../../../schemas/runtime/proposal-answer.schema.json';
 import personaAbilitiesSchema from '../../../schemas/runtime/persona-abilities.schema.json';
 import worldChangesSchema from '../../../schemas/runtime/world-changes.schema.json';
 import worldConfirmSchema from '../../../schemas/runtime/world-confirm.schema.json';
 import copilotSchema from '../../../schemas/runtime/copilot.schema.json';
 
 const TASK_SCHEMAS: Record<string, Record<string, any>> = {
-  extract_user: extractUserSchema, discover: discoverSchema, evaluate: evaluateSchema, adjudicate: adjudicateSchema, impact: impactSchema, plan: planSchema, digest: digestSchema, profile: profileSchema, integrate: integrateSchema, foreknow: foreknowSchema, leap: leapSchema, world_check: worldCheckSchema, mind: mindSchema, affiliations: affiliationsSchema, ends: endsSchema, relate: relateSchema, combat: combatSchema, combat_fill: combatFillSchema, combat_who: combatWhoSchema, setting_touch: settingTouchSchema, setting_holder: settingHolderSchema, setting_meant: settingMeantSchema, address_uses: addressUsesSchema, address_said: addressSaidSchema, persona_abilities: personaAbilitiesSchema, world_changes: worldChangesSchema, world_confirm: worldConfirmSchema, copilot: copilotSchema,
+  extract_user: extractUserSchema, discover: discoverSchema, evaluate: evaluateSchema, adjudicate: adjudicateSchema, impact: impactSchema, plan: planSchema, digest: digestSchema, profile: profileSchema, integrate: integrateSchema, foreknow: foreknowSchema, leap: leapSchema, world_check: worldCheckSchema, mind: mindSchema, affiliations: affiliationsSchema, ends: endsSchema, relate: relateSchema, combat: combatSchema, combat_fill: combatFillSchema, combat_who: combatWhoSchema, setting_touch: settingTouchSchema, setting_holder: settingHolderSchema, setting_meant: settingMeantSchema, address_uses: addressUsesSchema, address_said: addressSaidSchema, proposal_answer: proposalAnswerSchema, persona_abilities: personaAbilitiesSchema, world_changes: worldChangesSchema, world_confirm: worldConfirmSchema, copilot: copilotSchema,
 };
 import { EngineError, extractJson } from '../kernel';
 
-export type TaskName = 'extract_user' | 'discover' | 'evaluate' | 'adjudicate' | 'impact' | 'plan' | 'digest' | 'profile' | 'integrate' | 'foreknow' | 'leap' | 'world_check' | 'mind' | 'affiliations' | 'ends' | 'relate' | 'combat' | 'combat_fill' | 'combat_who' | 'setting_touch' | 'setting_holder' | 'setting_meant' | 'address_uses' | 'address_said' | 'persona_abilities' | 'world_changes' | 'world_confirm' | 'copilot';
+export type TaskName = 'extract_user' | 'discover' | 'evaluate' | 'adjudicate' | 'impact' | 'plan' | 'digest' | 'profile' | 'integrate' | 'foreknow' | 'leap' | 'world_check' | 'mind' | 'affiliations' | 'ends' | 'relate' | 'combat' | 'combat_fill' | 'combat_who' | 'setting_touch' | 'setting_holder' | 'setting_meant' | 'address_uses' | 'address_said' | 'proposal_answer' | 'persona_abilities' | 'world_changes' | 'world_confirm' | 'copilot';
 
 export interface ChatMsg { role: 'system' | 'user' | 'assistant'; content: string }
 
@@ -121,6 +122,7 @@ const validators: Record<TaskName, ((d: unknown) => boolean) & { errors?: { inst
   setting_meant: V.setting_meant,
   address_uses: V.address_uses,
   address_said: V.address_said,
+  proposal_answer: V.proposal_answer,
   persona_abilities: V.persona_abilities,
   world_changes: V.world_changes,
   world_confirm: V.world_confirm,

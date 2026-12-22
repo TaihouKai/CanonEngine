@@ -12,6 +12,7 @@ import type { GameIndex } from '../game/game-index';
 import { type Change, type TimeEvidence } from '../kernel';
 import { gateCombat, holderOf, type CombatEvalOut, type CombatReview } from '../combat';
 import { gateHostility, type HostilityEvalOut, type HostilityReview } from '../hostility';
+import { gateArrangements, type Arranged, type ArrangementsEvalOut, type Proposal } from '../arrangements';
 import { isDue, keptAlive, nearHard, pendingHard, type Kept } from '../game/schedule';
 import type { ClaimInput, Retrieval } from './context';
 import { withUntil } from './ends';
@@ -19,7 +20,7 @@ import { opportunityBy, reached } from './integration';
 import { voiceAllows, type PlayerVoice } from './voice';
 import type { CoverageEntry, Opportunity, PlanRevision, PlayerAction, RecordDraft, StateClaim } from './types';
 
-export interface EvalOutput extends CombatEvalOut, HostilityEvalOut {
+export interface EvalOutput extends CombatEvalOut, HostilityEvalOut, ArrangementsEvalOut {
   decision: 'retain' | 'repair' | 'conflict';
   scene_end: { lo: { day: number; minute: number }; hi: { day: number; minute: number }; precision: StoryTime['precision'] } | null;
   flashback?: boolean;
@@ -130,6 +131,14 @@ export interface GateInput {
   combat?: CombatReview | null;
   /** 主动敌对: what was due in this reply (hostility/review.ts). */
   hostility?: HostilityReview | null;
+  /** 约定 (arrangements/review.ts): who is with the player character as the host told the reply began; and what
+   *  cannot be otherwise that has someone within a time (a game whose people have days: the cast of a fixed event). */
+  toldWith?: readonly Id[];
+  /** what was proposed for a later time before this reply and not yet answered */
+  proposedBefore?: readonly Proposal[];
+  held?: (who: Id, from: number, to: number) => { what: string; from: number; to: number } | null;
+  /** times in words, as the game shows them */
+  when?: (tick: number) => string;
   /** 称呼 the reading of this reply found (discovery: references with one candidate), whom its words mean. */
   names?: NameBinding[];
   /** The facts the host decides (EngineSettings.hostOwns: predicate ids): a change of one the reply shows is not
@@ -176,6 +185,10 @@ export interface GateResult {
   waived?: string[];
   /** Changes the reply shows of facts the host decides (GateInput.owned), in the order found. */
   asks: Ask[];
+  /** 约定: what this reply did to the arrangements (made, moved, called off). */
+  arranged: Arranged[];
+  /** 约定: what is proposed for a later time and not yet answered, after this reply. */
+  proposed: Proposal[];
 }
 
 /** Something the host decides, as a reply shows it coming about. change: a fact (EngineSettings.hostOwns), as an
@@ -187,8 +200,11 @@ export interface GateResult {
  *  The scene, when the host told it with the message (say's scene). Told who is with the player character: someone
  *  the reply's text brings to them (here: true) or has leave them (here: false), one ask a person. Told where: the
  *  place the reply's text takes the player character to (to: where they are when it ends, the most specific place
- *  first, then the places it lies in). */
-export type Ask = { change: Change; quote: string; in?: string } | { time: number; quote: string; by: 'reply' | 'player' } | { who: Id; here: boolean; by: 'reply' } | { to: Id[]; by: 'reply' };
+ *  first, then the places it lies in).
+ *  What someone of the world undertakes for a later time in the reply, or an arrangement that stands moved (arrange:
+ *  as it would stand; arrangements/review.ts): the host may know why it cannot be (a way that is shut, a rule of its
+ *  world). */
+export type Ask = { change: Change; quote: string; in?: string } | { time: number; quote: string; by: 'reply' | 'player' } | { who: Id; here: boolean; by: 'reply' } | { to: Id[]; by: 'reply' } | { arrange: Arranged; by: 'reply' };
 const askChange = (d: FactDelta): Change => (d.op === 'set' ? { entity: d.entity_id, predicate: d.predicate, set: d.value } : d.op === 'unset' ? { entity: d.entity_id, predicate: d.predicate, clear: true }
   : d.op === 'add' ? { entity: d.entity_id, predicate: d.predicate, add: d.value as Id[] } : { entity: d.entity_id, predicate: d.predicate, drop: d.value as Id[] });
 
@@ -898,6 +914,22 @@ export function runGate(g: GateInput): GateResult {
   }
   const sceneEntities = uniq((ev.scene_entities || []).map(resolveId).filter(Boolean) as Id[]);
   const present = uniq((ev.present || []).map((x) => resolveId(String(x || '').trim())).filter((x): x is Id => !!x && (index.entityExists(x) ? index.entityKind(x) === 'person' : runtimeEntities.some((r) => r.id === x && r.kind === 'person'))));
+  // ---- 约定: what someone undertakes for a later time, and what becomes of one that stands (arrangements/review.ts) ----
+  const arranged: Arranged[] = [];
+  let proposed: Proposal[] = [...(g.proposedBefore || [])];
+  if (!g.leap && !flashback) {
+    // who is with the player character: the reviewer's list of who is there as the reply ends, who the host said was
+    // there as it began, and whoever acts in what this reply shows happening (a reviewer that leaves the list out
+    // must not turn a meeting that took place into one that was missed)
+    const acting = records.flatMap((r) => r.occurrences || []).filter((o) => (o.origin === 'gm' || o.origin === 'player') && !o.undated && o.time.hi >= g.clockTick).flatMap((o) => o.actors);
+    const ar = gateArrangements(ev, { index, text, userText: g.userText || '', resolve: (x) => relationRef(String(x)), isPerson, isPlace: (x) => (index.entityExists(x) ? index.entityKind(x) === 'place' : runtimeEntities.some((r) => r.id === x && r.kind === 'place')),
+      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), held: g.held, draft: g.mode === 'draft', open: g.proposedBefore });
+    records.push(...ar.records);
+    violations.push(...ar.violations);
+    warnings.push(...ar.warnings);
+    arranged.push(...ar.arranged);
+    proposed = ar.proposed;
+  }
   const isPlace = (x: Id) => (index.entityExists(x) ? index.entityKind(x) === 'place' : runtimeEntities.some((r) => r.id === x && r.kind === 'place'));
   const places = uniq((ev.player_places || []).map((x) => resolveId(String(x || '').trim())).filter((x): x is Id => !!x && isPlace(x))).slice(0, 4);
   // live: 佐天 walked with the player from 08:35 to 09:20 and the reply went past 索绮特's 09:00 chance encounter
@@ -996,7 +1028,7 @@ export function runGate(g: GateInput): GateResult {
     for (const o of r.occurrences || []) o.outcome = o.outcome.filter(stays);
   }
   const held = uniq(violations);
-  return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities, asks };
+  return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities, asks, arranged, proposed };
 }
 
 /** A frame named by a model: its id, MAIN_FRAME, or its name (also the main frame's name); null for anything else. */

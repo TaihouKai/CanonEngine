@@ -411,10 +411,13 @@ var CanonKernel = (() => {
     return String(s ?? "").replace(/\s+/g, " ").trim();
   }
   function quoteInText(quote, text) {
-    const q = normalizeText(quote).toLowerCase();
-    if (q.length < 2) return false;
+    const whole = normalizeText(quote).toLowerCase();
+    if (whole.length < 2) return false;
     const t = normalizeText(text).toLowerCase();
-    if (t.includes(q)) return true;
+    if (t.includes(whole)) return true;
+    const q = whole.replace(/^["“”„‟'‘’「」『』«»\s]+|["“”„‟'‘’「」『』«»\s]+$/g, "");
+    if (q.length < 2) return false;
+    if (q !== whole && t.includes(q)) return true;
     const parts = q.split(/\s*(?:…+|\.{3,}|。{3,})\s*/).filter(Boolean);
     if (parts.length < 2 || parts.some((p) => p.length < 2)) return false;
     let at = 0;
@@ -11577,8 +11580,11 @@ ${MEANT_TASK}`) };
       const S = stretches.find((x) => x.from <= at && at < x.to) ?? null;
       const endOf = (t) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t;
       const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-      const on = all.find((c) => c.from <= at && at < c.to);
-      if (on) return { who, at, from: on.from, to: on.to, by: "commitment", stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
+      const covering = all.filter((c) => c.from <= at && at < c.to);
+      const on = covering.find((c) => c.firm) ?? covering[0];
+      const cut = on && !on.firm ? Math.min(on.to, ...all.filter((c) => c.firm && c.from > at).map((c) => c.from)) : on?.to;
+      const since = on && !on.firm ? Math.max(on.from, ...all.filter((c) => c.firm && c.to <= at && c.to > on.from).map((c) => c.to)) : on?.from;
+      if (on) return { who, at, from: since, to: cut, by: "commitment", stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
       if (!S) {
         const before = Math.max(-Infinity, ...stretches.filter((x) => x.to <= at).map((x) => x.to), ...all.filter((c) => c.to <= at).map((c) => c.to));
         const after = Math.min(Infinity, ...stretches.filter((x) => x.from > at).map((x) => x.from), ...all.filter((c) => c.from > at).map((c) => c.from));

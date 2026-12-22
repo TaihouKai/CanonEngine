@@ -62,6 +62,7 @@ function defaultTask(task, input) {
     case 'setting_meant': return { meant: false };
     case 'address_uses': return { uses: [] };
     case 'address_said': return { said: [] };
+    case 'proposal_answer': return { answers: [] };
     case 'persona_abilities': return { abilities: [], setting: [] };
     case 'world_changes': return { world_changes: [] };
     case 'copilot': return { diagnosis: 'scripted', statement: '', corrections: [], accept_as_is: false };

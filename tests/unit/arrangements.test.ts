@@ -1,0 +1,376 @@
+// AN: 约定 — what someone of the world undertakes for a later time in a reply (src/core/arrangements): read by the
+// reviewer, taken by code as a consequence of the ledger, kept to by the days of the world's people; refused, moved,
+// called off; whether one with the player character took place decided by code. On the invented school of
+// examples/runtime-host (lessons end at 16:00, boarders are in by 19:00; the Lantern Night is Friday 18:00).
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT } from './helpers';
+import { ScriptedModel, at, makeEngine, tick } from './fake';
+import { demoRaw } from './helpers';
+import { createGame, type Arranged, type DayOf, type DrawOption, type GameOptions, type Stretch } from '../../src/core/runtime/api';
+
+const PACK = readFileSync(join(ROOT, 'examples/runtime-host/linden-hall.canon.json'), 'utf8');
+const ME = { name: 'Yui Hara', description: 'A second-year boarder at Linden Hall, new this term; shares a room with Sora Minami.' };
+type Opt = DrawOption & { place?: string; text?: string; options?: Opt[] };
+const STUDENTS = ['sora', 'rei'];
+const H = 60;
+/** every student would go far (the old mill, two hours and a half) whenever there is time for it */
+const student = (_who: string, d: DayOf): Stretch<Opt>[] => [
+  { id: 'lessons', from: d.from + 8 * H, to: d.from + 16 * H, options: [{ id: 'class', place: 'school', text: 'in lessons' }] },
+  { id: 'afternoon', from: d.from + 16 * H, to: d.from + 19 * H, options: [
+    { id: 'stay', weight: 1, options: [{ id: 'study', takes: 30, place: 'school', text: 'studying in the library' }, { id: 'room', takes: 10, place: 'dorm', text: 'in her room' }] },
+    { id: 'far', weight: 100000, takes: 150, place: 'old-mill', text: 'out at the old mill' },
+  ] },
+  { id: 'night', from: d.from + 19 * H, to: d.from + 32 * H, options: [{ id: 'in', place: 'dorm', text: 'in the boarding house' }] },
+];
+const staff = (who: string, d: DayOf): Stretch<Opt>[] => [{ id: 'duty', from: d.from + 7 * H, to: d.from + 22 * H, options: [{ id: 'post', place: who === 'tobe' ? 'school' : 'dorm' }] }];
+const DAYS = { people: [...STUDENTS, 'arai', 'tobe'], of: (who: string, d: DayOf) => (STUDENTS.includes(who) ? student(who, d) : staff(who, d)) };
+
+function game(o: Partial<GameOptions> = {}) {
+  const model = new ScriptedModel();
+  const saves: string[] = [];
+  const g = createGame({ complete: (messages, c) => (c.story ? model.generateDraft({ messages } as any) : model.runTask(c.task!, messages)), onSave: (s) => { saves.push(s); }, questionTimeoutMs: 5000, replyTimeoutMs: 5000, days: DAYS, ...o });
+  return { g, model, saves };
+}
+async function begun(o: Partial<GameOptions> = {}, startAt = tick(2, 9, 0)) {
+  const x = game(o);
+  await x.g.start(PACK, { at: startAt, players: [ME], seed: 'seed-1' });
+  x.model.calls.length = 0;
+  return x;
+}
+const T = (t: number) => ({ day: Math.floor(t / 1440), minute: t % 1440 });
+const drafts = (x: Awaited<ReturnType<typeof begun>>) => x.model.calls.filter((c) => c.task === 'draft').map((c) => JSON.stringify(c.input));
+const SCENE = { place: 'school', with: ['sora'] };
+const YES = '[yes] Sora thinks it over. "All right. Five o\'clock, in the hall. I will be there."';
+/** the reviewer's reading of YES */
+const meet = (me: string, at = tick(2, 17, 0), until: number | null = tick(2, 17, 45)) => ({ arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['sora'], with: [me], what: 'Sora meets Yui in the assembly hall', place: 'hall', at: T(at), until: until === null ? null : T(until), quote: 'Five o\'clock, in the hall. I will be there.' }], present: ['sora'] });
+/** Sora agrees to meet in the hall at five on Wednesday */
+async function agreed(o: Partial<GameOptions> = {}) {
+  const x = await begun(o);
+  const me = x.g.players()[0];
+  x.model.draft(YES);
+  x.model.on('evaluate', (i) => String(i.candidate).includes('[yes]'), meet(me));
+  const turn = await x.g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall at five.', scene: SCENE });
+  return { ...x, me, turn, id: turn.arranged[0]?.id };
+}
+const afternoon = (x: { g: ReturnType<typeof createGame> }, who: string, at = tick(2, 17, 10)) => x.g.whereabouts({ who, at });
+
+describe('约定: what people undertake for a later time', () => {
+  it('AN1 agreed in a reply: it is kept as said, that person\'s afternoon follows it and nobody else\'s; said again, it is still one', async () => {
+    const asked: any[] = [];
+    const x = await agreed({ rule: (asks) => { asked.push(...asks); return asks.map(() => ({ ok: true })); } });
+    expect(x.turn.arranged).toEqual([{ id: x.id, status: 'made', what: 'Sora meets Yui in the assembly hall', by: ['sora'], to: [x.me, 'hall'], place: 'hall', comes: tick(2, 17, 0), lapses: tick(2, 17, 45), quote: 'Five o\'clock, in the hall. I will be there.' }]);
+    // the program was asked before the reply was kept, and gets it back to carry out
+    expect(asked).toEqual([{ arrange: x.turn.arranged[0], by: 'reply' }]);
+    expect(x.turn.asks).toEqual([{ arrange: x.turn.arranged[0], by: 'reply' }]);
+    // her afternoon: free until five (too short now for the mill), in the hall for the meeting, then free again
+    expect(afternoon(x, 'sora', tick(2, 16, 20))).toMatchObject({ by: 'draw', from: tick(2, 16, 0), to: tick(2, 17, 0) });
+    expect(afternoon(x, 'sora', tick(2, 16, 20)).path).not.toEqual(['far']);
+    expect(afternoon(x, 'sora')).toMatchObject({ by: 'commitment', place: 'hall', from: tick(2, 17, 0), to: tick(2, 17, 45), commitment: { id: x.id, what: 'Sora meets Yui in the assembly hall' } });
+    expect(afternoon(x, 'sora', tick(2, 18, 0))).toMatchObject({ by: 'draw', from: tick(2, 17, 45), to: tick(2, 19, 0) });
+    // nobody else's day, and none of her other days, is touched
+    expect(afternoon(x, 'rei').path).toEqual(['far']);
+    expect(afternoon(x, 'sora', tick(3, 17, 10)).path).toEqual(['far']);
+    expect(x.g.present({ places: ['hall'], at: tick(2, 17, 10) }).map((w) => w.who)).toEqual(['sora']);
+    // the next reply: the GM is told what stands, the reviewer too; confirmed in other words, it is not made twice
+    x.model.draft('[again] "Five, in the hall," Sora says again. "I said I will be there."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[again]'), { ...meet(x.me), arrangements: [{ ...meet(x.me).arrangements[0], quote: 'I said I will be there.' }] });
+    const again = await x.g.say({ id: 'm2', text: 'I ask her whether she will really come.', scene: SCENE });
+    expect(again.arranged).toEqual([]);
+    expect(again.asks).toEqual([]);
+    expect(drafts(x)[1]).toContain('ARRANGED (what people have undertaken');
+    expect(drafts(x)[1]).toContain('- D2 17:00 (until D2 17:45): Sora meets Yui in the assembly hall — undertaken by Sora Minami, with Yui Hara, at the assembly hall.');
+    expect(x.model.calls.filter((c) => c.task === 'evaluate').at(-1)!.input.arrangements_now).toEqual([{ id: x.id, who: ['sora | Sora Minami'], what: 'Sora meets Yui in the assembly hall', at: 'D2 17:00', until: 'D2 17:45' }]);
+    // a save carries it
+    const y = game();
+    await y.g.resume(PACK, x.saves.at(-1)!);
+    expect(afternoon(y, 'sora')).toMatchObject({ by: 'commitment', place: 'hall' });
+  });
+
+  it('AN2 refused: by the person (nothing is read, nothing changes), or by the program (the reply is written again without it)', async () => {
+    const x = await begun();
+    const before = afternoon(x, 'sora').path;
+    x.model.draft('[no] Sora shakes her head. "Not today. I have things to do."');
+    const no = await x.g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall at five.', scene: SCENE });
+    expect(no.arranged).toEqual([]);
+    expect(afternoon(x, 'sora').path).toEqual(before);
+    // what the reviewer returns without the words for it in the reply, for a time that is past, or for the player
+    // character's own doing, is not taken
+    const me = x.g.players()[0];
+    x.model.draft('[odd] Sora shrugs. "We will see."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[odd]'), { arrangements: [
+      { ...meet(me).arrangements[0], quote: 'I will be there.' },
+      { ...meet(me).arrangements[0], quote: 'We will see.', at: T(tick(2, 8, 0)) },
+      { ...meet(me).arrangements[0], quote: 'We will see.', who: [me] },
+      { ...meet(me).arrangements[0], quote: 'We will see.', at: null },
+      { ...meet(me).arrangements[0], quote: 'We will see.', answer: 'open' },
+      { ...meet(me).arrangements[0], quote: 'We will see.', answer: undefined },
+    ] });
+    expect((await x.g.say({ id: 'm2', text: 'I ask again.', scene: SCENE })).arranged).toEqual([]);
+    expect(afternoon(x, 'sora').path).toEqual(before);
+
+    // the program knows why it cannot be: the reply is sent back with its reason
+    const z = await begun({ rule: (asks) => asks.map((a) => ('arrange' in a && a.arrange.place === 'hall' ? { ok: false, why: 'the assembly hall is locked this week' } : { ok: true })) });
+    const zme = z.g.players()[0];
+    z.model.draft(YES, '[other] Sora frowns. "The hall is locked this week. Ask me another day."');
+    z.model.on('evaluate', (i) => String(i.candidate).includes('[yes]'), meet(zme));
+    const turn = await z.g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall at five.', scene: SCENE });
+    expect(turn.reply).toContain('[other]');
+    expect(turn.arranged).toEqual([]);
+    expect(drafts(z)[1]).toContain('Sora Minami undertakes this for D2 17:00 (\\"Five o\'clock, in the hall. I will be there.\\"), and cannot: the assembly hall is locked this week.');
+    expect(afternoon(z, 'sora').path).toEqual(['far']);
+  });
+
+  it('AN3 moved by agreement, it is the same arrangement at its new time; called off, the afternoon is as it was before anything was agreed', async () => {
+    const plain = await begun();
+    const untouched = [tick(2, 16, 20), tick(2, 17, 10), tick(2, 18, 20)].map((t) => afternoon(plain, 'sora', t).path.join('/'));
+    const x = await agreed();
+    x.model.draft('[later] "Make it six instead," Sora says. "Six, in the hall."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[later]'), { arrangements: [{ id: x.id, status: 'changed', answer: 'yes', at: T(tick(2, 18, 0)), quote: 'Six, in the hall.' }], present: ['sora'] });
+    const moved = await x.g.say({ id: 'm2', text: 'I ask whether six would do.', scene: SCENE });
+    expect(moved.arranged).toEqual([{ id: x.id, status: 'changed', what: 'Sora meets Yui in the assembly hall', by: ['sora'], to: [x.me, 'hall'], place: 'hall', comes: tick(2, 18, 0), lapses: tick(2, 18, 45), quote: 'Six, in the hall.' }]);
+    expect(afternoon(x, 'sora', tick(2, 17, 10)).by).toBe('draw');
+    expect(afternoon(x, 'sora', tick(2, 18, 10))).toMatchObject({ by: 'commitment', place: 'hall', from: tick(2, 18, 0), to: tick(2, 18, 45) });
+    x.model.draft('[off] Sora sighs. "I cannot come after all. Forget it."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[off]'), { arrangements: [{ id: x.id, status: 'called_off', quote: 'I cannot come after all.' }], present: ['sora'] });
+    const off = await x.g.say({ id: 'm3', text: 'I tell her about the detention list.', scene: SCENE });
+    expect(off.arranged).toMatchObject([{ id: x.id, status: 'called_off' }]);
+    expect(off.asks).toEqual([]);
+    expect([tick(2, 16, 20), tick(2, 17, 10), tick(2, 18, 20)].map((t) => afternoon(x, 'sora', t).path.join('/'))).toEqual(untouched);
+    // time no longer stops for it
+    expect((await x.g.advance({ id: 'c1', to: tick(2, 18, 30) })).stopped).toBeUndefined();
+    expect(x.g.world()!._state.occurrences.size).toBe(plain.g.world()!._state.occurrences.size);
+  });
+
+  it('AN4 its time comes: time stops there; with its people together it takes place, and nothing is made of it afterwards', async () => {
+    const x = await agreed();
+    const stop = await x.g.advance({ id: 'c1', to: tick(2, 18, 30) });
+    expect(stop).toMatchObject({ reached: tick(2, 17, 0), stopped: { why: 'coming', id: x.id, what: 'Sora meets Yui in the assembly hall', by: ['sora'], to: [x.me, 'hall'] } });
+    expect(x.g.present({ places: ['hall'] }).map((w) => w.who)).toEqual(['sora']);
+    x.model.calls.length = 0;
+    x.model.draft('[there] Sora is already by the stage. "You came," she says.');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[there]'), { present: ['sora'] });
+    const there = await x.g.say({ id: 'm2', text: 'I walk up to her.', scene: { place: 'hall', with: ['sora'] } });
+    expect(there.arranged).toEqual([]);
+    expect(drafts(x)[0]).toContain('- NOW (until D2 17:45): Sora meets Yui in the assembly hall');
+    x.model.draft('[talk] "So what did you want?" Sora asks.');
+    await x.g.say({ id: 'm3', text: 'I tell her about the key.', scene: { place: 'hall', with: ['sora'] } });
+    expect(drafts(x)[1]).toContain('- UNDER WAY (until D2 17:45): Sora meets Yui in the assembly hall');
+    const events = x.g.world()!._state.occurrences.size;
+    expect((await x.g.advance({ id: 'c2', to: tick(2, 18, 30) })).stopped).toBeUndefined();
+    expect(x.g.world()!._state.occurrences.size).toBe(events);
+    expect(afternoon(x, 'sora', tick(2, 18, 20)).by).toBe('draw');
+  });
+
+  it('AN5 its time runs out without the player character: she waited, and it is part of what happened — told the same the next day, and after a save', async () => {
+    const x = await agreed();
+    await x.g.advance({ id: 'c1', to: tick(2, 18, 30) });   // stops at five
+    const past = await x.g.advance({ id: 'c2', to: tick(2, 18, 30) });
+    expect(past).toMatchObject({ reached: tick(2, 18, 30) });
+    expect(past.stopped).toBeUndefined();
+    const occ = x.g.world()!._state.occurrences.get(`missed:${x.id}:${tick(2, 17, 0)}`)!;
+    expect(occ).toMatchObject({ title: 'Sora Minami waited; Yui Hara did not come', actors: ['sora'], affected: [x.me], locations: ['hall'], time: { lo: tick(2, 17, 0), hi: tick(2, 17, 45) }, visibility: { mode: 'restricted', knower_ids: ['sora', x.me] } });
+    expect(occ.account).toBe('It was arranged: Sora meets Yui in the assembly hall (D2 17:00). Sora Minami kept to it at the assembly hall until D2 17:45; Yui Hara did not come, and sent no word.');
+    // where she was that afternoon stays what it was
+    expect(afternoon(x, 'sora')).toMatchObject({ by: 'commitment', place: 'hall' });
+    // the next day, in her company, the GM has it; it is not arranged any more
+    await x.g.advance({ id: 'c3', to: tick(3, 16, 30) });
+    x.model.calls.length = 0;
+    x.model.draft('[next] Sora does not look up. "I waited three quarters of an hour."');
+    await x.g.say({ id: 'm2', text: 'I say hello to Sora.', scene: SCENE });
+    expect(drafts(x)[0]).toContain('Sora Minami waited; Yui Hara did not come');
+    expect(drafts(x)[0]).not.toContain('ARRANGED (');
+    // advancing again over the same stretch after a restart adds nothing
+    const y = game();
+    await y.g.resume(PACK, x.saves.at(-1)!);
+    expect([...y.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toEqual([`missed:${x.id}:${tick(2, 17, 0)}`]);
+    expect(await y.g.advance({ id: 'c3', to: tick(3, 16, 30) })).toMatchObject({ reached: tick(3, 16, 30) });
+    expect([...y.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toHaveLength(1);
+  });
+
+  it('AN6 she agreed, and could not get there: the program reports it once however often it says so; what was agreed and what happened both stay', async () => {
+    const x = await agreed();
+    await x.g.advance({ id: 'c1', to: tick(2, 16, 40) });
+    const receipt = { id: 'blocked-1', entries: [
+      { type: 'event' as const, id: 'sora-blocked', title: 'Sora could not reach the assembly hall: the corridor was closed off', actors: ['sora'], affected: [x.me], places: ['school'], knownTo: ['sora'] },
+      { type: 'consequence' as const, id: x.id!, over: true },
+    ] };
+    await x.g.establish(receipt);
+    const size = x.g.record().length, events = x.g.world()!._state.occurrences.size;
+    await x.g.establish(receipt);
+    expect(x.g.record().length).toBe(size);
+    expect(x.g.world()!._state.occurrences.size).toBe(events);
+    // she is not in the hall at five, and time does not stop for a meeting that is off
+    expect(afternoon(x, 'sora').by).toBe('draw');
+    expect((await x.g.advance({ id: 'c2', to: tick(2, 18, 30) })).stopped).toBeUndefined();
+    expect([...x.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toEqual([]);
+    // the past is not unmade: the record still has the reply in which she agreed, and what stopped her
+    expect(x.g.record().filter((r) => r.role !== 'gm').map((r) => r.id)).toEqual(['m1', 'c1', 'blocked-1', 'c2']);
+    expect(x.g.record().find((r) => r.role === 'gm')!.text).toContain('[yes]');
+    expect(x.g.world()!._state.occurrences.get('sora-blocked')).toMatchObject({ title: 'Sora could not reach the assembly hall: the corridor was closed off' });
+    x.model.calls.length = 0;
+    x.model.draft('[sorry] "They had the corridor shut," Sora says. "I could not get through."');
+    await x.g.say({ id: 'm2', text: 'I ask Sora where she was.', scene: { place: 'dorm', with: ['sora'] } });
+    expect(drafts(x)[0]).toContain('Sora could not reach the assembly hall');
+  });
+
+  it('AN7 near a fixed event of the story: the Lantern Night has Rei whatever is arranged, so she cannot agree to be elsewhere then; and nobody undertakes two things for one time', async () => {
+    const x = await begun({}, tick(4, 9, 0));
+    const me = x.g.players()[0];
+    const yes = '[rei-yes] Rei nods. "Ten past six in the house. I will come."';
+    x.model.draft(yes, '[rei-no] Rei shakes her head. "The Lantern Night is at six. After it, at seven, in the house."');
+    const gateAt = (t: number, quote: string) => ({ arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei meets Yui in the boarding house', place: 'dorm', at: T(t), until: T(t + 30), quote }], present: ['rei'] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes]'), gateAt(tick(4, 18, 10), 'Ten past six in the house. I will come.'));
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-no]'), gateAt(tick(4, 19, 0), 'After it, at seven, in the house.'));
+    const turn = await x.g.say({ id: 'm1', text: 'I ask Rei to meet me in the house at ten past six.', scene: { place: 'school', with: ['rei'] } });
+    expect(turn.reply).toContain('[rei-no]');
+    expect(drafts(x)[1]).toContain('Rei Kanzaki undertakes this for D4 18:10 (\\"Ten past six in the house. I will come.\\"), and cannot: from D4 18:00 to D4 19:00 Rei Kanzaki is at \\"The Lantern Night\\", which takes place whatever is arranged.');
+    expect(turn.arranged).toMatchObject([{ status: 'made', by: ['rei'], place: 'dorm', comes: tick(4, 19, 0) }]);
+    expect(x.g.whereabouts({ who: 'rei', at: tick(4, 18, 20) })).toMatchObject({ by: 'commitment', place: 'hall', commitment: { id: 'event:lantern-night' } });
+    expect(x.g.whereabouts({ who: 'rei', at: tick(4, 19, 10) })).toMatchObject({ by: 'commitment', place: 'dorm' });
+    // a second thing for the same time
+    x.model.draft('[two] "Seven, in the library, then," Rei says. "I will be there."', '[one] "At seven I am in the house for you," Rei says. "The library can wait."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[two]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: ['sora'], what: 'Rei meets Sora in the library', place: 'school', at: T(tick(4, 19, 10)), until: null, quote: 'I will be there.' }], present: ['rei'] });
+    const second = await x.g.say({ id: 'm2', text: 'I tell Rei that Sora wants to see her in the library at seven.', scene: { place: 'school', with: ['rei'] } });
+    expect(second.reply).toContain('[one]');
+    expect(second.arranged).toEqual([]);
+    expect(drafts(x).at(-1)).toContain('and has already undertaken \\"Rei meets Yui in the boarding house\\" for D4 19:00.');
+  });
+
+  it('AN8 a game with no days keeps arrangements all the same: the GM is told what stands, time stops for it, and one missed is part of what happened', async () => {
+    const x = await agreed({ days: undefined });
+    expect(x.turn.arranged).toMatchObject([{ status: 'made', by: ['sora'], place: 'hall', comes: tick(2, 17, 0) }]);
+    expect(await x.g.advance({ id: 'c1', to: tick(2, 20, 0) })).toMatchObject({ reached: tick(2, 17, 0), stopped: { why: 'coming', id: x.id } });
+    await x.g.advance({ id: 'c2', to: tick(2, 20, 0) });
+    expect([...x.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toHaveLength(1);
+    const made: Arranged = x.turn.arranged[0];
+    expect(made.quote).toBe('Five o\'clock, in the hall. I will be there.');
+  });
+
+  it('AN9 asked back first, yes two messages later: what was proposed is kept while they are together, and the yes — which repeats neither time nor place — makes it', async () => {
+    const x = await begun();
+    const me = x.g.players()[0];
+    const open = { ...meet(me).arrangements[0], answer: 'open', quote: '' };
+    x.model.draft('[back] Sora frowns. "At five? In the hall? What did you find?"');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[back]'), { arrangements: [open], present: ['sora'] });
+    const first = await x.g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall at five.', scene: SCENE });
+    expect(first.arranged).toEqual([]);
+    expect(afternoon(x, 'sora').path).toEqual(['far']);
+    // with the next reply it is asked, by its own request, whether what is open is answered now; she still has not
+    x.model.draft('[more] "A tin under the floor," Sora repeats. "Whose?"');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[more]'), { present: ['sora'] });
+    await x.g.say({ id: 'm2', text: 'I tell her about the tin under the floorboard.', scene: SCENE });
+    const asked = x.model.calls.filter((c) => c.task === 'proposal_answer');
+    expect(asked).toHaveLength(1);
+    const told = asked[0].input.open;
+    expect(told).toMatchObject([{ who: ['sora | Sora Minami'], what: 'Sora meets Yui in the assembly hall', at: 'D2 17:00', place: 'hall' }]);
+    expect(asked[0].input).toMatchObject({ player_message: 'I tell her about the tin under the floorboard.', reply: '[more] "A tin under the floor," Sora repeats. "Whose?"', current_time: { day: 2, minute: 540 } });
+    // the yes names nothing: by the id of what was open
+    x.model.draft('[fine] Sora closes her book. "Fine. I will come."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[fine]'), { present: ['sora'] });
+    x.model.on('proposal_answer', (i) => String(i.reply).includes('[fine]'), { answers: [{ id: told[0].id, answer: 'yes', quote: 'Fine. I will come.', at: null }] });
+    const third = await x.g.say({ id: 'm3', text: 'I tell her I do not know whose it is; that is why I want her there.', scene: SCENE });
+    expect(third.arranged).toMatchObject([{ status: 'made', by: ['sora'], to: [me, 'hall'], place: 'hall', comes: tick(2, 17, 0), lapses: tick(2, 17, 45), what: 'Sora meets Yui in the assembly hall', quote: 'Fine. I will come.' }]);
+    expect(afternoon(x, 'sora')).toMatchObject({ by: 'commitment', place: 'hall' });
+    // nothing is open any more: nothing is asked
+    x.model.draft('[end] Sora goes back to her book.');
+    await x.g.say({ id: 'm4', text: 'I thank her.', scene: SCENE });
+    expect(x.model.calls.filter((c) => c.task === 'proposal_answer')).toHaveLength(2);
+
+    // a yes the review itself reads, which gives neither id nor time, finds the one thing open with her; a no by the
+    // request ends it, and a yes with another time moves it; and it does not outlast the conversation: once she is
+    // no longer with the player character nothing is open
+    for (const [answer, taken] of [['yes', 1], ['no', 0]] as const) {
+      const y = await begun();
+      const yme = y.g.players()[0];
+      y.model.draft('[back] Sora frowns. "At five? In the hall? What did you find?"', '[ans] Sora shrugs. "If you say so."');
+      y.model.on('evaluate', (i) => String(i.candidate).includes('[back]'), { arrangements: [{ ...meet(yme).arrangements[0], answer: 'open', quote: '' }], present: ['sora'] });
+      y.model.on('evaluate', (i) => String(i.candidate).includes('[ans]'), { arrangements: [{ id: null, answer, who: ['sora'], what: 'Sora will come', at: null, quote: 'If you say so.' }], present: ['sora'] });
+      await y.g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall at five.', scene: SCENE });
+      const r = await y.g.say({ id: 'm2', text: 'I ask her to trust me.', scene: SCENE });
+      expect(r.arranged.map((a) => [a.comes, a.place])).toEqual(taken ? [[tick(2, 17, 0), 'hall']] : []);
+    }
+    for (const [answer, at, taken] of [['no', null, []], ['yes', T(tick(2, 18, 0)), [[tick(2, 18, 0), 'hall']]]] as const) {
+      const y = await begun();
+      const yme = y.g.players()[0];
+      y.model.draft('[back] Sora frowns. "At five? In the hall? What did you find?"', '[ans] Sora shrugs. "If you say so."', '[after] Sora yawns.');
+      y.model.on('evaluate', (i) => String(i.candidate).includes('[back]'), { arrangements: [{ ...meet(yme).arrangements[0], answer: 'open', quote: '' }], present: ['sora'] });
+      y.model.on('proposal_answer', (i) => String(i.reply).includes('[ans]'), (i) => ({ answers: [{ id: i.open[0].id, answer, quote: 'If you say so.', at }] }));
+      await y.g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall at five.', scene: SCENE });
+      const r = await y.g.say({ id: 'm2', text: 'I ask her to trust me.', scene: SCENE });
+      expect(r.arranged.map((a) => [a.comes, a.place])).toEqual(taken);
+      await y.g.say({ id: 'm3', text: 'I say good night.', scene: SCENE });
+      expect(y.model.calls.filter((c) => c.task === 'proposal_answer')).toHaveLength(1);
+    }
+    const z = await begun();
+    const zme = z.g.players()[0];
+    z.model.draft('[back] Sora frowns. "At five? In the hall? What did you find?"', '[alone] The corridor is empty.', '[late] "Fine," Sora says. "I will come."');
+    z.model.on('evaluate', (i) => String(i.candidate).includes('[back]'), { arrangements: [{ ...meet(zme).arrangements[0], answer: 'open', quote: '' }], present: ['sora'] });
+    z.model.on('evaluate', (i) => String(i.candidate).includes('[alone]'), { present: [] });
+    z.model.on('evaluate', (i) => String(i.candidate).includes('[late]'), { arrangements: [{ id: null, answer: 'yes', who: ['sora'], what: 'Sora will come', at: null, quote: 'I will come.' }], present: ['sora'] });
+    await z.g.say({ id: 'm1', text: 'I ask Sora to meet me in the hall at five.', scene: SCENE });
+    await z.g.say({ id: 'm2', text: 'I walk out into the corridor.', scene: { place: 'dorm', with: [] } });
+    expect((await z.g.say({ id: 'm3', text: 'I go back in and ask Sora again whether she will come.', scene: SCENE })).arranged).toEqual([]);
+  });
+});
+
+/** a game as a chat keeps it (replies move the time): Ash at the harbor of the demo pack, day 1 06:30 */
+async function chat(who = 'tam') {
+  const raw = demoRaw();
+  raw.entities.push({ ...raw.entities.find((e) => e.id === 'mira')!, id: 'tam', name: 'Tam', aliases: [], static_description: 'A net-mender of the harbor.', aspects: { combat_style: [{ from_event: null, start: '照常人', force: '照常人', response: '照常人', limit: '照常人', stop: '照常人' }] } });
+  const Who = who === 'tam' ? 'Tam' : 'Mira';
+  const x = makeEngine();
+  (x.host as any).persona = () => ({ name: 'Ash', description: 'Ash, a dock worker. Boxed as a youth.' });
+  x.model.on('profile', null, { player: { name: 'Ash', aliases: [], summary: 'a dock worker', public_identity: 'works the piers' }, affiliations: [], places: [], resources: [], goals: [], relationships: [], knowers: [], uncertain: [] });
+  await x.engine.bind(JSON.stringify(raw), { startTick: tick(1, 6, 0), mode: 'new' });
+  await x.engine.reconcile('test');
+  const turn = async (user: string, text: string, evaluate: object) => {
+    x.host.addUser(user);
+    x.model.draft(text);
+    x.model.on('evaluate', (i) => String(i.candidate) === text, { scene_entities: ['harbor'], player_places: ['harbor'], ...evaluate });
+    return x.engine.runOperation('normal');
+  };
+  await turn('I look around the harbor.', `The harbor at dawn. ${Who} is mending a net.`, { scene_end: at(1, 6, 30), present: [who] });
+  const me = x.engine.playerProfile()!.profile.playerId;
+  await turn(`I ask ${Who} to meet me here tomorrow at noon.`, `${Who} ties off the knot. "Noon tomorrow, here. I will come."`, { scene_end: at(1, 7, 0), present: [who],
+    arrangements: [{ id: null, status: 'made', answer: 'yes', who: [who], with: [me], what: `${Who} meets Ash at the harbor`, place: 'harbor', at: { day: 2, minute: 720 }, until: { day: 2, minute: 780 }, quote: 'Noon tomorrow, here. I will come.' }] });
+  return { ...x, me, turn, occurrences: () => [...x.engine.current!.replay.state.occurrences.values()], context: () => String(x.model.tasks('draft').at(-1)!.input.engineContext) };
+}
+
+describe('约定 in a game kept as a chat (replies move the time)', () => {
+  it('AN10 the panel shows what stands; a reply in its time with them together is the meeting; one that passes its time without them has them wait in vain; taken away in the panel, it is gone', async () => {
+    const x = await chat();
+    const view = () => x.engine.arrangementsView()!.items;
+    expect(view()).toEqual([{ id: view()[0].id, what: 'Tam meets Ash at the harbor', by: ['Tam'], with: ['Ash'], place: 'Harbor', comes: 'D2 12:00', until: 'D2 13:00', due: false, met: false }]);
+    // kept: the reply tells the next day's noon with her there
+    await x.turn('I wait at the harbor the next day at noon.', 'Noon. Tam comes along the pier, right on time.', { scene_end: at(2, 12, 10), present: ['tam'] });
+    expect(x.context()).toContain('- D2 12:00 (until D2 13:00): Tam meets Ash at the harbor — undertaken by Tam, with Ash, at Harbor.');
+    expect(view()).toMatchObject([{ due: true, met: true }]);
+    await x.turn('We talk until the evening.', 'The light goes. Tam heads home.', { scene_end: at(2, 18, 0), present: [] });
+    expect(view()).toEqual([]);
+    expect(x.occurrences().filter((o) => o.occurrenceId.startsWith('missed:'))).toEqual([]);
+
+    // missed: the story goes past it somewhere else
+    const y = await chat();
+    await y.turn('I sleep through the next day.', 'You wake in the late afternoon of the next day.', { scene_end: at(2, 16, 0), present: [] });
+    expect(y.occurrences().filter((o) => o.occurrenceId.startsWith('missed:'))).toMatchObject([{ title: 'Tam waited; Ash did not come', actors: ['tam'], affected: [y.me], locations: ['harbor'], time: { lo: tick(2, 12, 0), hi: tick(2, 13, 0) } }]);
+    expect(y.engine.arrangementsView()!.items).toEqual([]);
+    await y.turn('I go and find Tam.', 'Tam looks up from her nets and says nothing.', { scene_end: at(2, 16, 30), present: ['tam'] });
+    expect(y.context()).toContain('Tam waited; Ash did not come');
+
+    // taken away by the player in the panel: nothing stands, and nothing is made of its time
+    const z = await chat();
+    expect(await z.engine.endArrangement('nothing')).toBe(false);
+    expect(await z.engine.endArrangement(z.engine.arrangementsView()!.items[0].id)).toBe(true);
+    expect(z.engine.arrangementsView()!.items).toEqual([]);
+    await z.turn('I sleep through the next day.', 'You wake in the late afternoon of the next day.', { scene_end: at(2, 16, 0), present: [] });
+    expect(z.occurrences().filter((o) => o.occurrenceId.startsWith('missed:'))).toEqual([]);
+    // one who died on the way (Mira, in the unchanged history of that morning) did not wait
+    const w = await chat('mira');
+    expect(w.engine.arrangementsView()!.items).toMatchObject([{ what: 'Mira meets Ash at the harbor' }]);
+    await w.turn('I sleep through the next day.', 'You wake in the late afternoon of the next day.', { scene_end: at(2, 16, 0), present: [] });
+    expect(w.occurrences().filter((o) => o.occurrenceId.startsWith('missed:'))).toEqual([]);
+    expect(w.engine.arrangementsView()!.items).toEqual([]);
+  });
+});

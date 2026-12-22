@@ -5,7 +5,7 @@ const days: Days = { people: ['sora'], of: (who, day) => [{ id: 'afternoon', fro
 const options: GameOptions = {
   complete: chatCompletions({ story: { url: 'http://localhost:1/v1', model: 'm' } }),
   owns: ['open'], keepsTime: true,
-  rule: (asks: Ask[]): Ruling[] => asks.map((a) => ('time' in a ? { ok: a.time < 100 } : 'change' in a ? { ok: a.change.predicate !== 'open', why: 'the key breaks' } : 'who' in a ? { ok: !a.here || a.who === 'sora' } : { ok: a.to[0] === 'dorm' })),
+  rule: (asks: Ask[]): Ruling[] => asks.map((a) => ('time' in a ? { ok: a.time < 100 } : 'change' in a ? { ok: a.change.predicate !== 'open', why: 'the key breaks' } : 'who' in a ? { ok: !a.here || a.who === 'sora' } : 'to' in a ? { ok: a.to[0] === 'dorm' } : { ok: a.arrange.place !== 'hall' || a.arrange.comes < 100, why: 'the hall is locked' })),
   days,
   onSave: (saved: string) => { void saved.length; },
 };

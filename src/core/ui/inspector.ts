@@ -7,6 +7,7 @@ import type { CanonEngine } from '../runtime/engine';
 import { t } from './i18n';
 import { addressText } from './graph';
 import { hostilityChange, hostilityHtml } from './hostility-panel';
+import { arrangementsHtml } from './arrangements-panel';
 import { combatChange, combatHtml, settingHtml } from './combat-panel';
 import { namesChange, namesHtml } from './names-panel';
 
@@ -203,6 +204,9 @@ export function createInspector(d: InspectorDeps) {
     const ho = hostilityHtml(E().hostilityView(), { dangers: E().settings.dangers !== false, level: E().settings.dangerLevel || 'medium' }, d.tip);
     html += sec('hostile', t('hoTitle'), `<div class="ci-bar">${ho.bar}</div>${ho.body}`, '', d.tip('hoTip'));
     secs.push({ id: 'hostile', label: t('hoTitle') });
+    // 约定 (ui/arrangements-panel.ts): what people have undertaken for a later time
+    html += sec('arranged', t('arTitle'), arrangementsHtml(E().arrangementsView()), '', d.tip('arTip'));
+    secs.push({ id: 'arranged', label: t('arTitle') });
     html += sec('all', t('ciOtherContacts'), rest.join('') || empty());
     secs.push({ id: 'all', label: t('ciOtherContacts') });
     if (ni.suggestions) {
@@ -625,6 +629,8 @@ export function createInspector(d: InspectorDeps) {
         const change = hostilityChange(b);
         if (!change) { d.toast('warning', t('hoNeedText')); return; }
         run(E0.editHostility(change).then((ok) => { if (!ok) d.toast('warning', t('hoNotFound')); }), () => opened.delete(`${tab}|ho-add`));
+      } else if (act === 'ar-end') {
+        run(E0.endArrangement(b.dataset.id || '').then((ok) => { if (!ok) d.toast('warning', t('arNotFound')); }));
       } else if (act?.startsWith('cb-')) {
         const change = combatChange(b, cbPicked);
         if (!change) { (b as HTMLButtonElement).disabled = false; d.toast('warning', t('combatNeedText')); return; }

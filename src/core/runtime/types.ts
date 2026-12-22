@@ -59,6 +59,10 @@ export interface Interpretation {
   /** A reply: the changes it shows of facts the host decides (gate.ts Ask), which the host let stand. They are not
    *  in the records: the host establishes them itself. */
   asks?: import('./gate').Ask[];
+  /** 约定, on a reply: what it did to the arrangements (made, moved, called off). */
+  arranged?: import('../arrangements').Arranged[];
+  /** 约定, on a reply: what is proposed for a later time and not yet answered when it ends (read with the next reply). */
+  proposed?: import('../arrangements').Proposal[];
   /** A clock entry: the time asked for, the time reached and what stopped it there (advance.ts). */
   advance?: import('./advance').Advance;
   createdAt: number; // diagnostics only (never story time)

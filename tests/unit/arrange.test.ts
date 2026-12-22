@@ -3,7 +3,7 @@
 // lessons end at 16:00 and the house is shut at 19:00.
 import { describe, expect, it } from 'vitest';
 import { createWorld, reduce, type Entry } from '../../src/core/kernel/kernel';
-import { arrange, type Stretch } from '../../src/core/kernel/api';
+import { arrange, type Commitment, type Stretch } from '../../src/core/kernel/api';
 import type { DrawOption } from '../../src/core/kernel/reasoning';
 
 type Opt = DrawOption & { place?: string; text?: string; options?: Opt[] };
@@ -143,5 +143,18 @@ describe('arrange', () => {
     expect(arrange.present(dead, { people: everyone(9), at: t(9, 17), seed: 'g1' }).map((x) => x.who)).not.toContain('rin');
     expect(() => arrange.at(s, { who: 'nobody', seed: 'g1', stretches: day(9) })).toThrow(/unknown entity/);
     expect(() => arrange.at(s, { who: 'rin', seed: 'g1', stretches: [...day(9), { id: 'x', from: t(9, 15), to: t(9, 17), options: [] }] })).toThrow(/overlap/);
+  });
+
+  it('AG7 two things for one time: what cannot be otherwise (firm) holds over the other, which stands for the rest of its time; of two that could, the one that began first', () => {
+    const s = reduce(world(), [...OPEN, { type: 'time', at: t(9, 12) }]);
+    const meet: Commitment = { id: 'meet', from: t(9, 17), to: t(9, 18, 30), what: 'meets Mio at the gate', place: 'gate' };
+    const roll: Commitment = { id: 'roll', from: t(9, 17, 30), to: t(9, 18), what: 'the roll call', place: 'school', firm: true };
+    const at = (h: number, m: number, commitments: Commitment[] = [meet, roll]) => arrange.at(s, { who: 'rin', at: t(9, h, m), seed: 'g1', stretches: day(9), commitments });
+    expect(at(17, 10)).toMatchObject({ by: 'commitment', place: 'gate', from: t(9, 17), to: t(9, 17, 30), commitment: { id: 'meet' } });
+    expect(at(17, 40)).toMatchObject({ by: 'commitment', place: 'school', from: t(9, 17, 30), to: t(9, 18), commitment: { id: 'roll' } });
+    expect(at(18, 10)).toMatchObject({ by: 'commitment', place: 'gate', from: t(9, 18), to: t(9, 18, 30), commitment: { id: 'meet' } });
+    // neither firm: the one that began first holds while it lasts
+    expect(at(17, 40, [meet, { ...roll, firm: undefined }]).commitment!.id).toBe('meet');
+    expect(at(17, 40, [{ ...roll, firm: undefined }, meet]).commitment!.id).toBe('meet');
   });
 });

@@ -1822,7 +1822,8 @@ export interface Stretch<O extends DrawOption = DrawOption> {
 	options: O[];
 }
 /** A time someone is spoken for: from when to when, what for, where (null: not said), and when it was made (what was
- *  not made yet when a free part of the day began did not shorten it; left out: known from the start). */
+ *  not made yet when a free part of the day began did not shorten it; left out: known from the start). firm: it holds
+ *  over the others where they overlap (something that cannot be otherwise; of the rest, the one that began first). */
 export interface Commitment {
 	id: string;
 	from: number;
@@ -1830,6 +1831,7 @@ export interface Commitment {
 	what: string;
 	place: string | null;
 	made?: number;
+	firm?: boolean;
 }
 /** Where someone is and what they are about at a time. from, to: the span this holds for. by: a draw among the
  *  options of the stretch, a commitment, or none (no stretch covers the time, nothing was open, or they are dead).

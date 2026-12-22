@@ -1822,7 +1822,8 @@ export interface Stretch<O extends DrawOption = DrawOption> {
 	options: O[];
 }
 /** A time someone is spoken for: from when to when, what for, where (null: not said), and when it was made (what was
- *  not made yet when a free part of the day began did not shorten it; left out: known from the start). */
+ *  not made yet when a free part of the day began did not shorten it; left out: known from the start). firm: it holds
+ *  over the others where they overlap (something that cannot be otherwise; of the rest, the one that began first). */
 export interface Commitment {
 	id: string;
 	from: number;
@@ -1830,6 +1831,7 @@ export interface Commitment {
 	what: string;
 	place: string | null;
 	made?: number;
+	firm?: boolean;
 }
 /** Where someone is and what they are about at a time. from, to: the span this holds for. by: a draw among the
  *  options of the stretch, a commitment, or none (no stretch covers the time, nothing was open, or they are dead).
@@ -1914,6 +1916,21 @@ export interface Days<O extends DrawOption = DrawOption> {
 	people: Id[] | (() => Id[]);
 	of: (who: Id, day: DayOf) => Stretch<O>[] | null | undefined;
 }
+interface Arrangement {
+	id: string;
+	what: string;
+	by: Id[];
+	to: Id[];
+	place: Id | null;
+	comes: number;
+	lapses?: number;
+	met?: boolean;
+}
+/** What a reply did to the arrangements: made or moved (as it now stands), or called off; quote: the words for it. */
+export interface Arranged extends Arrangement {
+	status: "made" | "changed" | "called_off";
+	quote: string;
+}
 /** Why time stopped before the time asked for. event: an original event the player character has taken up begins.
  *  coming: something that comes of what happened reaches a player character (a grudge acted on, a consequence). */
 export type Stop = {
@@ -1936,7 +1953,7 @@ export interface Advance {
 	reached: number;
 	stopped?: Stop;
 }
-export type TaskName = "extract_user" | "discover" | "evaluate" | "adjudicate" | "impact" | "plan" | "digest" | "profile" | "integrate" | "foreknow" | "leap" | "world_check" | "mind" | "affiliations" | "ends" | "relate" | "combat" | "combat_fill" | "combat_who" | "setting_touch" | "setting_holder" | "setting_meant" | "address_uses" | "address_said" | "persona_abilities" | "world_changes" | "world_confirm" | "copilot";
+export type TaskName = "extract_user" | "discover" | "evaluate" | "adjudicate" | "impact" | "plan" | "digest" | "profile" | "integrate" | "foreknow" | "leap" | "world_check" | "mind" | "affiliations" | "ends" | "relate" | "combat" | "combat_fill" | "combat_who" | "setting_touch" | "setting_holder" | "setting_meant" | "address_uses" | "address_said" | "proposal_answer" | "persona_abilities" | "world_changes" | "world_confirm" | "copilot";
 export interface ChatMsg {
 	role: "system" | "user" | "assistant";
 	content: string;
@@ -1965,7 +1982,10 @@ export interface Scene {
  *  The scene, when the host told it with the message (say's scene). Told who is with the player character: someone
  *  the reply's text brings to them (here: true) or has leave them (here: false), one ask a person. Told where: the
  *  place the reply's text takes the player character to (to: where they are when it ends, the most specific place
- *  first, then the places it lies in). */
+ *  first, then the places it lies in).
+ *  What someone of the world undertakes for a later time in the reply, or an arrangement that stands moved (arrange:
+ *  as it would stand; arrangements/review.ts): the host may know why it cannot be (a way that is shut, a rule of its
+ *  world). */
 export type Ask = {
 	change: Change;
 	quote: string;
@@ -1980,6 +2000,9 @@ export type Ask = {
 	by: "reply";
 } | {
 	to: Id[];
+	by: "reply";
+} | {
+	arrange: Arranged;
 	by: "reply";
 };
 /** What a model answered. finish: the provider's reason the text ended ("length": cut off by the token limit). */
@@ -2188,6 +2211,7 @@ export interface Game {
 		reply: string;
 		asks: Ask[];
 		settled: Advanced["settled"];
+		arranged: Arranged[];
 	}>;
 	/** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). On,
 	 *  nothing is kept for the story either: what a fixed event needs can be ended, and the event is then judged as

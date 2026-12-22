@@ -139,6 +139,26 @@ try {
   msgs = await chat(page);
   check(results, 'Play continues normally after reload', msgs[msgs.length - 1].mes.includes('巡逻'));
   await shot('06-continued');
+  // ---- 约定: what someone agrees to for a later time is kept, shown in the panel, and can be taken away there ----
+  const meId = await page.evaluate(() => window.CanonEngine.engine.playerProfile()?.profile.playerId || null);
+  await mock('/control', {
+    mainQueue: ['Mira 把绷带收进药箱，点了点头：“好，后天正午，港口见。”'],
+    addTaskRules: [{ task: 'evaluate', match: '后天正午，港口见', patch: { present: ['mira'], arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['mira'], with: [meId], what: 'Mira 在港口和你见面', place: 'harbor', at: D(3, 12), until: D(3, 13), quote: '好，后天正午，港口见。' }] } }],
+  });
+  await send(page, '我请 Mira 后天正午到港口和我见一面。');
+  const stood = await page.evaluate(() => window.CanonEngine.engine.arrangementsView()?.items || []);
+  await page.click('#canon-engine-status [data-act="inspect"]');
+  await page.waitForSelector('#canon-inspector');
+  await page.click('#canon-inspector [data-tab="contacts"]');
+  await page.waitForSelector('#canon-inspector [data-sec="arranged"] [data-act="ar-end"]', { timeout: 10000 }).catch(() => {});
+  const arrText = await page.$eval('#canon-inspector [data-sec="arranged"]', (e) => e.innerText).catch(() => '');
+  await shot('06b-arranged');
+  check(results, 'What someone agreed to for a later time is listed in the panel (what, who, with whom, where, from when to when)', stood.length === 1 && stood[0].by[0] === 'Mira' && /Mira 在港口和你见面/.test(arrText) && /Mira/.test(arrText) && /Harbor/.test(arrText) && /12:00/.test(arrText) && /13:00/.test(arrText), `${JSON.stringify(stood).slice(0, 300)} | ${arrText.slice(0, 200)}`);
+  await page.click('#canon-inspector [data-sec="arranged"] [data-act="ar-end"]');
+  await page.waitForFunction(() => !(window.CanonEngine.engine.arrangementsView()?.items || []).length && !document.querySelector('#canon-inspector [data-sec="arranged"] [data-act="ar-end"]'), null, { timeout: 15000 }).catch(() => {});
+  const arrGone = await page.evaluate(() => ({ items: (window.CanonEngine.engine.arrangementsView()?.items || []).length, text: document.querySelector('#canon-inspector [data-sec="arranged"]')?.innerText || '', rec: window.CanonEngine.engine.campaign()?.recoveryState?.status }));
+  check(results, 'Taken away in the panel, the arrangement no longer stands', arrGone.items === 0 && /现在没有约定|Nothing is arranged/.test(arrGone.text) && arrGone.rec === 'ok', JSON.stringify(arrGone).slice(0, 300));
+  await page.click('#canon-inspector [data-act="close"]');
   // ---- pack library: a new chat can bind the saved pack without re-uploading ----
   await newChat(page);
   await page.waitForTimeout(800);
