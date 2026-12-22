@@ -22652,6 +22652,7 @@ function validate94(data, { instancePath = "", parentData, parentDataProperty, r
   return errors === 0;
 }
 validate94.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
+var schema138 = { "type": "object", "properties": { "judgements": { "type": "array", "maxItems": 40, "items": { "type": "object", "properties": { "id": { "type": "string", "maxLength": 40 }, "knows": { "type": "boolean" }, "ahead": { "enum": ["long", "day", "moment", null] }, "how": { "type": "string", "maxLength": 200 } }, "required": ["id", "knows"], "additionalProperties": false } } }, "required": ["judgements"], "additionalProperties": false, "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:task:foreknow", "title": "Canon Engine task output: foreknow" };
 function validate95(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   ;
   let vErrors = null;
@@ -22719,7 +22720,7 @@ function validate95(data, { instancePath = "", parentData, parentDataProperty, r
               errors++;
             }
             for (const key1 in data1) {
-              if (!(key1 === "id" || key1 === "knows" || key1 === "how")) {
+              if (!(key1 === "id" || key1 === "knows" || key1 === "ahead" || key1 === "how")) {
                 const err5 = { instancePath: instancePath + "/judgements/" + i0, schemaPath: "#/properties/judgements/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
                   vErrors = [err5];
@@ -22762,54 +22763,66 @@ function validate95(data, { instancePath = "", parentData, parentDataProperty, r
                 errors++;
               }
             }
+            if (data1.ahead !== void 0) {
+              let data4 = data1.ahead;
+              if (!(data4 === "long" || data4 === "day" || data4 === "moment" || data4 === null)) {
+                const err9 = { instancePath: instancePath + "/judgements/" + i0 + "/ahead", schemaPath: "#/properties/judgements/items/properties/ahead/enum", keyword: "enum", params: { allowedValues: schema138.properties.judgements.items.properties.ahead.enum }, message: "must be equal to one of the allowed values" };
+                if (vErrors === null) {
+                  vErrors = [err9];
+                } else {
+                  vErrors.push(err9);
+                }
+                errors++;
+              }
+            }
             if (data1.how !== void 0) {
-              let data4 = data1.how;
-              if (typeof data4 === "string") {
-                if (func2(data4) > 200) {
-                  const err9 = { instancePath: instancePath + "/judgements/" + i0 + "/how", schemaPath: "#/properties/judgements/items/properties/how/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+              let data5 = data1.how;
+              if (typeof data5 === "string") {
+                if (func2(data5) > 200) {
+                  const err10 = { instancePath: instancePath + "/judgements/" + i0 + "/how", schemaPath: "#/properties/judgements/items/properties/how/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
                   if (vErrors === null) {
-                    vErrors = [err9];
+                    vErrors = [err10];
                   } else {
-                    vErrors.push(err9);
+                    vErrors.push(err10);
                   }
                   errors++;
                 }
               } else {
-                const err10 = { instancePath: instancePath + "/judgements/" + i0 + "/how", schemaPath: "#/properties/judgements/items/properties/how/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err11 = { instancePath: instancePath + "/judgements/" + i0 + "/how", schemaPath: "#/properties/judgements/items/properties/how/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err10];
+                  vErrors = [err11];
                 } else {
-                  vErrors.push(err10);
+                  vErrors.push(err11);
                 }
                 errors++;
               }
             }
           } else {
-            const err11 = { instancePath: instancePath + "/judgements/" + i0, schemaPath: "#/properties/judgements/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err12 = { instancePath: instancePath + "/judgements/" + i0, schemaPath: "#/properties/judgements/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err11];
+              vErrors = [err12];
             } else {
-              vErrors.push(err11);
+              vErrors.push(err12);
             }
             errors++;
           }
         }
       } else {
-        const err12 = { instancePath: instancePath + "/judgements", schemaPath: "#/properties/judgements/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err13 = { instancePath: instancePath + "/judgements", schemaPath: "#/properties/judgements/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err12];
+          vErrors = [err13];
         } else {
-          vErrors.push(err12);
+          vErrors.push(err13);
         }
         errors++;
       }
     }
   } else {
-    const err13 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err14 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err13];
+      vErrors = [err14];
     } else {
-      vErrors.push(err13);
+      vErrors.push(err14);
     }
     errors++;
   }

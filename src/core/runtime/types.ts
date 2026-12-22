@@ -305,9 +305,10 @@ export interface CampaignData {
   /** 本局设定: changes the user added by hand, and the checked lorebook / pack overrides of this game. */
   worldManual?: import('./worldset').WorldChange[];
   worldSettings?: import('./worldset').WorldSettings;
-  /** Whether a person knows in advance about a canon event they take part in ("eventId|personId"): a judgement about
-   *  the pack's story, asked once per pair (companions' next events). */
-  foreknowledge?: Record<string, { knows: boolean; how: string }>;
+  /** Whether someone knows beforehand of an event of the original story they are at ("<event>|<person>"), and from
+   *  how long before: long (it stands days ahead), day (within the day before), moment (only as it comes about). A
+   *  judgement about the pack's story, asked once per pair (companions' next events; what someone agrees to). */
+  foreknowledge?: Record<string, { knows: boolean; how: string; ahead?: 'long' | 'day' | 'moment' }>;
 }
 
 export type TieBasis = 'persona_stated' | 'implied' | 'play' | 'ui';

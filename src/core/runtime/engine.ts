@@ -266,6 +266,17 @@ function mergeClosingBeats(reply: RecordDraft[], closing: RecordDraft[], committ
 const ORG_STANDING_ZH = { member: '成员', joined_in_play: '成员（剧情中加入）', left_in_play: '已离开（剧情中）', not_joined_yet: '尚未加入', former: '前成员' } as const;
 const ORG_STANDING_EN = { member: 'member', joined_in_play: 'member (joined in play)', left_in_play: 'left (in play)', not_joined_yet: 'not joined yet', former: 'former member' } as const;
 
+type Foreknown = NonNullable<CampaignData['foreknowledge']>[string];
+/** A judgement that can be used: one made before "from how long before" was asked is asked again. */
+const judged = (f: Foreknown | undefined): boolean => !!f && (!f.knows || !!f.ahead);
+/** Whether someone knows now of an event they are at, `gap` before it starts: what stands days ahead, always; what
+ *  they come to know the day before, within a day; what they know only as it comes about, within a scene. */
+export function knownBy(f: Foreknown | undefined, gap: number, cal: { day: number | null; scene: number }): boolean {
+  if (!f?.knows) return false;
+  if (f.ahead === 'long') return true;
+  return gap <= (f.ahead === 'day' ? cal.day ?? cal.scene : cal.scene);
+}
+
 export class CanonEngine {
   host: HostPort;
   settings: EngineSettings;
@@ -1350,7 +1361,7 @@ export class CanonEngine {
     for (const t of arrangedTimes(read, { calendar: index.pack.calendar, from: index.state.clock.lo })) for (const who of t.who) {
       const h = this.fixedAt(index, who, t.at, t.until);
       const ev = h && index.pack.events.get(h.id.replace(/^event:/, ''));
-      if (!ev || c.foreknowledge?.[`${ev.id}|${who}`] || todo.some((x) => x.event.id === ev.id && x.personId === who)) continue;
+      if (!ev || judged(c.foreknowledge?.[`${ev.id}|${who}`]) || todo.some((x) => x.event.id === ev.id && x.personId === who)) continue;
       todo.push({ personId: who, event: ev, lo: h.from, hi: h.to, exact: true, declined: false });
     }
     if (todo.length) await this.judgeForeknowledge(todo, signal ?? new AbortController().signal, operationId);
@@ -1363,7 +1374,7 @@ export class CanonEngine {
       proposedBefore: proposedBefore || [],
       // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
       // the hour comes the event has them — missedRecords then says who did not come, and why)
-      held: (who, from, to) => { const h = this.fixedAt(index, who, from, to); return h && this.campaign()?.foreknowledge?.[`${h.id.replace(/^event:/, '')}|${who}`]?.knows ? h : null; },
+      held: (who, from, to) => { const h = this.fixedAt(index, who, from, to); return h && knownBy(this.campaign()?.foreknowledge?.[`${h.id.replace(/^event:/, '')}|${who}`], h.from - index.state.clock.lo, index.pack.calendar) ? h : null; },
       away: (who, from, to) => wasAt(index, who, from, to),
       when: (t) => formatTick(t, origin),
     };
@@ -1559,8 +1570,8 @@ export class CanonEngine {
     }
   }
 
-  /** Whether the people with the player know their next canon events in advance: asked once per (event, person) and
-   *  kept; without an answer the GM gets both cases. */
+  /** Whether people know the canon events they are at in advance, and from how long before: asked once per (event,
+   *  person) and kept; without an answer the GM gets both cases. */
   private async judgeForeknowledge(list: import('./integration').CompanionEvent[], signal: AbortSignal, operationId: string): Promise<void> {
     const c = this.campaign();
     if (!c || !list.length) return;
@@ -1571,21 +1582,23 @@ export class CanonEngine {
     await m?.asking('foreknow', PROMPTS.foreknow);
     const keyOf = (x: (typeof list)[number]) => memoKey('foreknow', PROMPTS.foreknow, pairOf(x));
     const todo: typeof list = [];
-    for (const x of list.filter((y) => !c.foreknowledge?.[foreknowKey(y)])) {
-      const got = m ? await m.get<{ knows: boolean; how: string }>(keyOf(x)) : undefined;
+    for (const x of list.filter((y) => !judged(c.foreknowledge?.[foreknowKey(y)]))) {
+      const got = m ? await m.get<Foreknown>(keyOf(x)) : undefined;
       if (got) (c.foreknowledge ||= {})[foreknowKey(x)] = got;
       else todo.push(x);
     }
     if (!todo.length) return;
     try {
-      const out = await this.withTimeout(callStructured<{ judgements: { id: string; knows: boolean; how?: string }[] }>(this.host.model, 'foreknow', PROMPTS.foreknow, {
+      const out = await this.withTimeout(callStructured<{ judgements: { id: string; knows: boolean; ahead?: Foreknown['ahead'] | null; how?: string }[] }>(this.host.model, 'foreknow', PROMPTS.foreknow, {
         pairs: todo.map((x, i) => ({ id: `k${i + 1}`, ...pairOf(x) })),
       }, { signal, operationId, log: (l) => this.debugLog('task', l), maxTokens: 1500 }), this.settings.taskTimeoutMs * 2, signal);
       c.foreknowledge ||= {};
       for (const j of out.judgements) {
         const x = todo[Number(String(j.id).replace(/^k/, '')) - 1];
         if (!x) continue;
-        const v = { knows: !!j.knows, how: String(j.how || '').slice(0, 80) };
+        // (known, and no word from how long before: taken as only as it comes about, so nobody refuses a meeting days
+        // ahead for something the answer did not say they could foresee that far)
+        const v: Foreknown = j.knows ? { knows: true, how: String(j.how || '').slice(0, 80), ahead: j.ahead || 'moment' } : { knows: false, how: String(j.how || '').slice(0, 80) };
         c.foreknowledge[foreknowKey(x)] = v;
         await m?.put(keyOf(x), v, 'foreknow');
       }

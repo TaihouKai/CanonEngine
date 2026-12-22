@@ -234,7 +234,7 @@ describe('约定: what people undertake for a later time', () => {
     const me = x.g.players()[0];
     const yes = '[rei-yes] Rei nods. "Ten past six in the house. I will come."';
     // she opens the night: she knows of it beforehand (asked once, for her and that event)
-    x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, how: 'her duty' })) }));
+    x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, ahead: 'long', how: 'her duty' })) }));
     x.model.draft(yes, '[rei-no] Rei shakes her head. "The Lantern Night is at six. After it, at seven, in the house."');
     const gateAt = (t: number, quote: string) => ({ arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei meets Yui in the boarding house', place: 'dorm', at: T(t), until: T(t + 30), quote }], present: ['rei'] });
     x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes]'), gateAt(tick(4, 18, 10), 'Ten past six in the house. I will come.'));
@@ -310,11 +310,47 @@ describe('约定: what people undertake for a later time', () => {
     const me = x.g.players()[0];
     x.model.draft('[rei-yes] Rei nods. "Ten past six in the house. I will come."', '[rei-no] Rei shakes her head. "The Lantern Night is at six. I cannot."');
     x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei meets Yui in the boarding house', place: 'dorm', at: T(tick(4, 18, 10)), until: T(tick(4, 18, 40)), quote: 'Ten past six in the house. I will come.' }], present: ['rei'] });
-    x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, how: 'her duty' })) }));
+    x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, ahead: 'long', how: 'her duty' })) }));
     const turn = await x.g.say({ id: 'm1', text: 'I ask Rei to meet me in the house at ten past six.', scene: { place: 'school', with: ['rei'] } });
     expect(turn.reply).toContain('[rei-no]');
     expect(turn.arranged).toEqual([]);
     expect(drafts(x)[1]).toContain('and cannot: from D4 18:00 to D4 21:00 Rei Kanzaki is at \\"The Lantern Night\\", which takes place whatever is arranged.');
+  });
+
+  it('AN7d how far ahead she knows: what she knows of only as it comes about, or from the day before, does not stop a meeting agreed days ahead; a judgement with no word on it is asked again', async () => {
+    const ask = async (ahead: string | null, now: number) => {
+      const x = await begun({ days: undefined }, now);
+      const me = x.g.players()[0];
+      x.model.draft('[rei-yes] Rei nods. "Ten past six on Friday, in the house. I will come."', '[rei-no] Rei shakes her head. "I cannot, that evening."');
+      x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei meets Yui in the boarding house', place: 'dorm', at: T(tick(4, 18, 10)), until: T(tick(4, 18, 40)), quote: 'Ten past six on Friday, in the house. I will come.' }], present: ['rei'] });
+      x.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, ...(ahead ? { ahead } : {}), how: 'x' })) }));
+      const turn = await x.g.say({ id: 'm1', text: 'I ask Rei to meet me in the house on Friday at ten past six.', scene: { place: 'school', with: ['rei'] } });
+      return { x, kept: turn.arranged.length === 1 };
+    };
+    // two days before: only what stands days ahead stops her
+    expect((await ask('long', tick(2, 9, 0))).kept).toBe(false);
+    expect((await ask('day', tick(2, 9, 0))).kept).toBe(true);
+    expect((await ask('moment', tick(2, 9, 0))).kept).toBe(true);
+    // that morning: what she knows from the day before does; what comes about only then still does not
+    expect((await ask('day', tick(4, 9, 0))).kept).toBe(false);
+    expect((await ask('moment', tick(4, 9, 0))).kept).toBe(true);
+    // within the scene before it she knows
+    expect((await ask('moment', tick(4, 17, 0))).kept).toBe(false);
+    // an answer that says she knows and not from when: taken as only as it comes about
+    const none = await ask(null, tick(2, 9, 0));
+    expect(none.kept).toBe(true);
+    const fore = (g: typeof none.x.g) => (JSON.stringify(JSON.parse(g.saved()!)).match(/"foreknowledge":(\{[^}]*\}\})/) || [])[1];
+    expect(JSON.parse(fore(none.x.g)!)).toEqual({ 'lantern-night|rei': { knows: true, how: 'x', ahead: 'moment' } });
+    // a judgement kept from before this was asked (knows, no word on how far ahead) is asked again
+    const old = game({ days: undefined });
+    await old.g.resume(PACK, none.x.g.saved()!.replace(/("lantern-night\|rei":\{[^}]*?),"ahead":"moment"/, '$1'));
+    expect(JSON.parse(fore(old.g)!)).toEqual({ 'lantern-night|rei': { knows: true, how: 'x' } });
+    old.model.on('foreknow', null, (i: any) => ({ judgements: i.pairs.map((p: any) => ({ id: p.id, knows: true, ahead: 'long', how: 'her duty' })) }));
+    old.model.draft('[rei-yes2] Rei nods. "Twenty past six on Friday, by the gate. I will come."', '[rei-no2] Rei shakes her head. "The Lantern Night. I cannot."');
+    old.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes2]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [old.g.players()[0]], what: 'Rei meets Yui by the gate', place: 'school', at: T(tick(4, 18, 20)), until: T(tick(4, 18, 50)), quote: 'Twenty past six on Friday, by the gate. I will come.' }], present: ['rei'] });
+    const again = await old.g.say({ id: 'm2', text: 'I ask Rei once more, by the gate this time.', scene: { place: 'school', with: ['rei'] } });
+    expect(again.reply).toContain('[rei-no2]');
+    expect(JSON.parse(fore(old.g)!)).toEqual({ 'lantern-night|rei': { knows: true, how: 'her duty', ahead: 'long' } });
   });
 
   it('AN9b taken back by the player before it was answered: "okay, off it is" is no yes, even when the request about what is open reads one', async () => {

@@ -72,7 +72,7 @@ function nothing(task, input) {
     }
     case 'integrate': return { assessments: [], opportunities: [] };
     // (whether someone knows beforehand of an event of the story they are in: Rei opens the Lantern Night, and knows it)
-    case 'foreknow': return { judgements: (input.pairs || []).filter((p) => /Lantern Night/.test(p.event)).map((p) => ({ id: p.id, knows: true, how: 'her duty that night' })) };
+    case 'foreknow': return { judgements: (input.pairs || []).filter((p) => /Lantern Night/.test(p.event)).map((p) => ({ id: p.id, knows: true, ahead: 'long', how: 'her duty that night' })) };
     case 'world_check': return { items: [], additions: [] };
     case 'mind': return { minds: [] };
     case 'affiliations': return { organizations: [] };

@@ -34566,6 +34566,7 @@ function validate94(data, { instancePath = "", parentData, parentDataProperty, r
 }
 validate94.evaluated = { "props": true, "dynamicProps": false, "dynamicItems": false };
 var foreknow = validate95;
+var schema138 = { "type": "object", "properties": { "judgements": { "type": "array", "maxItems": 40, "items": { "type": "object", "properties": { "id": { "type": "string", "maxLength": 40 }, "knows": { "type": "boolean" }, "ahead": { "enum": ["long", "day", "moment", null] }, "how": { "type": "string", "maxLength": 200 } }, "required": ["id", "knows"], "additionalProperties": false } } }, "required": ["judgements"], "additionalProperties": false, "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:task:foreknow", "title": "Canon Engine task output: foreknow" };
 function validate95(data, { instancePath = "", parentData, parentDataProperty, rootData = data, dynamicAnchors = {} } = {}) {
   ;
   let vErrors = null;
@@ -34633,7 +34634,7 @@ function validate95(data, { instancePath = "", parentData, parentDataProperty, r
               errors++;
             }
             for (const key1 in data1) {
-              if (!(key1 === "id" || key1 === "knows" || key1 === "how")) {
+              if (!(key1 === "id" || key1 === "knows" || key1 === "ahead" || key1 === "how")) {
                 const err5 = { instancePath: instancePath + "/judgements/" + i0, schemaPath: "#/properties/judgements/items/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
                   vErrors = [err5];
@@ -34676,54 +34677,66 @@ function validate95(data, { instancePath = "", parentData, parentDataProperty, r
                 errors++;
               }
             }
+            if (data1.ahead !== void 0) {
+              let data4 = data1.ahead;
+              if (!(data4 === "long" || data4 === "day" || data4 === "moment" || data4 === null)) {
+                const err9 = { instancePath: instancePath + "/judgements/" + i0 + "/ahead", schemaPath: "#/properties/judgements/items/properties/ahead/enum", keyword: "enum", params: { allowedValues: schema138.properties.judgements.items.properties.ahead.enum }, message: "must be equal to one of the allowed values" };
+                if (vErrors === null) {
+                  vErrors = [err9];
+                } else {
+                  vErrors.push(err9);
+                }
+                errors++;
+              }
+            }
             if (data1.how !== void 0) {
-              let data4 = data1.how;
-              if (typeof data4 === "string") {
-                if (func2(data4) > 200) {
-                  const err9 = { instancePath: instancePath + "/judgements/" + i0 + "/how", schemaPath: "#/properties/judgements/items/properties/how/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+              let data5 = data1.how;
+              if (typeof data5 === "string") {
+                if (func2(data5) > 200) {
+                  const err10 = { instancePath: instancePath + "/judgements/" + i0 + "/how", schemaPath: "#/properties/judgements/items/properties/how/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
                   if (vErrors === null) {
-                    vErrors = [err9];
+                    vErrors = [err10];
                   } else {
-                    vErrors.push(err9);
+                    vErrors.push(err10);
                   }
                   errors++;
                 }
               } else {
-                const err10 = { instancePath: instancePath + "/judgements/" + i0 + "/how", schemaPath: "#/properties/judgements/items/properties/how/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err11 = { instancePath: instancePath + "/judgements/" + i0 + "/how", schemaPath: "#/properties/judgements/items/properties/how/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err10];
+                  vErrors = [err11];
                 } else {
-                  vErrors.push(err10);
+                  vErrors.push(err11);
                 }
                 errors++;
               }
             }
           } else {
-            const err11 = { instancePath: instancePath + "/judgements/" + i0, schemaPath: "#/properties/judgements/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err12 = { instancePath: instancePath + "/judgements/" + i0, schemaPath: "#/properties/judgements/items/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err11];
+              vErrors = [err12];
             } else {
-              vErrors.push(err11);
+              vErrors.push(err12);
             }
             errors++;
           }
         }
       } else {
-        const err12 = { instancePath: instancePath + "/judgements", schemaPath: "#/properties/judgements/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err13 = { instancePath: instancePath + "/judgements", schemaPath: "#/properties/judgements/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err12];
+          vErrors = [err13];
         } else {
-          vErrors.push(err12);
+          vErrors.push(err13);
         }
         errors++;
       }
     }
   } else {
-    const err13 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err14 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err13];
+      vErrors = [err14];
     } else {
-      vErrors.push(err13);
+      vErrors.push(err14);
     }
     errors++;
   }
@@ -47962,6 +47975,14 @@ var foreknow_schema_default = {
           knows: {
             type: "boolean"
           },
+          ahead: {
+            enum: [
+              "long",
+              "day",
+              "moment",
+              null
+            ]
+          },
           how: {
             type: "string",
             maxLength: 200
@@ -49806,8 +49827,8 @@ TASK: Group the player's actual story events (in time order) into episodes for a
 For each group write a short title (at most 20 characters, in the language of the events) and a one- or two-sentence summary of what actually happened. Neutral and factual; no new facts.
 SHAPE: {"groups":[{"member_ids":[],"title":"","summary":""}]}`,
   foreknow: `${COMMON}
-TASK: Each pair is a person and a canonical event of the original story they take part in, which is about to start. Judge from the event's original summary (its cause and motives) whether that person KNOWS IN ADVANCE, before it starts, that they will be there or do this: an appointment or meeting they arranged, a plan of their own, a duty, shift or task they were given, an errand they set out on \u2014 knows=true; or not: a chance encounter, an accident, an attack, summons or news that comes without warning, something that happens to them \u2014 knows=false. What they only decide, propose or notice once the event is under way does not count: knows=true only when, before it starts, they already expect to be there or to meet these people (live: "she proposes it during the event" was read as knowing in advance). how: two to six words in the event's language (e.g. "\u7EA6\u597D\u7684\u4F1A\u9762", "\u5076\u9047").
-SHAPE: {"judgements":[{"id":"k1","knows":true,"how":""}]}`,
+TASK: Each pair is a person and a canonical event of the original story they take part in. Judge from the event's original summary (its cause and motives) whether that person KNOWS IN ADVANCE, before it starts, that they will be there or do this: an appointment or meeting they arranged, a plan of their own, a duty, shift or task they were given, an errand they set out on \u2014 knows=true; or not: a chance encounter, an accident, an attack, summons or news that comes without warning, something that happens to them \u2014 knows=false. What they only decide, propose or notice once the event is under way does not count: knows=true only when, before it starts, they already expect to be there or to meet these people (live: "she proposes it during the event" was read as knowing in advance). ahead (when knows=true; null otherwise): from how long before it starts they know it. "long": it stands days or more ahead \u2014 an occasion with a set date (a ceremony, a festival, a match, a hearing), a standing duty or a shift on a rota, an appointment made on an earlier day; only when the summary shows it was set that far ahead. "day": within the day before it \u2014 a plan they made, or a task, call or request they got, that same day or the evening before. "moment": only as it comes about \u2014 it is the next step of what is already happening to them (the fight, chase, search or emergency they are in the middle of): a day earlier they could not have named it, and would have made other plans for that hour in good faith. how: two to six words in the event's language (e.g. "\u7EA6\u597D\u7684\u4F1A\u9762", "\u5076\u9047").
+SHAPE: {"judgements":[{"id":"k1","knows":true,"ahead":"long","how":""}]}`,
   // User: a relation is a state of this game; an event of the original story is one cause that changes it, by what it
   // changes there — not a switch to the original's next stage (that would undo what this game did to the pair).
   relate: `${COMMON}
@@ -54251,19 +54272,19 @@ async function adjudicateInterval(args) {
     const keptNote = kept2.length ? [`${kept2.map((id) => new GameIndex(pack2, scratch).entityName(id)).join(", ")} stayed with the player character the whole time from ${formatTick(args.fromExclusive)} to ${formatTick(args.toInclusive)} (with them at the start and at the end of the story's latest reply), so not at this event as the original story has it: it went otherwise without them, or did not happen.`] : [];
     const play = (p.mode === "deterministic" && p.record?.disposition === "occurred" || kept2.length) && c.event.classification !== "HARD" && args.port && !args.leap ? [...keptNote, ...recentPlay(pack2, scratch, c)] : [];
     if (play.length) {
-      let judged = await modelAdjudicate(args, scratch, c, when3, p.precondition, p.explanation, false, play);
-      if (judged?.record?.disposition === "omitted" && !kept2.length && !rulesOut(pack2, scratch, c, judged.cited || [])) {
-        notes.push(`${c.event.title}: omission not backed by an actual record (${judged.record.dispositionReason || "no reason"}) \u2014 original route kept`);
-        judged = null;
+      let judged2 = await modelAdjudicate(args, scratch, c, when3, p.precondition, p.explanation, false, play);
+      if (judged2?.record?.disposition === "omitted" && !kept2.length && !rulesOut(pack2, scratch, c, judged2.cited || [])) {
+        notes.push(`${c.event.title}: omission not backed by an actual record (${judged2.record.dispositionReason || "no reason"}) \u2014 original route kept`);
+        judged2 = null;
       }
-      if (judged && !judged.postponed) {
-        records.push(judged.record);
+      if (judged2 && !judged2.postponed) {
+        records.push(judged2.record);
         basis.push({ eventId: c.event.id, precondition: p.precondition, mode: "model" });
-        applyRecord(scratch, { ...judged.record, sequence: ++seq, branchId: "stage", commitId: "stage" });
-        notes.push(`${formatTick(judged.record.storyTime.lo)} ${c.event.title}: ${judged.record.disposition} \u2014 ${judged.record.occurrences?.[0]?.account?.slice(0, 160) || judged.record.dispositionReason}`);
+        applyRecord(scratch, { ...judged2.record, sequence: ++seq, branchId: "stage", commitId: "stage" });
+        notes.push(`${formatTick(judged2.record.storyTime.lo)} ${c.event.title}: ${judged2.record.disposition} \u2014 ${judged2.record.occurrences?.[0]?.account?.slice(0, 160) || judged2.record.dispositionReason}`);
         continue;
       }
-      if (judged?.postponed) {
+      if (judged2?.postponed) {
         notes.push(`${c.event.title}: postponed within its bounds`);
         continue;
       }
@@ -55503,6 +55524,12 @@ function mergeClosingBeats(reply, closing, committed2) {
 }
 var ORG_STANDING_ZH = { member: "\u6210\u5458", joined_in_play: "\u6210\u5458\uFF08\u5267\u60C5\u4E2D\u52A0\u5165\uFF09", left_in_play: "\u5DF2\u79BB\u5F00\uFF08\u5267\u60C5\u4E2D\uFF09", not_joined_yet: "\u5C1A\u672A\u52A0\u5165", former: "\u524D\u6210\u5458" };
 var ORG_STANDING_EN = { member: "member", joined_in_play: "member (joined in play)", left_in_play: "left (in play)", not_joined_yet: "not joined yet", former: "former member" };
+var judged = (f) => !!f && (!f.knows || !!f.ahead);
+function knownBy(f, gap, cal) {
+  if (!f?.knows) return false;
+  if (f.ahead === "long") return true;
+  return gap <= (f.ahead === "day" ? cal.day ?? cal.scene : cal.scene);
+}
 var CanonEngine = class {
   host;
   settings;
@@ -56652,7 +56679,7 @@ var CanonEngine = class {
     for (const t of arrangedTimes(read3, { calendar: index.pack.calendar, from: index.state.clock.lo })) for (const who of t.who) {
       const h = this.fixedAt(index, who, t.at, t.until);
       const ev = h && index.pack.events.get(h.id.replace(/^event:/, ""));
-      if (!ev || c.foreknowledge?.[`${ev.id}|${who}`] || todo.some((x) => x.event.id === ev.id && x.personId === who)) continue;
+      if (!ev || judged(c.foreknowledge?.[`${ev.id}|${who}`]) || todo.some((x) => x.event.id === ev.id && x.personId === who)) continue;
       todo.push({ personId: who, event: ev, lo: h.from, hi: h.to, exact: true, declined: false });
     }
     if (todo.length) await this.judgeForeknowledge(todo, signal ?? new AbortController().signal, operationId);
@@ -56666,7 +56693,7 @@ var CanonEngine = class {
       // the hour comes the event has them — missedRecords then says who did not come, and why)
       held: (who, from, to) => {
         const h = this.fixedAt(index, who, from, to);
-        return h && this.campaign()?.foreknowledge?.[`${h.id.replace(/^event:/, "")}|${who}`]?.knows ? h : null;
+        return h && knownBy(this.campaign()?.foreknowledge?.[`${h.id.replace(/^event:/, "")}|${who}`], h.from - index.state.clock.lo, index.pack.calendar) ? h : null;
       },
       away: (who, from, to) => wasAt(index, who, from, to),
       when: (t) => formatTick(t, origin)
@@ -56885,8 +56912,8 @@ var CanonEngine = class {
       return "";
     }
   }
-  /** Whether the people with the player know their next canon events in advance: asked once per (event, person) and
-   *  kept; without an answer the GM gets both cases. */
+  /** Whether people know the canon events they are at in advance, and from how long before: asked once per (event,
+   *  person) and kept; without an answer the GM gets both cases. */
   async judgeForeknowledge(list, signal, operationId) {
     const c = this.campaign();
     if (!c || !list.length) return;
@@ -56896,7 +56923,7 @@ var CanonEngine = class {
     await m?.asking("foreknow", PROMPTS.foreknow);
     const keyOf = (x) => memoKey("foreknow", PROMPTS.foreknow, pairOf(x));
     const todo = [];
-    for (const x of list.filter((y) => !c.foreknowledge?.[foreknowKey(y)])) {
+    for (const x of list.filter((y) => !judged(c.foreknowledge?.[foreknowKey(y)]))) {
       const got = m ? await m.get(keyOf(x)) : void 0;
       if (got) (c.foreknowledge ||= {})[foreknowKey(x)] = got;
       else todo.push(x);
@@ -56910,7 +56937,7 @@ var CanonEngine = class {
       for (const j of out.judgements) {
         const x = todo[Number(String(j.id).replace(/^k/, "")) - 1];
         if (!x) continue;
-        const v = { knows: !!j.knows, how: String(j.how || "").slice(0, 80) };
+        const v = j.knows ? { knows: true, how: String(j.how || "").slice(0, 80), ahead: j.ahead || "moment" } : { knows: false, how: String(j.how || "").slice(0, 80) };
         c.foreknowledge[foreknowKey(x)] = v;
         await m?.put(keyOf(x), v, "foreknow");
       }
