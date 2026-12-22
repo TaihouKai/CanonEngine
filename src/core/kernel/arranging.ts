@@ -136,7 +136,8 @@ export const arrange = {
   present<O extends DrawOption>(s: State, input: { people: { who: Id; stretches: Stretch<O>[]; commitments?: Commitment[] }[]; places?: string[]; at?: number; seed: string; kept?: Record<string, string[]> }): Whereabouts<O>[] {
     if (!input || !Array.isArray(input.people) || input.people.some((p) => !p || typeof p.who !== 'string')) throw new EngineError('invalid_input', 'arrange.present: "people" is a list of { who, stretches, commitments? }');
     if (new Set(input.people.map((p) => p.who)).size !== input.people.length) throw new EngineError('invalid_input', 'arrange.present: each of "people" is given once');
-    const places = input.places ? new Set(input.places) : null;
+    // (someone in a room of the house is at the house: a place asked for stands for its parts too)
+    const places = input.places ? new Set(input.places.flatMap((p) => [p, ...s._index.placesInside(p)])) : null;
     const out: Whereabouts<O>[] = [];
     for (const p of input.people) {
       const w = arrange.at(s, { who: p.who, at: input.at, seed: input.seed, stretches: p.stretches, commitments: p.commitments, kept: input.kept });

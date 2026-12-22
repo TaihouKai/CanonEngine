@@ -691,6 +691,10 @@
         "frame_id": {
           "$ref": "#/$defs/id"
         },
+        "within": {
+          "$ref": "#/$defs/id",
+          "description": "A place this place is part of (a room of a house, a house in a district)."
+        },
         "aspects": {
           "$ref": "#/$defs/aspects"
         }

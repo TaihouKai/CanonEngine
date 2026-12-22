@@ -69,11 +69,10 @@ export interface EntityStateView {
   facts: { predicate: Id; value: FactValue; display: string; since: string; supportRecordId?: string; support: string }[];
   unknown: Id[];
   uncertain: string[];
-  parents: { predicate: Id; parentId: Id; parentName: string; parentFacts: string[] }[];
+  /** The places it is part of, the nearest first (a place's `within`), each with what is so of it. */
+  parents: { parentId: Id; parentName: string; parentFacts: string[] }[];
   historyOccurrenceIds: string[];
 }
-
-const CONTAINMENT_RE = /(located|location|parent|part.?of|within|inside|contain|district|area|region|位于|所在|属于|内)/i;
 
 function tokens(text: string): string[] {
   const s = String(text || '').normalize('NFKC').toLowerCase();
@@ -231,6 +230,39 @@ export class WorldIndex {
   entityKind(id: Id): string {
     return this.world.entities.get(id)?.kind || this.state.runtimeEntities.get(id)?.kind || 'other';
   }
+
+  /** The place a place is part of (its `within`, in the world's definition or the entry that brought it in). */
+  placeWithin(id: Id): Id | null {
+    const w = this.world.entities.get(id)?.within ?? this.state.runtimeEntities.get(id)?.within;
+    return w && w !== id && this.entityExists(w) && this.entityKind(w) === 'place' ? w : null;
+  }
+  /** The places a place is part of, the nearest first. */
+  placesAround(id: Id): Id[] {
+    const out: Id[] = [];
+    for (let p = this.placeWithin(id); p && p !== id && !out.includes(p); p = this.placeWithin(p)) out.push(p);
+    return out;
+  }
+  private partsOf: Map<Id, Id[]> | null = null;
+  /** The places that are part of a place, at any depth (its rooms, and what is in them). */
+  placesInside(id: Id): Id[] {
+    if (!this.partsOf) {
+      this.partsOf = new Map();
+      for (const e of [...this.world.entities.values(), ...this.state.runtimeEntities.values()]) {
+        const w = this.placeWithin(e.id);
+        if (w) this.partsOf.set(w, [...(this.partsOf.get(w) || []), e.id]);
+      }
+    }
+    const out: Id[] = [];
+    for (let todo = [...(this.partsOf.get(id) || [])]; todo.length;) {
+      const p = todo.shift()!;
+      if (p === id || out.includes(p)) continue;
+      out.push(p);
+      todo.push(...(this.partsOf.get(p) || []));
+    }
+    return out;
+  }
+  /** Whether being at `at` is being at `place`: the same place, or a part of it. */
+  isAt(at: Id, place: Id): boolean { return at === place || this.placesAround(at).includes(place); }
 
   /** Exact identity resolution through names/aliases/ids; collisions are reported as ambiguous. */
   resolveEntity(phrase: string): { ids: Id[]; ambiguous: boolean } {
@@ -446,16 +478,11 @@ export class WorldIndex {
       if (seenPreds.has(p.id)) continue;
       if (this.predicateRelevantForKind(p.id, kind)) unknown.push(p.id);
     }
-    const parents: EntityStateView['parents'] = [];
-    if (depth < 3) {
-      for (const f of facts) {
-        const pd = this.world.predicates.get(f.predicate);
-        if (pd?.value_type === 'entity_ref' && CONTAINMENT_RE.test(pd.id + ' ' + pd.description) && typeof f.value === 'string' && this.entityExists(f.value)) {
-          const ps = this.entityState(f.value, cp, depth + 1);
-          parents.push({ predicate: f.predicate, parentId: f.value, parentName: ps.name, parentFacts: ps.facts.map((x) => `${x.predicate}=${x.display}`) });
-        }
-      }
-    }
+    // (what it lies in is the world's to say — a place's `within` — not guessed from what a fact is called)
+    const parents: EntityStateView['parents'] = depth > 0 ? [] : this.placesAround(entityId).map((w) => {
+      const ps = this.entityState(w, cp, depth + 1);
+      return { parentId: w, parentName: ps.name, parentFacts: ps.facts.map((x) => `${x.predicate}=${x.display}`) };
+    });
     return {
       entityId,
       name: this.entityName(entityId),

@@ -19,6 +19,10 @@ export interface PackEntity {
   static_description: string; source_refs: Id[];
   /** A place in a time frame (a past era, another world): scenes and events there keep that frame's local time. */
   frame_id?: Id;
+  /** A place this place is part of (a room of a house, a house in a street, a district of a city). Who is in the
+   *  room is in the house; what holds of the house holds around the room. Not a map: no distances, no ways between
+   *  places. */
+  within?: Id;
   /** What the world knows of it, in the fixed kinds of aspects.ts (常态, 思考方式, 对抗倾向, 能力, 设定归属, 战斗中);
    *  modules read them through aspectReader only. */
   aspects?: import('./aspects').Aspects;
@@ -350,6 +354,8 @@ export interface RuntimeEntity {
   aliases: string[];
   kind: PackEntity['kind'];
   description: string;
+  /** A place brought in as part of another place (PackEntity.within). */
+  within?: Id;
   /** Aspects of someone the story brought in (the player character's, read from the Persona): read like a pack
    *  entity's, by the same readers. */
   aspects?: import('./aspects').Aspects;

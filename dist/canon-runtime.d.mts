@@ -80,6 +80,10 @@ interface PackEntity {
 	source_refs: Id[];
 	/** A place in a time frame (a past era, another world): scenes and events there keep that frame's local time. */
 	frame_id?: Id;
+	/** A place this place is part of (a room of a house, a house in a street, a district of a city). Who is in the
+	 *  room is in the house; what holds of the house holds around the room. Not a map: no distances, no ways between
+	 *  places. */
+	within?: Id;
 	/** What the world knows of it, in the fixed kinds of aspects.ts (常态, 思考方式, 对抗倾向, 能力, 设定归属, 战斗中);
 	 *  modules read them through aspectReader only. */
 	aspects?: Aspects;
@@ -307,6 +311,10 @@ export interface WorldEntityDef {
 	description?: string;
 	/** A place in a time frame of its own. */
 	frame?: Id;
+	/** A place this place is part of (a room of a house, a house in a district): another place of the world. Who is
+	 *  in the room is in the house (arrange.present, asked for the house, finds them), and query.place gives where a
+	 *  place lies. It is not a map: the kernel knows no distances and no ways between places. */
+	within?: Id;
 	aspects?: Aspects;
 }
 export interface WorldDef {
@@ -361,7 +369,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.16.0";
+export declare const API_VERSION = "0.17.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -1030,6 +1038,15 @@ export declare const query: {
 			since: number;
 		}[];
 	} | null;
+	/** Where a place lies: the places it is part of, the nearest first (within: the house a room is in, the street
+	 *  the house is in), and the places that are part of it, at any depth (contains). From the world's definition and
+	 *  the entries that brought places in (an entity's `within`). null: not a place of this world. */
+	place(s: State, id: Id): {
+		id: Id;
+		name: string;
+		within: Id[];
+		contains: Id[];
+	} | null;
 	/** The grudges in force (at a time): all, or those of one holder, or those against one target. */
 	grudges(s: State, q?: {
 		holder?: Id;
@@ -1264,7 +1281,7 @@ export interface Message {
 /** One request for a model: send `messages`, get text back, hand it to the step's accept. schema: the JSON Schema
  *  the answer is checked against (for a provider that takes one). */
 export interface Step {
-	task: "read" | "foresee" | "deliberate" | "choose" | "judge" | "fill" | "identify" | "touch" | "touch_check";
+	task: "read" | "foresee" | "deliberate" | "choose" | "speak" | "judge" | "fill" | "identify" | "touch" | "touch_check";
 	messages: Message[];
 	schema: object;
 	maxTokens: number; /** What accept needs again (opaque). */
@@ -1568,6 +1585,56 @@ export declare const choose: {
 	 *  to stage and write down. */
 	accept(_s: State, step: Step, answer: string, how?: Answered): ChooseResult;
 };
+export interface SpeakInput {
+	/** Who speaks: a person of the world. They speak as their written mind and nature have them speak, from what they
+	 *  know. */
+	who: Id;
+	/** Whom they speak to (people of the world). How they address each one is given from the ledger: the forms of
+	 *  address in force between the two. */
+	to?: Id[];
+	/** What the line is to do, in the host's words: the option they took (choose), an answer to give, a thing to tell.
+	 *  The line does that and commits them to nothing more. Without it they say what they would say to the moment
+	 *  (`text`). One of the two is needed. */
+	act?: string;
+	/** The moment: what was just said or done. Picks what of their past is given. */
+	text?: string;
+	/** The ways of saying it the host can show — a face, a gesture, a tone, in its own list. Given, the answer names
+	 *  the one that fits (`manner`). */
+	manners?: {
+		id: string;
+		text: string;
+	}[];
+	/** How long the line is, in words for the model ("one short sentence", "up to three sentences"). Default: what one
+	 *  says in one breath. */
+	length?: string;
+	/** People whose words and choices someone else decides (a player's character): the line puts no words in their
+	 *  mouth and decides nothing for them. */
+	leave?: Id[];
+	/** What they know and intend, from the ledger (as deliberate gives it). false: the caller wrote it into background. Default true. */
+	known?: boolean;
+	/** Anything else the model should have: the scene, the game's state in words. */
+	background?: string;
+	/** The wording of the request, changed: see `prompts` (rules of your own: `add`). */
+	prompt?: PromptOptions<{
+		language: string;
+		length: string;
+	}>;
+	language?: string;
+}
+export type SpeakResult = {
+	ok: true;
+	line: string;
+	manner: string | null;
+	notes: string[];
+} | Unusable;
+export declare const speak: {
+	/** The request that asks for the words this person says now. */
+	prepare(s: State, input: SpeakInput): Step;
+	/** The model's answer: the words spoken (marks around them taken off) and, where the host gave its manners, the one
+	 *  it is said in. Nothing is written to the ledger: that it was said, and what came of it, is the host's to write
+	 *  down (an event; `read` reads a text for what it establishes). */
+	accept(_s: State, step: Step, answer: string, how?: Answered): SpeakResult;
+};
 export interface JudgeInput {
 	/** The wording of the request, changed: see `prompts`. */
 	prompt?: PromptOptions<JudgePromptWords>;
@@ -1810,6 +1877,13 @@ export declare const prompts: {
 		language: string;
 	}>) => Prompt<{
 		language: string;
+	}>;
+	speak: (o?: PromptOptions<{
+		language: string;
+		length: string;
+	}>) => Prompt<{
+		language: string;
+		length: string;
 	}>;
 	judge: (o?: PromptOptions<JudgePromptWords>) => Prompt<JudgePromptWords>;
 	fill: (o?: PromptOptions<{

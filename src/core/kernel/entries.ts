@@ -46,7 +46,7 @@ function delta(c: Change, where: string, world: World, known: (id: Id) => boolea
  *  known by id (pair: "holder|target", "knower|subject"; open: in force). tag: put before the ids that follow from
  *  positions, so that two batches never give the same id.
  *  @internal */
-export interface EntryBasis { clock: number; entities: Iterable<Id>; events: Iterable<string>; coming: Iterable<string>;
+export interface EntryBasis { clock: number; entities: Iterable<Id>; /** those of `entities` that are places */ places?: Iterable<Id>; events: Iterable<string>; coming: Iterable<string>;
   grudges: Iterable<{ key: string; pair: string; open: boolean }>; knows: Iterable<{ key: string; pair: string; open: boolean }>; tag: string }
 
 /** The ledger records the entries stand for (the engine's own record format; ids follow from positions). */
@@ -59,6 +59,8 @@ export function toRecords(entries: readonly Entry[], world: World, basis?: Entry
   // who and what there is so far: the world's, and what entries brought in
   const brought = new Set<Id>(basis?.entities);
   const known = (id: Id) => world.entities.has(id) || brought.has(id);
+  const places = new Set<Id>(basis?.places);
+  const isPlace = (id: Id) => world.entities.get(id)?.kind === 'place' || places.has(id);
   const all = (ids: unknown, what: string, where: string): Id[] => {
     if (ids !== undefined && !Array.isArray(ids)) bad(`${where}: ${what} is a list of entity ids`);
     for (const x of (ids as Id[] | undefined) || []) if (typeof x !== 'string' || !known(x)) bad(`${where}: unknown entity "${x}" in ${what}`);
@@ -155,9 +157,14 @@ export function toRecords(entries: readonly Entry[], world: World, basis?: Entry
       const d = e.entity;
       if (!d || typeof d.id !== 'string' || !d.id || typeof d.name !== 'string' || !d.name) bad(`${where}: an entity has an id and a name`);
       if (known(d.id)) bad(`${where}: entity id "${d.id}" is used already`);
+      if (d.within !== undefined) {
+        if ((d.kind || 'other') !== 'place') bad(`${where}: "within" is for places (the place a place is part of)`);
+        if (typeof d.within !== 'string' || !isPlace(d.within)) bad(`${where}: "within" names "${String(d.within)}", which is not a place known here`);
+      }
+      if ((d.kind || 'other') === 'place') places.add(d.id);
       brought.add(d.id);
       push(i, '', { kind: 'runtime_entity', storyTime: st, summary: `Introduced: ${d.name}`,
-        runtimeEntities: [{ id: d.id, name: d.name, aliases: d.aliases || [], kind: d.kind || 'other', description: d.description || '', ...(d.aspects ? { aspects: d.aspects } : {}) }] });
+        runtimeEntities: [{ id: d.id, name: d.name, aliases: d.aliases || [], kind: d.kind || 'other', description: d.description || '', ...(d.within ? { within: d.within } : {}), ...(d.aspects ? { aspects: d.aspects } : {}) }] });
     } else if (e.type === 'facts') {
       push(i, '', { kind: 'authored_intervention', storyTime: st, summary: typeof e.note === 'string' ? e.note : '', factsSetOrUnset: (e.changes || []).map((c) => delta(c, where, world, known)) });
     } else if (e.type === 'name') {

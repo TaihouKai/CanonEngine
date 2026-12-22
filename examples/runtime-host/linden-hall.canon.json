@@ -121,6 +121,7 @@
       "aliases": [],
       "kind": "place",
       "static_description": "The old assembly hall of Linden Hall, where the school gathers.",
+      "within": "school",
       "source_refs": [
         "linden"
       ]

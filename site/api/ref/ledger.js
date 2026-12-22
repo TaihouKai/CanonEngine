@@ -53,9 +53,9 @@ return { members: K.query.fact(s, 'guild', 'members'), now: K.query.fact(s, 'mar
     sample: true,
     example: `return K.query.time(K.reduce(world, [...ledger, { type: 'time', at: 10000 }]));` },
 
-  { id: 'entry-entity', group: 'ledger', name: 'entity', sig: "{ type: 'entity', at, entity: { id, name, kind?, aliases?, description? } }",
-    en: `<p>Someone or something the story brought in after the world was defined. From then on it is an entity like any other.</p>`,
-    zh: `<p>世界定义之后，故事里新出现的人或物。从那以后它和其他实体没有区别。</p>`,
+  { id: 'entry-entity', group: 'ledger', name: 'entity', sig: "{ type: 'entity', at, entity: { id, name, kind?, aliases?, description?, within? } }",
+    en: `<p>Someone or something the story brought in after the world was defined. From then on it is an entity like any other. A place may say the place it lies <code>within</code> (a place of the world, or one an earlier entry brought in): see <a href="#places-def">places within places</a>.</p>`,
+    zh: `<p>世界定义之后，故事里新出现的人或物。从那以后它和其他实体没有区别。地点可以说明自己位于哪个地点之内（<code>within</code>：世界里的地点，或更早的条目带进来的地点）：见<a href="#places-def">地点里的地点</a>。</p>`,
     sample: true,
     example: `s = K.reduce(world, [...ledger, { type: 'entity', at: 6000, entity: { id: 'ives', name: 'Ives', kind: 'person', description: 'A stranger off the morning packet.' } }]);
 return K.query.entity(s, 'ives');` },

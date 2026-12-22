@@ -86,7 +86,7 @@ var s = CanonKernel.reduce(CanonKernel.createWorld(def), entries);` },
       ['language', 'string', 'The language titles and accounts are written in (the reasoning steps answer in it). Default <code>en</code>.', '标题和叙述所用的语言（推理步骤用它作答）。默认 <code>en</code>。'],
       ['start', 'number', 'Where the clock starts, in ticks. Default 0.', '时钟的起点（刻度）。默认 0。'],
       ['predicates', '{ id, value_type, description?, allowed_values? }[]', 'The kinds of facts kept. <code>value_type</code>: <code>boolean</code>, <code>number</code>, <code>string</code>, <code>entity_ref</code> (another entity), <code>entity_set</code> (members). A value of a declared predicate is checked; one the world does not declare is kept as given.', '记录的事实种类。<code>value_type</code>：<code>boolean</code>、<code>number</code>、<code>string</code>、<code>entity_ref</code>（另一个实体）、<code>entity_set</code>（成员集合）。声明过的种类会检查取值；没有声明的照原样保存。'],
-      ['entities', '{ id, name, kind?, aliases?, description?, frame?, aspects? }[]', 'Who and what there is. <code>kind</code>: <code>person</code>, <code>organization</code>, <code>place</code>, <code>object</code>, <code>world</code>, <code>other</code>. See <a href="#aspects">What is written of an entity</a>.', '有哪些人和物。<code>kind</code>：<code>person</code>（人）、<code>organization</code>（组织）、<code>place</code>（地点）、<code>object</code>（物件）、<code>world</code>、<code>other</code>。见<a href="#aspects">写在实体上的内容</a>。'],
+      ['entities', '{ id, name, kind?, aliases?, description?, frame?, within?, aspects? }[]', 'Who and what there is. <code>kind</code>: <code>person</code>, <code>organization</code>, <code>place</code>, <code>object</code>, <code>world</code>, <code>other</code>. A place may lie <code>within</code> another: see <a href="#places-def">places within places</a>. See <a href="#aspects">What is written of an entity</a>.', '有哪些人和物。<code>kind</code>：<code>person</code>（人）、<code>organization</code>（组织）、<code>place</code>（地点）、<code>object</code>（物件）、<code>world</code>、<code>other</code>。地点可以位于另一个地点之内（<code>within</code>）：见<a href="#places-def">地点里的地点</a>。见<a href="#aspects">写在实体上的内容</a>。'],
       ['calendar', '{ tick?, day?, hour?, origin?, scene? }', 'How the world counts time. See <a href="#calendar">calendar</a>.', '世界怎样计时。见 <a href="#calendar">calendar</a>。'],
       ['markers', '{ id, title?, by? }[]', 'Turning points named ahead of time. See <a href="#markers">markers</a>.', '事先命名的转折点。见 <a href="#markers">markers</a>。'],
       ['relations', '{ people: [id, id], stages[] }[]', 'How pairs of people stand with each other. See <a href="#relations-def">relations</a>.', '两个人之间的关系。见 <a href="#relations-def">relations</a>。'],
@@ -173,4 +173,26 @@ return { basis: g.basis, nodes: g.nodes.map((n) => n.kind + ' | ' + n.name + ' |
     clock: { kind: 'linked', at: { day: 0, minute: 0 }, local: '1203-06-01 00:00', rate: 1 / 24 } }],
 });
 return K.query.frames(K.reduce(w, [{ type: 'time', at: 3 * 1440 }]));` },
+  { id: 'places-def', group: 'world', title: { en: 'Places within places', zh: '地点里的地点' }, name: 'within', sig: "{ id, name, kind: 'place', within?: Id }",
+    en: `<p>A place may be part of another: a room of a house, a house in a street, a street in a district. Its entity says so with <code>within</code>, the id of the place it lies in; that place may lie in another. A place the story brings in later says it in its <a href="#entry-entity"><code>entity</code></a> entry. Both must be places, and no place lies in itself: a world that says otherwise is refused.</p>
+<p>The kernel answers by it wherever a place is asked about:</p>
+<ul><li><a href="#query-place"><code>query.place</code></a>: what a place lies in, and what lies in it.</li>
+<li><a href="#arrange"><code>arrange.present</code></a>: who is at a place counts everyone in the places within it.</li>
+<li>The steps that are shown a place are shown the places around it with what is so of them, and <a href="#read"><code>read</code></a> holds a claim against them: after the quarter burned, a text that has a hall in it standing whole is a contradiction.</li></ul>
+<p><b>It is not a map.</b> There are no distances, no ways from one place to another, nothing about what can be seen or heard from where: those are your game's. Where a <i>person</i> is is not kept here either: that is your game's to tell (<a href="#arrange"><code>arrange</code></a>, the <a href="#game-decides">scene</a> of a game).</p>`,
+    zh: `<p>一个地点可以是另一个地点的一部分：房子里的一个房间、街上的一栋房子、街区里的一条街。它的实体用 <code>within</code> 说明这一点，值是它所在的那个地点的 id；那个地点还可以再位于别的地点之内。故事后来才出现的地点，在它的 <a href="#entry-entity"><code>entity</code></a> 条目里说明。两者都必须是地点，而且没有地点位于自身之内：不符合的世界会被拒绝。</p>
+<p>凡是问到地点的地方，内核都据此回答：</p>
+<ul><li><a href="#query-place"><code>query.place</code></a>：一个地点位于哪些地点之内，哪些地点位于它之内。</li>
+<li><a href="#arrange"><code>arrange.present</code></a>：问谁在某个地点时，它里面各个地点的人都算在内。</li>
+<li>会看到某个地点的步骤，也会看到它外面的各层地点及其现状；<a href="#read"><code>read</code></a> 会拿它们来核对文字的说法：街区烧毁之后，文字里街区内的会馆完好无损，就是一处矛盾。</li></ul>
+<p><b>它不是地图。</b>没有距离，没有从一处到另一处的路，也不涉及从哪儿能看到、听到什么：这些归你的游戏。一个<i>人</i>在哪儿也不记在这里：那由你的游戏来说明（<a href="#arrange"><code>arrange</code></a>、一局游戏的<a href="#game-decides">场景</a>）。</p>`,
+    sample: true,
+    example: `const town = K.createWorld({ entities: [
+  { id: 'harbour', name: 'Saltmere harbour', kind: 'place' },
+  { id: 'quay', name: 'the long quay', kind: 'place', within: 'harbour' },
+  { id: 'office', name: "the dockmaster's office", kind: 'place', within: 'quay' },
+  { id: 'tavern', name: 'the Gull', kind: 'place' },
+] });
+const t = K.reduce(town, [{ type: 'entity', at: 100, entity: { id: 'cellar', name: 'the cellar', kind: 'place', within: 'office' } }]);
+return { cellar: K.query.place(t, 'cellar'), harbour: K.query.place(t, 'harbour') };` },
 ];

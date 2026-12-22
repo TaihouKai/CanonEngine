@@ -14,10 +14,10 @@
 // "arrange.at" and "arrange.present" (args: [the input]) give where someone is by their day, and who is at a place.
 // "prompts.<step>" (args: [options]) gives a step's prompt in parts.
 import { readFileSync } from 'node:fs';
-import { API_VERSION, createWorld, reduce, query, prompts, read, foresee, deliberate, choose, judge, fill, identify, touch, arrange, type Entry, type WorldDef } from '../core/kernel/api';
+import { API_VERSION, createWorld, reduce, query, prompts, read, foresee, deliberate, choose, speak, judge, fill, identify, touch, arrange, type Entry, type WorldDef } from '../core/kernel/api';
 
 type AnyStep = { prepare(s: unknown, input: unknown): unknown; accept(s: unknown, step: unknown, answer: string, how: unknown): unknown };
-const STEPS: Record<string, AnyStep> = { read, foresee, deliberate, choose, judge, fill, identify, touch } as unknown as Record<string, AnyStep>;
+const STEPS: Record<string, AnyStep> = { read, foresee, deliberate, choose, speak, judge, fill, identify, touch } as unknown as Record<string, AnyStep>;
 
 interface Ask { op: string; args?: unknown[] }
 function run(text: string): unknown {

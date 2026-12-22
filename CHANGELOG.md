@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.84.0 — 2026-12-22
+
+Interface 0.17.0 (was 0.16.0). The engine's open interface (the kernel, the runtime) and the pack format: two things a game that stages its own scenes was missing. The extension and Play are the same to use.
+
+- **The words someone says** (kernel: `speak`). A game that shows its scenes itself decides with `choose` what someone does, and had no way to get the line they say for it short of a whole narrated reply. `speak.prepare` / `speak.accept` give one line and nothing around it: in the person's own voice, from only what they know, addressing the people they speak to by the forms of address in force between them. Reference: <https://taihoukai.github.io/CanonEngine/api/#speak>.
+  - The caller says what the line is to do (`act`: the option taken, an answer to give); the line does that and commits them to nothing more. Without it they say what they would say to the moment (`text`).
+  - `manners`: the game's own list of the ways a line can be shown (a face, a gesture, a tone). Given, the answer names one of them, and `accept` takes no other.
+  - `length`, `leave` (people whose words are someone else's to decide: a player's character), and the wording through `prompts.speak` like every step.
+  - Nothing is written to the ledger. With a real model: about 0.6 s and one request a line, in the small example world and in the Index pack.
+- **Places within places** (kernel, runtime, pack format). A place can say the place it is part of: a room of a house, a building in a district. It is said with `within` on the entity, in a world's definition, in a history pack and in the `entity` entry that brings a place in. Reference: <https://taihoukai.github.io/CanonEngine/api/#places-def>.
+  - New `query.place(s, id)`: the places a place lies in, the nearest first, and the places in it.
+  - `arrange.present` and a game's `present({ places })` count the places within the ones asked about: someone in a room of the house is at the house.
+  - In a game that tells the scene: a reply that names only a place the told one lies within (told the kitchen, it speaks of the house) is no longer taken for the player character leaving, and the game master is told the places around the scene.
+  - A place lying in a ruined one cannot be shown working as before: that check reads `within` now.
+  - It is a relation between places and not a map: no distances, no routes, nothing about what is seen from where. Those stay the host's.
+  - **For a caller:** what lies in what was guessed until now from a fact whose predicate was named like `located_in`. None of the shipped packs had one, so the guess held nothing; it is gone. A world that relied on it says `within` on the place.
+  - `canon-lint` refuses `within` on something that is not a place, a target that is not a place of the pack, and a place within itself. The two shipped packs do not say it for their places yet: their sources have to be read for it, place by place.
+- The example program (`examples/runtime-host`) has the assembly hall as part of the school and shows who is in each.
+
 ## 1.83.1 — 2026-12-22
 
 The history packs and the pack builder, and two corrections in the engine found with them. The interface is unchanged (0.16.0).

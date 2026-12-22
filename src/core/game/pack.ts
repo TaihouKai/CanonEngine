@@ -561,6 +561,21 @@ function lintFrames(pack: CanonPack, entities: Map<string, CanonPack['entities']
     if (!frames.has(e.frame_id)) err(`/entities/${i}/frame_id`, `unknown frame "${e.frame_id}"`);
     else if (e.kind !== 'place') warn(`/entities/${i}/frame_id`, `frame_id on a ${e.kind}: only places belong to a frame (people move between frames)`);
   });
+  // a place within a place: both places, and no place inside itself
+  pack.entities.forEach((e, i) => {
+    if (e.within === undefined) return;
+    const outer = entities.get(e.within);
+    if (e.kind !== 'place') err(`/entities/${i}/within`, `within on a ${e.kind}: it says which place a place is part of`);
+    else if (!outer) err(`/entities/${i}/within`, `unknown entity "${e.within}"`);
+    else if (outer.kind !== 'place') err(`/entities/${i}/within`, `"${e.within}" is a ${outer.kind}, not a place`);
+    else {
+      const seen = [e.id];
+      for (let p: string | undefined = e.within; p; p = entities.get(p)?.within) {
+        if (seen.includes(p)) { err(`/entities/${i}/within`, `goes round in a circle: ${[...seen, p].join(' in ')}`); break; }
+        seen.push(p);
+      }
+    }
+  });
   pack.events.forEach((ev, i) => {
     if (ev.frame_id !== undefined && !known(ev.frame_id)) { err(`/events/${i}/frame_id`, `unknown frame "${ev.frame_id}"`); return; }
     const placeFrames = [...new Set(ev.location_ids.map((l) => entities.get(l)?.frame_id).filter((x): x is string => !!x && frames.has(x)))];

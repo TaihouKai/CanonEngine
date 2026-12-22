@@ -22,7 +22,7 @@ import { bad, toRecords } from './entries';
 import { agoLabel, formatTick, fromTick, weekdayOf } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.16.0';
+export const API_VERSION = '0.17.0';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -406,6 +406,14 @@ export const query = {
       if (f.known) facts.push({ predicate: p, value: f.value!, since: f.validFrom! });
     }
     return { id, name: s._index.entityName(id), kind: s._index.entityKind(id), facts };
+  },
+  /** Where a place lies: the places it is part of, the nearest first (within: the house a room is in, the street
+   *  the house is in), and the places that are part of it, at any depth (contains). From the world's definition and
+   *  the entries that brought places in (an entity's `within`). null: not a place of this world. */
+  place(s: State, id: Id): { id: Id; name: string; within: Id[]; contains: Id[] } | null {
+    const idx = s._index;
+    if (!idx.entityExists(id) || idx.entityKind(id) !== 'place') return null;
+    return { id, name: idx.entityName(id), within: idx.placesAround(id), contains: idx.placesInside(id) };
   },
   /** The grudges in force (at a time): all, or those of one holder, or those against one target. */
   grudges(s: State, q: { holder?: Id; target?: Id; at?: number } = {}): GrudgeView[] {

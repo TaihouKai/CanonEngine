@@ -199,7 +199,7 @@ export function establishedRecords(e: SourceEntry, state: WorldState, pack: Load
     else coming.add(c.id);
   }
   for (const t of state.ties) if (t.key != null) knows.set(t.key, { key: t.key, pair: `${t.who}|${t.subject}`, open: !t.removed });
-  const recs = toRecords(list, pack, { clock: now, entities: state.runtimeEntities.keys(), events: state.occurrences.keys(), coming, grudges: grudges.values(), knows: knows.values(), tag: `${e.messageId}.` });
+  const recs = toRecords(list, pack, { clock: now, entities: state.runtimeEntities.keys(), places: [...state.runtimeEntities.values()].filter((x) => x.kind === 'place').map((x) => x.id), events: state.occurrences.keys(), coming, grudges: grudges.values(), knows: knows.values(), tag: `${e.messageId}.` });
   const ref = [{ messageId: e.messageId, variantId: e.variantId, contentHash: e.contentHash, spans: [] }];
   return recs.map(({ sequence: _s, branchId: _b, commitId: _c, ...d }) => ({ ...d, sourceRefs: ref }));
 }

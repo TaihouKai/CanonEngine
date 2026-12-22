@@ -15,19 +15,18 @@ const base = JSON.parse(readFileSync(join(ROOT, 'examples', 'demo', 'unrelated-h
 function fixture() {
   const p = JSON.parse(JSON.stringify(base));
   p.predicates.find((x: any) => x.id === 'condition').allowed_values.push('damaged');
-  p.predicates.push({ id: 'located_in', description: 'Known parent place containing this place.', value_type: 'entity_ref' });
   p.predicates.push({ id: 'status', description: 'Institutional status.', value_type: 'string', allowed_values: ['active', 'dissolved'] });
   const src = ['example-source'];
   p.entities.push(
     { id: 'east-bridge', name: 'East Bridge', aliases: ['东桥'], kind: 'place', static_description: 'A stone bridge east of the harbor.', source_refs: src },
-    { id: 'spice-shop', name: 'Spice Shop', aliases: ['香料铺'], kind: 'place', static_description: 'A small shop inside Old Market.', source_refs: src },
-    { id: 'lantern-stall', name: 'Lantern Stall', aliases: [], kind: 'place', static_description: 'A stall in the north district.', source_refs: src },
+    { id: 'spice-shop', name: 'Spice Shop', aliases: ['香料铺'], kind: 'place', static_description: 'A small shop inside Old Market.', source_refs: src, within: 'old-market' },
+    { id: 'lantern-stall', name: 'Lantern Stall', aliases: [], kind: 'place', static_description: 'A stall in the north district.', source_refs: src, within: 'north-district' },
     { id: 'north-district', name: 'North District', aliases: [], kind: 'place', static_description: 'A harbor district.', source_refs: src },
     { id: 'kai-smith', name: 'Kai Smith', aliases: ['Kai'], kind: 'person', static_description: 'A blacksmith.', source_refs: src },
     { id: 'kai-fisher', name: 'Kai Fisher', aliases: ['Kai'], kind: 'person', static_description: 'A fisher.', source_refs: src },
   );
   const fact = (e: string, pr: string, v: any) => ({ fact: { entity_id: e, predicate: pr, value: v }, source_refs: src, note: '' });
-  p.initial_state.facts.push(fact('east-bridge', 'condition', 'intact'), fact('spice-shop', 'located_in', 'old-market'), fact('lantern-stall', 'located_in', 'north-district'), fact('north-district', 'condition', 'intact'), fact('council', 'status', 'active'));
+  p.initial_state.facts.push(fact('east-bridge', 'condition', 'intact'), fact('north-district', 'condition', 'intact'), fact('council', 'status', 'active'));
   const ev = JSON.parse(JSON.stringify(p.events.find((e: any) => e.id === 'market-destruction')));
   Object.assign(ev, { id: 'bridge-collapse', title: 'East Bridge collapse', summary: 'Floodwater undermines East Bridge; it collapses. Unrelated to the conflict.', entity_ids: ['east-bridge'], location_ids: ['east-bridge'] });
   ev.when = { ...ev.when, earliest: { day: 1, minute: 960 }, latest: { day: 1, minute: 960 }, label: 'Day 1, 16:00' };

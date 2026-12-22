@@ -1,0 +1,23 @@
+{
+ "type": "object",
+ "properties": {
+  "line": {
+   "type": "string",
+   "maxLength": 2000
+  },
+  "manner": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "maxLength": 120
+  }
+ },
+ "required": [
+  "line"
+ ],
+ "additionalProperties": false,
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:canon-engine:task:speak",
+ "title": "CanonEngine task output: speak"
+}

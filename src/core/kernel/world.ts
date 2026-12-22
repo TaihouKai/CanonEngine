@@ -45,6 +45,10 @@ export interface WorldEntityDef {
   id: Id; name: string; kind?: PackEntity['kind']; aliases?: string[]; description?: string;
   /** A place in a time frame of its own. */
   frame?: Id;
+  /** A place this place is part of (a room of a house, a house in a district): another place of the world. Who is
+   *  in the room is in the house (arrange.present, asked for the house, finds them), and query.place gives where a
+   *  place lies. It is not a map: the kernel knows no distances and no ways between places. */
+  within?: Id;
   aspects?: Aspects;
 }
 export interface WorldDef {
@@ -128,6 +132,17 @@ export function createWorld(def: WorldDef = {}): World {
     if (!day) bad('calendar: a week needs days');
     calendar.week = c.week.map((x) => x.trim());
   }
+  const kinds = new Map((def.entities || []).map((e) => [e.id, e.kind || 'other']));
+  for (const e of def.entities || []) {
+    if (e.within === undefined) continue;
+    if ((e.kind || 'other') !== 'place') bad(`entity "${e.id}": "within" is for places (the place a place is part of)`);
+    if (kinds.get(e.within) !== 'place') bad(`entity "${e.id}": "within" names "${String(e.within)}", which is not a place of this world`);
+    const seen = new Set<Id>([e.id]);
+    for (let p: Id | undefined = e.within; p; p = (def.entities || []).find((x) => x.id === p)?.within) {
+      if (seen.has(p)) bad(`entity "${e.id}": "within" goes round in a circle (${[...seen, p].join(' in ')})`);
+      seen.add(p);
+    }
+  }
   if (!isStandard(calendar) && (def.frames || []).some((f) => f.clock?.kind === 'linked')) bad('a frame whose clock is linked to the main one needs the standard day (its local time is a calendar date)');
   const at = { day: Math.floor(start / 1440), minute: ((start % 1440) + 1440) % 1440 };
   const pack = {
@@ -138,7 +153,7 @@ export function createWorld(def: WorldDef = {}): World {
     sources: [],
     predicates: (def.predicates || []).map((p) => ({ id: p.id, description: p.description || '', value_type: p.value_type, ...(p.allowed_values ? { allowed_values: p.allowed_values } : {}) })),
     entities: (def.entities || []).map((e) => ({ id: e.id, name: e.name, aliases: e.aliases || [], kind: e.kind || 'other', static_description: e.description || '', source_refs: [],
-      ...(e.frame ? { frame_id: e.frame } : {}), ...(e.aspects ? { aspects: e.aspects } : {}) })),
+      ...(e.frame ? { frame_id: e.frame } : {}), ...(e.within ? { within: e.within } : {}), ...(e.aspects ? { aspects: e.aspects } : {}) })),
     initial_state: { at, facts: [] },
     arcs: [], events: [], edges: [],
     ...(def.relations?.length ? { relations: def.relations.map((r) => ({ people: r.people, stages: r.stages, source_refs: [] })) } : {}),

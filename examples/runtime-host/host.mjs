@@ -161,6 +161,9 @@ say(`   Sora's first afternoon out at the old mill: day ${far}.`);
 const fri = game.whereabouts({ who: 'rei', at: t(4, 16, 30) });
 const closed = fri.layers[0].options.filter((o) => !o.open).map((o) => `${o.id} (${o.why}: takes ${o.takes})`).join(', ');
 say(`   Friday, Rei: ${about(fri)}, ${clock(fri.from)} to ${clock(fri.to)}; not open to her: ${closed || 'nothing'}. At 18:10: ${about(game.whereabouts({ who: 'rei', at: t(4, 18, 10) }))} (${game.whereabouts({ who: 'rei', at: t(4, 18, 10) }).place}).`);
+// the assembly hall is part of the school (its entity's `within` in the pack): who is in the school counts who is in its hall
+const there = (place) => game.present({ places: [place], at: t(4, 18, 10) }).map((w) => name(w.who)).join(', ') || 'nobody';
+say(`   The assembly hall lies within: ${query.place(game.world(), 'hall').within.map(name).join(', ')}. Friday 18:10, in the hall: ${there('hall')}; in the school: ${there('school')}.`);
 // a meeting agreed changes that one person's afternoon; called off, it is as it was
 const tue = () => { const w = game.whereabouts({ who: 'sora', at: t(1, 17, 10) }); return `${about(w)} (${w.place})`; };
 const plain = tue();

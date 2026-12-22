@@ -1964,7 +1964,12 @@ export class CanonEngine {
     }
     // and where: a reply that ends somewhere else has taken the player character there
     const placeBefore = a.userEntry?.scene?.place;
-    if (placeBefore && index.entityExists(placeBefore) && gate.places.length && !gate.places.includes(placeBefore) && !evaluation.flashback && !a.leapTo) gate.asks.push({ to: gate.places, by: 'reply' });
+    if (placeBefore && index.entityExists(placeBefore) && gate.places.length && !gate.places.includes(placeBefore) && !evaluation.flashback && !a.leapTo) {
+      // the places the reply has them at, without those that only lie around another of them (the room, not also
+      // its house): a reply that names only what lies around where they are has not moved them
+      const inner = gate.places.filter((p) => !gate.places.some((q) => q !== p && index.isAt(q, p)));
+      if (!inner.every((p) => index.isAt(placeBefore, p))) gate.asks.push({ to: [...inner, ...gate.places.filter((p) => !inner.includes(p))], by: 'reply' });
+    }
     if (passesOver && a.mode === 'draft' && !a.accept) gate.violations.push(passesOver);
     const c = this.campaign();
     const manifest: CoverageManifest | null = c ? {
@@ -2335,7 +2340,7 @@ export class CanonEngine {
         const chance: GateInput['chanceCompanions'] = companions.filter((x) => !privateScene && !x.declined && c.foreknowledge?.[foreknowKey(x)]?.knows === false)
           .map((x) => ({ eventId: x.event.id, personId: x.personId, lo: companionDue(x).at, loose: companionDue(x).loose, title: x.event.title, who: index.entityName(x.personId) }));
         const opps = legacy ? this.opportunities(index, clock).filter((o) => !eng.blockedBy({ eventId: o.id }, clock)) : [];
-        const toldScene = scene.told ? `As the program running this game has it: ${[scene.told.place && scene.places.length ? `the scene is at ${rIndex.entityName(scene.places[0])}` : '', scene.told.with ? (scene.present?.length ? `with the player character: ${scene.present.map((id) => rIndex.entityName(id)).join(', ')}, and nobody else` : 'nobody is with the player character') : ''].filter(Boolean).join('; ')}.` : '';
+        const toldScene = scene.told ? `As the program running this game has it: ${[scene.told.place && scene.places.length ? `the scene is at ${rIndex.entityName(scene.places[0])}${rIndex.placesAround(scene.places[0]).map((p) => `, in ${rIndex.entityName(p)}`).join('')}` : '', scene.told.with ? (scene.present?.length ? `with the player character: ${scene.present.map((id) => rIndex.entityName(id)).join(', ')}, and nobody else` : 'nobody is with the player character') : ''].filter(Boolean).join('; ')}.` : '';
         const sceneLabel = [toldScene, horaeScene?.location ? `Location (${this.host.sceneTracker!.name}, supporting): ${horaeScene.location}.` : '', horaeScene?.characters?.length ? `Present: ${horaeScene.characters.join(', ')}.` : '', horaeNote].filter(Boolean).join(' ');
         const packetArgs = {
           pack, index: rIndex, retrieval, checkpointTick: cp, origin: c.binding.originDate, sceneLabel,

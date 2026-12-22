@@ -1,4 +1,4 @@
-Canon Engine runtime 0.16.0 — written answers
+Canon Engine runtime 0.17.0 — written answers
 
 1. Monday 08:00. The player character is in the world: Yui Hara.
    Tuesday 20:00. Settled on the way: Sora slips out to the town — occurred.
@@ -39,6 +39,7 @@ Canon Engine runtime 0.16.0 — written answers
    Mr. Tobe: at the gate lodge (school), 07:00 to 22:00
    Sora's first afternoon out at the old mill: day 7.
    Friday, Rei: at the second-hand bookshop in Lower Linden, 16:00 to 18:00; not open to her: far (time: takes 150). At 18:10: The Lantern Night (hall).
+   The assembly hall lies within: Linden Hall. Friday 18:10, in the hall: Rei Kanzaki; in the school: Rei Kanzaki, Mr. Tobe.
    Tuesday 17:10, Sora: in her room (dorm). With a meeting agreed: Sora meets Yui in the hall (hall). Called off: in her room (dorm).
    Asked of the model for all of this: 0 things.
 

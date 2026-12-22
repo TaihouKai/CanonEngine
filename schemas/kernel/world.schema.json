@@ -1049,6 +1049,10 @@
         },
         "name": {
           "type": "string"
+        },
+        "within": {
+          "$ref": "#/definitions/Id",
+          "description": "A place this place is part of (a room of a house, a house in a district): another place of the world. Who is in the room is in the house (arrange.present, asked for the house, finds them), and query.place gives where a place lies. It is not a map: the kernel knows no distances and no ways between places."
         }
       },
       "required": [

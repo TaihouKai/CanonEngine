@@ -123,7 +123,8 @@ export class GameDays<O extends DrawOption = DrawOption> {
 
   /** Who is at one of these places (omitted: everyone who is somewhere), each with what they are about. */
   present(world: State, index: GameIndex, input: { places?: string[]; at?: number } = {}): Whereabouts<O>[] {
-    const at = input.at ?? world._state.clock.hi, places = input.places ? new Set(input.places) : null;
+    // (someone in a room of the house is at the house: a place asked for stands for its parts too)
+    const at = input.at ?? world._state.clock.hi, places = input.places ? new Set(input.places.flatMap((p) => [p, ...index.placesInside(p)])) : null;
     const out: Whereabouts<O>[] = [];
     for (const who of [...new Set(this.people())]) {
       if (!index.entityExists(who)) continue;

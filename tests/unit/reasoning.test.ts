@@ -2,7 +2,7 @@
 // pure functions; the model call is the caller's (here: a written answer).
 import { describe, expect, it } from 'vitest';
 import { createWorld, reduce, query, type Entry } from '../../src/core/kernel/kernel';
-import { read, foresee, deliberate, choose, judge, fill, identify } from '../../src/core/kernel/reasoning';
+import { read, foresee, deliberate, choose, speak, judge, fill, identify } from '../../src/core/kernel/reasoning';
 
 const world = () => createWorld({
   predicates: [{ id: 'condition', value_type: 'string' }, { id: 'holder', value_type: 'entity_ref' }, { id: 'alive', value_type: 'boolean' }],
@@ -624,6 +624,70 @@ describe('reasoning: choose (what someone does, of what the host offers)', () =>
   });
 });
 
+describe('reasoning: speak (the words someone says now)', () => {
+  const w = () => createWorld({
+    entities: [
+      { id: 'anna', name: 'Anna', kind: 'person', description: 'a weaver', aspects: { mind: { deliberation: 'habitual', sharpness: 'sharp', approach: 'counts what each person owes', speaks: 'short, dry sentences' } } },
+      { id: 'kol', name: 'Kol', kind: 'person', description: 'a fishmonger' },
+      { id: 'ida', name: 'Ida', kind: 'person', description: 'a traveller' },
+    ],
+    relations: [{ people: ['anna', 'kol'], stages: [{ from_event: null, bond: 'neighbours', views: [{ who: 'anna', sees: 'a debtor', address: [{ term: 'fish-man', use: 'usually' }] }, { who: 'kol', sees: 'a hard woman', address: [{ term: 'Mistress Anna', use: 'always' }] }] }] }],
+  });
+  const st = () => reduce(w(), [
+    { type: 'event', at: 100, id: 'theft', title: "Kol takes Anna's loom weights", actors: ['kol'], affected: ['anna'], knownTo: [] },
+    { type: 'event', at: 120, id: 'fair', title: 'The fair opens' },
+  ]);
+  const body = (step: { messages: { content: string }[] }) => JSON.parse(step.messages[1].content.slice(step.messages[1].content.indexOf('\n') + 1));
+  it('SP1 the request gives who speaks, to whom and by what form of address, what the line is to do, and the ways it can be said', () => {
+    const s = st();
+    const step = speak.prepare(s, { who: 'anna', to: ['kol', 'ida', 'anna'], act: 'Anna agrees to buy two herrings, and no more.', text: 'Kol waves from his stall.', manners: [{ id: 'flat', text: 'without warmth' }, { id: 'smile', text: 'with a smile' }], leave: ['ida'] });
+    expect(step.task).toBe('speak');
+    const b = body(step);
+    expect(b.person).toMatchObject({ id: 'anna', mind: { 'in speech': 'short, dry sentences' } });
+    // her own form for him, not his for her; someone she has no form for is given by name; she is not spoken to by herself
+    expect(b.to).toEqual([{ id: 'kol', name: 'Kol', description: 'a fishmonger', calls: '「fish-man」 (usually)' }, { id: 'ida', name: 'Ida', description: 'a traveller' }]);
+    expect(b.act).toBe('Anna agrees to buy two herrings, and no more.');
+    expect(b.moment).toBe('Kol waves from his stall.');
+    expect(b.manners).toEqual([{ id: 'flat', text: 'without warmth' }, { id: 'smile', text: 'with a smile' }]);
+    expect(b.leave).toEqual(['Ida [ida]']);
+    expect(JSON.stringify(b)).not.toContain('loom weights');   // she does not know of it
+    expect(step.messages[0].content).toContain('Length: what one says in one breath: a sentence or two.');
+    // the length is the caller's to say
+    expect(speak.prepare(s, { who: 'anna', act: 'x', length: 'one short sentence' }).messages[0].content).toContain('Length: one short sentence.');
+    expect(prompts.speak().parts.map((p) => p.id)).toEqual(['head', 'task', 'line', 'act', 'address', 'knowledge', 'leave', 'manner', 'shape']);
+  });
+  it('SP2 the answer is the words alone, with one of the manners given; nothing else is taken', () => {
+    const s = st();
+    const step = speak.prepare(s, { who: 'anna', to: ['kol'], act: 'Anna agrees to buy two herrings.', manners: [{ id: 'flat', text: 'without warmth' }, { id: 'smile', text: 'with a smile' }] });
+    expect(speak.accept(s, step, '{"line":"Two herrings, fish-man. No more.","manner":"flat"}')).toEqual({ ok: true, line: 'Two herrings, fish-man. No more.', manner: 'flat', notes: [] });
+    // marks around the line are taken off; marks inside it stay
+    expect(speak.accept(s, step, '{"line":"\u201cTwo herrings.\u201d","manner":"flat"}')).toMatchObject({ ok: true, line: 'Two herrings.', notes: ['line: the marks around it were taken off'] });
+    expect(speak.accept(s, step, '{"line":"\u300cTwo herrings.\u300d","manner":"flat"}')).toMatchObject({ ok: true, line: 'Two herrings.' });
+    expect(speak.accept(s, step, '{"line":"\\"Two,\\" she says, \\"and no more.\\"","manner":"flat"}')).toMatchObject({ ok: true, line: '"Two," she says, "and no more."' });
+    // a manner that was not offered, or none where some were: asked again
+    const wrong = speak.accept(s, step, '{"line":"Two herrings.","manner":"angry"}');
+    expect(wrong.ok).toBe(false);
+    expect(!wrong.ok && wrong.retry.at(-1)!.content).toMatch(/"manner" must be one of "flat", "smile"/);
+    expect(speak.accept(s, step, '{"line":"Two herrings.","manner":null}').ok).toBe(false);
+    expect(speak.accept(s, step, '{"line":"  ","manner":"flat"}').ok).toBe(false);
+    expect(speak.accept(s, step, '{"line":"Two herrings.","manner":"flat","mood":"dry"}').ok).toBe(false);   // not in the shape
+    // no manners given: none comes back
+    const plain = speak.prepare(s, { who: 'anna', text: 'Kol waves from his stall.' });
+    expect(body(plain).manners).toBeUndefined();
+    expect(speak.accept(s, plain, '{"line":"Morning.","manner":null}')).toEqual({ ok: true, line: 'Morning.', manner: null, notes: [] });
+    expect(speak.accept(s, plain, '{"line":"Morning."}')).toEqual({ ok: true, line: 'Morning.', manner: null, notes: [] });
+    expect(speak.accept(s, plain, '{"line":"Morning.","manner":"warm"}')).toMatchObject({ ok: true, manner: null, notes: ['manner: none were given to choose from, left out'] });
+  });
+  it('SP3 what cannot be asked says why', () => {
+    const s = st();
+    expect(() => speak.prepare(s, { who: 'ghost', act: 'x' })).toThrow(/unknown entity "ghost"/);
+    expect(() => speak.prepare(s, { who: 'anna', to: ['ghost'], act: 'x' })).toThrow(/unknown entity "ghost"/);
+    expect(() => speak.prepare(s, { who: 'anna' })).toThrow(/"act"\) or the moment it answers \("text"\)/);
+    expect(() => speak.prepare(s, { who: 'anna', act: 'x', manners: [{ id: 'a', text: 'b' }, { id: 'a', text: 'c' }] })).toThrow(/given twice/);
+    expect(() => speak.prepare(s, { who: 'anna', act: 'x', manners: [{ id: '', text: 'b' }] })).toThrow(/list of \{ id, text \}/);
+  });
+});
+
 describe('reasoning: read reports how relations change', () => {
   const w = () => createWorld({
     entities: [{ id: 'anna', name: 'Anna', kind: 'person' }, { id: 'kol', name: 'Kol', kind: 'person' }, { id: 'market', name: 'the market', kind: 'place' }],
@@ -675,11 +739,11 @@ describe('reasoning: read reports how relations change', () => {
   });
 
   it('RD22 a claim is held against the ledger with the same check as a game review: misfiled ones are left out, a ruined place takes what lies in it', () => {
-    const cw = () => createWorld({ predicates: [{ id: 'condition', value_type: 'string', allowed_values: ['intact', 'destroyed'] }, { id: 'holder', value_type: 'entity_ref' }, { id: 'located_in', value_type: 'entity_ref' }, { id: 'members', value_type: 'entity_set' }],
-      entities: [{ id: 'anna', name: 'Anna', kind: 'person' }, { id: 'kol', name: 'Kol', kind: 'person' }, { id: 'quarter', name: 'Weavers Quarter', kind: 'place' }, { id: 'hall', name: 'the guild hall', kind: 'place' },
+    const cw = () => createWorld({ predicates: [{ id: 'condition', value_type: 'string', allowed_values: ['intact', 'destroyed'] }, { id: 'holder', value_type: 'entity_ref' }, { id: 'members', value_type: 'entity_set' }],
+      entities: [{ id: 'anna', name: 'Anna', kind: 'person' }, { id: 'kol', name: 'Kol', kind: 'person' }, { id: 'quarter', name: 'Weavers Quarter', kind: 'place' }, { id: 'hall', name: 'the guild hall', kind: 'place', within: 'quarter' },
         { id: 'box', name: 'the silver box', kind: 'object' }, { id: 'guild', name: 'the guild', kind: 'organization' }] });
     const s = reduce(cw(), [{ type: 'event', at: 5, id: 'fire', title: 'The quarter burns', changes: [
-      { entity: 'quarter', predicate: 'condition', set: 'destroyed' }, { entity: 'hall', predicate: 'located_in', set: 'quarter' },
+      { entity: 'quarter', predicate: 'condition', set: 'destroyed' },
       { entity: 'box', predicate: 'holder', set: 'kol' }, { entity: 'guild', predicate: 'members', add: ['anna', 'kol'] }] }]);
     const text = 'The door of a dyer shop stood open and whole. The silver box stood by the loom. Anna swept the floor of the guild hall, its roof sound as ever. Anna and Kol of the guild nodded.';
     const step = read.prepare(s, { text });

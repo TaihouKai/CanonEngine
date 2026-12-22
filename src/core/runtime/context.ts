@@ -267,7 +267,7 @@ function stateLine(s: EntityStateView, compact: boolean, listed: Set<string>): s
   const f = s.facts.length ? s.facts.map((x) => `${x.predicate}=${x.display} (since ${x.since}${!compact && x.support && !listed.has(x.supportRecordId || '') ? `; ${x.support}` : ''})`).join('; ') : 'no established facts';
   const lines = [`- ${s.name} [${s.entityId}] (${s.kind}): ${f}.`];
   if (s.uncertain.length) lines.push(`  uncertain timing: ${s.uncertain.join('; ')}`);
-  for (const p of s.parents) lines.push(`  inside ${p.parentName} [${p.parentId}] via ${p.predicate}: ${p.parentFacts.join('; ') || 'no facts'}`);
+  for (const p of s.parents) lines.push(`  inside ${p.parentName} [${p.parentId}]: ${p.parentFacts.join('; ') || 'no facts'}`);
   return lines.join('\n');
 }
 

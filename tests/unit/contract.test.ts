@@ -9,7 +9,7 @@ import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
 import * as runtime from '../../src/core/runtime/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.16.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.17.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -21,29 +21,30 @@ describe('the public interface holds', () => {
   });
 
   it('CT2 the exported names are these', () => {
-    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'arrange', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'prompts', 'query', 'read', 'reduce', 'touch']);
-    expect(Object.keys(api.prompts).sort()).toEqual(['choose', 'deliberate', 'fill', 'foresee', 'holder', 'identify', 'judge', 'meant', 'read', 'touch']);
-    expect(Object.keys(api.query).sort()).toEqual(['check', 'confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
+    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'arrange', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'prompts', 'query', 'read', 'reduce', 'speak', 'touch']);
+    expect(Object.keys(api.prompts).sort()).toEqual(['choose', 'deliberate', 'fill', 'foresee', 'holder', 'identify', 'judge', 'meant', 'read', 'speak', 'touch']);
+    expect(Object.keys(api.query).sort()).toEqual(['check', 'confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'place', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.foresee).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.deliberate).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.choose).sort()).toEqual(['accept', 'draw', 'offer', 'prepare']);
+    expect(Object.keys(api.speak).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.arrange).sort()).toEqual(['at', 'present']);
     expect(Object.keys(api.judge).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.touch).sort()).toEqual(['accept', 'acceptAll', 'prepare', 'prepareAll', 'settle']);
-    expect(api.API_VERSION).toMatch(/^0[.]16[.]\d+$/);   // the fixture is contract-0.16: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]17[.]\d+$/);   // the fixture is contract-0.17: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {
     const world = { entities: [{ id: 'a', name: 'Anna', kind: 'person' }, { id: 'b', name: 'Bo', kind: 'person' }], setting: { basis: 'x', nodes: [{ id: 'c', kind: 'concept', name: 'Ordinary', gist: 'No training.', text: 'No training.', source_refs: [] }], links: [] } };
     const entries = [{ type: 'event', at: 4, id: 'e1', title: 'Bo robs Anna', actors: ['b'], affected: ['a'] }, { type: 'confrontation', at: 5, participants: ['a', 'b'] }];
-    const ask = [{ op: 'read.prepare', args: [{ text: 'Anna waits.' }] }, { op: 'foresee.prepare', args: [{}] }, { op: 'deliberate.prepare', args: [{ people: ['a'], text: 'Bo lies to Anna.' }] }, { op: 'choose.prepare', args: [{ who: 'a', options: [{ id: 'x', text: 'Anna runs' }, { id: 'y', text: 'Anna shouts', needs: { knows: 'a', of: 'e1' } }] }] }, { op: 'judge.prepare', args: [{ message: 'Anna swings.' }] }, { op: 'fill.prepare', args: [{}] }, { op: 'identify.prepare', args: [{ text: 'Zzz.' }] }, { op: 'touch.prepare', args: [{ text: 'Anna has had no training.' }] }];
+    const ask = [{ op: 'read.prepare', args: [{ text: 'Anna waits.' }] }, { op: 'foresee.prepare', args: [{}] }, { op: 'deliberate.prepare', args: [{ people: ['a'], text: 'Bo lies to Anna.' }] }, { op: 'choose.prepare', args: [{ who: 'a', options: [{ id: 'x', text: 'Anna runs' }, { id: 'y', text: 'Anna shouts', needs: { knows: 'a', of: 'e1' } }] }] }, { op: 'speak.prepare', args: [{ who: 'a', to: ['b'], act: 'Anna tells Bo to give it back.' }] }, { op: 'judge.prepare', args: [{ message: 'Anna swings.' }] }, { op: 'fill.prepare', args: [{}] }, { op: 'identify.prepare', args: [{ text: 'Zzz.' }] }, { op: 'touch.prepare', args: [{ text: 'Anna has had no training.' }] }];
     const out = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask }), encoding: 'utf8' }));
     expect(out.ok).toBe(true);
-    expect(out.answers.map((x: any) => x && x.task)).toEqual(['read', 'foresee', 'deliberate', 'choose', 'judge', 'fill', null, 'touch']);
-    const back = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask: [{ op: 'fill.accept', args: [out.answers[5], JSON.stringify({ people: [{ who: 'a', links: [{ node: 'c', label: 'is' }], style: null }] })] }] }), encoding: 'utf8' }));
+    expect(out.answers.map((x: any) => x && x.task)).toEqual(['read', 'foresee', 'deliberate', 'choose', 'speak', 'judge', 'fill', null, 'touch']);
+    const back = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask: [{ op: 'fill.accept', args: [out.answers[6], JSON.stringify({ people: [{ who: 'a', links: [{ node: 'c', label: 'is' }], style: null }] })] }] }), encoding: 'utf8' }));
     expect(back.answers[0]).toMatchObject({ ok: true, entries: [{ type: 'link', who: 'a', node: 'c', filled: true }] });
   });
 
