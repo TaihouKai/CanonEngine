@@ -968,4 +968,41 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     expect(told).toContain('Rei Kanzaki knows by now that this cannot be kept (from D4 18:00 to D4 19:00 Rei Kanzaki is at \\"The Lantern Night\\", which takes place whatever is arranged), and says so at the first chance.');
     expect(told.split('Rei stays in town with Yui')[1].split('\\n')[0]).not.toContain('inquiry');
   });
+
+  it('AN7p whether she knows could not be judged (the request failed, or answered for some only): that is not "she does not know" — nothing is agreed in that reply, no event is named, and once the judgement is had she answers', async () => {
+    const F = tick(4, 17, 30);
+    for (const mode of ['fails', 'empty', 'partial']) {
+      const x = await invited(twoFixed(undefined, undefined), F);
+      let working = false;
+      x.model.on('foreknow', null, (i: any) => {
+        if (!working && mode === 'fails') throw new Error('HTTP 503');
+        const pairs = working ? i.pairs : mode === 'partial' ? i.pairs.filter((p: any) => p.event !== 'The Lantern Night') : [];
+        return { judgements: pairs.map((p: any) => ({ id: p.id, knows: false, how: 'comes without warning' })) };
+      });
+      const turn = await x.ask();
+      expect(turn.reply, mode).toContain('[rei-no]');
+      expect(turn.arranged, mode).toEqual([]);
+      expect(x.sentBack(), mode).toContain('says neither yes nor no');
+      // what the world has her at is not hers to know: neither event is named
+      expect(x.sentBack(), mode).not.toContain('inquiry');
+      expect(x.sentBack(), mode).not.toContain('Lantern Night');
+      // a program's question does not guess either
+      if (mode !== 'fails') await expect(x.g.held({ who: 'rei', from: F, to: tick(4, 18, 30) }), mode).rejects.toMatchObject({ kind: 'provider_failure' });
+      // the judgement is had the next time: she knows of neither, and agrees in good faith
+      working = true;
+      const me = x.g.players()[0], quote = 'All right: town, until half past six.';
+      x.model.draft(`[rei-then] Rei nods. "${quote}"`);
+      x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-then]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei stays in town with Yui', place: 'town', at: T(F), until: T(tick(4, 18, 30)), quote }], present: ['rei'] });
+      const next = await x.g.say({ id: 'm2', text: 'I ask Rei again whether she can stay in town with me.', scene: { place: 'school', with: ['rei'] } });
+      expect(next.reply, mode).toContain('[rei-then]');
+      expect(next.arranged, mode).toMatchObject([{ by: ['rei'], comes: F }]);
+      expect(await x.known(), mode).toEqual([[INQUIRY, false], [LANTERN, false]]);
+    }
+    // one she knows of decides it whatever could not be judged of the other: she refuses, for that one
+    const x = await invited(twoFixed(undefined, 'long'), F);
+    x.model.on('foreknow', null, () => ({ judgements: [] }));
+    expect((await x.ask()).reply).toContain('[rei-no]');
+    expect(x.sentBack()).toContain('Rei Kanzaki is at \\"The Lantern Night\\"');
+    expect(x.foreknow()).toHaveLength(0);
+  }, 60000);
 });

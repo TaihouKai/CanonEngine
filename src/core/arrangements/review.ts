@@ -197,6 +197,9 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
   /** what cannot be otherwise that has someone within a time and that they know of beforehand (the cast of a fixed
    *  event: a duty, an appointment; not what comes on them without warning) */
   held?: (who: Id, from: number, to: number) => { what: string; from: number; to: number } | null;
+  /** A fixed event has them within that time and whether they know of it could not be judged (no answer was had):
+   *  that is not "they do not know". Nothing is agreed for that time in this reply. */
+  unsure?: (who: Id, from: number, to: number) => boolean;
   /** what had someone within a time that is past (an event of the original story that took place with them in it) */
   away?: Away;
   /** a reply being written (a refusal sends it back); else what cannot stand is left out */
@@ -305,6 +308,7 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     let clash = '';
     for (const p of own ? [] : who) {
       const h = a.held?.(p, at, lapses);
+      if (!h && a.unsure?.(p, at, lapses)) { clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and it is not settled in this reply: ${name(p)} is not sure of being free then. In this reply ${name(p)} says neither yes nor no: they have to see what they have on at that time, and will answer later. Nothing is agreed yet.`; break; }
       if (h) { clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and cannot: from ${a.when(h.from)} to ${a.when(h.to)} ${name(p)} is at "${h.what}", which takes place whatever is arranged. ${name(p)} knows it: in this reply they say so, and refuse or offer another time.`; break; }
       const other = [...standing.values()].find((s) => s.id !== id && !gone.has(s.id) && s.by.includes(p) && s.comes < lapses && at < (s.lapses ?? s.comes + a.calendar.scene));
       if (other) { clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and has already undertaken "${other.what}" for ${a.when(other.comes)}. ${name(p)} remembers it: in this reply they either say so and another time is found, or call the earlier one off in so many words.`; break; }

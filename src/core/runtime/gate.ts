@@ -137,6 +137,7 @@ export interface GateInput {
   /** what was proposed for a later time before this reply and not yet answered */
   proposedBefore?: readonly Proposal[];
   held?: (who: Id, from: number, to: number) => { what: string; from: number; to: number } | null;
+  unsure?: (who: Id, from: number, to: number) => boolean;
   /** what had someone within a time that is past (arrangements: who did not come, and why) */
   away?: (who: Id, from: number, to: number) => { what: string } | null;
   /** The standing arrangements someone does not come to by the world's own doing (a fixed event has them at its time,
@@ -919,7 +920,7 @@ export function runGate(g: GateInput): GateResult {
     // must not turn a meeting that took place into one that was missed)
     const acting = records.flatMap((r) => r.occurrences || []).filter((o) => (o.origin === 'gm' || o.origin === 'player') && !o.undated && o.time.hi >= g.clockTick).flatMap((o) => o.actors);
     const ar = gateArrangements(ev, { index, text, userText: g.userText || '', resolve: (x) => relationRef(String(x)), isPerson, isPlace: (x) => (index.entityExists(x) ? index.entityKind(x) === 'place' : runtimeEntities.some((r) => r.id === x && r.kind === 'place')),
-      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), held: g.held, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
+      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
     records.push(...ar.records);
     violations.push(...ar.violations);
     warnings.push(...ar.warnings);

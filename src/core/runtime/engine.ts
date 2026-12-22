@@ -1438,8 +1438,10 @@ export class CanonEngine {
    *  has them at is one thing and what they know another: someone decides by those they know of — any one of them
    *  is enough not to agree to be elsewhere, wherever it stands among the others — and one they do not know of is
    *  nothing to them yet. The one rule for a program's question (held) and for a reply (arrangeInput). */
-  private holdsOf(index: GameIndex, who: Id, from: number, to: number, tick: number): (StoryHold & { known: boolean })[] {
-    return this.fixedIn(index, who, from, to).map((h) => ({ ...h, known: this.knowsOf(index, h, who, tick) }));
+  private holdsOf(index: GameIndex, who: Id, from: number, to: number, tick: number): (StoryHold & { known: boolean; sure: boolean })[] {
+    // (sure: it is known whether they know — it has begun, the pack says, or the judgement was had. Not sure is not
+    // "does not know": held throws for it, and a reply has them leave the answer open)
+    return this.fixedIn(index, who, from, to).map((h) => ({ ...h, known: this.knowsOf(index, h, who, tick), sure: this.begun(h, tick) || judged(this.foreknown(index, h.event, who)) }));
   }
 
   /** Whom a fixed event of the story has within a time (still to come, or having taken place), and whether they know
@@ -1472,7 +1474,7 @@ export class CanonEngine {
     if (todo.length) await this.judgeForeknowledge(todo, signal ?? new AbortController().signal, operationId);
   }
 
-  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined, at: number = index.state.clock.lo): Pick<GateInput, 'toldWith' | 'held' | 'away' | 'absent' | 'when' | 'proposedBefore'> {
+  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined, at: number = index.state.clock.lo): Pick<GateInput, 'toldWith' | 'held' | 'unsure' | 'away' | 'absent' | 'when' | 'proposedBefore'> {
     const origin = this.campaign()?.binding.originDate || null;
     return {
       toldWith: userEntry?.scene?.with || [],
@@ -1480,6 +1482,8 @@ export class CanonEngine {
       // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
       // the hour comes the event has them — missedRecords then says who did not come, and why)
       held: (who, from, to) => this.holdsOf(index, who, from, to, index.state.clock.lo).find((h) => h.known) ?? null,
+      // (none they know of, and of one the judgement could not be had: see foreknowHolds, which asked just before)
+      unsure: (who, from, to) => { const hs = this.holdsOf(index, who, from, to, index.state.clock.lo); return !hs.some((h) => h.known) && hs.some((h) => !h.sure); },
       away: (who, from, to) => this.storyIn(index, who, from, to)[0] ?? null,
       // (at: the time the reply is written for — where the player's message moved it to)
       absent: new Set(arrangementsNow(index).filter((x) => notComing(x, at, index.pack.calendar.scene, this.elsewhere(index, at)).some((n) => n.due)).map((x) => x.id)),

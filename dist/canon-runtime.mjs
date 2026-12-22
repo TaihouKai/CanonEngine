@@ -2576,7 +2576,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.19.3";
+var API_VERSION = "0.19.4";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -50555,7 +50555,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.86.3";
+var ENGINE_RELEASE = "1.86.4";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -53635,6 +53635,10 @@ function gateArrangements(ev, a) {
     let clash = "";
     for (const p of own ? [] : who) {
       const h = a.held?.(p, at, lapses);
+      if (!h && a.unsure?.(p, at, lapses)) {
+        clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and it is not settled in this reply: ${name(p)} is not sure of being free then. In this reply ${name(p)} says neither yes nor no: they have to see what they have on at that time, and will answer later. Nothing is agreed yet.`;
+        break;
+      }
       if (h) {
         clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and cannot: from ${a.when(h.from)} to ${a.when(h.to)} ${name(p)} is at "${h.what}", which takes place whatever is arranged. ${name(p)} knows it: in this reply they say so, and refuse or offer another time.`;
         break;
@@ -54524,6 +54528,7 @@ function runGate(g) {
       when: g.when || ((t) => formatTick(t)),
       together: uniq([...present, ...g.toldWith || [], ...acting]),
       held: g.held,
+      unsure: g.unsure,
       away: g.away,
       draft: g.mode === "draft",
       open: g.proposedBefore
@@ -57182,7 +57187,7 @@ var CanonEngine = class {
    *  is enough not to agree to be elsewhere, wherever it stands among the others — and one they do not know of is
    *  nothing to them yet. The one rule for a program's question (held) and for a reply (arrangeInput). */
   holdsOf(index, who, from, to, tick) {
-    return this.fixedIn(index, who, from, to).map((h) => ({ ...h, known: this.knowsOf(index, h, who, tick) }));
+    return this.fixedIn(index, who, from, to).map((h) => ({ ...h, known: this.knowsOf(index, h, who, tick), sure: this.begun(h, tick) || judged(this.foreknown(index, h.event, who)) }));
   }
   /** Whom a fixed event of the story has within a time (still to come, or having taken place), and whether they know
    *  of it at `tick`: what the narrator and the reviewer are told of who does not come to an arrangement. */
@@ -57217,6 +57222,11 @@ var CanonEngine = class {
       // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
       // the hour comes the event has them — missedRecords then says who did not come, and why)
       held: (who, from, to) => this.holdsOf(index, who, from, to, index.state.clock.lo).find((h) => h.known) ?? null,
+      // (none they know of, and of one the judgement could not be had: see foreknowHolds, which asked just before)
+      unsure: (who, from, to) => {
+        const hs = this.holdsOf(index, who, from, to, index.state.clock.lo);
+        return !hs.some((h) => h.known) && hs.some((h) => !h.sure);
+      },
       away: (who, from, to) => this.storyIn(index, who, from, to)[0] ?? null,
       // (at: the time the reply is written for — where the player's message moved it to)
       absent: new Set(arrangementsNow(index).filter((x) => notComing(x, at, index.pack.calendar.scene, this.elsewhere(index, at)).some((n) => n.due)).map((x) => x.id)),

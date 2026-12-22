@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.86.4 — 2026-12-23
+
+Interface 0.19.4. A correction in the engine's runtime, in the text turn, found by an outside review with fault injection. It was so since 1.83.0; the extension and Play get the correction too. The kernel is unchanged.
+
+- **"Could not be judged" is not "does not know".** Where the pack does not say who knows of a fixed event, a model is asked. When that request failed, or answered for some of the events only, the review of a reply took the person as not knowing and let them agree to be elsewhere; the arrangement was written down and stayed through a save. `game.held` threw `provider_failure` for the same input. Now a reply in which they agree for such a time is sent back and written with them leaving the answer open (they have to see what they have on then): nothing is agreed, no event is named, and the turn does not fail. The judgement is asked for again the next time. Reference: <https://taihoukai.github.io/CanonEngine/api/#game-held>.
+- One they are known to know of still decides it, whatever could not be judged of the others. A pack that says who knows (`foreknown`) never asks, and is not concerned.
+
 ## 1.86.3 — 2026-12-23
 
 Interface 0.19.3. A correction in the engine's runtime, in the text turn, found by an outside review of 1.86.2 with a reproduction on the example pack. It was so since 1.83.0; the extension and Play get the correction too. The kernel is unchanged.
