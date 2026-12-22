@@ -2,7 +2,7 @@
 // commit), journal recovery, backup. Host-independent (see host.ts).
 import { loreFor, type LoreBackground, type LoreEntry } from './lore';
 import type { Persona } from './host';
-import { type State, mindOf, checkTimeEvidence, evidenceLine, settleSceneEnd, type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { type State, daysAhead, mindOf, checkTimeEvidence, evidenceLine, settleSceneEnd, type AddressForm, type FactDelta, type FactValue, type Id, type LedgerRecord, type MindProfile, type NameBinding, type NatureVersion, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, normalizeName, valuesEqual, cleanViews, WorldIndex, aspectReader, agoLabel, formatTick, formatStoryTime, fromTick, occurrenceTime, parseDateLabel, toTick, EngineError, hashObject, newId, quoteInText, sha256, uniq, deepClone, factAt, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
 import { eventTimeText } from '../game/when';
 import { effectTarget, effectToDelta } from '../game/effects';
 import { sceneRoot } from './scenes';
@@ -19,7 +19,7 @@ import { fixAddress } from './address';
 import { callStructured, taskDefaults, taskMessages, type ChatMsg, type TaskName } from './model';
 import { askEnds, needsUntil, readUntil, withUntil, type EndAsk } from './ends';
 import { checkLeapPlan, leapBatches, leapChapters, mergeLeapPlans, leapEventInput, leapEvents, leapNotes, leapProblem, leapRecord, leapSection, leapText, parseLeap, LEAP_VOICE, type CheckedLeapPlan, type LeapPlanOut } from './leap';
-import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, EVAL_ATTEMPTS_NOTE, EVAL_SCENE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
+import { CONTINUE_INSTRUCTION, EVAL_FRAMES_NOTE, EVAL_GROUPS_NOTE, EVAL_CHANCE_NOTE, DAYS_AHEAD_NOTE, EVAL_ATTEMPTS_NOTE, EVAL_SCENE_NOTE, EVAL_LEAP_NOTE, EXTRACT_GROUPS_NOTE, MANY_PCS_NOTE, READ_FOR_NOTE, gmRulesFor, HARD_LAST_RESORT_INSTRUCTION, PROMPTS, REPAIR_INSTRUCTION, replyLengthNote } from './prompts';
 import { baseKey, earliestChange, establishedRecords, fingerprintPrefix, interpretationsFor, replay, sameBasis, scopeOf, stateHash, type ReplayResult } from './replay';
 import { attemptsSection, buildPacket, GOD_WORDS, MIND_PLAN_MAX, mindPeople, mindsSection, retrieve, sceneFrameOf, type ClaimInput, type MindOut, type RefInput, type Retrieval } from './context';
 import { matchScope, namingRecord, runGate, toStoryTime, type Ask, type EvalOutput, type GateInput, type GateResult } from './gate';
@@ -397,6 +397,13 @@ export class CanonEngine {
     if (!key) return this.dated(base);
     if (this.overlayCache?.base !== base || this.overlayCache.key !== key) this.overlayCache = { base, key, loaded: overlayPack(base, ws) };
     return this.dated(this.overlayCache.loaded);
+  }
+
+  /** The coming days with their days of the week, for a request that reads times from a text (none in a game whose
+   *  calendar has no days of the week): { days_ahead } to spread into its input. */
+  private daysAheadInput(index: GameIndex, tick: number): { days_ahead?: ReturnType<typeof daysAhead> } {
+    const days = daysAhead(tick, this.campaign()?.binding.originDate || null, index.pack.calendar);
+    return days.length ? { days_ahead: days } : {};
   }
 
   private datedCache: { of: LoadedPack; key: string; loaded: LoadedPack } | null = null;
@@ -1074,12 +1081,13 @@ export class CanonEngine {
     // the people with the player character where the last reply ended: the message's words are most likely about them
     // (live: the reply's 「寸头混混」 was nobody the next message's 「那个寸头」 could be read as)
     const present = this.presentBefore(entry, index);
-    const extractPrompt = [PROMPTS.extract_user, groups.length ? EXTRACT_GROUPS_NOTE : '', index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
+    const extractPrompt = [PROMPTS.extract_user, groups.length ? EXTRACT_GROUPS_NOTE : '', index.playerIds.length > 1 ? MANY_PCS_NOTE : '', this.daysAheadInput(index, tick).days_ahead ? DAYS_AHEAD_NOTE : ''].filter(Boolean).join('\n');
     const extractInput = {
       message: entry.text,
       ...(oocParts.length ? { ooc_parts: oocParts } : {}),
       persona,
       current_time: { label: formatTick(tick, origin), day: Math.floor(tick / 1440), minute: tick % 1440 },
+      ...this.daysAheadInput(index, tick),
       ...this.currentFrameInput(index, tick),
       ...this.manyPcs(index, entry),
       registry: this.registry(index, entry.text, [...(prof ? [prof.profile.playerId, ...index.playerIds.slice(1)] : []), ...peopleOfNow(index), ...present]),
@@ -1783,7 +1791,7 @@ export class CanonEngine {
     // 上帝模式 off: what the player's message asserted, not made so by being written (EVAL_ATTEMPTS_NOTE, gate)
     const asserted = this.assertedIn(a.userEntry);
     const keptThings = this.keptThingsIn(index, a.text, a.userEntry);
-    const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', this.campaign()?.godMode ? '' : EVAL_ATTEMPTS_NOTE, a.userEntry?.scene ? EVAL_SCENE_NOTE : '', index.playerIds.length > 1 ? MANY_PCS_NOTE : ''].filter(Boolean).join('\n');
+    const evalPrompt = [PROMPTS.evaluate, pack.frames.frames.size ? EVAL_FRAMES_NOTE : '', groups.length ? EVAL_GROUPS_NOTE : '', EVAL_CHANCE_NOTE, a.leapTo ? EVAL_LEAP_NOTE : '', this.campaign()?.godMode ? '' : EVAL_ATTEMPTS_NOTE, a.userEntry?.scene ? EVAL_SCENE_NOTE : '', index.playerIds.length > 1 ? MANY_PCS_NOTE : '', this.daysAheadInput(index, tick).days_ahead ? DAYS_AHEAD_NOTE : ''].filter(Boolean).join('\n');
     const evalInput = {
       mode: a.mode,
       candidate: a.text,
@@ -1793,6 +1801,7 @@ export class CanonEngine {
       ...(keptThings.length ? { kept_in_being: keptThings.map((k, i) => ({ n: i + 1, name: index.entityName(k.who), id: k.who, until: k.event.title })) } : {}),
       ...(a.userEntry && this.ooc(a.userEntry.text).ooc.length ? { player_ooc_instructions: this.ooc(a.userEntry.text).ooc } : {}),
       current_time: { label: formatTick(tick, this.campaign()?.binding.originDate || null), day: Math.floor(tick / 1440), minute: tick % 1440 },
+      ...this.daysAheadInput(index, tick),
       ...(a.userEntry?.scene ? { scene_before: { ...(a.userEntry.scene.place && index.entityExists(a.userEntry.scene.place) ? { place: { id: a.userEntry.scene.place, name: index.entityName(a.userEntry.scene.place) } } : {}), ...(a.userEntry.scene.with ? { with: a.userEntry.scene.with.filter((id) => index.entityExists(id)).map((id) => ({ id, name: index.entityName(id) })) } : {}) } } : {}),
       ...(a.mode !== 'retained' ? this.horaeTimeHint() : {}),
       ...((() => { const j = a.jumpTo ?? this.jumpOf(a.userEntry, tick); return j ? { player_time_jump: { to: formatTick(j, this.campaign()?.binding.originDate || null), day: Math.floor(j / 1440), minute: j % 1440 } } : {}; })()),
@@ -1825,7 +1834,7 @@ export class CanonEngine {
     // request (the review reads what this reply itself proposes)
     const openProposals = a.leapTo ? [] : a.proposed || [];
     const answering = openProposals.length ? callStructured<{ answers: { id: string; answer: 'yes' | 'no' | 'open'; quote?: string | null; at?: { day: number; minute: number } | null }[] }>(this.host.model, 'proposal_answer', PROMPTS.proposal_answer,
-      { open: proposalsForReview(index, openProposals, (t) => formatTick(t, this.campaign()?.binding.originDate || null)), player_message: a.userEntry ? this.ooc(a.userEntry.text).story : '', reply: a.text, current_time: evalInput.current_time },
+      { open: proposalsForReview(index, openProposals, (t) => formatTick(t, this.campaign()?.binding.originDate || null)), player_message: a.userEntry ? this.ooc(a.userEntry.text).story : '', reply: a.text, current_time: evalInput.current_time, ...this.daysAheadInput(index, tick) },
       { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog('task', l), maxTokens: 800 }).catch((e) => { if (a.signal?.aborted) throw e; this.host.log('warn', `proposal_answer failed: ${(e as Error).message}`); return null; }) : null;
     const evaluation = await this.withTimeout(callStructured<EvalOutput>(this.host.model, 'evaluate', evalPrompt, evalInput,
       { signal: a.signal, operationId: a.operationId, log: (l) => this.debugLog('task', l), maxTokens: outputBudget(a.text) }), this.settings.taskTimeoutMs * 4, a.signal);

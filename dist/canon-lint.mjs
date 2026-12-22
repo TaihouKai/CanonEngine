@@ -85,7 +85,7 @@ import { readFileSync } from "node:fs";
 
 // src/core/generated/validators.js
 var pack = validate20;
-var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:pack:3.0.0", "title": "Canon Engine v1 History Pack", "description": "Structural validation only. Semantic validation is specified in HISTORY_PACK_AUTHORING_GUIDE.md.", "type": "object", "properties": { "$schema": { "type": "string" }, "schema_version": { "const": "3.0.0" }, "pack_id": { "$ref": "#/$defs/id" }, "pack_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }, "title": { "type": "string", "minLength": 1 }, "language": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 1 }, "calendar": { "type": "object", "properties": { "system": { "const": "relative_day" }, "origin_label": { "type": "string", "minLength": 1 }, "day_length_minutes": { "const": 1440 }, "time_zone_label": { "type": "string", "minLength": 1 }, "notes": { "type": "string" }, "main_frame_name": { "type": "string", "minLength": 1 } }, "required": ["system", "origin_label", "day_length_minutes", "time_zone_label", "notes"], "additionalProperties": false }, "frames": { "type": "array", "items": { "$ref": "#/$defs/frame" } }, "coverage": { "type": "object", "properties": { "start": { "$ref": "#/$defs/time" }, "end": { "$ref": "#/$defs/time" }, "notes": { "type": "string" } }, "required": ["start", "end", "notes"], "additionalProperties": false }, "sources": { "type": "array", "items": { "$ref": "#/$defs/source" }, "minItems": 1 }, "predicates": { "type": "array", "items": { "$ref": "#/$defs/predicate" }, "minItems": 1 }, "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } }, "initial_state": { "type": "object", "properties": { "at": { "$ref": "#/$defs/time" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/initial_fact" } } }, "required": ["at", "facts"], "additionalProperties": false }, "arcs": { "type": "array", "items": { "$ref": "#/$defs/arc" } }, "events": { "type": "array", "items": { "$ref": "#/$defs/event" } }, "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }, "relations": { "description": "How two people of the story stand with each other, in stages that begin at events. The engine shows the stage in force for the pairs in a scene; play changes them from there.", "type": "array", "items": { "$ref": "#/$defs/relation" } }, "setting_pack": { "description": "The setting pack this pack is built on: a pack that is only a setting (no entities, no events), shared by every story of that world. A pack a game is started from has it inside (included: true): its setting graph holds that pack's nodes and links beside its own, put there by composing the two, and this entry says which pack and version they are. With included: false the file is only the story's part (what the pack builder writes beside the setting pack): it is not a pack to start a game from until it is composed with that setting pack.", "type": "object", "properties": { "pack_id": { "$ref": "#/$defs/id" }, "pack_version": { "type": "string", "minLength": 1 }, "title": { "type": "string", "minLength": 1 }, "included": { "type": "boolean" } }, "required": ["pack_id", "pack_version", "title", "included"], "additionalProperties": false }, "setting": { "description": "\u8BBE\u5B9A\u56FE: the setting as a graph, read whenever the story touches it (a confrontation is judged by it). Either none (the reason the pack has no setting graph) or basis (what the world runs on by default) with the setting: nodes that belong to no one entity, and links between nodes. What an entity has or is, is written on it (aspects).", "type": "object", "properties": { "none": { "type": "string", "minLength": 1 }, "basis": { "type": "string", "minLength": 1 }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/setting_node" } }, "links": { "type": "array", "items": { "$ref": "#/$defs/setting_node_link" } } }, "additionalProperties": false } }, "required": ["schema_version", "pack_id", "pack_version", "title", "language", "description", "calendar", "coverage", "sources", "predicates", "entities", "initial_state", "arcs", "events", "edges", "setting"], "additionalProperties": false, "$defs": { "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]*$" }, "relation": { "type": "object", "properties": { "people": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 2, "maxItems": 2, "uniqueItems": true }, "stages": { "description": "In story order. A stage holds once its from_event has occurred in the branch (from_event null: from the story start), until the next stage starts. Before the first stage holds, they do not know each other. Each stage is the whole relation then; a later one also says what changed there (why).", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "description": "Stage 1: how they came to know each other. A later stage: what changes there and why, as a change (a game where the pair already went otherwise applies it to the relation it has).", "type": "string" }, "bond": { "description": "What they are to each other, one phrase.", "type": "string", "minLength": 1 }, "views": { "description": "Each side: how they address the other and how they regard and treat them.", "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/relation_view" } }, "together": { "description": "How they are when together; what is touchy between them.", "type": "string" } }, "required": ["from_event", "bond", "views"], "additionalProperties": false } }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["people", "stages", "source_refs"], "additionalProperties": false }, "relation_view": { "type": "object", "properties": { "who": { "$ref": "#/$defs/id" }, "address": { "type": "array", "items": { "type": "object", "properties": { "term": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The form itself, as the story's language writes it (\u59D0\u59D0\u5927\u4EBA, \u90A3\u4E2A\u7B28\u86CB): no brackets or explanation." }, "use": { "enum": ["always", "usually", "sometimes"], "description": "always: the only form this side uses for the other; usually: the common one; sometimes: now and then, in the situation `when` says." }, "when": { "type": "string", "description": "In what situation the form is used (to their face, speaking of them to others, when teasing...). Needed for sometimes." } }, "required": ["term", "use"], "additionalProperties": false }, "description": "The forms by which this side addresses or refers to the other that a reader could not guess from the other's full name (a nickname, a title, an honorific, an insult, an endearment, the surname or given name alone). Never the plain full name; none: people use the name as the story would. 'always' only as the one form." }, "sees": { "description": "How they regard the other and act toward them.", "type": "string", "minLength": 1 } }, "required": ["who", "sees"], "additionalProperties": false }, "time": { "type": "object", "properties": { "day": { "type": "integer" }, "minute": { "type": "integer", "minimum": 0, "maximum": 1439 } }, "required": ["day", "minute"], "additionalProperties": false }, "value": { "oneOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }, { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }] }, "fact": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "outcome": { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "effect": { "oneOf": [{ "type": "object", "properties": { "op": { "const": "set" }, "fact": { "$ref": "#/$defs/fact" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "fact"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "const": "unset" }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" } }, "required": ["op", "entity_id", "predicate"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "entity_id", "predicate", "value"], "additionalProperties": false }] }, "condition": { "oneOf": [{ "type": "object", "properties": { "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } } }, "required": ["all"], "additionalProperties": false }, { "type": "object", "properties": { "any": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 } }, "required": ["any"], "additionalProperties": false }, { "type": "object", "properties": { "not": { "$ref": "#/$defs/condition" } }, "required": ["not"], "additionalProperties": false }, { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" } }, "required": ["fact"], "additionalProperties": false }, { "type": "object", "properties": { "occurred": { "$ref": "#/$defs/id" } }, "required": ["occurred"], "additionalProperties": false }] }, "source": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "locator": { "type": "string", "minLength": 1 }, "kind": { "enum": ["primary", "secondary", "editorial", "example"] }, "notes": { "type": "string" } }, "required": ["id", "title", "locator", "kind", "notes"], "additionalProperties": false }, "predicate": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "description": { "type": "string", "minLength": 1 }, "value_type": { "enum": ["boolean", "number", "string", "entity_ref", "entity_set"] }, "allowed_values": { "type": "array", "items": { "$ref": "#/$defs/value" }, "minItems": 1, "uniqueItems": true } }, "required": ["id", "description", "value_type"], "additionalProperties": false }, "entity": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "kind": { "enum": ["person", "organization", "place", "object", "world", "other"] }, "static_description": { "type": "string", "minLength": 1 }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "frame_id": { "$ref": "#/$defs/id" }, "aspects": { "$ref": "#/$defs/aspects" } }, "required": ["id", "name", "aliases", "kind", "static_description", "source_refs"], "additionalProperties": false }, "when": { "type": "object", "properties": { "earliest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "latest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year", "unknown"] }, "label": { "type": "string", "minLength": 1 }, "basis": { "enum": ["documented", "editorial", "unknown"] }, "notes": { "type": "string" } }, "required": ["earliest", "latest", "precision", "label", "basis", "notes"], "additionalProperties": false }, "visibility": { "type": "object", "properties": { "mode": { "enum": ["public", "restricted", "secret"] }, "knower_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["mode", "knower_ids"], "additionalProperties": false }, "participation": { "type": "object", "properties": { "offer": { "enum": ["when_relevant", "never"] }, "hook": { "type": "string" } }, "required": ["offer", "hook"], "additionalProperties": false }, "event": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "object", "properties": { "background": { "type": "string", "minLength": 1 }, "trigger": { "type": "string", "minLength": 1 }, "motives": { "type": "array", "items": { "type": "object", "properties": { "who": { "type": "string", "minLength": 1 }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" } }, "motive": { "type": "string", "minLength": 1 } }, "required": ["who", "entity_ids", "motive"], "additionalProperties": false } }, "course": { "type": "string", "minLength": 1 }, "result": { "type": "string", "minLength": 1 }, "aftermath": { "type": "string", "minLength": 1 }, "impact": { "type": "string", "minLength": 1 }, "note": { "type": "string", "minLength": 1 } }, "required": ["course"], "additionalProperties": false }] }, "classification": { "enum": ["HARD", "SOFT", "FREE"] }, "required_description": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }, "when": { "$ref": "#/$defs/when" }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "location_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "arc_id": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "canonical_preconditions": { "$ref": "#/$defs/condition" }, "outcomes": { "type": "array", "items": { "$ref": "#/$defs/outcome" } }, "canonical_effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } }, "visibility": { "$ref": "#/$defs/visibility" }, "participation": { "$ref": "#/$defs/participation" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "author_note": { "type": "string" }, "cast": { "type": "array", "items": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "at": { "$ref": "#/$defs/time" }, "role": { "type": "string", "minLength": 1 }, "essential": { "type": "boolean", "description": "The event cannot happen without this person: they bring its result about (who strikes, takes, decides). Not a witness or companion. Only for HARD events; the people its outcomes name are needed anyway." } }, "required": ["entity_id", "at", "role"], "additionalProperties": false } }, "frame_id": { "$ref": "#/$defs/id" }, "review": { "type": "string", "minLength": 1 } }, "required": ["id", "title", "summary", "classification", "required_description", "when", "entity_ids", "location_ids", "arc_id", "canonical_preconditions", "outcomes", "canonical_effects", "visibility", "participation", "source_refs", "author_note"], "additionalProperties": false, "allOf": [{ "if": { "properties": { "classification": { "const": "HARD" } }, "required": ["classification"] }, "then": { "properties": { "required_description": { "type": "string", "minLength": 1 }, "outcomes": { "minItems": 1 }, "when": { "properties": { "earliest": { "$ref": "#/$defs/time" }, "latest": { "$ref": "#/$defs/time" }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year"] }, "basis": { "enum": ["documented", "editorial"] } } } } }, "else": { "properties": { "required_description": { "type": "null" } } } }] }, "edge": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "relation": { "enum": ["enables", "motivates", "precedes", "related"] }, "basis": { "enum": ["documented", "inferred", "editorial"] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string", "minLength": 1 } }, "required": ["id", "from", "to", "relation", "basis", "source_refs", "note"], "additionalProperties": false }, "arc": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "type": "string", "minLength": 1 }, "event_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["id", "title", "summary", "event_ids"], "additionalProperties": false }, "initial_fact": { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string" } }, "required": ["fact", "source_refs", "note"], "additionalProperties": false }, "frame": { "type": "object", "description": "A time frame: a part of the world that keeps its own local time (a past era reached by time travel, another world, a realm where time flows differently). The story clock stays the main clock; a frame only says how its local time reads.", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "description": { "type": "string" }, "clock": { "oneOf": [{ "type": "object", "description": "Local time follows the main clock: at main time `at` the local time is `local`; afterwards local time runs `rate` local minutes per main minute (default 1).", "properties": { "kind": { "const": "linked" }, "at": { "$ref": "#/$defs/time" }, "local": { "type": "string", "pattern": "^-?\\d{1,6}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$" }, "rate": { "type": "number", "exclusiveMinimum": 0 } }, "required": ["kind", "at", "local"], "additionalProperties": false }, { "type": "object", "description": "Local time cannot be converted (no calendar, unknown era, time stands still): `label` says how local time reads.", "properties": { "kind": { "const": "unlinked" }, "label": { "type": "string", "minLength": 1 } }, "required": ["kind", "label"], "additionalProperties": false }] }, "notes": { "type": "string" } }, "required": ["id", "name", "description", "clock"], "additionalProperties": false }, "until": { "oneOf": [{ "const": "lasting" }, { "type": "object", "properties": { "minutes": { "type": "integer", "minimum": 1 } }, "required": ["minutes"], "additionalProperties": false }, { "type": "object", "properties": { "event": { "$ref": "#/$defs/id" } }, "required": ["event"], "additionalProperties": false }] }, "combat_style": { "description": '\u5BF9\u6297\u503E\u5411: how the person acts in a confrontation \u2014 the same five things for anyone, a sentence each ("\u7167\u5E38\u4EBA" when nothing sets them apart). Versions as nature: the first (from_event null) holds at the story start.', "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "start": { "type": "string", "minLength": 1 }, "force": { "type": "string", "minLength": 1 }, "response": { "type": "string", "minLength": 1 }, "limit": { "type": "string", "minLength": 1 }, "stop": { "type": "string", "minLength": 1 }, "generated": { "type": "boolean" } }, "required": ["from_event", "start", "force", "response", "limit", "stop"], "additionalProperties": false } }, "setting_node": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "kind": { "enum": ["concept", "rule", "ability", "precedent", "fight", "danger"] }, "name": { "type": "string", "minLength": 1 }, "aliases": { "description": 'Other words the story uses for it: a text that has one of them names it, as its name does (a node named "\u5B9D\u5177\u4E0E\u771F\u540D\u89E3\u653E" is spoken of as "\u5B9D\u5177").', "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "premise": { "description": `What must be so for it to hold, when it does not hold everywhere in this world. Written as the conditions themselves, not as whose it is: "the command spells are made and resupplied by an institution's summoning system, not granted by a Grail (in the original: Chaldea)" \u2014 whoever brings that about in a story has it. Wherever the node is read, whole or as its gist, the premise is read with it. For a concept, a rule or an ability.`, "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "who": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "event_id": { "$ref": "#/$defs/id" }, "hours": { "type": "object", "properties": { "from": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, "to": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" } }, "required": ["from", "to"], "additionalProperties": false }, "frequency": { "enum": ["common", "occasional", "rare"] }, "visibility": { "$ref": "#/$defs/visibility" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" } }, "required": ["id", "kind", "name", "gist", "text", "source_refs"], "additionalProperties": false }, "setting_node_link": { "type": "object", "properties": { "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["from", "to", "label"], "additionalProperties": false, "description": "A link between two nodes of the setting (an entity's ability among them): always in force." }, "aspects": { "description": "What the world knows of the entity, in fixed kinds (src/core/kernel/aspects.ts): \u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411 (people), \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.", "type": "object", "properties": { "nature": { "description": "\u5E38\u6001: how the person's power, condition or non-human body shows in everyday scenes. Version 1 (from_event null) holds at the story start; a later version holds once its from_event has occurred in the branch, until its until_event has.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "habits": { "type": "string" }, "uses": { "type": "string" }, "others": { "type": "string" }, "limits": { "type": "string" }, "perceives": { "description": "What the power lets the person learn that others cannot; while it reaches someone, their secrets are open to it.", "type": "object", "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string" } }, "required": ["kinds"], "additionalProperties": false } }, "required": ["from_event", "habits", "uses", "others", "limits"], "additionalProperties": false } }, "mind": { "description": "\u601D\u8003\u65B9\u5F0F: how the person thinks \u2014 how much effort they put into thinking before they act (deliberation), how well they reason when they do (sharpness), and how they go about a problem. The engine plans the moves of those who think before they act; the game master plays everyone by it. Patterns, never story.", "type": "object", "properties": { "deliberation": { "enum": ["rarely", "situational", "habitual"] }, "sharpness": { "enum": ["plain", "sharp", "exceptional"] }, "approach": { "type": "string" }, "thinks_hard_about": { "type": "string" }, "pushed": { "type": "string" }, "notices": { "type": "string" }, "blind": { "type": "string" }, "speaks": { "type": "string" } }, "required": ["deliberation", "sharpness", "approach"], "additionalProperties": false }, "combat_style": { "$ref": "#/$defs/combat_style" }, "abilities": { "description": "\u80FD\u529B: what the entity can do (a person's power, technique or skill; what an object does; what members of an organization are trained in), told in parts.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ability" } }, "setting": { "description": "\u8BBE\u5B9A\u5F52\u5C5E: what kind of being it is in the setting and the setting's shared things it has or belongs to (a power level, \u9B54\u672F\u5E08, firearms; for a place, a danger met there).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setting_link" } }, "fighting": { "$ref": "#/$defs/fighting" } }, "additionalProperties": false }, "ability": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "description": 'Other words the story uses for it: a text that has one of them names it, as its name does (a node named "\u5B9D\u5177\u4E0E\u771F\u540D\u89E3\u653E" is spoken of as "\u5B9D\u5177").', "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "visibility": { "$ref": "#/$defs/visibility" }, "links": { "type": "array", "items": { "type": "object", "properties": { "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["to", "label"], "additionalProperties": false } }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" }, "of": { "description": "\u7528\u6CD5: the id of another ability of the same entity this one is a use of (one level). It tells only what is its own; the power's conditions, cost, limits and counters hold for it too.", "$ref": "#/$defs/id" } }, "required": ["id", "name", "gist", "text", "parts", "source_refs"], "additionalProperties": false }, "setting_link": { "type": "object", "properties": { "node": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] } }, "required": ["node", "label"], "additionalProperties": false }, "fighting": { "description": "\u6218\u6597\u4E2D: what an organization, object or other thing is in a fight, reached through who belongs to it or holds it.", "type": "object", "properties": { "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["gist", "text"], "additionalProperties": false } } };
+var schema31 = { "$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "urn:canon-engine:pack:3.0.0", "title": "Canon Engine v1 History Pack", "description": "Structural validation only. Semantic validation is specified in HISTORY_PACK_AUTHORING_GUIDE.md.", "type": "object", "properties": { "$schema": { "type": "string" }, "schema_version": { "const": "3.0.0" }, "pack_id": { "$ref": "#/$defs/id" }, "pack_version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }, "title": { "type": "string", "minLength": 1 }, "language": { "type": "string", "minLength": 1 }, "description": { "type": "string", "minLength": 1 }, "calendar": { "type": "object", "properties": { "system": { "const": "relative_day" }, "origin_label": { "type": "string", "minLength": 1 }, "day_length_minutes": { "const": 1440 }, "time_zone_label": { "type": "string", "minLength": 1 }, "notes": { "type": "string" }, "main_frame_name": { "type": "string", "minLength": 1 }, "week": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } }, "required": ["system", "origin_label", "day_length_minutes", "time_zone_label", "notes"], "additionalProperties": false }, "frames": { "type": "array", "items": { "$ref": "#/$defs/frame" } }, "coverage": { "type": "object", "properties": { "start": { "$ref": "#/$defs/time" }, "end": { "$ref": "#/$defs/time" }, "notes": { "type": "string" } }, "required": ["start", "end", "notes"], "additionalProperties": false }, "sources": { "type": "array", "items": { "$ref": "#/$defs/source" }, "minItems": 1 }, "predicates": { "type": "array", "items": { "$ref": "#/$defs/predicate" }, "minItems": 1 }, "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } }, "initial_state": { "type": "object", "properties": { "at": { "$ref": "#/$defs/time" }, "facts": { "type": "array", "items": { "$ref": "#/$defs/initial_fact" } } }, "required": ["at", "facts"], "additionalProperties": false }, "arcs": { "type": "array", "items": { "$ref": "#/$defs/arc" } }, "events": { "type": "array", "items": { "$ref": "#/$defs/event" } }, "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }, "relations": { "description": "How two people of the story stand with each other, in stages that begin at events. The engine shows the stage in force for the pairs in a scene; play changes them from there.", "type": "array", "items": { "$ref": "#/$defs/relation" } }, "setting_pack": { "description": "The setting pack this pack is built on: a pack that is only a setting (no entities, no events), shared by every story of that world. A pack a game is started from has it inside (included: true): its setting graph holds that pack's nodes and links beside its own, put there by composing the two, and this entry says which pack and version they are. With included: false the file is only the story's part (what the pack builder writes beside the setting pack): it is not a pack to start a game from until it is composed with that setting pack.", "type": "object", "properties": { "pack_id": { "$ref": "#/$defs/id" }, "pack_version": { "type": "string", "minLength": 1 }, "title": { "type": "string", "minLength": 1 }, "included": { "type": "boolean" } }, "required": ["pack_id", "pack_version", "title", "included"], "additionalProperties": false }, "setting": { "description": "\u8BBE\u5B9A\u56FE: the setting as a graph, read whenever the story touches it (a confrontation is judged by it). Either none (the reason the pack has no setting graph) or basis (what the world runs on by default) with the setting: nodes that belong to no one entity, and links between nodes. What an entity has or is, is written on it (aspects).", "type": "object", "properties": { "none": { "type": "string", "minLength": 1 }, "basis": { "type": "string", "minLength": 1 }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/setting_node" } }, "links": { "type": "array", "items": { "$ref": "#/$defs/setting_node_link" } } }, "additionalProperties": false } }, "required": ["schema_version", "pack_id", "pack_version", "title", "language", "description", "calendar", "coverage", "sources", "predicates", "entities", "initial_state", "arcs", "events", "edges", "setting"], "additionalProperties": false, "$defs": { "id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]*$" }, "relation": { "type": "object", "properties": { "people": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 2, "maxItems": 2, "uniqueItems": true }, "stages": { "description": "In story order. A stage holds once its from_event has occurred in the branch (from_event null: from the story start), until the next stage starts. Before the first stage holds, they do not know each other. Each stage is the whole relation then; a later one also says what changed there (why).", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "description": "Stage 1: how they came to know each other. A later stage: what changes there and why, as a change (a game where the pair already went otherwise applies it to the relation it has).", "type": "string" }, "bond": { "description": "What they are to each other, one phrase.", "type": "string", "minLength": 1 }, "views": { "description": "Each side: how they address the other and how they regard and treat them.", "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/relation_view" } }, "together": { "description": "How they are when together; what is touchy between them.", "type": "string" } }, "required": ["from_event", "bond", "views"], "additionalProperties": false } }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["people", "stages", "source_refs"], "additionalProperties": false }, "relation_view": { "type": "object", "properties": { "who": { "$ref": "#/$defs/id" }, "address": { "type": "array", "items": { "type": "object", "properties": { "term": { "type": "string", "minLength": 1, "maxLength": 40, "description": "The form itself, as the story's language writes it (\u59D0\u59D0\u5927\u4EBA, \u90A3\u4E2A\u7B28\u86CB): no brackets or explanation." }, "use": { "enum": ["always", "usually", "sometimes"], "description": "always: the only form this side uses for the other; usually: the common one; sometimes: now and then, in the situation `when` says." }, "when": { "type": "string", "description": "In what situation the form is used (to their face, speaking of them to others, when teasing...). Needed for sometimes." } }, "required": ["term", "use"], "additionalProperties": false }, "description": "The forms by which this side addresses or refers to the other that a reader could not guess from the other's full name (a nickname, a title, an honorific, an insult, an endearment, the surname or given name alone). Never the plain full name; none: people use the name as the story would. 'always' only as the one form." }, "sees": { "description": "How they regard the other and act toward them.", "type": "string", "minLength": 1 } }, "required": ["who", "sees"], "additionalProperties": false }, "time": { "type": "object", "properties": { "day": { "type": "integer" }, "minute": { "type": "integer", "minimum": 0, "maximum": 1439 } }, "required": ["day", "minute"], "additionalProperties": false }, "value": { "oneOf": [{ "type": "boolean" }, { "type": "number" }, { "type": "string" }, { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }] }, "fact": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "outcome": { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" } }, "required": ["entity_id", "predicate", "value"], "additionalProperties": false }, "effect": { "oneOf": [{ "type": "object", "properties": { "op": { "const": "set" }, "fact": { "$ref": "#/$defs/fact" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "fact"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "const": "unset" }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" } }, "required": ["op", "entity_id", "predicate"], "additionalProperties": false }, { "type": "object", "properties": { "op": { "enum": ["add", "remove"] }, "entity_id": { "$ref": "#/$defs/id" }, "predicate": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/value" }, "until": { "$ref": "#/$defs/until" } }, "required": ["op", "entity_id", "predicate", "value"], "additionalProperties": false }] }, "condition": { "oneOf": [{ "type": "object", "properties": { "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } } }, "required": ["all"], "additionalProperties": false }, { "type": "object", "properties": { "any": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 } }, "required": ["any"], "additionalProperties": false }, { "type": "object", "properties": { "not": { "$ref": "#/$defs/condition" } }, "required": ["not"], "additionalProperties": false }, { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" } }, "required": ["fact"], "additionalProperties": false }, { "type": "object", "properties": { "occurred": { "$ref": "#/$defs/id" } }, "required": ["occurred"], "additionalProperties": false }] }, "source": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "locator": { "type": "string", "minLength": 1 }, "kind": { "enum": ["primary", "secondary", "editorial", "example"] }, "notes": { "type": "string" } }, "required": ["id", "title", "locator", "kind", "notes"], "additionalProperties": false }, "predicate": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "description": { "type": "string", "minLength": 1 }, "value_type": { "enum": ["boolean", "number", "string", "entity_ref", "entity_set"] }, "allowed_values": { "type": "array", "items": { "$ref": "#/$defs/value" }, "minItems": 1, "uniqueItems": true } }, "required": ["id", "description", "value_type"], "additionalProperties": false }, "entity": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "kind": { "enum": ["person", "organization", "place", "object", "world", "other"] }, "static_description": { "type": "string", "minLength": 1 }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "frame_id": { "$ref": "#/$defs/id" }, "aspects": { "$ref": "#/$defs/aspects" } }, "required": ["id", "name", "aliases", "kind", "static_description", "source_refs"], "additionalProperties": false }, "when": { "type": "object", "properties": { "earliest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "latest": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year", "unknown"] }, "label": { "type": "string", "minLength": 1 }, "basis": { "enum": ["documented", "editorial", "unknown"] }, "notes": { "type": "string" } }, "required": ["earliest", "latest", "precision", "label", "basis", "notes"], "additionalProperties": false }, "visibility": { "type": "object", "properties": { "mode": { "enum": ["public", "restricted", "secret"] }, "knower_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["mode", "knower_ids"], "additionalProperties": false }, "participation": { "type": "object", "properties": { "offer": { "enum": ["when_relevant", "never"] }, "hook": { "type": "string" } }, "required": ["offer", "hook"], "additionalProperties": false }, "event": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "object", "properties": { "background": { "type": "string", "minLength": 1 }, "trigger": { "type": "string", "minLength": 1 }, "motives": { "type": "array", "items": { "type": "object", "properties": { "who": { "type": "string", "minLength": 1 }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" } }, "motive": { "type": "string", "minLength": 1 } }, "required": ["who", "entity_ids", "motive"], "additionalProperties": false } }, "course": { "type": "string", "minLength": 1 }, "result": { "type": "string", "minLength": 1 }, "aftermath": { "type": "string", "minLength": 1 }, "impact": { "type": "string", "minLength": 1 }, "note": { "type": "string", "minLength": 1 } }, "required": ["course"], "additionalProperties": false }] }, "classification": { "enum": ["HARD", "SOFT", "FREE"] }, "required_description": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }] }, "when": { "$ref": "#/$defs/when" }, "entity_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "location_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "arc_id": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "canonical_preconditions": { "$ref": "#/$defs/condition" }, "outcomes": { "type": "array", "items": { "$ref": "#/$defs/outcome" } }, "canonical_effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } }, "visibility": { "$ref": "#/$defs/visibility" }, "participation": { "$ref": "#/$defs/participation" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "author_note": { "type": "string" }, "cast": { "type": "array", "items": { "type": "object", "properties": { "entity_id": { "$ref": "#/$defs/id" }, "at": { "$ref": "#/$defs/time" }, "role": { "type": "string", "minLength": 1 }, "essential": { "type": "boolean", "description": "The event cannot happen without this person: they bring its result about (who strikes, takes, decides). Not a witness or companion. Only for HARD events; the people its outcomes name are needed anyway." } }, "required": ["entity_id", "at", "role"], "additionalProperties": false } }, "frame_id": { "$ref": "#/$defs/id" }, "review": { "type": "string", "minLength": 1 } }, "required": ["id", "title", "summary", "classification", "required_description", "when", "entity_ids", "location_ids", "arc_id", "canonical_preconditions", "outcomes", "canonical_effects", "visibility", "participation", "source_refs", "author_note"], "additionalProperties": false, "allOf": [{ "if": { "properties": { "classification": { "const": "HARD" } }, "required": ["classification"] }, "then": { "properties": { "required_description": { "type": "string", "minLength": 1 }, "outcomes": { "minItems": 1 }, "when": { "properties": { "earliest": { "$ref": "#/$defs/time" }, "latest": { "$ref": "#/$defs/time" }, "precision": { "enum": ["minute", "range", "part_of_day", "day", "days", "month", "year"] }, "basis": { "enum": ["documented", "editorial"] } } } } }, "else": { "properties": { "required_description": { "type": "null" } } } }] }, "edge": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "relation": { "enum": ["enables", "motivates", "precedes", "related"] }, "basis": { "enum": ["documented", "inferred", "editorial"] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string", "minLength": 1 } }, "required": ["id", "from", "to", "relation", "basis", "source_refs", "note"], "additionalProperties": false }, "arc": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "title": { "type": "string", "minLength": 1 }, "summary": { "type": "string", "minLength": 1 }, "event_ids": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true } }, "required": ["id", "title", "summary", "event_ids"], "additionalProperties": false }, "initial_fact": { "type": "object", "properties": { "fact": { "$ref": "#/$defs/fact" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "note": { "type": "string" } }, "required": ["fact", "source_refs", "note"], "additionalProperties": false }, "frame": { "type": "object", "description": "A time frame: a part of the world that keeps its own local time (a past era reached by time travel, another world, a realm where time flows differently). The story clock stays the main clock; a frame only says how its local time reads.", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "description": { "type": "string" }, "clock": { "oneOf": [{ "type": "object", "description": "Local time follows the main clock: at main time `at` the local time is `local`; afterwards local time runs `rate` local minutes per main minute (default 1).", "properties": { "kind": { "const": "linked" }, "at": { "$ref": "#/$defs/time" }, "local": { "type": "string", "pattern": "^-?\\d{1,6}-\\d{2}-\\d{2}( \\d{2}:\\d{2})?$" }, "rate": { "type": "number", "exclusiveMinimum": 0 } }, "required": ["kind", "at", "local"], "additionalProperties": false }, { "type": "object", "description": "Local time cannot be converted (no calendar, unknown era, time stands still): `label` says how local time reads.", "properties": { "kind": { "const": "unlinked" }, "label": { "type": "string", "minLength": 1 } }, "required": ["kind", "label"], "additionalProperties": false }] }, "notes": { "type": "string" } }, "required": ["id", "name", "description", "clock"], "additionalProperties": false }, "until": { "oneOf": [{ "const": "lasting" }, { "type": "object", "properties": { "minutes": { "type": "integer", "minimum": 1 } }, "required": ["minutes"], "additionalProperties": false }, { "type": "object", "properties": { "event": { "$ref": "#/$defs/id" } }, "required": ["event"], "additionalProperties": false }] }, "combat_style": { "description": '\u5BF9\u6297\u503E\u5411: how the person acts in a confrontation \u2014 the same five things for anyone, a sentence each ("\u7167\u5E38\u4EBA" when nothing sets them apart). Versions as nature: the first (from_event null) holds at the story start.', "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "start": { "type": "string", "minLength": 1 }, "force": { "type": "string", "minLength": 1 }, "response": { "type": "string", "minLength": 1 }, "limit": { "type": "string", "minLength": 1 }, "stop": { "type": "string", "minLength": 1 }, "generated": { "type": "boolean" } }, "required": ["from_event", "start", "force", "response", "limit", "stop"], "additionalProperties": false } }, "setting_node": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "kind": { "enum": ["concept", "rule", "ability", "precedent", "fight", "danger"] }, "name": { "type": "string", "minLength": 1 }, "aliases": { "description": 'Other words the story uses for it: a text that has one of them names it, as its name does (a node named "\u5B9D\u5177\u4E0E\u771F\u540D\u89E3\u653E" is spoken of as "\u5B9D\u5177").', "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "premise": { "description": `What must be so for it to hold, when it does not hold everywhere in this world. Written as the conditions themselves, not as whose it is: "the command spells are made and resupplied by an institution's summoning system, not granted by a Grail (in the original: Chaldea)" \u2014 whoever brings that about in a story has it. Wherever the node is read, whole or as its gist, the premise is read with it. For a concept, a rule or an ability.`, "type": "string", "minLength": 1 }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "who": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "event_id": { "$ref": "#/$defs/id" }, "hours": { "type": "object", "properties": { "from": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, "to": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" } }, "required": ["from", "to"], "additionalProperties": false }, "frequency": { "enum": ["common", "occasional", "rare"] }, "visibility": { "$ref": "#/$defs/visibility" }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" } }, "required": ["id", "kind", "name", "gist", "text", "source_refs"], "additionalProperties": false }, "setting_node_link": { "type": "object", "properties": { "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["from", "to", "label"], "additionalProperties": false, "description": "A link between two nodes of the setting (an entity's ability among them): always in force." }, "aspects": { "description": "What the world knows of the entity, in fixed kinds (src/core/kernel/aspects.ts): \u5E38\u6001, \u601D\u8003\u65B9\u5F0F, \u5BF9\u6297\u503E\u5411 (people), \u80FD\u529B, \u8BBE\u5B9A\u5F52\u5C5E, \u6218\u6597\u4E2D. Who holds an object and who belongs to an organization are facts (holder, members), not aspects.", "type": "object", "properties": { "nature": { "description": "\u5E38\u6001: how the person's power, condition or non-human body shows in everyday scenes. Version 1 (from_event null) holds at the story start; a later version holds once its from_event has occurred in the branch, until its until_event has.", "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "object", "properties": { "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "why": { "type": "string" }, "habits": { "type": "string" }, "uses": { "type": "string" }, "others": { "type": "string" }, "limits": { "type": "string" }, "perceives": { "description": "What the power lets the person learn that others cannot; while it reaches someone, their secrets are open to it.", "type": "object", "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["thoughts", "memories", "emotions", "hidden", "whereabouts", "lies", "past"] } }, "how": { "type": "string" } }, "required": ["kinds"], "additionalProperties": false } }, "required": ["from_event", "habits", "uses", "others", "limits"], "additionalProperties": false } }, "mind": { "description": "\u601D\u8003\u65B9\u5F0F: how the person thinks \u2014 how much effort they put into thinking before they act (deliberation), how well they reason when they do (sharpness), and how they go about a problem. The engine plans the moves of those who think before they act; the game master plays everyone by it. Patterns, never story.", "type": "object", "properties": { "deliberation": { "enum": ["rarely", "situational", "habitual"] }, "sharpness": { "enum": ["plain", "sharp", "exceptional"] }, "approach": { "type": "string" }, "thinks_hard_about": { "type": "string" }, "pushed": { "type": "string" }, "notices": { "type": "string" }, "blind": { "type": "string" }, "speaks": { "type": "string" } }, "required": ["deliberation", "sharpness", "approach"], "additionalProperties": false }, "combat_style": { "$ref": "#/$defs/combat_style" }, "abilities": { "description": "\u80FD\u529B: what the entity can do (a person's power, technique or skill; what an object does; what members of an organization are trained in), told in parts.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ability" } }, "setting": { "description": "\u8BBE\u5B9A\u5F52\u5C5E: what kind of being it is in the setting and the setting's shared things it has or belongs to (a power level, \u9B54\u672F\u5E08, firearms; for a place, a danger met there).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/setting_link" } }, "fighting": { "$ref": "#/$defs/fighting" } }, "additionalProperties": false }, "ability": { "type": "object", "properties": { "id": { "$ref": "#/$defs/id" }, "name": { "type": "string", "minLength": 1 }, "aliases": { "description": 'Other words the story uses for it: a text that has one of them names it, as its name does (a node named "\u5B9D\u5177\u4E0E\u771F\u540D\u89E3\u653E" is spoken of as "\u5B9D\u5177").', "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }, "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "properties": { "part": { "enum": ["principle", "effect", "conditions", "cost", "limits", "counters"] }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["part", "text"], "additionalProperties": false } }, "visibility": { "$ref": "#/$defs/visibility" }, "links": { "type": "array", "items": { "type": "object", "properties": { "to": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 } }, "required": ["to", "label"], "additionalProperties": false } }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "source_refs": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true }, "generated": { "type": "boolean" }, "of": { "description": "\u7528\u6CD5: the id of another ability of the same entity this one is a use of (one level). It tells only what is its own; the power's conditions, cost, limits and counters hold for it too.", "$ref": "#/$defs/id" } }, "required": ["id", "name", "gist", "text", "parts", "source_refs"], "additionalProperties": false }, "setting_link": { "type": "object", "properties": { "node": { "$ref": "#/$defs/id" }, "label": { "type": "string", "minLength": 1 }, "from_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] }, "until_event": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] } }, "required": ["node", "label"], "additionalProperties": false }, "fighting": { "description": "\u6218\u6597\u4E2D: what an organization, object or other thing is in a fight, reached through who belongs to it or holds it.", "type": "object", "properties": { "gist": { "type": "string", "minLength": 1 }, "text": { "type": "string", "minLength": 1 }, "visibility": { "$ref": "#/$defs/visibility" } }, "required": ["gist", "text"], "additionalProperties": false } } };
 var func1 = Object.prototype.hasOwnProperty;
 var func2 = require_ucs2length().default;
 var pattern4 = new RegExp("^[a-z][a-z0-9_.-]*$", "u");
@@ -8854,7 +8854,7 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
           errors++;
         }
         for (const key1 in data7) {
-          if (!(key1 === "system" || key1 === "origin_label" || key1 === "day_length_minutes" || key1 === "time_zone_label" || key1 === "notes" || key1 === "main_frame_name")) {
+          if (!(key1 === "system" || key1 === "origin_label" || key1 === "day_length_minutes" || key1 === "time_zone_label" || key1 === "notes" || key1 === "main_frame_name" || key1 === "week")) {
             const err34 = { instancePath: instancePath + "/calendar", schemaPath: "#/properties/calendar/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key1 }, message: "must NOT have additional properties" };
             if (vErrors === null) {
               vErrors = [err34];
@@ -8963,320 +8963,307 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
             errors++;
           }
         }
+        if (data7.week !== void 0) {
+          let data14 = data7.week;
+          if (Array.isArray(data14)) {
+            if (data14.length < 1) {
+              const err44 = { instancePath: instancePath + "/calendar/week", schemaPath: "#/properties/calendar/properties/week/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
+              if (vErrors === null) {
+                vErrors = [err44];
+              } else {
+                vErrors.push(err44);
+              }
+              errors++;
+            }
+            const len0 = data14.length;
+            for (let i0 = 0; i0 < len0; i0++) {
+              let data15 = data14[i0];
+              if (typeof data15 === "string") {
+                if (func2(data15) < 1) {
+                  const err45 = { instancePath: instancePath + "/calendar/week/" + i0, schemaPath: "#/properties/calendar/properties/week/items/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+                  if (vErrors === null) {
+                    vErrors = [err45];
+                  } else {
+                    vErrors.push(err45);
+                  }
+                  errors++;
+                }
+              } else {
+                const err46 = { instancePath: instancePath + "/calendar/week/" + i0, schemaPath: "#/properties/calendar/properties/week/items/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                if (vErrors === null) {
+                  vErrors = [err46];
+                } else {
+                  vErrors.push(err46);
+                }
+                errors++;
+              }
+            }
+          } else {
+            const err47 = { instancePath: instancePath + "/calendar/week", schemaPath: "#/properties/calendar/properties/week/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            if (vErrors === null) {
+              vErrors = [err47];
+            } else {
+              vErrors.push(err47);
+            }
+            errors++;
+          }
+        }
       } else {
-        const err44 = { instancePath: instancePath + "/calendar", schemaPath: "#/properties/calendar/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        const err48 = { instancePath: instancePath + "/calendar", schemaPath: "#/properties/calendar/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
-          vErrors = [err44];
+          vErrors = [err48];
         } else {
-          vErrors.push(err44);
+          vErrors.push(err48);
         }
         errors++;
       }
     }
     if (data.frames !== void 0) {
-      let data14 = data.frames;
-      if (Array.isArray(data14)) {
-        const len0 = data14.length;
-        for (let i0 = 0; i0 < len0; i0++) {
-          if (!validate21(data14[i0], { instancePath: instancePath + "/frames/" + i0, parentData: data14, parentDataProperty: i0, rootData, dynamicAnchors })) {
+      let data16 = data.frames;
+      if (Array.isArray(data16)) {
+        const len1 = data16.length;
+        for (let i1 = 0; i1 < len1; i1++) {
+          if (!validate21(data16[i1], { instancePath: instancePath + "/frames/" + i1, parentData: data16, parentDataProperty: i1, rootData, dynamicAnchors })) {
             vErrors = vErrors === null ? validate21.errors : vErrors.concat(validate21.errors);
             errors = vErrors.length;
           }
         }
       } else {
-        const err45 = { instancePath: instancePath + "/frames", schemaPath: "#/properties/frames/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err49 = { instancePath: instancePath + "/frames", schemaPath: "#/properties/frames/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err45];
+          vErrors = [err49];
         } else {
-          vErrors.push(err45);
+          vErrors.push(err49);
         }
         errors++;
       }
     }
     if (data.coverage !== void 0) {
-      let data16 = data.coverage;
-      if (data16 && typeof data16 == "object" && !Array.isArray(data16)) {
-        if (data16.start === void 0) {
-          const err46 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/required", keyword: "required", params: { missingProperty: "start" }, message: "must have required property 'start'" };
+      let data18 = data.coverage;
+      if (data18 && typeof data18 == "object" && !Array.isArray(data18)) {
+        if (data18.start === void 0) {
+          const err50 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/required", keyword: "required", params: { missingProperty: "start" }, message: "must have required property 'start'" };
           if (vErrors === null) {
-            vErrors = [err46];
+            vErrors = [err50];
           } else {
-            vErrors.push(err46);
+            vErrors.push(err50);
           }
           errors++;
         }
-        if (data16.end === void 0) {
-          const err47 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/required", keyword: "required", params: { missingProperty: "end" }, message: "must have required property 'end'" };
+        if (data18.end === void 0) {
+          const err51 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/required", keyword: "required", params: { missingProperty: "end" }, message: "must have required property 'end'" };
           if (vErrors === null) {
-            vErrors = [err47];
+            vErrors = [err51];
           } else {
-            vErrors.push(err47);
+            vErrors.push(err51);
           }
           errors++;
         }
-        if (data16.notes === void 0) {
-          const err48 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/required", keyword: "required", params: { missingProperty: "notes" }, message: "must have required property 'notes'" };
+        if (data18.notes === void 0) {
+          const err52 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/required", keyword: "required", params: { missingProperty: "notes" }, message: "must have required property 'notes'" };
           if (vErrors === null) {
-            vErrors = [err48];
+            vErrors = [err52];
           } else {
-            vErrors.push(err48);
+            vErrors.push(err52);
           }
           errors++;
         }
-        for (const key2 in data16) {
+        for (const key2 in data18) {
           if (!(key2 === "start" || key2 === "end" || key2 === "notes")) {
-            const err49 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
+            const err53 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key2 }, message: "must NOT have additional properties" };
             if (vErrors === null) {
-              vErrors = [err49];
+              vErrors = [err53];
             } else {
-              vErrors.push(err49);
+              vErrors.push(err53);
             }
             errors++;
           }
         }
-        if (data16.start !== void 0) {
-          let data17 = data16.start;
-          if (data17 && typeof data17 == "object" && !Array.isArray(data17)) {
-            if (data17.day === void 0) {
-              const err50 = { instancePath: instancePath + "/coverage/start", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "day" }, message: "must have required property 'day'" };
+        if (data18.start !== void 0) {
+          let data19 = data18.start;
+          if (data19 && typeof data19 == "object" && !Array.isArray(data19)) {
+            if (data19.day === void 0) {
+              const err54 = { instancePath: instancePath + "/coverage/start", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "day" }, message: "must have required property 'day'" };
               if (vErrors === null) {
-                vErrors = [err50];
+                vErrors = [err54];
               } else {
-                vErrors.push(err50);
+                vErrors.push(err54);
               }
               errors++;
             }
-            if (data17.minute === void 0) {
-              const err51 = { instancePath: instancePath + "/coverage/start", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "minute" }, message: "must have required property 'minute'" };
+            if (data19.minute === void 0) {
+              const err55 = { instancePath: instancePath + "/coverage/start", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "minute" }, message: "must have required property 'minute'" };
               if (vErrors === null) {
-                vErrors = [err51];
+                vErrors = [err55];
               } else {
-                vErrors.push(err51);
+                vErrors.push(err55);
               }
               errors++;
             }
-            for (const key3 in data17) {
+            for (const key3 in data19) {
               if (!(key3 === "day" || key3 === "minute")) {
-                const err52 = { instancePath: instancePath + "/coverage/start", schemaPath: "#/$defs/time/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key3 }, message: "must NOT have additional properties" };
+                const err56 = { instancePath: instancePath + "/coverage/start", schemaPath: "#/$defs/time/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key3 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
-                  vErrors = [err52];
+                  vErrors = [err56];
                 } else {
-                  vErrors.push(err52);
+                  vErrors.push(err56);
                 }
                 errors++;
               }
             }
-            if (data17.day !== void 0) {
-              let data18 = data17.day;
-              if (!(typeof data18 == "number" && (!(data18 % 1) && !isNaN(data18)))) {
-                const err53 = { instancePath: instancePath + "/coverage/start/day", schemaPath: "#/$defs/time/properties/day/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+            if (data19.day !== void 0) {
+              let data20 = data19.day;
+              if (!(typeof data20 == "number" && (!(data20 % 1) && !isNaN(data20)))) {
+                const err57 = { instancePath: instancePath + "/coverage/start/day", schemaPath: "#/$defs/time/properties/day/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
                 if (vErrors === null) {
-                  vErrors = [err53];
+                  vErrors = [err57];
                 } else {
-                  vErrors.push(err53);
+                  vErrors.push(err57);
                 }
                 errors++;
               }
             }
-            if (data17.minute !== void 0) {
-              let data19 = data17.minute;
-              if (!(typeof data19 == "number" && (!(data19 % 1) && !isNaN(data19)))) {
-                const err54 = { instancePath: instancePath + "/coverage/start/minute", schemaPath: "#/$defs/time/properties/minute/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
-                if (vErrors === null) {
-                  vErrors = [err54];
-                } else {
-                  vErrors.push(err54);
-                }
-                errors++;
-              }
-              if (typeof data19 == "number") {
-                if (data19 > 1439 || isNaN(data19)) {
-                  const err55 = { instancePath: instancePath + "/coverage/start/minute", schemaPath: "#/$defs/time/properties/minute/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1439 }, message: "must be <= 1439" };
-                  if (vErrors === null) {
-                    vErrors = [err55];
-                  } else {
-                    vErrors.push(err55);
-                  }
-                  errors++;
-                }
-                if (data19 < 0 || isNaN(data19)) {
-                  const err56 = { instancePath: instancePath + "/coverage/start/minute", schemaPath: "#/$defs/time/properties/minute/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
-                  if (vErrors === null) {
-                    vErrors = [err56];
-                  } else {
-                    vErrors.push(err56);
-                  }
-                  errors++;
-                }
-              }
-            }
-          } else {
-            const err57 = { instancePath: instancePath + "/coverage/start", schemaPath: "#/$defs/time/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-            if (vErrors === null) {
-              vErrors = [err57];
-            } else {
-              vErrors.push(err57);
-            }
-            errors++;
-          }
-        }
-        if (data16.end !== void 0) {
-          let data20 = data16.end;
-          if (data20 && typeof data20 == "object" && !Array.isArray(data20)) {
-            if (data20.day === void 0) {
-              const err58 = { instancePath: instancePath + "/coverage/end", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "day" }, message: "must have required property 'day'" };
-              if (vErrors === null) {
-                vErrors = [err58];
-              } else {
-                vErrors.push(err58);
-              }
-              errors++;
-            }
-            if (data20.minute === void 0) {
-              const err59 = { instancePath: instancePath + "/coverage/end", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "minute" }, message: "must have required property 'minute'" };
-              if (vErrors === null) {
-                vErrors = [err59];
-              } else {
-                vErrors.push(err59);
-              }
-              errors++;
-            }
-            for (const key4 in data20) {
-              if (!(key4 === "day" || key4 === "minute")) {
-                const err60 = { instancePath: instancePath + "/coverage/end", schemaPath: "#/$defs/time/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key4 }, message: "must NOT have additional properties" };
-                if (vErrors === null) {
-                  vErrors = [err60];
-                } else {
-                  vErrors.push(err60);
-                }
-                errors++;
-              }
-            }
-            if (data20.day !== void 0) {
-              let data21 = data20.day;
+            if (data19.minute !== void 0) {
+              let data21 = data19.minute;
               if (!(typeof data21 == "number" && (!(data21 % 1) && !isNaN(data21)))) {
-                const err61 = { instancePath: instancePath + "/coverage/end/day", schemaPath: "#/$defs/time/properties/day/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                const err58 = { instancePath: instancePath + "/coverage/start/minute", schemaPath: "#/$defs/time/properties/minute/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
                 if (vErrors === null) {
-                  vErrors = [err61];
+                  vErrors = [err58];
                 } else {
-                  vErrors.push(err61);
+                  vErrors.push(err58);
                 }
                 errors++;
               }
-            }
-            if (data20.minute !== void 0) {
-              let data22 = data20.minute;
-              if (!(typeof data22 == "number" && (!(data22 % 1) && !isNaN(data22)))) {
-                const err62 = { instancePath: instancePath + "/coverage/end/minute", schemaPath: "#/$defs/time/properties/minute/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
-                if (vErrors === null) {
-                  vErrors = [err62];
-                } else {
-                  vErrors.push(err62);
-                }
-                errors++;
-              }
-              if (typeof data22 == "number") {
-                if (data22 > 1439 || isNaN(data22)) {
-                  const err63 = { instancePath: instancePath + "/coverage/end/minute", schemaPath: "#/$defs/time/properties/minute/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1439 }, message: "must be <= 1439" };
+              if (typeof data21 == "number") {
+                if (data21 > 1439 || isNaN(data21)) {
+                  const err59 = { instancePath: instancePath + "/coverage/start/minute", schemaPath: "#/$defs/time/properties/minute/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1439 }, message: "must be <= 1439" };
                   if (vErrors === null) {
-                    vErrors = [err63];
+                    vErrors = [err59];
                   } else {
-                    vErrors.push(err63);
+                    vErrors.push(err59);
                   }
                   errors++;
                 }
-                if (data22 < 0 || isNaN(data22)) {
-                  const err64 = { instancePath: instancePath + "/coverage/end/minute", schemaPath: "#/$defs/time/properties/minute/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
+                if (data21 < 0 || isNaN(data21)) {
+                  const err60 = { instancePath: instancePath + "/coverage/start/minute", schemaPath: "#/$defs/time/properties/minute/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
                   if (vErrors === null) {
-                    vErrors = [err64];
+                    vErrors = [err60];
                   } else {
-                    vErrors.push(err64);
+                    vErrors.push(err60);
                   }
                   errors++;
                 }
               }
             }
           } else {
-            const err65 = { instancePath: instancePath + "/coverage/end", schemaPath: "#/$defs/time/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err61 = { instancePath: instancePath + "/coverage/start", schemaPath: "#/$defs/time/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err65];
+              vErrors = [err61];
             } else {
-              vErrors.push(err65);
+              vErrors.push(err61);
             }
             errors++;
           }
         }
-        if (data16.notes !== void 0) {
-          if (typeof data16.notes !== "string") {
-            const err66 = { instancePath: instancePath + "/coverage/notes", schemaPath: "#/properties/coverage/properties/notes/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        if (data18.end !== void 0) {
+          let data22 = data18.end;
+          if (data22 && typeof data22 == "object" && !Array.isArray(data22)) {
+            if (data22.day === void 0) {
+              const err62 = { instancePath: instancePath + "/coverage/end", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "day" }, message: "must have required property 'day'" };
+              if (vErrors === null) {
+                vErrors = [err62];
+              } else {
+                vErrors.push(err62);
+              }
+              errors++;
+            }
+            if (data22.minute === void 0) {
+              const err63 = { instancePath: instancePath + "/coverage/end", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "minute" }, message: "must have required property 'minute'" };
+              if (vErrors === null) {
+                vErrors = [err63];
+              } else {
+                vErrors.push(err63);
+              }
+              errors++;
+            }
+            for (const key4 in data22) {
+              if (!(key4 === "day" || key4 === "minute")) {
+                const err64 = { instancePath: instancePath + "/coverage/end", schemaPath: "#/$defs/time/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key4 }, message: "must NOT have additional properties" };
+                if (vErrors === null) {
+                  vErrors = [err64];
+                } else {
+                  vErrors.push(err64);
+                }
+                errors++;
+              }
+            }
+            if (data22.day !== void 0) {
+              let data23 = data22.day;
+              if (!(typeof data23 == "number" && (!(data23 % 1) && !isNaN(data23)))) {
+                const err65 = { instancePath: instancePath + "/coverage/end/day", schemaPath: "#/$defs/time/properties/day/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                if (vErrors === null) {
+                  vErrors = [err65];
+                } else {
+                  vErrors.push(err65);
+                }
+                errors++;
+              }
+            }
+            if (data22.minute !== void 0) {
+              let data24 = data22.minute;
+              if (!(typeof data24 == "number" && (!(data24 % 1) && !isNaN(data24)))) {
+                const err66 = { instancePath: instancePath + "/coverage/end/minute", schemaPath: "#/$defs/time/properties/minute/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+                if (vErrors === null) {
+                  vErrors = [err66];
+                } else {
+                  vErrors.push(err66);
+                }
+                errors++;
+              }
+              if (typeof data24 == "number") {
+                if (data24 > 1439 || isNaN(data24)) {
+                  const err67 = { instancePath: instancePath + "/coverage/end/minute", schemaPath: "#/$defs/time/properties/minute/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1439 }, message: "must be <= 1439" };
+                  if (vErrors === null) {
+                    vErrors = [err67];
+                  } else {
+                    vErrors.push(err67);
+                  }
+                  errors++;
+                }
+                if (data24 < 0 || isNaN(data24)) {
+                  const err68 = { instancePath: instancePath + "/coverage/end/minute", schemaPath: "#/$defs/time/properties/minute/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
+                  if (vErrors === null) {
+                    vErrors = [err68];
+                  } else {
+                    vErrors.push(err68);
+                  }
+                  errors++;
+                }
+              }
+            }
+          } else {
+            const err69 = { instancePath: instancePath + "/coverage/end", schemaPath: "#/$defs/time/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err66];
+              vErrors = [err69];
             } else {
-              vErrors.push(err66);
+              vErrors.push(err69);
+            }
+            errors++;
+          }
+        }
+        if (data18.notes !== void 0) {
+          if (typeof data18.notes !== "string") {
+            const err70 = { instancePath: instancePath + "/coverage/notes", schemaPath: "#/properties/coverage/properties/notes/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err70];
+            } else {
+              vErrors.push(err70);
             }
             errors++;
           }
         }
       } else {
-        const err67 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-        if (vErrors === null) {
-          vErrors = [err67];
-        } else {
-          vErrors.push(err67);
-        }
-        errors++;
-      }
-    }
-    if (data.sources !== void 0) {
-      let data24 = data.sources;
-      if (Array.isArray(data24)) {
-        if (data24.length < 1) {
-          const err68 = { instancePath: instancePath + "/sources", schemaPath: "#/properties/sources/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
-          if (vErrors === null) {
-            vErrors = [err68];
-          } else {
-            vErrors.push(err68);
-          }
-          errors++;
-        }
-        const len1 = data24.length;
-        for (let i1 = 0; i1 < len1; i1++) {
-          if (!validate23(data24[i1], { instancePath: instancePath + "/sources/" + i1, parentData: data24, parentDataProperty: i1, rootData, dynamicAnchors })) {
-            vErrors = vErrors === null ? validate23.errors : vErrors.concat(validate23.errors);
-            errors = vErrors.length;
-          }
-        }
-      } else {
-        const err69 = { instancePath: instancePath + "/sources", schemaPath: "#/properties/sources/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-        if (vErrors === null) {
-          vErrors = [err69];
-        } else {
-          vErrors.push(err69);
-        }
-        errors++;
-      }
-    }
-    if (data.predicates !== void 0) {
-      let data26 = data.predicates;
-      if (Array.isArray(data26)) {
-        if (data26.length < 1) {
-          const err70 = { instancePath: instancePath + "/predicates", schemaPath: "#/properties/predicates/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
-          if (vErrors === null) {
-            vErrors = [err70];
-          } else {
-            vErrors.push(err70);
-          }
-          errors++;
-        }
-        const len2 = data26.length;
-        for (let i2 = 0; i2 < len2; i2++) {
-          if (!validate25(data26[i2], { instancePath: instancePath + "/predicates/" + i2, parentData: data26, parentDataProperty: i2, rootData, dynamicAnchors })) {
-            vErrors = vErrors === null ? validate25.errors : vErrors.concat(validate25.errors);
-            errors = vErrors.length;
-          }
-        }
-      } else {
-        const err71 = { instancePath: instancePath + "/predicates", schemaPath: "#/properties/predicates/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err71 = { instancePath: instancePath + "/coverage", schemaPath: "#/properties/coverage/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
           vErrors = [err71];
         } else {
@@ -9285,40 +9272,40 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
-    if (data.entities !== void 0) {
-      let data28 = data.entities;
-      if (Array.isArray(data28)) {
-        const len3 = data28.length;
-        for (let i3 = 0; i3 < len3; i3++) {
-          if (!validate29(data28[i3], { instancePath: instancePath + "/entities/" + i3, parentData: data28, parentDataProperty: i3, rootData, dynamicAnchors })) {
-            vErrors = vErrors === null ? validate29.errors : vErrors.concat(validate29.errors);
+    if (data.sources !== void 0) {
+      let data26 = data.sources;
+      if (Array.isArray(data26)) {
+        if (data26.length < 1) {
+          const err72 = { instancePath: instancePath + "/sources", schemaPath: "#/properties/sources/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
+          if (vErrors === null) {
+            vErrors = [err72];
+          } else {
+            vErrors.push(err72);
+          }
+          errors++;
+        }
+        const len2 = data26.length;
+        for (let i2 = 0; i2 < len2; i2++) {
+          if (!validate23(data26[i2], { instancePath: instancePath + "/sources/" + i2, parentData: data26, parentDataProperty: i2, rootData, dynamicAnchors })) {
+            vErrors = vErrors === null ? validate23.errors : vErrors.concat(validate23.errors);
             errors = vErrors.length;
           }
         }
       } else {
-        const err72 = { instancePath: instancePath + "/entities", schemaPath: "#/properties/entities/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err73 = { instancePath: instancePath + "/sources", schemaPath: "#/properties/sources/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err72];
+          vErrors = [err73];
         } else {
-          vErrors.push(err72);
+          vErrors.push(err73);
         }
         errors++;
       }
     }
-    if (data.initial_state !== void 0) {
-      let data30 = data.initial_state;
-      if (data30 && typeof data30 == "object" && !Array.isArray(data30)) {
-        if (data30.at === void 0) {
-          const err73 = { instancePath: instancePath + "/initial_state", schemaPath: "#/properties/initial_state/required", keyword: "required", params: { missingProperty: "at" }, message: "must have required property 'at'" };
-          if (vErrors === null) {
-            vErrors = [err73];
-          } else {
-            vErrors.push(err73);
-          }
-          errors++;
-        }
-        if (data30.facts === void 0) {
-          const err74 = { instancePath: instancePath + "/initial_state", schemaPath: "#/properties/initial_state/required", keyword: "required", params: { missingProperty: "facts" }, message: "must have required property 'facts'" };
+    if (data.predicates !== void 0) {
+      let data28 = data.predicates;
+      if (Array.isArray(data28)) {
+        if (data28.length < 1) {
+          const err74 = { instancePath: instancePath + "/predicates", schemaPath: "#/properties/predicates/minItems", keyword: "minItems", params: { limit: 1 }, message: "must NOT have fewer than 1 items" };
           if (vErrors === null) {
             vErrors = [err74];
           } else {
@@ -9326,205 +9313,183 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
           }
           errors++;
         }
-        for (const key5 in data30) {
+        const len3 = data28.length;
+        for (let i3 = 0; i3 < len3; i3++) {
+          if (!validate25(data28[i3], { instancePath: instancePath + "/predicates/" + i3, parentData: data28, parentDataProperty: i3, rootData, dynamicAnchors })) {
+            vErrors = vErrors === null ? validate25.errors : vErrors.concat(validate25.errors);
+            errors = vErrors.length;
+          }
+        }
+      } else {
+        const err75 = { instancePath: instancePath + "/predicates", schemaPath: "#/properties/predicates/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err75];
+        } else {
+          vErrors.push(err75);
+        }
+        errors++;
+      }
+    }
+    if (data.entities !== void 0) {
+      let data30 = data.entities;
+      if (Array.isArray(data30)) {
+        const len4 = data30.length;
+        for (let i4 = 0; i4 < len4; i4++) {
+          if (!validate29(data30[i4], { instancePath: instancePath + "/entities/" + i4, parentData: data30, parentDataProperty: i4, rootData, dynamicAnchors })) {
+            vErrors = vErrors === null ? validate29.errors : vErrors.concat(validate29.errors);
+            errors = vErrors.length;
+          }
+        }
+      } else {
+        const err76 = { instancePath: instancePath + "/entities", schemaPath: "#/properties/entities/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err76];
+        } else {
+          vErrors.push(err76);
+        }
+        errors++;
+      }
+    }
+    if (data.initial_state !== void 0) {
+      let data32 = data.initial_state;
+      if (data32 && typeof data32 == "object" && !Array.isArray(data32)) {
+        if (data32.at === void 0) {
+          const err77 = { instancePath: instancePath + "/initial_state", schemaPath: "#/properties/initial_state/required", keyword: "required", params: { missingProperty: "at" }, message: "must have required property 'at'" };
+          if (vErrors === null) {
+            vErrors = [err77];
+          } else {
+            vErrors.push(err77);
+          }
+          errors++;
+        }
+        if (data32.facts === void 0) {
+          const err78 = { instancePath: instancePath + "/initial_state", schemaPath: "#/properties/initial_state/required", keyword: "required", params: { missingProperty: "facts" }, message: "must have required property 'facts'" };
+          if (vErrors === null) {
+            vErrors = [err78];
+          } else {
+            vErrors.push(err78);
+          }
+          errors++;
+        }
+        for (const key5 in data32) {
           if (!(key5 === "at" || key5 === "facts")) {
-            const err75 = { instancePath: instancePath + "/initial_state", schemaPath: "#/properties/initial_state/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key5 }, message: "must NOT have additional properties" };
+            const err79 = { instancePath: instancePath + "/initial_state", schemaPath: "#/properties/initial_state/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key5 }, message: "must NOT have additional properties" };
             if (vErrors === null) {
-              vErrors = [err75];
+              vErrors = [err79];
             } else {
-              vErrors.push(err75);
+              vErrors.push(err79);
             }
             errors++;
           }
         }
-        if (data30.at !== void 0) {
-          let data31 = data30.at;
-          if (data31 && typeof data31 == "object" && !Array.isArray(data31)) {
-            if (data31.day === void 0) {
-              const err76 = { instancePath: instancePath + "/initial_state/at", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "day" }, message: "must have required property 'day'" };
+        if (data32.at !== void 0) {
+          let data33 = data32.at;
+          if (data33 && typeof data33 == "object" && !Array.isArray(data33)) {
+            if (data33.day === void 0) {
+              const err80 = { instancePath: instancePath + "/initial_state/at", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "day" }, message: "must have required property 'day'" };
               if (vErrors === null) {
-                vErrors = [err76];
+                vErrors = [err80];
               } else {
-                vErrors.push(err76);
+                vErrors.push(err80);
               }
               errors++;
             }
-            if (data31.minute === void 0) {
-              const err77 = { instancePath: instancePath + "/initial_state/at", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "minute" }, message: "must have required property 'minute'" };
+            if (data33.minute === void 0) {
+              const err81 = { instancePath: instancePath + "/initial_state/at", schemaPath: "#/$defs/time/required", keyword: "required", params: { missingProperty: "minute" }, message: "must have required property 'minute'" };
               if (vErrors === null) {
-                vErrors = [err77];
+                vErrors = [err81];
               } else {
-                vErrors.push(err77);
+                vErrors.push(err81);
               }
               errors++;
             }
-            for (const key6 in data31) {
+            for (const key6 in data33) {
               if (!(key6 === "day" || key6 === "minute")) {
-                const err78 = { instancePath: instancePath + "/initial_state/at", schemaPath: "#/$defs/time/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key6 }, message: "must NOT have additional properties" };
+                const err82 = { instancePath: instancePath + "/initial_state/at", schemaPath: "#/$defs/time/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key6 }, message: "must NOT have additional properties" };
                 if (vErrors === null) {
-                  vErrors = [err78];
+                  vErrors = [err82];
                 } else {
-                  vErrors.push(err78);
+                  vErrors.push(err82);
                 }
                 errors++;
               }
             }
-            if (data31.day !== void 0) {
-              let data32 = data31.day;
-              if (!(typeof data32 == "number" && (!(data32 % 1) && !isNaN(data32)))) {
-                const err79 = { instancePath: instancePath + "/initial_state/at/day", schemaPath: "#/$defs/time/properties/day/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+            if (data33.day !== void 0) {
+              let data34 = data33.day;
+              if (!(typeof data34 == "number" && (!(data34 % 1) && !isNaN(data34)))) {
+                const err83 = { instancePath: instancePath + "/initial_state/at/day", schemaPath: "#/$defs/time/properties/day/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
                 if (vErrors === null) {
-                  vErrors = [err79];
+                  vErrors = [err83];
                 } else {
-                  vErrors.push(err79);
+                  vErrors.push(err83);
                 }
                 errors++;
               }
             }
-            if (data31.minute !== void 0) {
-              let data33 = data31.minute;
-              if (!(typeof data33 == "number" && (!(data33 % 1) && !isNaN(data33)))) {
-                const err80 = { instancePath: instancePath + "/initial_state/at/minute", schemaPath: "#/$defs/time/properties/minute/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
+            if (data33.minute !== void 0) {
+              let data35 = data33.minute;
+              if (!(typeof data35 == "number" && (!(data35 % 1) && !isNaN(data35)))) {
+                const err84 = { instancePath: instancePath + "/initial_state/at/minute", schemaPath: "#/$defs/time/properties/minute/type", keyword: "type", params: { type: "integer" }, message: "must be integer" };
                 if (vErrors === null) {
-                  vErrors = [err80];
+                  vErrors = [err84];
                 } else {
-                  vErrors.push(err80);
+                  vErrors.push(err84);
                 }
                 errors++;
               }
-              if (typeof data33 == "number") {
-                if (data33 > 1439 || isNaN(data33)) {
-                  const err81 = { instancePath: instancePath + "/initial_state/at/minute", schemaPath: "#/$defs/time/properties/minute/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1439 }, message: "must be <= 1439" };
+              if (typeof data35 == "number") {
+                if (data35 > 1439 || isNaN(data35)) {
+                  const err85 = { instancePath: instancePath + "/initial_state/at/minute", schemaPath: "#/$defs/time/properties/minute/maximum", keyword: "maximum", params: { comparison: "<=", limit: 1439 }, message: "must be <= 1439" };
                   if (vErrors === null) {
-                    vErrors = [err81];
+                    vErrors = [err85];
                   } else {
-                    vErrors.push(err81);
+                    vErrors.push(err85);
                   }
                   errors++;
                 }
-                if (data33 < 0 || isNaN(data33)) {
-                  const err82 = { instancePath: instancePath + "/initial_state/at/minute", schemaPath: "#/$defs/time/properties/minute/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
+                if (data35 < 0 || isNaN(data35)) {
+                  const err86 = { instancePath: instancePath + "/initial_state/at/minute", schemaPath: "#/$defs/time/properties/minute/minimum", keyword: "minimum", params: { comparison: ">=", limit: 0 }, message: "must be >= 0" };
                   if (vErrors === null) {
-                    vErrors = [err82];
+                    vErrors = [err86];
                   } else {
-                    vErrors.push(err82);
+                    vErrors.push(err86);
                   }
                   errors++;
                 }
               }
             }
           } else {
-            const err83 = { instancePath: instancePath + "/initial_state/at", schemaPath: "#/$defs/time/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err87 = { instancePath: instancePath + "/initial_state/at", schemaPath: "#/$defs/time/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err83];
+              vErrors = [err87];
             } else {
-              vErrors.push(err83);
+              vErrors.push(err87);
             }
             errors++;
           }
         }
-        if (data30.facts !== void 0) {
-          let data34 = data30.facts;
-          if (Array.isArray(data34)) {
-            const len4 = data34.length;
-            for (let i4 = 0; i4 < len4; i4++) {
-              if (!validate45(data34[i4], { instancePath: instancePath + "/initial_state/facts/" + i4, parentData: data34, parentDataProperty: i4, rootData, dynamicAnchors })) {
+        if (data32.facts !== void 0) {
+          let data36 = data32.facts;
+          if (Array.isArray(data36)) {
+            const len5 = data36.length;
+            for (let i5 = 0; i5 < len5; i5++) {
+              if (!validate45(data36[i5], { instancePath: instancePath + "/initial_state/facts/" + i5, parentData: data36, parentDataProperty: i5, rootData, dynamicAnchors })) {
                 vErrors = vErrors === null ? validate45.errors : vErrors.concat(validate45.errors);
                 errors = vErrors.length;
               }
             }
           } else {
-            const err84 = { instancePath: instancePath + "/initial_state/facts", schemaPath: "#/properties/initial_state/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            const err88 = { instancePath: instancePath + "/initial_state/facts", schemaPath: "#/properties/initial_state/properties/facts/type", keyword: "type", params: { type: "array" }, message: "must be array" };
             if (vErrors === null) {
-              vErrors = [err84];
+              vErrors = [err88];
             } else {
-              vErrors.push(err84);
+              vErrors.push(err88);
             }
             errors++;
           }
         }
       } else {
-        const err85 = { instancePath: instancePath + "/initial_state", schemaPath: "#/properties/initial_state/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-        if (vErrors === null) {
-          vErrors = [err85];
-        } else {
-          vErrors.push(err85);
-        }
-        errors++;
-      }
-    }
-    if (data.arcs !== void 0) {
-      let data36 = data.arcs;
-      if (Array.isArray(data36)) {
-        const len5 = data36.length;
-        for (let i5 = 0; i5 < len5; i5++) {
-          if (!validate50(data36[i5], { instancePath: instancePath + "/arcs/" + i5, parentData: data36, parentDataProperty: i5, rootData, dynamicAnchors })) {
-            vErrors = vErrors === null ? validate50.errors : vErrors.concat(validate50.errors);
-            errors = vErrors.length;
-          }
-        }
-      } else {
-        const err86 = { instancePath: instancePath + "/arcs", schemaPath: "#/properties/arcs/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-        if (vErrors === null) {
-          vErrors = [err86];
-        } else {
-          vErrors.push(err86);
-        }
-        errors++;
-      }
-    }
-    if (data.events !== void 0) {
-      let data38 = data.events;
-      if (Array.isArray(data38)) {
-        const len6 = data38.length;
-        for (let i6 = 0; i6 < len6; i6++) {
-          if (!validate52(data38[i6], { instancePath: instancePath + "/events/" + i6, parentData: data38, parentDataProperty: i6, rootData, dynamicAnchors })) {
-            vErrors = vErrors === null ? validate52.errors : vErrors.concat(validate52.errors);
-            errors = vErrors.length;
-          }
-        }
-      } else {
-        const err87 = { instancePath: instancePath + "/events", schemaPath: "#/properties/events/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-        if (vErrors === null) {
-          vErrors = [err87];
-        } else {
-          vErrors.push(err87);
-        }
-        errors++;
-      }
-    }
-    if (data.edges !== void 0) {
-      let data40 = data.edges;
-      if (Array.isArray(data40)) {
-        const len7 = data40.length;
-        for (let i7 = 0; i7 < len7; i7++) {
-          if (!validate70(data40[i7], { instancePath: instancePath + "/edges/" + i7, parentData: data40, parentDataProperty: i7, rootData, dynamicAnchors })) {
-            vErrors = vErrors === null ? validate70.errors : vErrors.concat(validate70.errors);
-            errors = vErrors.length;
-          }
-        }
-      } else {
-        const err88 = { instancePath: instancePath + "/edges", schemaPath: "#/properties/edges/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-        if (vErrors === null) {
-          vErrors = [err88];
-        } else {
-          vErrors.push(err88);
-        }
-        errors++;
-      }
-    }
-    if (data.relations !== void 0) {
-      let data42 = data.relations;
-      if (Array.isArray(data42)) {
-        const len8 = data42.length;
-        for (let i8 = 0; i8 < len8; i8++) {
-          if (!validate72(data42[i8], { instancePath: instancePath + "/relations/" + i8, parentData: data42, parentDataProperty: i8, rootData, dynamicAnchors })) {
-            vErrors = vErrors === null ? validate72.errors : vErrors.concat(validate72.errors);
-            errors = vErrors.length;
-          }
-        }
-      } else {
-        const err89 = { instancePath: instancePath + "/relations", schemaPath: "#/properties/relations/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err89 = { instancePath: instancePath + "/initial_state", schemaPath: "#/properties/initial_state/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
           vErrors = [err89];
         } else {
@@ -9533,92 +9498,128 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
+    if (data.arcs !== void 0) {
+      let data38 = data.arcs;
+      if (Array.isArray(data38)) {
+        const len6 = data38.length;
+        for (let i6 = 0; i6 < len6; i6++) {
+          if (!validate50(data38[i6], { instancePath: instancePath + "/arcs/" + i6, parentData: data38, parentDataProperty: i6, rootData, dynamicAnchors })) {
+            vErrors = vErrors === null ? validate50.errors : vErrors.concat(validate50.errors);
+            errors = vErrors.length;
+          }
+        }
+      } else {
+        const err90 = { instancePath: instancePath + "/arcs", schemaPath: "#/properties/arcs/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err90];
+        } else {
+          vErrors.push(err90);
+        }
+        errors++;
+      }
+    }
+    if (data.events !== void 0) {
+      let data40 = data.events;
+      if (Array.isArray(data40)) {
+        const len7 = data40.length;
+        for (let i7 = 0; i7 < len7; i7++) {
+          if (!validate52(data40[i7], { instancePath: instancePath + "/events/" + i7, parentData: data40, parentDataProperty: i7, rootData, dynamicAnchors })) {
+            vErrors = vErrors === null ? validate52.errors : vErrors.concat(validate52.errors);
+            errors = vErrors.length;
+          }
+        }
+      } else {
+        const err91 = { instancePath: instancePath + "/events", schemaPath: "#/properties/events/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err91];
+        } else {
+          vErrors.push(err91);
+        }
+        errors++;
+      }
+    }
+    if (data.edges !== void 0) {
+      let data42 = data.edges;
+      if (Array.isArray(data42)) {
+        const len8 = data42.length;
+        for (let i8 = 0; i8 < len8; i8++) {
+          if (!validate70(data42[i8], { instancePath: instancePath + "/edges/" + i8, parentData: data42, parentDataProperty: i8, rootData, dynamicAnchors })) {
+            vErrors = vErrors === null ? validate70.errors : vErrors.concat(validate70.errors);
+            errors = vErrors.length;
+          }
+        }
+      } else {
+        const err92 = { instancePath: instancePath + "/edges", schemaPath: "#/properties/edges/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err92];
+        } else {
+          vErrors.push(err92);
+        }
+        errors++;
+      }
+    }
+    if (data.relations !== void 0) {
+      let data44 = data.relations;
+      if (Array.isArray(data44)) {
+        const len9 = data44.length;
+        for (let i9 = 0; i9 < len9; i9++) {
+          if (!validate72(data44[i9], { instancePath: instancePath + "/relations/" + i9, parentData: data44, parentDataProperty: i9, rootData, dynamicAnchors })) {
+            vErrors = vErrors === null ? validate72.errors : vErrors.concat(validate72.errors);
+            errors = vErrors.length;
+          }
+        }
+      } else {
+        const err93 = { instancePath: instancePath + "/relations", schemaPath: "#/properties/relations/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        if (vErrors === null) {
+          vErrors = [err93];
+        } else {
+          vErrors.push(err93);
+        }
+        errors++;
+      }
+    }
     if (data.setting_pack !== void 0) {
-      let data44 = data.setting_pack;
-      if (data44 && typeof data44 == "object" && !Array.isArray(data44)) {
-        if (data44.pack_id === void 0) {
-          const err90 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/required", keyword: "required", params: { missingProperty: "pack_id" }, message: "must have required property 'pack_id'" };
+      let data46 = data.setting_pack;
+      if (data46 && typeof data46 == "object" && !Array.isArray(data46)) {
+        if (data46.pack_id === void 0) {
+          const err94 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/required", keyword: "required", params: { missingProperty: "pack_id" }, message: "must have required property 'pack_id'" };
           if (vErrors === null) {
-            vErrors = [err90];
+            vErrors = [err94];
           } else {
-            vErrors.push(err90);
+            vErrors.push(err94);
           }
           errors++;
         }
-        if (data44.pack_version === void 0) {
-          const err91 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/required", keyword: "required", params: { missingProperty: "pack_version" }, message: "must have required property 'pack_version'" };
+        if (data46.pack_version === void 0) {
+          const err95 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/required", keyword: "required", params: { missingProperty: "pack_version" }, message: "must have required property 'pack_version'" };
           if (vErrors === null) {
-            vErrors = [err91];
+            vErrors = [err95];
           } else {
-            vErrors.push(err91);
+            vErrors.push(err95);
           }
           errors++;
         }
-        if (data44.title === void 0) {
-          const err92 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/required", keyword: "required", params: { missingProperty: "title" }, message: "must have required property 'title'" };
+        if (data46.title === void 0) {
+          const err96 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/required", keyword: "required", params: { missingProperty: "title" }, message: "must have required property 'title'" };
           if (vErrors === null) {
-            vErrors = [err92];
+            vErrors = [err96];
           } else {
-            vErrors.push(err92);
+            vErrors.push(err96);
           }
           errors++;
         }
-        if (data44.included === void 0) {
-          const err93 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/required", keyword: "required", params: { missingProperty: "included" }, message: "must have required property 'included'" };
+        if (data46.included === void 0) {
+          const err97 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/required", keyword: "required", params: { missingProperty: "included" }, message: "must have required property 'included'" };
           if (vErrors === null) {
-            vErrors = [err93];
+            vErrors = [err97];
           } else {
-            vErrors.push(err93);
+            vErrors.push(err97);
           }
           errors++;
         }
-        for (const key7 in data44) {
+        for (const key7 in data46) {
           if (!(key7 === "pack_id" || key7 === "pack_version" || key7 === "title" || key7 === "included")) {
-            const err94 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key7 }, message: "must NOT have additional properties" };
-            if (vErrors === null) {
-              vErrors = [err94];
-            } else {
-              vErrors.push(err94);
-            }
-            errors++;
-          }
-        }
-        if (data44.pack_id !== void 0) {
-          let data45 = data44.pack_id;
-          if (typeof data45 === "string") {
-            if (!pattern4.test(data45)) {
-              const err95 = { instancePath: instancePath + "/setting_pack/pack_id", schemaPath: "#/$defs/id/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_.-]*$" }, message: 'must match pattern "^[a-z][a-z0-9_.-]*$"' };
-              if (vErrors === null) {
-                vErrors = [err95];
-              } else {
-                vErrors.push(err95);
-              }
-              errors++;
-            }
-          } else {
-            const err96 = { instancePath: instancePath + "/setting_pack/pack_id", schemaPath: "#/$defs/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-            if (vErrors === null) {
-              vErrors = [err96];
-            } else {
-              vErrors.push(err96);
-            }
-            errors++;
-          }
-        }
-        if (data44.pack_version !== void 0) {
-          let data46 = data44.pack_version;
-          if (typeof data46 === "string") {
-            if (func2(data46) < 1) {
-              const err97 = { instancePath: instancePath + "/setting_pack/pack_version", schemaPath: "#/properties/setting_pack/properties/pack_version/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-              if (vErrors === null) {
-                vErrors = [err97];
-              } else {
-                vErrors.push(err97);
-              }
-              errors++;
-            }
-          } else {
-            const err98 = { instancePath: instancePath + "/setting_pack/pack_version", schemaPath: "#/properties/setting_pack/properties/pack_version/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            const err98 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key7 }, message: "must NOT have additional properties" };
             if (vErrors === null) {
               vErrors = [err98];
             } else {
@@ -9627,11 +9628,11 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
             errors++;
           }
         }
-        if (data44.title !== void 0) {
-          let data47 = data44.title;
+        if (data46.pack_id !== void 0) {
+          let data47 = data46.pack_id;
           if (typeof data47 === "string") {
-            if (func2(data47) < 1) {
-              const err99 = { instancePath: instancePath + "/setting_pack/title", schemaPath: "#/properties/setting_pack/properties/title/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+            if (!pattern4.test(data47)) {
+              const err99 = { instancePath: instancePath + "/setting_pack/pack_id", schemaPath: "#/$defs/id/pattern", keyword: "pattern", params: { pattern: "^[a-z][a-z0-9_.-]*$" }, message: 'must match pattern "^[a-z][a-z0-9_.-]*$"' };
               if (vErrors === null) {
                 vErrors = [err99];
               } else {
@@ -9640,7 +9641,7 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
               errors++;
             }
           } else {
-            const err100 = { instancePath: instancePath + "/setting_pack/title", schemaPath: "#/properties/setting_pack/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            const err100 = { instancePath: instancePath + "/setting_pack/pack_id", schemaPath: "#/$defs/id/type", keyword: "type", params: { type: "string" }, message: "must be string" };
             if (vErrors === null) {
               vErrors = [err100];
             } else {
@@ -9649,55 +9650,53 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
             errors++;
           }
         }
-        if (data44.included !== void 0) {
-          if (typeof data44.included !== "boolean") {
-            const err101 = { instancePath: instancePath + "/setting_pack/included", schemaPath: "#/properties/setting_pack/properties/included/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
-            if (vErrors === null) {
-              vErrors = [err101];
-            } else {
-              vErrors.push(err101);
-            }
-            errors++;
-          }
-        }
-      } else {
-        const err102 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/type", keyword: "type", params: { type: "object" }, message: "must be object" };
-        if (vErrors === null) {
-          vErrors = [err102];
-        } else {
-          vErrors.push(err102);
-        }
-        errors++;
-      }
-    }
-    if (data.setting !== void 0) {
-      let data49 = data.setting;
-      if (data49 && typeof data49 == "object" && !Array.isArray(data49)) {
-        for (const key8 in data49) {
-          if (!(key8 === "none" || key8 === "basis" || key8 === "nodes" || key8 === "links")) {
-            const err103 = { instancePath: instancePath + "/setting", schemaPath: "#/properties/setting/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key8 }, message: "must NOT have additional properties" };
-            if (vErrors === null) {
-              vErrors = [err103];
-            } else {
-              vErrors.push(err103);
-            }
-            errors++;
-          }
-        }
-        if (data49.none !== void 0) {
-          let data50 = data49.none;
-          if (typeof data50 === "string") {
-            if (func2(data50) < 1) {
-              const err104 = { instancePath: instancePath + "/setting/none", schemaPath: "#/properties/setting/properties/none/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+        if (data46.pack_version !== void 0) {
+          let data48 = data46.pack_version;
+          if (typeof data48 === "string") {
+            if (func2(data48) < 1) {
+              const err101 = { instancePath: instancePath + "/setting_pack/pack_version", schemaPath: "#/properties/setting_pack/properties/pack_version/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
               if (vErrors === null) {
-                vErrors = [err104];
+                vErrors = [err101];
               } else {
-                vErrors.push(err104);
+                vErrors.push(err101);
               }
               errors++;
             }
           } else {
-            const err105 = { instancePath: instancePath + "/setting/none", schemaPath: "#/properties/setting/properties/none/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            const err102 = { instancePath: instancePath + "/setting_pack/pack_version", schemaPath: "#/properties/setting_pack/properties/pack_version/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err102];
+            } else {
+              vErrors.push(err102);
+            }
+            errors++;
+          }
+        }
+        if (data46.title !== void 0) {
+          let data49 = data46.title;
+          if (typeof data49 === "string") {
+            if (func2(data49) < 1) {
+              const err103 = { instancePath: instancePath + "/setting_pack/title", schemaPath: "#/properties/setting_pack/properties/title/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+              if (vErrors === null) {
+                vErrors = [err103];
+              } else {
+                vErrors.push(err103);
+              }
+              errors++;
+            }
+          } else {
+            const err104 = { instancePath: instancePath + "/setting_pack/title", schemaPath: "#/properties/setting_pack/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err104];
+            } else {
+              vErrors.push(err104);
+            }
+            errors++;
+          }
+        }
+        if (data46.included !== void 0) {
+          if (typeof data46.included !== "boolean") {
+            const err105 = { instancePath: instancePath + "/setting_pack/included", schemaPath: "#/properties/setting_pack/properties/included/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
             if (vErrors === null) {
               vErrors = [err105];
             } else {
@@ -9706,20 +9705,22 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
             errors++;
           }
         }
-        if (data49.basis !== void 0) {
-          let data51 = data49.basis;
-          if (typeof data51 === "string") {
-            if (func2(data51) < 1) {
-              const err106 = { instancePath: instancePath + "/setting/basis", schemaPath: "#/properties/setting/properties/basis/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
-              if (vErrors === null) {
-                vErrors = [err106];
-              } else {
-                vErrors.push(err106);
-              }
-              errors++;
-            }
-          } else {
-            const err107 = { instancePath: instancePath + "/setting/basis", schemaPath: "#/properties/setting/properties/basis/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      } else {
+        const err106 = { instancePath: instancePath + "/setting_pack", schemaPath: "#/properties/setting_pack/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        if (vErrors === null) {
+          vErrors = [err106];
+        } else {
+          vErrors.push(err106);
+        }
+        errors++;
+      }
+    }
+    if (data.setting !== void 0) {
+      let data51 = data.setting;
+      if (data51 && typeof data51 == "object" && !Array.isArray(data51)) {
+        for (const key8 in data51) {
+          if (!(key8 === "none" || key8 === "basis" || key8 === "nodes" || key8 === "links")) {
+            const err107 = { instancePath: instancePath + "/setting", schemaPath: "#/properties/setting/additionalProperties", keyword: "additionalProperties", params: { additionalProperty: key8 }, message: "must NOT have additional properties" };
             if (vErrors === null) {
               vErrors = [err107];
             } else {
@@ -9728,38 +9729,20 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
             errors++;
           }
         }
-        if (data49.nodes !== void 0) {
-          let data52 = data49.nodes;
-          if (Array.isArray(data52)) {
-            const len9 = data52.length;
-            for (let i9 = 0; i9 < len9; i9++) {
-              if (!validate76(data52[i9], { instancePath: instancePath + "/setting/nodes/" + i9, parentData: data52, parentDataProperty: i9, rootData, dynamicAnchors })) {
-                vErrors = vErrors === null ? validate76.errors : vErrors.concat(validate76.errors);
-                errors = vErrors.length;
+        if (data51.none !== void 0) {
+          let data52 = data51.none;
+          if (typeof data52 === "string") {
+            if (func2(data52) < 1) {
+              const err108 = { instancePath: instancePath + "/setting/none", schemaPath: "#/properties/setting/properties/none/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+              if (vErrors === null) {
+                vErrors = [err108];
+              } else {
+                vErrors.push(err108);
               }
+              errors++;
             }
           } else {
-            const err108 = { instancePath: instancePath + "/setting/nodes", schemaPath: "#/properties/setting/properties/nodes/type", keyword: "type", params: { type: "array" }, message: "must be array" };
-            if (vErrors === null) {
-              vErrors = [err108];
-            } else {
-              vErrors.push(err108);
-            }
-            errors++;
-          }
-        }
-        if (data49.links !== void 0) {
-          let data54 = data49.links;
-          if (Array.isArray(data54)) {
-            const len10 = data54.length;
-            for (let i10 = 0; i10 < len10; i10++) {
-              if (!validate80(data54[i10], { instancePath: instancePath + "/setting/links/" + i10, parentData: data54, parentDataProperty: i10, rootData, dynamicAnchors })) {
-                vErrors = vErrors === null ? validate80.errors : vErrors.concat(validate80.errors);
-                errors = vErrors.length;
-              }
-            }
-          } else {
-            const err109 = { instancePath: instancePath + "/setting/links", schemaPath: "#/properties/setting/properties/links/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            const err109 = { instancePath: instancePath + "/setting/none", schemaPath: "#/properties/setting/properties/none/type", keyword: "type", params: { type: "string" }, message: "must be string" };
             if (vErrors === null) {
               vErrors = [err109];
             } else {
@@ -9768,22 +9751,84 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
             errors++;
           }
         }
+        if (data51.basis !== void 0) {
+          let data53 = data51.basis;
+          if (typeof data53 === "string") {
+            if (func2(data53) < 1) {
+              const err110 = { instancePath: instancePath + "/setting/basis", schemaPath: "#/properties/setting/properties/basis/minLength", keyword: "minLength", params: { limit: 1 }, message: "must NOT have fewer than 1 characters" };
+              if (vErrors === null) {
+                vErrors = [err110];
+              } else {
+                vErrors.push(err110);
+              }
+              errors++;
+            }
+          } else {
+            const err111 = { instancePath: instancePath + "/setting/basis", schemaPath: "#/properties/setting/properties/basis/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+            if (vErrors === null) {
+              vErrors = [err111];
+            } else {
+              vErrors.push(err111);
+            }
+            errors++;
+          }
+        }
+        if (data51.nodes !== void 0) {
+          let data54 = data51.nodes;
+          if (Array.isArray(data54)) {
+            const len10 = data54.length;
+            for (let i10 = 0; i10 < len10; i10++) {
+              if (!validate76(data54[i10], { instancePath: instancePath + "/setting/nodes/" + i10, parentData: data54, parentDataProperty: i10, rootData, dynamicAnchors })) {
+                vErrors = vErrors === null ? validate76.errors : vErrors.concat(validate76.errors);
+                errors = vErrors.length;
+              }
+            }
+          } else {
+            const err112 = { instancePath: instancePath + "/setting/nodes", schemaPath: "#/properties/setting/properties/nodes/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            if (vErrors === null) {
+              vErrors = [err112];
+            } else {
+              vErrors.push(err112);
+            }
+            errors++;
+          }
+        }
+        if (data51.links !== void 0) {
+          let data56 = data51.links;
+          if (Array.isArray(data56)) {
+            const len11 = data56.length;
+            for (let i11 = 0; i11 < len11; i11++) {
+              if (!validate80(data56[i11], { instancePath: instancePath + "/setting/links/" + i11, parentData: data56, parentDataProperty: i11, rootData, dynamicAnchors })) {
+                vErrors = vErrors === null ? validate80.errors : vErrors.concat(validate80.errors);
+                errors = vErrors.length;
+              }
+            }
+          } else {
+            const err113 = { instancePath: instancePath + "/setting/links", schemaPath: "#/properties/setting/properties/links/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+            if (vErrors === null) {
+              vErrors = [err113];
+            } else {
+              vErrors.push(err113);
+            }
+            errors++;
+          }
+        }
       } else {
-        const err110 = { instancePath: instancePath + "/setting", schemaPath: "#/properties/setting/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+        const err114 = { instancePath: instancePath + "/setting", schemaPath: "#/properties/setting/type", keyword: "type", params: { type: "object" }, message: "must be object" };
         if (vErrors === null) {
-          vErrors = [err110];
+          vErrors = [err114];
         } else {
-          vErrors.push(err110);
+          vErrors.push(err114);
         }
         errors++;
       }
     }
   } else {
-    const err111 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err115 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err111];
+      vErrors = [err115];
     } else {
-      vErrors.push(err111);
+      vErrors.push(err115);
     }
     errors++;
   }
@@ -31536,7 +31581,7 @@ function indexWorld(pack2) {
     relations,
     relationsOf,
     setting: indexSetting(pack2),
-    calendar: STANDARD_CALENDAR
+    calendar: pack2.calendar.week?.length ? { ...STANDARD_CALENDAR, week: pack2.calendar.week } : STANDARD_CALENDAR
   };
 }
 
@@ -36867,6 +36912,7 @@ var READ_CLAIMS_WORDS = { "narration": "the text", "scene": "what happens in it"
 // src/core/kernel/timing.ts
 var timeRule = (w) => `${w.end}: story time when ${w.text} ends (${w.format}). lo is the MINIMUM time the depicted events actually need, added to the time the scene starts: add up everything ${w.text} shows in order \u2014 dialogue, actions, fighting, movement. Spoken dialogue takes about as long as saying it: a short line a few seconds, a dozen lines of small talk about 1-2 minutes; a single action beat or fight moment under a minute, a whole fight a few minutes; moving by distance (across a room seconds, down the street a few minutes, a train ride to another district 15-30); only a long conversation with many long speeches 10-20 minutes; a whole meal shown from sitting down to leaving 30-60 (a meal already under way before ${w.thisText} counts only what ${w.thisText} shows: eating while talking takes as long as the talk); walking/travel by distance; waiting lasts as long as what the text says fills it (reading two articles while waiting is several minutes); sleeping until the stated waking. Activity that runs "until" a part of the day ("\u4E00\u76F4\u5199\u5230\u5929\u9ED1", "until evening") ends at that part of the day's usual clock time for the date (dark in September about 18:00-18:30), not a guessed duration. Time the text does not state (lingering, unstated filler) goes into hi, never into lo; when unsure, keep lo low \u2014 an overestimate can never be taken back. An explicit time, duration or skip ${w.statedIn} ("13\u70B951\u5206", "\u5927\u69822\u5206\u949F", "two hours later", "\u508D\u665A") anchors ${w.end} and wins over estimates. A clock someone in ${w.text} reads or states as the time now ("\u90FD\u5FEB\u5341\u4E00\u70B9\u4E86", "\u5DF2\u7ECF\u4E09\u70B9\u4E86", "it's 11:30") is the time at that point of ${w.text}: lo is that time plus only what ${w.text} shows after it. ${w.precision}${w.inputs} ${w.evidence}: every expression of time ${w.evidenceIn} \u2014 clock times, parts of the day, other days, amounts of time, skips \u2014 each once, in the order they come, judged by what it says in its sentence, inside dialogue or not and however the dialogue is marked: quote \u2014 the words exactly as written, a short run that contains the expression; kind \u2014 "now" where the story reaches that time at that point: a clock someone reads or states as the time now ("\u90FD\u5FEB\u5341\u4E00\u70B9\u4E86", a phone showing "\u516B\u70B9\u4E8C\u5341\u51FA\u5934", \u300C\u90FD\u5DF2\u7ECF\u516B\u70B9\u4E86\uFF01\u300D), the narration arriving at a time ("\u7B49\u5230\u516B\u70B9\uFF0C\u5979\u7EC8\u4E8E\u6765\u4E86", "\u508D\u665A\u65F6\u5206", "\u7B2C\u4E8C\u5929\u65E9\u4E0A", "\u5929\u5DF2\u7ECF\u9ED1\u4E86", "\u4E00\u89C9\u7761\u5230\u5929\u4EAE"), with at: {lo, hi} the time it means, as ${w.end} gives times ("\u516B\u70B9\u4E8C\u5341\u51FA\u5934" 8:20 to 8:30, "\u5FEB\u5341\u4E00\u70B9" a few minutes before 11:00, a part of the day its usual clock span for the date); "elapsed" where a stated amount of time passes in the story ("\u53C8\u8D70\u4E86\u5341\u5206\u949F", "\u4E24\u5C0F\u65F6\u540E\uFF0C\u96E8\u505C\u4E86", "\u7B49\u4E86\u4E00\u4E2A\u534A\u5C0F\u65F6"), with minutes; "mentioned" where a time is only spoken of and the story does not get there in ${w.thisText} \u2014 a plan, an appointment, a deadline, another day, the past, a question ("\u660E\u5929\u516B\u70B9\u89C1", "\u7EA6\u597D\u4E09\u70B9\u5728\u6821\u95E8\u53E3\u96C6\u5408", "\u516B\u70B9\u524D\u5FC5\u987B\u8D76\u5230", "\u6628\u665A\u5341\u70B9\u7684\u4E8B", "\u4ECA\u665A\u6709\u7A7A\u5417"). Not an expression of time: a word that only looks like one ("\u4E00\u70B9\u70B9" is "a little"), a name. [] when there is none. ${w.end} agrees with it: it is not before a time the story reaches.`;
 var STANDARD_TIME_FORMAT = "{day, minute} with minute = minutes after midnight on a 24-hour clock: noon / \u4E2D\u534812\u70B9 is 720, 12:10 is 730, midnight is 0; \u665A\u4E0A/\u4E0B\u5348 hours are after 12:00; a time after midnight is on the next day, day + 1";
+var DAYS_AHEAD_WORDS = 'days_ahead, when given, lists the coming days, each with its number and its day of the week: a day that a text names in words (a day of the week, "next Friday", a date) is the one listed there; take its number from the list and do not count. ';
 function readTimeWords(cal) {
   const std = isStandard(cal);
   const format = std ? STANDARD_TIME_FORMAT : cal.day ? `{day, minute} where "minute" is the ticks into the day: one tick is ${cal.tick}, a day is ${cal.day} ticks${cal.hour ? `, an hour ${cal.hour} ticks` : ""}; a time after the day turns is on the next day, day + 1. Wherever this rule says minutes or gives clock times, they are of the reader's own world: turn them into ticks of this world by what a tick is, and give "minutes" in ticks` : `a number of ticks: one tick is ${cal.tick}, and this world has no days. Wherever this rule says minutes or gives clock times, they are of the reader's own world: turn them into ticks by what a tick is, and give "minutes" in ticks`;
@@ -36879,7 +36925,7 @@ function readTimeWords(cal) {
     evidence: "time_evidence",
     evidenceIn: "in before and the text",
     precision: "",
-    inputs: `${cal.day ? 'clock gives now as a label with the day number ("D2 16:25": D3 is the next day). ' : ""}before, when given, is the text that came just before this one and that it answers; now is the time before BOTH, so time that passes in before (a wait, a trip, a skip it states) is not in now yet: an explicit time, duration or skip in before counts exactly as one in the text, and the text ends after it. flashback=true if the text is framed as a flashback.`
+    inputs: `${cal.day ? 'clock gives now as a label with the day number ("D2 16:25": D3 is the next day). ' : ""}${cal.week?.length || cal.origin ? DAYS_AHEAD_WORDS : ""}before, when given, is the text that came just before this one and that it answers; now is the time before BOTH, so time that passes in before (a wait, a trip, a skip it states) is not in now yet: an explicit time, duration or skip in before counts exactly as one in the text, and the text ends after it. flashback=true if the text is framed as a flashback.`
   };
 }
 var untimedAdvanceMax = (cal = STANDARD_CALENDAR) => Math.max(1, Math.round(cal.scene / 9));

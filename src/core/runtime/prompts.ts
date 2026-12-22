@@ -1,6 +1,6 @@
 // Internal task instructions and the scoped GM integration instruction (GM_INTEGRATION_RULES §2).
 
-import { claimsRule, lastsRule, prompts, relationsRule, timeRule } from '../kernel';
+import { DAYS_AHEAD_WORDS, claimsRule, lastsRule, prompts, relationsRule, timeRule } from '../kernel';
 import { voiceRule } from './voice';
 import { SETTING_HOLDER_TASK, SETTING_MEANT_TASK, SETTING_TOUCH_TASK } from '../setting/prompts';
 import { COMBAT_FILL_TASK, COMBAT_TASK, COMBAT_WHO_TASK, EVAL_COMBAT, EXTRACT_FIGHT } from '../combat/prompts';
@@ -366,6 +366,10 @@ export const READ_FOR_NOTE = `READ FOR ONE OF SEVERAL: this Persona text describ
 
 /** Added to the review prompts when the game has more than one player character. */
 export const MANY_PCS_NOTE = `SEVERAL PLAYER CHARACTERS: this game has more than one player character; player_characters lists them (id | name | who controls it; the first is the lead, the one player_entity names). Every rule above about "the player character" holds for each of them alike: none of them acts, speaks, decides or feels beyond what the player's message has for that one, and each knows only what that one saw or was told. The player's message may have acts and words for any of them; an act of one of them is authorized only by words of the message about that one. They are separate people: what happens between two of them is recorded like what happens between any two people (relations, events with both as actors). Where an output item concerns one of them in particular, ALWAYS say which, by their id — these items have one more field than SHAPE shows: player_knowers: [{...,"player":"<id of the one it is known about>"}], grudges: [{...,"target":"<id of the one it is held against>"}], grudges_ended: [{...,"target":"<id>"}]. A grudge is against the one who did the thing, not against the others who were there. attackers: everyone who comes at ANY of the player characters, not only the lead. message_speaks_for (when given): the host says which of them the player's message is written for; for the others that message has nothing — no act, word or decision of theirs is authorized by it, whatever it seems to say of them.`;
+
+/** With the list of the coming days (a game whose calendar has days of the week): for the review, for reading the
+ *  player's message, for the question about what is open. */
+export const DAYS_AHEAD_NOTE = `DAYS: ${DAYS_AHEAD_WORDS}`;
 
 export const EVAL_CHANCE_NOTE = `9. CHANCE EVENTS (chance_events_with_companion: canon events that come without warning to someone who is with the player). When the reply shows one of them — even with its people unnamed or described only by looks, a little before its listed time, or in another place — record it as an occurrence with that pack_event_id (disposition occurred, diverged or ongoing as shown). Live: a foreign girl asking 佐天 how to use her new phone was 索绮特's encounter, recorded as an unrelated beat.`;
 

@@ -101,16 +101,19 @@ let error = null;
 try { K.createWorld({ entities: [{ id: 'a', name: 'A' }, { id: 'a', name: 'B' }] }); } catch (e) { error = e.kind + ': ' + e.message; }
 return { language: w.language, calendar: w.calendar, error };` },
 
-  { id: 'calendar', group: 'world', name: 'calendar', sig: 'calendar?: { tick?, day?, hour?, origin?, scene? }',
+  { id: 'calendar', group: 'world', name: 'calendar', sig: 'calendar?: { tick?, day?, hour?, origin?, scene?, week? }',
     en: `<p>How this world counts time. Leave it out for the standard day.</p>
-<p>The times a model gives and is given follow it: with days, a time is written <code>{ day, minute }</code> where <code>minute</code> is the ticks into the day; without days it is a plain number of ticks.</p>`,
+<p>The times a model gives and is given follow it: with days, a time is written <code>{ day, minute }</code> where <code>minute</code> is the ticks into the day; without days it is a plain number of ticks.</p>
+<p><b>Days of the week.</b> A model cannot be trusted to count them: asked on a Tuesday what day "Thursday at five" is, it gave the Friday every time, and a date alone does not tell it the day of the week either. So when the calendar knows the days of the week (<code>week</code>, or an <code>origin</code>), the steps that read times from a text (<a href="#read"><code>read</code></a>) are given the coming days, each with its number, to look a named day up in (<code>days_ahead</code> in the request).</p>`,
     zh: `<p>这个世界怎样计时。用标准的一天时可以不写。</p>
-<p>模型看到的时间和它给出的时间都按历法来：有「天」时，一个时刻写作 <code>{ day, minute }</code>，其中 <code>minute</code> 是这一天里的第几个刻度；没有「天」时就是一个刻度数。</p>`,
+<p>模型看到的时间和它给出的时间都按历法来：有「天」时，一个时刻写作 <code>{ day, minute }</code>，其中 <code>minute</code> 是这一天里的第几个刻度；没有「天」时就是一个刻度数。</p>
+<p><b>星期。</b>不能指望模型自己数星期：在周二问它「周四五点」是哪一天，它每次都答成周五；只给日期，它也不知道那天是星期几。所以只要历法知道星期（<code>week</code>，或 <code>origin</code>），从文字里读时间的步骤（<a href="#read"><code>read</code></a>）就会拿到接下来这些天各自的编号，按名字去查（请求里的 <code>days_ahead</code>）。</p>`,
     rows: [
       ['tick', 'string', 'What one tick is, in words: "one minute", "one watch", "one round of the game". Default "one minute".', '一个刻度是什么，用文字说：「一分钟」「一更」「游戏的一轮」。默认「one minute」。'],
       ['day', 'number | null', 'Ticks in a day. <code>null</code>: the world has no days (a time is shown as <code>t&lt;tick&gt;</code>). Default 1440.', '一天有多少刻度。<code>null</code>：这个世界没有「天」（时间显示为 <code>t&lt;刻度&gt;</code>）。默认 1440。'],
       ['hour', 'number | null', 'Ticks in an hour; a day is a whole number of hours. Default 60 with the standard day, none otherwise.', '一小时有多少刻度；一天必须是整数个小时。标准的一天默认 60，其他情况默认没有小时。'],
       ['origin', '{ y, m, d } | null', 'The calendar date of day 0, shown with every time. Only with the standard day.', '第 0 天对应的日历日期，显示时间时一并显示。只能用于标准的一天。'],
+      ['week', 'string[]', 'The names of the days of the world\'s week, day 0\'s first: <code>["Monday", …, "Sunday"]</code> when day 0 is a Monday; any length, for a world with a week of its own. Left out, a calendar with an <code>origin</code> has the seven-day week of its dates, and one with neither has no days of the week.', '这个世界一周里每一天的名称，第 0 天排第一：第 0 天是周一时写 <code>["Monday", …, "Sunday"]</code>；长度任意，世界可以有自己的一周。不写时，有 <code>origin</code> 的历法按日期用七天的一周；两者都没有的历法没有星期。'],
       ['scene', 'number', 'Ticks after which a scene is over: words a text used for someone ("the blond thug") no longer mean them, and a text with no stated time moves the clock by a fraction of it at most. Default: three hours, or an eighth of a day, or 180 ticks.', '一场戏过多久算结束：文字里指代某人的说法（「那个黄毛」）过了这么久就不再指他；没有写明时间的文字，最多把时钟推进它的一小部分。默认：三小时，或一天的八分之一，或 180 个刻度。'],
     ],
     example: `const watches = K.reduce(K.createWorld({ calendar: { tick: 'one watch', day: 10 }, start: 23 }), []);

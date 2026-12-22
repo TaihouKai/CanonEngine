@@ -11,7 +11,8 @@
     "origin_label": "Monday of the storm week",
     "day_length_minutes": 1440,
     "time_zone_label": "school time",
-    "notes": "Day 0 is the Monday. Classes end at 16:00; boarders are in the boarding house by 19:00; the gate is locked at 20:00."
+    "notes": "Day 0 is the Monday. Classes end at 16:00; boarders are in the boarding house by 19:00; the gate is locked at 20:00.",
+    "week": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
   },
   "coverage": {
     "start": {

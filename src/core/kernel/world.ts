@@ -60,7 +60,7 @@ export interface WorldDef {
    *  day (day; null: the world has no days) and in an hour (hour; null: none), and the calendar date of day 0
    *  (origin, only with the standard day), and after how many ticks a scene is over (scene; default: three hours,
    *  or an eighth of a day, or 180 ticks). Default: one tick is one minute, 60 an hour, 1440 a day. */
-  calendar?: { tick?: string; day?: number | null; hour?: number | null; origin?: { y: number; m: number; d: number } | null; scene?: number };
+  calendar?: { tick?: string; day?: number | null; hour?: number | null; origin?: { y: number; m: number; d: number } | null; scene?: number; week?: string[] };
   /** Turning points other things hang on: a value may last until one is settled (Lasts {marker}), a relation may
    *  have a stage from one on (stages[].from_event), a written nature or ability a version (from_event /
    *  until_event). by: the time it is over at the latest when no entry settles it earlier. */
@@ -123,6 +123,11 @@ export function createWorld(def: WorldDef = {}): World {
     if (![o.y, o.m, o.d].every(Number.isInteger) || o.m < 1 || o.m > 12 || o.d < 1 || o.d > 31) bad('calendar: "origin" is { y, m, d }');
     calendar.origin = { y: o.y, m: o.m, d: o.d };
   }
+  if (c?.week !== undefined) {
+    if (!Array.isArray(c.week) || !c.week.length || c.week.some((x) => typeof x !== 'string' || !x.trim())) bad('calendar: "week" is the names of the days of the week, day 0\'s first');
+    if (!day) bad('calendar: a week needs days');
+    calendar.week = c.week.map((x) => x.trim());
+  }
   if (!isStandard(calendar) && (def.frames || []).some((f) => f.clock?.kind === 'linked')) bad('a frame whose clock is linked to the main one needs the standard day (its local time is a calendar date)');
   const at = { day: Math.floor(start / 1440), minute: ((start % 1440) + 1440) % 1440 };
   const pack = {
@@ -166,5 +171,5 @@ export function indexWorld(pack: WorldSource): Omit<World, 'hash' | 'markers'> {
     for (const id of r.people) relationsOf.set(id, [...(relationsOf.get(id) || []), k]);
   }
   return { language: pack.language, start: toTick(pack.coverage.start), predicates: new Map(pack.predicates.map((p) => [p.id, p])), entities: new Map(pack.entities.map((e) => [e.id, e])), aliasIndex,
-    frames: indexFrames(pack), relations, relationsOf, setting: indexSetting(pack), calendar: STANDARD_CALENDAR };
+    frames: indexFrames(pack), relations, relationsOf, setting: indexSetting(pack), calendar: pack.calendar.week?.length ? { ...STANDARD_CALENDAR, week: pack.calendar.week } : STANDARD_CALENDAR };
 }

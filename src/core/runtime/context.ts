@@ -1,6 +1,6 @@
 // Controller-owned retrieval (causal OR mentioned, plus scene/entity constraints) and the
 // bounded GM context packet. The model receives record CONTENT, never bare ids.
-import { DELIBERATION_TEXT, MIND_FIELDS, type Id, type MindProfile, type NatureVersion, type PerceiveKind, type RelationView, pairKey, addressLine, aspectReader, type HistoryRecordView, type EntityStateView, formatStoryTime, formatTick, toTick, EngineError, sha256, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { DELIBERATION_TEXT, MIND_FIELDS, weekdayOf, type Id, type MindProfile, type NatureVersion, type PerceiveKind, type RelationView, pairKey, addressLine, aspectReader, type HistoryRecordView, type EntityStateView, formatStoryTime, formatTick, toTick, EngineError, sha256, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
 import { eventTimeText, startsText } from '../game/when';
 import { sceneRoot } from './scenes';
 import type { CanonStatusView } from '../game/game-index';
@@ -509,7 +509,9 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   const required: string[] = [];
   const optional: string[] = [];
   required.push(`[CANON ENGINE CONTEXT — persisted engine data for this request. Categories are distinct; do not print them.]`);
-  required.push(`CLOCK & SCENE: committed story time ${formatStoryTime(index.state.clock, inp.origin)}. ${inp.sceneLabel}`);
+  // (the day of the week, when the game's calendar has them: a GM that is not told cannot keep "see you on Thursday" true)
+  const weekday = weekdayOf(index.state.clock.lo, inp.origin, pack.calendar);
+  required.push(`CLOCK & SCENE: committed story time ${formatStoryTime(index.state.clock, inp.origin)}${weekday ? `, a ${weekday}` : ''}. ${inp.sceneLabel}`);
   if (inp.leap && !inp.review) required.push(inp.leap);
   if (pack.events.size && checkpointTick > pack.coverage.end) required.push(`PACK COVERAGE ENDED at ${formatTick(pack.coverage.end, inp.origin)}: there is no further scheduled canon. Do not invent canonical events; continue only from actual history and the user's choices.`);
   // Actual history

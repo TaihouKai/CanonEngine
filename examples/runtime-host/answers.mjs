@@ -17,6 +17,22 @@ const replies = [
   'Sora looks up. "Rei? Not since lunch." The door opens behind you and Rei walks in, shaking rain from her coat.',
   // 5. written again: Rei stays where her day has her
   'Sora looks up. "Rei? Not since lunch. She was going up the river, to the old mill." She goes back to her page.',
+  // 6. Sora agrees to meet
+  'Sora closes her book on a finger. "Tomorrow at five, in the hall? Fine. I will be there."',
+  // 7. and to move it
+  '"Six, then," Sora says. "Same place." She opens the book again.',
+  // 8. and to move it past the roll call (the program will rule that she cannot)
+  '"Nine? All right, nine," Sora says with a shrug.',
+  // 9. written again: she does not agree
+  'Sora shakes her head. "Nine is after roll call; we would both be on report. Six stands."',
+  // 10. Tuesday evening: what kept her, and another day
+  '"The corridor was roped off; I could not get through to the hall," Sora says. "Thursday at five, then. I will be there."',
+  // 11. Rei agrees to Friday at six (the engine will send it back: the Lantern Night has her)
+  'Rei smiles. "Friday at six? Yes. I will come down to the town with you."',
+  // 12. written again: she says why she cannot
+  'Rei shakes her head. "Friday at six is the Lantern Night, and I carry the first lantern. I cannot be anywhere else then."',
+  // 13. the morning after the meeting nobody came to
+  'Sora does not look up from her toast. "I stood in that hall for three quarters of an hour yesterday."',
 ];
 
 // what the reviewer "reads" in each of them: when it ends, what happened in it, which facts it changes
@@ -30,6 +46,16 @@ const read = [
   // who is with the player character where the reply ends
   { has: 'Rei walks in', answer: { present: ['sora', 'rei'] } },
   { has: 'to the old mill', answer: { present: ['sora'] } },
+  // what someone agrees to for a later time: who undertakes it, with whom, what, where, from when to when, and the
+  // words that agreed (an answer may be a function of what the reviewer was given)
+  { has: 'Tomorrow at five, in the hall', answer: (i) => ({ present: ['sora'], arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['sora'], with: [i.player_entity.id], what: 'Sora meets Yui in the assembly hall', place: 'hall', at: D(1, 17), until: D(1, 17, 45), quote: 'Fine. I will be there.' }] }) },
+  { has: 'Six, then', answer: (i) => ({ present: ['sora'], arrangements: [{ id: i.arrangements_now[0].id, status: 'changed', answer: 'yes', who: ['sora'], with: [i.player_entity.id], what: 'Sora meets Yui in the assembly hall', place: 'hall', at: D(1, 18), until: D(1, 18, 45), quote: 'Six, then' }] }) },
+  { has: 'All right, nine', answer: (i) => ({ present: ['sora'], arrangements: [{ id: i.arrangements_now[0].id, status: 'changed', answer: 'yes', who: ['sora'], with: [i.player_entity.id], what: 'Sora meets Yui in the assembly hall', place: 'hall', at: D(1, 21), until: D(1, 21, 45), quote: 'All right, nine' }] }) },
+  { has: 'Six stands', answer: { present: ['sora'] } },
+  { has: 'Thursday at five, then', answer: (i) => ({ present: ['sora'], arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['sora'], with: [i.player_entity.id], what: 'Sora meets Yui in the assembly hall', place: 'hall', at: D(3, 17), until: D(3, 17, 45), quote: 'Thursday at five, then. I will be there.' }] }) },
+  { has: 'come down to the town with you', answer: (i) => ({ present: ['rei'], arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [i.player_entity.id], what: 'Rei goes down to the town with Yui', place: 'town', at: D(4, 18), until: D(4, 19), quote: 'I will come down to the town with you.' }] }) },
+  { has: 'carry the first lantern', answer: { present: ['rei'] } },
+  { has: 'three quarters of an hour', answer: { present: ['sora'] } },
 ];
 
 function nothing(task, input) {
@@ -56,6 +82,7 @@ function nothing(task, input) {
     case 'setting_meant': return { meant: false };
     case 'address_uses': return { uses: [] };
     case 'address_said': return { said: [] };
+    case 'proposal_answer': return { answers: [] };
     case 'world_changes': return { world_changes: [] };
     // an event of the original story whose time has come while the game stands differently from the original: does it
     // still happen? Here the one such event is Sora's return to a gate whose key has broken.
@@ -91,7 +118,7 @@ export function writtenAnswers() {
     if (o.task !== 'evaluate') return JSON.stringify(base);
     const hit = read.find((r) => String(input.candidate).includes(r.has));
     // the reviewer vouches for the time a reply reaches by quoting its words
-    const out = { ...base, ...(hit ? hit.answer : {}) };
+    const out = { ...base, ...(hit ? (typeof hit.answer === 'function' ? hit.answer(input) : hit.answer) : {}) };
     return JSON.stringify(out);
   };
   return { complete, asked };

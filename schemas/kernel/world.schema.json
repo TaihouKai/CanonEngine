@@ -889,6 +889,12 @@
             },
             "tick": {
               "type": "string"
+            },
+            "week": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             }
           },
           "type": "object"

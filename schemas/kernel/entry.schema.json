@@ -834,6 +834,9 @@
             "lapses": {
               "type": "number"
             },
+            "met": {
+              "type": "boolean"
+            },
             "over": {
               "type": "boolean"
             },

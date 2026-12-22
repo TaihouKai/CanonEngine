@@ -20,7 +20,7 @@ and compare (`tests/unit/runtime-api.test.ts`, RA8).
 | `answers.mjs` | Written answers in place of a model, so that the run costs nothing and never changes. |
 | `expected.txt` | What the program prints with the written answers. |
 
-## The eight paths
+## The nine paths
 
 1. **A day and a half with nobody writing.** The program moves time and locks and opens its gate; the story's own event
    is settled on the way. No model is asked anything.
@@ -44,6 +44,22 @@ and compare (`tests/unit/runtime-api.test.ts`, RA8).
 8. **The scene, told by the program.** The program says where the player character is and who is there (`scene`). The
    reply would have Rei walk in; the program looks up where she is (`whereabouts`), says no, and the reply is written
    again with her where her day has her.
+9. **What people agree to.** Nothing is set up for this: when someone agrees in a reply to do something at a later
+   time, the game keeps it, and `say` returns it (`arranged`).
+   - *Agreed.* Sora agrees to meet in the hall on Tuesday at five. Her Tuesday afternoon follows it, and nobody else's
+     changes.
+   - *Moved by agreement.* Six instead: the same arrangement at its new time. At 17:10 she is where she would have
+     been anyway; at 18:10 she is in the hall.
+   - *Refused by the program.* Nine in the evening: the reply has her agree, the program's house rule (boarders are
+     in from seven) says no, and the reply is written again with her not agreeing. Six stands.
+   - *She could not get there.* On the program's map the corridor is roped off. The program says what happened and
+     settles the arrangement in one receipt; sent twice with the same id, it counts once. Nobody waited in vain, and
+     that evening she says what kept her.
+   - *Near a fixed event.* Rei is asked to come down to the town on Friday at six, when the Lantern Night has her. A
+     reply in which she agrees is sent back by the engine, and she says why she cannot.
+   - *Missed.* A new meeting on Thursday at five. Time stops when it comes; the player character does not go. When
+     its time has run out the game writes down, with no model, that Sora waited and Yui did not come. Sora knows it
+     the next morning.
 
 ## With a real model
 
@@ -53,8 +69,15 @@ MODEL_URL=https://api.example.com/v1 MODEL_KEY=… MODEL_NAME=… node examples/
 
 Any OpenAI-compatible chat completions API. The paths are the same, but the people of the scene decide for themselves:
 the watchman may refuse, and then the program's rule is never asked and path 2 prints no receipt; in path 8 the reply
-usually leaves Rei where she is by itself, because the game master is told where she is. A turn takes about a minute
-and several requests.
+usually leaves Rei where she is by itself, because the game master is told where she is. In path 9 Sora may ask back
+before she agrees (then nothing is kept until she does, and the steps after it print "nothing"), may refuse nine in
+the evening by herself, and Rei usually refuses Friday at six by herself, because the game master is told what the
+Lantern Night needs. A turn takes about a minute and several requests.
+
+"Thursday at five" is Thursday because the pack says its week (`calendar.week` in `linden-hall.canon.json`: the names
+of the days, day 0's first). The engine then gives whatever reads times from a text the coming days with their
+numbers; without that list a model put the Thursday on the Friday every time. A game whose day 0 has a date
+(`origin` at `start`) has the week of its dates and needs nothing in the pack.
 
 ## What each way of running it shows
 
@@ -62,6 +85,9 @@ and several requests.
 | --- | --- | --- |
 | The calls, their order, ids counted once, save and continue | yes, exactly | yes |
 | What code decides: settling the story's events, what stops time, asks and rulings, what a fact is after each step, where everyone is | yes, exactly | yes |
+| What code decides about an arrangement: whether it can stand (a double booking, a fixed event's cast, the program's rule), whose day it changes, that it took place or was missed | yes, exactly | yes |
+| Whether a reply's words are an agreement at all ("fine, five" against "what for?") | no: the answers are written | yes; measured on fixed texts in two languages at low and high temperature |
+| Which day a named day is ("Thursday", "the day after tomorrow") | no: the answers are written | yes; measured the same way, with the list of the coming days the engine gives |
 | How a model reads free text, and what people decide to do | no: the answers are written | yes, and it varies from run to run |
 
 ## What the runtime does not do
@@ -70,8 +96,13 @@ and several requests.
   answers where each person's day has them (`whereabouts`, `present`); `takes` in `days.mjs` is the program's own
   count of the time a thing needs there and back. The program tells the scene with each message and is asked about
   what a reply does to it.
-- **A plan made in a reply.** When the player and someone agree in a scene to meet later, the engine does not yet
-  turn that into a commitment by itself: the program establishes it (path 7), or it stays words.
+- **Standing together without a word.** The engine sees an arrangement kept when a reply has its people together.
+  On a map where the player character can walk up to someone and say nothing, the program says so: it establishes
+  the same consequence with `met: true` (reference: "What people agree to").
+- **What the player character promises.** An arrangement is what a person of the world undertakes. That the player
+  character said they would come binds nobody in code; if they do not come, the one who waited knows.
+- **A place the world does not have.** An arrangement at "the bench behind the gym" has no place (`place: null`)
+  unless the world has that place; a program that needs one refuses it in `rule`.
 - **People deciding their ordinary day by thinking.** An afternoon is drawn by weight, with no model. What the
   original story has people do, and what the player's acts bring on, is the engine's as before.
 - **Streaming.** A reply arrives whole, after it has been checked.

@@ -361,7 +361,7 @@ export type Tri = true | false | typeof UNKNOWN;
 export interface WorldSource {
   language: string;
   coverage: { start: PackTime };
-  calendar: { main_frame_name?: string };
+  calendar: { main_frame_name?: string; week?: string[] };
   frames?: PackFrame[];
   predicates: PackPredicate[];
   entities: PackEntity[];

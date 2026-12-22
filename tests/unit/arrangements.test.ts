@@ -81,7 +81,7 @@ describe('约定: what people undertake for a later time', () => {
     expect(again.asks).toEqual([]);
     expect(drafts(x)[1]).toContain('ARRANGED (what people have undertaken');
     expect(drafts(x)[1]).toContain('- D2 17:00 (until D2 17:45): Sora meets Yui in the assembly hall — undertaken by Sora Minami, with Yui Hara, at the assembly hall.');
-    expect(x.model.calls.filter((c) => c.task === 'evaluate').at(-1)!.input.arrangements_now).toEqual([{ id: x.id, who: ['sora | Sora Minami'], what: 'Sora meets Yui in the assembly hall', at: 'D2 17:00', until: 'D2 17:45' }]);
+    expect(x.model.calls.filter((c) => c.task === 'evaluate').at(-1)!.input.arrangements_now).toEqual([{ id: x.id, who: ['sora | Sora Minami'], what: 'Sora meets Yui in the assembly hall', at: 'D2 17:00', time: { day: 2, minute: 1020 }, until: 'D2 17:45' }]);
     // a save carries it
     const y = game();
     await y.g.resume(PACK, x.saves.at(-1)!);
@@ -187,6 +187,20 @@ describe('约定: what people undertake for a later time', () => {
     expect([...y.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toEqual([`missed:${x.id}:${tick(2, 17, 0)}`]);
     expect(await y.g.advance({ id: 'c3', to: tick(3, 16, 30) })).toMatchObject({ reached: tick(3, 16, 30) });
     expect([...y.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toHaveLength(1);
+  });
+
+  it('AN5b a program with a map of its own says they came together (no word is spoken there): nobody waited in vain', async () => {
+    const x = await agreed();
+    await x.g.advance({ id: 'c1', to: tick(2, 18, 30) });   // stops at five
+    // the player character walks into the hall, on the program's map: the arrangement, as `say` gave it, with `met`
+    const a = x.g.world()!._state.consequences.find((c) => c.id === x.id)!;
+    const receipt = { id: 'met-1', entries: [{ type: 'consequence' as const, id: a.id, what: a.what, by: a.by, to: a.to, comes: a.comes, lapses: a.lapses, met: true }] };
+    expect(await x.g.establish(receipt)).toMatchObject({ taken: true });
+    expect(await x.g.establish(receipt)).toMatchObject({ taken: false });
+    expect(afternoon(x, 'sora', tick(2, 17, 20))).toMatchObject({ by: 'commitment', place: 'hall' });
+    const past = await x.g.advance({ id: 'c2', to: tick(2, 18, 30) });
+    expect(past).toMatchObject({ reached: tick(2, 18, 30) });
+    expect([...x.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toEqual([]);
   });
 
   it('AN6 she agreed, and could not get there: the program reports it once however often it says so; what was agreed and what happened both stay', async () => {

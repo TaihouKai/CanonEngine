@@ -166,6 +166,31 @@ function formatTick(tick, origin, cal = STANDARD_CALENDAR) {
   }
   return `D${t.day} ${hhmm}`;
 }
+var WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+function weekOf(origin, cal) {
+  if (!cal.day) return null;
+  if (cal.week?.length) return { names: cal.week, first: 0 };
+  if (!origin || !isStandard(cal)) return null;
+  return { names: WEEK, first: (new Date(Date.UTC(origin.y, origin.m - 1, origin.d)).getUTCDay() + 6) % 7 };
+}
+function weekdayOf(tick, origin, cal = STANDARD_CALENDAR) {
+  const w = weekOf(origin, cal);
+  if (!w) return null;
+  const n = w.names.length;
+  return w.names[((fromTick(tick, cal).day + w.first) % n + n) % n];
+}
+function daysAhead(tick, origin, cal = STANDARD_CALENDAR) {
+  const w = weekOf(origin, cal);
+  if (!w) return [];
+  const today = fromTick(tick, cal).day, n = w.names.length;
+  const left = n - ((today + w.first) % n + n) % n;
+  const dated = !!origin && isStandard(cal);
+  return Array.from({ length: left + n }, (_, k) => {
+    const day = today + k;
+    const d = dated ? new Date(Date.UTC(origin.y, origin.m - 1, origin.d) + day * 864e5) : null;
+    return { day, weekday: weekdayOf(day * cal.day, origin, cal), ...d ? { date: `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}` } : {}, ...k === 0 ? { is: "today" } : k === 1 ? { is: "tomorrow" } : {} };
+  });
+}
 function agoLabel(then, now, cal = STANDARD_CALENDAR) {
   if (!cal.day) return now < then ? "later" : now === then ? "now" : `${now - then} ticks ago`;
   const d = Math.floor(now / cal.day) - Math.floor(then / cal.day);
@@ -1308,6 +1333,11 @@ function createWorld(def = {}) {
     if (![o.y, o.m, o.d].every(Number.isInteger) || o.m < 1 || o.m > 12 || o.d < 1 || o.d > 31) bad3('calendar: "origin" is { y, m, d }');
     calendar.origin = { y: o.y, m: o.m, d: o.d };
   }
+  if (c?.week !== void 0) {
+    if (!Array.isArray(c.week) || !c.week.length || c.week.some((x) => typeof x !== "string" || !x.trim())) bad3(`calendar: "week" is the names of the days of the week, day 0's first`);
+    if (!day) bad3("calendar: a week needs days");
+    calendar.week = c.week.map((x) => x.trim());
+  }
   if (!isStandard(calendar) && (def.frames || []).some((f) => f.clock?.kind === "linked")) bad3("a frame whose clock is linked to the main one needs the standard day (its local time is a calendar date)");
   const at = { day: Math.floor(start / 1440), minute: (start % 1440 + 1440) % 1440 };
   const pack = {
@@ -1372,7 +1402,7 @@ function indexWorld(pack) {
     relations,
     relationsOf,
     setting: indexSetting(pack),
-    calendar: STANDARD_CALENDAR
+    calendar: pack.calendar.week?.length ? { ...STANDARD_CALENDAR, week: pack.calendar.week } : STANDARD_CALENDAR
   };
 }
 
@@ -2116,7 +2146,8 @@ function toRecords(entries, world, basis) {
           informs: all(e.informs, "informs", where),
           comes,
           ...e.lapses !== void 0 ? { lapses: e.lapses } : {},
-          hostile: !!e.hostile
+          hostile: !!e.hostile,
+          ...e.met ? { met: true } : {}
         }] });
       }
     } else if (e.type === "relation") {
@@ -2184,7 +2215,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.15.0";
+var API_VERSION = "0.16.0";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -2229,7 +2260,7 @@ function coming(s, at) {
     const because = c.because || [];
     if (c.kind === "grudge") {
       if (c.to.length) out.push({ id: c.key ?? "", kind: "grudge", what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) });
-    } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, unaware: unaware(c.by, because) });
+    } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, unaware: unaware(c.by, because) });
   }
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
@@ -2241,11 +2272,12 @@ var query = {
   },
   /** A time as the world's calendar writes it (default: now): the tick, its day and the tick within the day (null
    *  in a world without days), a label to show ("D3 16:00"; with the date when the calendar gives day 0 one), how
-   *  long before now it was in words ("3 days ago"), and the calendar itself. */
+   *  long before now it was in words ("3 days ago"), the day of the week it falls on (null: the calendar has none),
+   *  and the calendar itself. */
   time(s, at) {
     when(at, "time");
     const cal = s.world.calendar, t = at ?? s._state.clock.hi, p = fromTick(t, cal);
-    return { tick: t, day: cal.day ? p.day : null, of_day: cal.day ? p.minute : null, label: formatTick(t, cal.origin, cal), ago: agoLabel(t, s._state.clock.hi, cal), calendar: { ...cal, origin: cal.origin ? { ...cal.origin } : null } };
+    return { tick: t, day: cal.day ? p.day : null, of_day: cal.day ? p.minute : null, label: formatTick(t, cal.origin, cal), ago: agoLabel(t, s._state.clock.hi, cal), weekday: weekdayOf(t, cal.origin, cal), calendar: { ...cal, origin: cal.origin ? { ...cal.origin } : null, ...cal.week ? { week: [...cal.week] } : {} } };
   },
   /** How two people stand with each other now: the world's definition (the stage its markers have reached) with the
    *  changes entries made; null: nothing between them. since: the time of the latest change (null: from the start). */
@@ -9953,6 +9985,7 @@ function whoIsNew(index, ne, c) {
 var TEXTS = { text: "the text", before: "the text before it" };
 var timeRule = (w) => `${w.end}: story time when ${w.text} ends (${w.format}). lo is the MINIMUM time the depicted events actually need, added to the time the scene starts: add up everything ${w.text} shows in order \u2014 dialogue, actions, fighting, movement. Spoken dialogue takes about as long as saying it: a short line a few seconds, a dozen lines of small talk about 1-2 minutes; a single action beat or fight moment under a minute, a whole fight a few minutes; moving by distance (across a room seconds, down the street a few minutes, a train ride to another district 15-30); only a long conversation with many long speeches 10-20 minutes; a whole meal shown from sitting down to leaving 30-60 (a meal already under way before ${w.thisText} counts only what ${w.thisText} shows: eating while talking takes as long as the talk); walking/travel by distance; waiting lasts as long as what the text says fills it (reading two articles while waiting is several minutes); sleeping until the stated waking. Activity that runs "until" a part of the day ("\u4E00\u76F4\u5199\u5230\u5929\u9ED1", "until evening") ends at that part of the day's usual clock time for the date (dark in September about 18:00-18:30), not a guessed duration. Time the text does not state (lingering, unstated filler) goes into hi, never into lo; when unsure, keep lo low \u2014 an overestimate can never be taken back. An explicit time, duration or skip ${w.statedIn} ("13\u70B951\u5206", "\u5927\u69822\u5206\u949F", "two hours later", "\u508D\u665A") anchors ${w.end} and wins over estimates. A clock someone in ${w.text} reads or states as the time now ("\u90FD\u5FEB\u5341\u4E00\u70B9\u4E86", "\u5DF2\u7ECF\u4E09\u70B9\u4E86", "it's 11:30") is the time at that point of ${w.text}: lo is that time plus only what ${w.text} shows after it. ${w.precision}${w.inputs} ${w.evidence}: every expression of time ${w.evidenceIn} \u2014 clock times, parts of the day, other days, amounts of time, skips \u2014 each once, in the order they come, judged by what it says in its sentence, inside dialogue or not and however the dialogue is marked: quote \u2014 the words exactly as written, a short run that contains the expression; kind \u2014 "now" where the story reaches that time at that point: a clock someone reads or states as the time now ("\u90FD\u5FEB\u5341\u4E00\u70B9\u4E86", a phone showing "\u516B\u70B9\u4E8C\u5341\u51FA\u5934", \u300C\u90FD\u5DF2\u7ECF\u516B\u70B9\u4E86\uFF01\u300D), the narration arriving at a time ("\u7B49\u5230\u516B\u70B9\uFF0C\u5979\u7EC8\u4E8E\u6765\u4E86", "\u508D\u665A\u65F6\u5206", "\u7B2C\u4E8C\u5929\u65E9\u4E0A", "\u5929\u5DF2\u7ECF\u9ED1\u4E86", "\u4E00\u89C9\u7761\u5230\u5929\u4EAE"), with at: {lo, hi} the time it means, as ${w.end} gives times ("\u516B\u70B9\u4E8C\u5341\u51FA\u5934" 8:20 to 8:30, "\u5FEB\u5341\u4E00\u70B9" a few minutes before 11:00, a part of the day its usual clock span for the date); "elapsed" where a stated amount of time passes in the story ("\u53C8\u8D70\u4E86\u5341\u5206\u949F", "\u4E24\u5C0F\u65F6\u540E\uFF0C\u96E8\u505C\u4E86", "\u7B49\u4E86\u4E00\u4E2A\u534A\u5C0F\u65F6"), with minutes; "mentioned" where a time is only spoken of and the story does not get there in ${w.thisText} \u2014 a plan, an appointment, a deadline, another day, the past, a question ("\u660E\u5929\u516B\u70B9\u89C1", "\u7EA6\u597D\u4E09\u70B9\u5728\u6821\u95E8\u53E3\u96C6\u5408", "\u516B\u70B9\u524D\u5FC5\u987B\u8D76\u5230", "\u6628\u665A\u5341\u70B9\u7684\u4E8B", "\u4ECA\u665A\u6709\u7A7A\u5417"). Not an expression of time: a word that only looks like one ("\u4E00\u70B9\u70B9" is "a little"), a name. [] when there is none. ${w.end} agrees with it: it is not before a time the story reaches.`;
 var STANDARD_TIME_FORMAT = "{day, minute} with minute = minutes after midnight on a 24-hour clock: noon / \u4E2D\u534812\u70B9 is 720, 12:10 is 730, midnight is 0; \u665A\u4E0A/\u4E0B\u5348 hours are after 12:00; a time after midnight is on the next day, day + 1";
+var DAYS_AHEAD_WORDS = 'days_ahead, when given, lists the coming days, each with its number and its day of the week: a day that a text names in words (a day of the week, "next Friday", a date) is the one listed there; take its number from the list and do not count. ';
 function readTimeWords(cal) {
   const std = isStandard(cal);
   const format = std ? STANDARD_TIME_FORMAT : cal.day ? `{day, minute} where "minute" is the ticks into the day: one tick is ${cal.tick}, a day is ${cal.day} ticks${cal.hour ? `, an hour ${cal.hour} ticks` : ""}; a time after the day turns is on the next day, day + 1. Wherever this rule says minutes or gives clock times, they are of the reader's own world: turn them into ticks of this world by what a tick is, and give "minutes" in ticks` : `a number of ticks: one tick is ${cal.tick}, and this world has no days. Wherever this rule says minutes or gives clock times, they are of the reader's own world: turn them into ticks by what a tick is, and give "minutes" in ticks`;
@@ -9965,7 +9998,7 @@ function readTimeWords(cal) {
     evidence: "time_evidence",
     evidenceIn: "in before and the text",
     precision: "",
-    inputs: `${cal.day ? 'clock gives now as a label with the day number ("D2 16:25": D3 is the next day). ' : ""}before, when given, is the text that came just before this one and that it answers; now is the time before BOTH, so time that passes in before (a wait, a trip, a skip it states) is not in now yet: an explicit time, duration or skip in before counts exactly as one in the text, and the text ends after it. flashback=true if the text is framed as a flashback.`
+    inputs: `${cal.day ? 'clock gives now as a label with the day number ("D2 16:25": D3 is the next day). ' : ""}${cal.week?.length || cal.origin ? DAYS_AHEAD_WORDS : ""}before, when given, is the text that came just before this one and that it answers; now is the time before BOTH, so time that passes in before (a wait, a trip, a skip it states) is not in now yet: an explicit time, duration or skip in before counts exactly as one in the text, and the text ends after it. flashback=true if the text is framed as a flashback.`
   };
 }
 var untimedAdvanceMax = (cal = STANDARD_CALENDAR) => Math.max(1, Math.round(cal.scene / 9));
@@ -10280,6 +10313,7 @@ var read2 = {
     const body = {
       now,
       ...cal.day ? { clock: formatTick(now, cal.origin, cal), today: fromTick(now, cal) } : {},
+      ...daysAhead(now, cal.origin, cal).length ? { days_ahead: daysAhead(now, cal.origin, cal) } : {},
       tick: input.tick || cal.tick,
       kind: input.kind || "narration",
       ...input.by ? { by: input.by } : {},

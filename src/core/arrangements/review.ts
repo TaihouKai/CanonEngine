@@ -5,7 +5,7 @@
 // is with, and the place; comes, lapses), which is what the days of the world's people keep to and what stops time
 // for a player character. Whether one with a player character took place is decided by code: its people were
 // together in its time (met), or its time ran out without that (an occurrence: they waited, nobody came).
-import { type Id, type Occurrence, type StoryTime, type Calendar, comingAt, newId, quoteInText, sha256, toTick, uniq } from '../kernel';
+import { type Id, type Occurrence, type StoryTime, type Calendar, comingAt, newId, quoteInText, sha256, toTick, uniq, fromTick } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import type { RecordDraft } from '../runtime/types';
 
@@ -40,10 +40,11 @@ export function arrangementsNow(index: GameIndex, tick: number = index.state.clo
 
 /** The standing arrangements that concern these people, as the reviewer gets them (to call one off or move it, and
  *  not to make one twice). */
-export function arrangementsForReview(index: GameIndex, people: readonly Id[], label: (tick: number) => string): { id: string; who: string[]; what: string; at: string; until?: string }[] {
+export function arrangementsForReview(index: GameIndex, people: readonly Id[], label: (tick: number) => string): { id: string; who: string[]; what: string; at: string; time: { day: number; minute: number }; until?: string }[] {
   const set = new Set(people);
   return arrangementsNow(index).filter((a) => [...a.by, ...a.to].some((x) => set.has(x)))
-    .map((a) => ({ id: a.id, who: a.by.map((x) => `${x} | ${index.entityName(x)}`), what: a.what, at: label(a.comes), ...(a.lapses !== undefined ? { until: label(a.lapses) } : {}) }));
+    // (time: its time as the reviewer writes times, so that one moved by an hour is moved on its own day)
+    .map((a) => ({ id: a.id, who: a.by.map((x) => `${x} | ${index.entityName(x)}`), what: a.what, at: label(a.comes), time: fromTick(a.comes, index.pack.calendar), ...(a.lapses !== undefined ? { until: label(a.lapses) } : {}) }));
 }
 
 /** What is proposed and not yet answered, as the reviewer gets it (to say which one a yes or a no in this reply is to). */

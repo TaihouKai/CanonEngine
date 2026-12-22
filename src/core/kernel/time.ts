@@ -13,8 +13,10 @@ export const DAY = 1440;
  *    day is the tick within the day).
  *  - origin: the calendar date of day 0 (proleptic Gregorian), shown with a time when given; only with the standard
  *    day (1440 ticks of one minute).
- *  - scene: ticks after which a scene is over: words a text used for someone ("the blond thug") no longer mean them. */
-export interface Calendar { tick: string; day: number | null; hour: number | null; origin: { y: number; m: number; d: number } | null; scene: number }
+ *  - scene: ticks after which a scene is over: words a text used for someone ("the blond thug") no longer mean them.
+ *  - week: the names of the days of the world's week, day 0's first (any length: a world's own week). Left out, a
+ *    calendar with an origin has the seven-day week of its dates; with neither, the world has no days of the week. */
+export interface Calendar { tick: string; day: number | null; hour: number | null; origin: { y: number; m: number; d: number } | null; scene: number; week?: string[] }
 export const STANDARD_CALENDAR: Calendar = { tick: 'one minute', day: DAY, hour: 60, origin: null, scene: 180 };
 /** One tick is a minute, 60 an hour, 1440 a day: clock times and amounts of time as people write them can be read. */
 export const isStandard = (c: Calendar): boolean => c.day === DAY && c.hour === 60;
@@ -47,6 +49,41 @@ export function formatTick(tick: number, origin?: { y: number; m: number; d: num
     return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ${hhmm} (D${t.day})`;
   }
   return `D${t.day} ${hhmm}`;
+}
+
+const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** The days of the week of this calendar, and which of them day 0 is: the world's own week (day 0 is its first), or
+ *  the seven-day week of the date of day 0; null when the calendar knows neither. */
+function weekOf(origin: { y: number; m: number; d: number } | null | undefined, cal: Calendar): { names: string[]; first: number } | null {
+  if (!cal.day) return null;
+  if (cal.week?.length) return { names: cal.week, first: 0 };
+  if (!origin || !isStandard(cal)) return null;
+  return { names: WEEK, first: (new Date(Date.UTC(origin.y, origin.m - 1, origin.d)).getUTCDay() + 6) % 7 };
+}
+/** The day of the week a time falls on, by name; null when the calendar has no days of the week. */
+export function weekdayOf(tick: number, origin?: { y: number; m: number; d: number } | null, cal: Calendar = STANDARD_CALENDAR): string | null {
+  const w = weekOf(origin, cal);
+  if (!w) return null;
+  const n = w.names.length;
+  return w.names[(((fromTick(tick, cal).day + w.first) % n) + n) % n];
+}
+/** The days from the one a time falls on to the end of the week after, each with its number and its day of the week
+ *  (and its date, when the calendar has dates): what a model takes the number of a day named in words from, instead
+ *  of counting (live: "Thursday at five", said on a Tuesday, was put on the Friday every time; a date alone does not
+ *  tell a model its day of the week either). Empty when the calendar has no days of the week: relative words
+ *  ("tomorrow", "in three days") are counted right without it. */
+export function daysAhead(tick: number, origin?: { y: number; m: number; d: number } | null, cal: Calendar = STANDARD_CALENDAR): { day: number; weekday: string; date?: string; is?: 'today' | 'tomorrow' }[] {
+  const w = weekOf(origin, cal);
+  if (!w) return [];
+  const today = fromTick(tick, cal).day, n = w.names.length;
+  // (to the end of the next week: "next Friday" is in it whichever day today is)
+  const left = n - ((((today + w.first) % n) + n) % n);
+  const dated = !!origin && isStandard(cal);
+  return Array.from({ length: left + n }, (_, k) => {
+    const day = today + k;
+    const d = dated ? new Date(Date.UTC(origin!.y, origin!.m - 1, origin!.d) + day * 86400000) : null;
+    return { day, weekday: weekdayOf(day * cal.day!, origin, cal)!, ...(d ? { date: `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}` } : {}), ...(k === 0 ? { is: 'today' as const } : k === 1 ? { is: 'tomorrow' as const } : {}) };
+  });
 }
 
 /** How long before `now` a time was, for a model reading history ("3 days ago", "about a year ago"): a day number

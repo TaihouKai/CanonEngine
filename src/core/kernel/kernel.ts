@@ -19,10 +19,10 @@ import { comingAt, grudgesNow } from './consequences';
 import type { FactValue, Id, LedgerRecord } from './types';
 import { EngineError } from './util';
 import { bad, toRecords } from './entries';
-import { agoLabel, formatTick, fromTick } from './time';
+import { agoLabel, formatTick, fromTick, weekdayOf } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.15.0';
+export const API_VERSION = '0.16.0';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -98,8 +98,9 @@ export type Entry = {
    *  it reaches. informs: those who, when it happens, come to know of the events it comes of (a witness tells the
    *  reeve: by the witness, informs the reeve); write their `learn` entries when it has happened. id: default "c<position>"; an entry with the id of an earlier one changes that one. over (with the
    *  id): it is settled — it happened (write the event down, with what it came of among its causes), or it was
-   *  averted. */
-  | { type: 'consequence'; at: Time; id?: string; what?: string; because?: string[]; by?: Id[]; to?: Id[]; informs?: Id[]; comes?: number; lapses?: number; hostile?: boolean; over?: boolean }
+   *  averted. met: its people have come together for it (an arrangement being kept: it stands until it lapses or
+   *  is over, and is no longer something anyone failed to come to). */
+  | { type: 'consequence'; at: Time; id?: string; what?: string; because?: string[]; by?: Id[]; to?: Id[]; informs?: Id[]; comes?: number; lapses?: number; hostile?: boolean; met?: boolean; over?: boolean }
   /** A grudge: the consequence in which one person holds something against one other and means to act on it (the
    *  same as a hostile consequence by the holder to the target; kept as an entry of its own because a holder's
    *  grudges against someone are taken up and settled together). Someone comes to hold a grudge against someone and means to act on it: why, the events it is held for
@@ -153,7 +154,7 @@ export interface GrudgeView { id: string; holder: Id; target: Id; why: string; b
 /** Something that is to come of what happened, in force. kind: a consequence, or a grudge (by: its holder, to: its
  *  target, what: its reason, hostile). unaware: those of `by` with no reason to know, at the time asked, of some
  *  event it comes of (nobody acts on what they do not know: a consequence with someone here is not ready). */
-export interface ConsequenceView { id: string; kind: 'consequence' | 'grudge'; what: string; by: Id[]; to: Id[]; /** Who comes to know of its causes when it happens. */ informs: Id[]; because: string[]; since: number; comes: number; lapses?: number; hostile: boolean; unaware: Id[] }
+export interface ConsequenceView { id: string; kind: 'consequence' | 'grudge'; what: string; by: Id[]; to: Id[]; /** Who comes to know of its causes when it happens. */ informs: Id[]; because: string[]; since: number; comes: number; lapses?: number; hostile: boolean; /** Its people have come together for it. */ met?: boolean; unaware: Id[] }
 export interface KnowledgeView { id: string; knower: Id; subject: Id; about: string; events: string[]; since: number }
 export interface Recalled extends EventView {
   /** Why it came up: it involves someone asked about, its words match the text, it was asked for by id, or it is a
@@ -193,7 +194,7 @@ function coming(s: State, at: number): ConsequenceView[] {
   for (const c of comingAt(s._state, at)) {
     const because = c.because || [];
     if (c.kind === 'grudge') { if (c.to.length) out.push({ id: c.key ?? '', kind: 'grudge', what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) }); }
-    else out.push({ id: c.id, kind: 'consequence', what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), hostile: !!c.hostile, unaware: unaware(c.by, because) });
+    else out.push({ id: c.id, kind: 'consequence', what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), hostile: !!c.hostile, ...(c.met ? { met: true } : {}), unaware: unaware(c.by, because) });
   }
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
@@ -204,11 +205,12 @@ export const query = {
   now(s: State): number { return s._state.clock.hi; },
   /** A time as the world's calendar writes it (default: now): the tick, its day and the tick within the day (null
    *  in a world without days), a label to show ("D3 16:00"; with the date when the calendar gives day 0 one), how
-   *  long before now it was in words ("3 days ago"), and the calendar itself. */
-  time(s: State, at?: number): { tick: number; day: number | null; of_day: number | null; label: string; ago: string; calendar: { tick: string; day: number | null; hour: number | null; origin: { y: number; m: number; d: number } | null; scene: number } } {
+   *  long before now it was in words ("3 days ago"), the day of the week it falls on (null: the calendar has none),
+   *  and the calendar itself. */
+  time(s: State, at?: number): { tick: number; day: number | null; of_day: number | null; label: string; ago: string; weekday: string | null; calendar: { tick: string; day: number | null; hour: number | null; origin: { y: number; m: number; d: number } | null; scene: number; week?: string[] } } {
     when(at, 'time');
     const cal = s.world.calendar, t = at ?? s._state.clock.hi, p = fromTick(t, cal);
-    return { tick: t, day: cal.day ? p.day : null, of_day: cal.day ? p.minute : null, label: formatTick(t, cal.origin, cal), ago: agoLabel(t, s._state.clock.hi, cal), calendar: { ...cal, origin: cal.origin ? { ...cal.origin } : null } };
+    return { tick: t, day: cal.day ? p.day : null, of_day: cal.day ? p.minute : null, label: formatTick(t, cal.origin, cal), ago: agoLabel(t, s._state.clock.hi, cal), weekday: weekdayOf(t, cal.origin, cal), calendar: { ...cal, origin: cal.origin ? { ...cal.origin } : null, ...(cal.week ? { week: [...cal.week] } : {}) } };
   },
   /** How two people stand with each other now: the world's definition (the stage its markers have reached) with the
    *  changes entries made; null: nothing between them. since: the time of the latest change (null: from the start). */

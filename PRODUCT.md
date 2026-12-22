@@ -2,8 +2,8 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Source of this record: the owner's rebranding brief (2026-12-17) and the repository as it stands at engine 1.82.0 /
-kernel interface 0.15.0. Where the two differ, the code is what is true today and the brief is where the product is
+Source of this record: the owner's rebranding brief (2026-12-17) and the repository as it stands at engine 1.83.0 /
+kernel interface 0.16.0. Where the two differ, the code is what is true today and the brief is where the product is
 going. Open decisions are listed at the end of "Capabilities and Constraints".
 
 ## Platform
@@ -78,7 +78,8 @@ from what is already true there.
 - **Kernel** (`dist/canon-kernel.mjs`, `.js`, CLI): embedded in someone else's program; reference at `site/api/`.
 - **Runtime** (`dist/canon-runtime.mjs`): a game on a history pack driven by someone else's program (a 2D game, a
   simulation), which keeps what it simulates itself; it answers where the world's people are by their days with
-  no model, and is told the scene by the program; same reference, example at `examples/runtime-host`.
+  no model, is told the scene by the program, and keeps what people agree to for a later time; same reference,
+  example at `examples/runtime-host`.
 - **History packs** (`*.canon.json`) and **setting packs**: the data a game starts from, built with
   canon-pack-builder (`tools/pack-builder`) or by hand.
 - Languages: English and Chinese throughout. Most current players are Chinese-speaking; example packs are Chinese.

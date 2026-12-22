@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.83.0 — 2026-12-22
+
+Interface 0.16.0 (was 0.15.0). Mostly the engine's open interface (the runtime and the kernel). The extension and Play get the same thing by themselves, with one new section in the inspector.
+
+- **What people agree to.** The player asks someone to meet them at five, to bring something tomorrow, to wait by the gate. When that person agrees in the reply, the engine now keeps it. Nothing is set up for it and there is no switch. Reference: <https://taihoukai.github.io/CanonEngine/api/#game-arranged>.
+  - It is kept as something coming by that person (a `consequence` of the ledger). So their day follows it and nobody else's changes, time stops when it comes, and the game master is told what stands for the people of a scene and that they keep to it.
+  - The reading is cautious. Asking back, hesitating, or "we will see" arranges nothing. What was asked stays open while the conversation lasts, and a yes some messages later makes it, at the time and place first proposed.
+  - Code checks each one. The one who undertakes it is a person of the world; its time is ahead; nobody undertakes two things for one time; nobody agrees to be elsewhere while a fixed event of the original story has them. A reply that has them agree all the same is written again, with the person saying why they cannot.
+  - Moved by agreement, it is the same arrangement at its new time. Called off, the day is as it was before.
+  - When its time comes with its people together, it takes place. When its time runs out without the player character, the engine writes down, with no model, that the other one waited: something that happened, which those concerned know of. They remember it the next day.
+- **Runtime.**
+  - `say` returns `arranged`: what the kept reply arranged, moved or called off (`{ id, what, by, to, place, comes, lapses, status, quote }`).
+  - A fifth kind of `Ask`, `{ arrange, by: 'reply' }`: the program rules on what someone undertakes before the reply is kept. Refused with a reason ("boarders are in from seven"), the reply is written again with that person not agreeing.
+  - A program with a map of its own, where two people can stand together and say nothing, says that they met: it establishes the same consequence with `met: true`. When the one who agreed could not get there, it says what happened and settles the arrangement in one receipt.
+  - **For a caller:** `Ask` has five kinds now, and `{ arrange }` comes to every program with a `rule`, whether or not it tells the scene. Tell them apart by `'change' in ask`, `'time' in ask`, `'who' in ask`, `'to' in ask`, `'arrange' in ask`; do not take the last branch for granted.
+- **Kernel.**
+  - A `consequence` entry takes `met` (its people have come together for it), and `query.consequences` gives it.
+  - A `Commitment` of `arrange` takes `firm`: something that cannot be otherwise holds over the others where they overlap; among the rest, the one that began first. The runtime uses it for the cast of a fixed event.
+  - **Days of the week.** A calendar takes `week`: the names of the days of the world's week, day 0's first. Without it, a calendar with an `origin` has the seven-day week of its dates. `query.time` gives `weekday`, and `read` is given the coming days with their numbers (`days_ahead`) to look a named day up in. Found with a real model: "Thursday at five", said on a Tuesday, was put on the Friday in 6 of 6 readings, with and without dates; given the list, 8 of 8 are right, in English and Chinese.
+  - A quote is also found in a text when it was given wrapped in quotation marks the text does not have around it. Found with a real model: an agreement was lost because its words were cited with quotation marks added.
+- **History packs.** `calendar.week` (optional): the days of the world's week, day 0's first, for a world that has a week and no dates. A game with a date for day 0 needs nothing: the week comes from the date.
+- **Every game that knows its days of the week** (a date for day 0, or the pack's `week`): the game master is told what day it is, and the review and the reading of the player's message are given the coming days. The extension and Play give day 0 a date from the pack's label by default, so they have this by themselves.
+- **Extension.** The inspector's 「接触」 page has a new section, 「有约在先」: what people have undertaken for a later time (what, who, with whom, where, from when to when), each with a button to take it away. Nothing to switch on.
+- `examples/runtime-host` has a ninth path: a meeting agreed in a reply, moved by agreement, a change the program's house rule refuses, the one who agreed blocked on the program's map (its receipt counted once), someone a fixed event needs who cannot agree to be elsewhere, and a meeting the player character misses.
+- Measured on a real model (DeepSeek), on fixed texts in English and Chinese at low and high temperature: whether a reply's words are an agreement, 126 of 126 read right; whether a later reply answers what was open, 104 of 104. Before the reviewer was made to say how a proposal was answered, it returned the player's own request as arranged in 16 of 18 replies where the other person only asked back.
+- An arrangement moved by its hour alone ("six instead") keeps its own day: the review is given the standing time as day and minute as well as in words; before, it sometimes put the new hour on today.
+- Known limit: the Chinese word 大后天 (three days on) is still read as two days on by this model more often than not, whatever it is told. Days named by weekday, by date, 明天 and 后天 are read right.
+- Not in this release: what the player character promises binds nobody in code (the one who waited knows). People do not yet propose arrangements to the player on their own initiative beyond what a reply has them say.
+
 ## 1.82.0 — 2026-12-22
 
 Interface 0.15.0 (was 0.14.0). This release is the engine's open interface: the kernel and the runtime. The extension and Play behave as before.

@@ -288,6 +288,7 @@ interface Calendar {
 		d: number;
 	} | null;
 	scene: number;
+	week?: string[];
 }
 export interface World {
 	/** Identity of the definition: two worlds with the same hash are the same world. */
@@ -336,6 +337,7 @@ export interface WorldDef {
 			d: number;
 		} | null;
 		scene?: number;
+		week?: string[];
 	};
 	/** Turning points other things hang on: a value may last until one is settled (Lasts {marker}), a relation may
 	 *  have a stage from one on (stages[].from_event), a written nature or ability a version (from_event /
@@ -359,7 +361,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.15.0";
+export declare const API_VERSION = "0.16.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -532,7 +534,8 @@ export type Entry = {
  *  it reaches. informs: those who, when it happens, come to know of the events it comes of (a witness tells the
  *  reeve: by the witness, informs the reeve); write their `learn` entries when it has happened. id: default "c<position>"; an entry with the id of an earlier one changes that one. over (with the
  *  id): it is settled — it happened (write the event down, with what it came of among its causes), or it was
- *  averted. */
+ *  averted. met: its people have come together for it (an arrangement being kept: it stands until it lapses or
+ *  is over, and is no longer something anyone failed to come to). */
  | {
 	type: "consequence";
 	at: Time;
@@ -545,6 +548,7 @@ export type Entry = {
 	comes?: number;
 	lapses?: number;
 	hostile?: boolean;
+	met?: boolean;
 	over?: boolean;
 }
 /** A grudge: the consequence in which one person holds something against one other and means to act on it (the
@@ -692,7 +696,8 @@ export interface ConsequenceView {
 	since: number;
 	comes: number;
 	lapses?: number;
-	hostile: boolean;
+	hostile: boolean; /** Its people have come together for it. */
+	met?: boolean;
 	unaware: Id[];
 }
 export interface KnowledgeView {
@@ -713,13 +718,15 @@ export declare const query: {
 	now(s: State): number;
 	/** A time as the world's calendar writes it (default: now): the tick, its day and the tick within the day (null
 	 *  in a world without days), a label to show ("D3 16:00"; with the date when the calendar gives day 0 one), how
-	 *  long before now it was in words ("3 days ago"), and the calendar itself. */
+	 *  long before now it was in words ("3 days ago"), the day of the week it falls on (null: the calendar has none),
+	 *  and the calendar itself. */
 	time(s: State, at?: number): {
 		tick: number;
 		day: number | null;
 		of_day: number | null;
 		label: string;
 		ago: string;
+		weekday: string | null;
 		calendar: {
 			tick: string;
 			day: number | null;
@@ -730,6 +737,7 @@ export declare const query: {
 				d: number;
 			} | null;
 			scene: number;
+			week?: string[];
 		};
 	};
 	/** How two people stand with each other now: the world's definition (the stage its markers have reached) with the

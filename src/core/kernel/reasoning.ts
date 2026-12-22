@@ -35,7 +35,7 @@ import { READ_LASTS_WORDS, lastsRule } from './lasting';
 import { READ_CLAIMS_WORDS, checkClaim, claimsRule } from './claims';
 import { whoIsNew } from './newcomers';
 import { checkTimeEvidence, readTimeWords, settleSceneEnd, timeRule, type TimeEvidence } from './timing';
-import { STANDARD_CALENDAR, formatTick, fromTick, isStandard, toTick, type Calendar } from './time';
+import { STANDARD_CALENDAR, daysAhead, formatTick, fromTick, isStandard, toTick, type Calendar } from './time';
 import { READ_RELATIONS_WORDS, RELATIONS_SHAPE, relationChanges, relationsRule, type RelationRead } from './relating';
 
 export interface Message { role: 'system' | 'user' | 'assistant'; content: string }
@@ -175,7 +175,7 @@ export const read = {
     // the world's turning points that nothing has settled yet
     const open = [...s.world.markers.keys()].filter((id) => !st.settled.has(id)).map((id) => `${id} | ${s.world.markerTitles?.get(id) || id}`);
     const body = {
-      now, ...(cal.day ? { clock: formatTick(now, cal.origin, cal), today: fromTick(now, cal) } : {}), tick: input.tick || cal.tick, kind: input.kind || 'narration', ...(input.by ? { by: input.by } : {}),
+      now, ...(cal.day ? { clock: formatTick(now, cal.origin, cal), today: fromTick(now, cal) } : {}), ...(daysAhead(now, cal.origin, cal).length ? { days_ahead: daysAhead(now, cal.origin, cal) } : {}), tick: input.tick || cal.tick, kind: input.kind || 'narration', ...(input.by ? { by: input.by } : {}),
       ...(input.before ? { before: String(input.before) } : {}),
       entities: shown.map((e) => `${e.id} | ${e.name} | ${(e.aliases || []).join(', ')} | ${e.kind} | ${idx.entityNote(e.id)}`),
       predicates: [...s.world.predicates.values()].map((p) => `${p.id} | ${p.value_type} | ${p.description || ''} | ${(p.allowed_values || []).join(' / ')}`),

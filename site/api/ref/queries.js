@@ -12,9 +12,9 @@ try { K.query.fact(s, 'nobody', 'holder'); } catch (e) { error = e.kind + ': ' +
 return { error, notThere: K.query.entity(s, 'nobody'), neverSet: K.query.fact(s, 'mara', 'mood') };` },
 
   q('now', 'query.now(s) → number', `<p>The clock, in ticks.</p>`, `<p>当前时钟（刻度）。</p>`, `return K.query.now(s);`),
-  q('time', 'query.time(s, at?) → { tick, day, of_day, label, ago, calendar }',
-    `<p>A time as the world's calendar counts it: the day, the ticks into the day, a short label (the one the reasoning steps show a model), and how long ago it is from now in words. <code>calendar</code> is the calendar in force.</p>`,
-    `<p>按世界的历法表示的一个时刻：第几天、这一天里的第几个刻度、一个简短的标签（推理步骤给模型看的就是它）、以及用文字说距现在多久。<code>calendar</code> 是生效的历法。</p>`,
+  q('time', 'query.time(s, at?) → { tick, day, of_day, label, ago, weekday, calendar }',
+    `<p>A time as the world's calendar counts it: the day, the ticks into the day, a short label (the one the reasoning steps show a model), and how long ago it is from now in words. <code>weekday</code>: the day of the week it falls on, by name, or <code>null</code> when the <a href="#calendar">calendar</a> has no days of the week. <code>calendar</code> is the calendar in force.</p>`,
+    `<p>按世界的历法表示的一个时刻：第几天、这一天里的第几个刻度、一个简短的标签（推理步骤给模型看的就是它）、以及用文字说距现在多久。<code>weekday</code>：这一天是星期几（名称）；<a href="#calendar">历法</a>里没有星期时为 <code>null</code>。<code>calendar</code> 是生效的历法。</p>`,
     `return { now: K.query.time(s), theTheft: K.query.time(s, 1440) };`),
   q('fact', 'query.fact(s, entity, predicate, at?) → { known, value?, since?, until?, entry?, event? | note? }',
     `<p>What a fact is. <code>since</code>: from when; <code>entry</code>: the position (from 1) of the entry that made it so, with <code>event</code> when that is an event or <code>note</code> when it is a <code>facts</code> entry with one; <code>until</code>: when a value that lasts only so long is over by itself.</p>`,
@@ -83,10 +83,10 @@ return K.query.knowledge(s, { knower: 'harl' });`),
     `<p>The grudges held now (or at a time), one per grudge.</p>`, `<p>此刻（或某个时刻）存在的怨恨，每桩一条。</p>`,
     `return K.query.grudges(s, { target: 'mara' });`),
   q('consequences', 'query.consequences(s, { by?, to?, at? }) → ConsequenceView[]',
-    `<p>What is still to come, grudges among it, earliest first: <code>{ id, kind: 'consequence' | 'grudge', what, by, to, informs, because, since, comes, lapses?, hostile, unaware }</code>. <code>by</code>: what any of those named is to do; <code>to</code>: what reaches any of those named; each takes one id or several (a character, the groups they belong to, the place they are in).</p>
-<p>Not listed: those settled, those past their <code>lapses</code>, those whose doers are all dead (their <code>alive</code> fact is <code>false</code>). <code>unaware</code>: those of <code>by</code> with no reason, at the time asked, to know of some event it comes of — a consequence with someone there does not stand yet.</p>`,
-    `<p>尚未发生的事（怨恨也在其中），最早的在前：<code>{ id, kind: 'consequence' | 'grudge', what, by, to, informs, because, since, comes, lapses?, hostile, unaware }</code>。<code>by</code>：所列的人里任何一个要去做的；<code>to</code>：会落到所列对象里任何一个头上的；两者都可以给一个或多个 id（一个角色、他所属的团体、他所在的地点）。</p>
-<p>不会列出：已了结的、过了 <code>lapses</code> 的、动手的人全都死了的（其 <code>alive</code> 事实为 <code>false</code>）。<code>unaware</code>：<code>by</code> 里那些在所问时刻没有理由知道某个起因的人——只要这里有人，这个后果就还不成立。</p>`,
+    `<p>What is still to come, grudges among it, earliest first: <code>{ id, kind: 'consequence' | 'grudge', what, by, to, informs, because, since, comes, lapses?, hostile, met?, unaware }</code>. <code>by</code>: what any of those named is to do; <code>to</code>: what reaches any of those named; each takes one id or several (a character, the groups they belong to, the place they are in).</p>
+<p>Not listed: those settled, those past their <code>lapses</code>, those whose doers are all dead (their <code>alive</code> fact is <code>false</code>). <code>unaware</code>: those of <code>by</code> with no reason, at the time asked, to know of some event it comes of — a consequence with someone there does not stand yet. <code>met</code>: its people have come together for it (written by an entry with <code>met</code>).</p>`,
+    `<p>尚未发生的事（怨恨也在其中），最早的在前：<code>{ id, kind: 'consequence' | 'grudge', what, by, to, informs, because, since, comes, lapses?, hostile, met?, unaware }</code>。<code>by</code>：所列的人里任何一个要去做的；<code>to</code>：会落到所列对象里任何一个头上的；两者都可以给一个或多个 id（一个角色、他所属的团体、他所在的地点）。</p>
+<p>不会列出：已了结的、过了 <code>lapses</code> 的、动手的人全都死了的（其 <code>alive</code> 事实为 <code>false</code>）。<code>unaware</code>：<code>by</code> 里那些在所问时刻没有理由知道某个起因的人——只要这里有人，这个后果就还不成立。<code>met</code>：约定的人已经到齐（由带 <code>met</code> 的条目写下）。</p>`,
     `return K.query.consequences(s, { to: ['mara', 'guild'] });`),
   q('due', 'query.due(s, { by?, to?, at? }) → ConsequenceView[]',
     `<p>Those of <code>consequences</code> whose time has come (<code>comes</code> ≤ the time asked). Ask it before each scene for everyone in it.</p>`,

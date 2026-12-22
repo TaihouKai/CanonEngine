@@ -1,4 +1,4 @@
-Canon Engine runtime 0.15.0 — written answers
+Canon Engine runtime 0.16.0 — written answers
 
 1. Monday 08:00. The player character is in the world: Yui Hara.
    Tuesday 20:00. Settled on the way: Sora slips out to the town — occurred.
@@ -46,4 +46,21 @@ Canon Engine runtime 0.15.0 — written answers
    The world answers: Sora looks up. "Rei? Not since lunch. She was going up the river, to the old mill." She goes back to her page.
    Left for the program to carry out: 0 things.
 
-Asked of the model in all: 5 replies, 33 questions.
+9. Yui asks Sora to meet her in the hall tomorrow at five.
+   The world answers: Sora closes her book on a finger. "Tomorrow at five, in the hall? Fine. I will be there."
+   Kept by the game: Sora meets Yui in the assembly hall, D1 17:00 to 17:45 (made). Tuesday 17:10, Sora: Sora meets Yui in the assembly hall (hall).
+   Yui asks for six instead. The world answers: "Six, then," Sora says. "Same place." She opens the book again.
+   Kept: Sora meets Yui in the assembly hall, D1 18:00 to 18:45 (changed). Tuesday 17:10, Sora: in her room (dorm); 18:10: Sora meets Yui in the assembly hall (hall).
+   Yui asks for nine in the evening; the program's house rule has boarders in from seven. The world answers: Sora shakes her head. "Nine is after roll call; we would both be on report. Six stands."
+   Kept: nothing. What stands: Sora meets Yui in the assembly hall, D1 18:00.
+   Tuesday 17:50: on the program's map the corridor is roped off, and Sora cannot get to the hall. Its receipt, sent twice: taken true, then false.
+   On to D1 19:10. What stands: nothing. Anyone who waited in vain: 0.
+   The world answers: "The corridor was roped off; I could not get through to the hall," Sora says. "Thursday at five, then. I will be there."
+   Kept: Sora meets Yui in the assembly hall, D3 17:00 to 17:45 (made).
+   Yui asks Rei to come down to the town on Friday at six. The world answers: Rei shakes her head. "Friday at six is the Lantern Night, and I carry the first lantern. I cannot be anywhere else then."
+   Kept: nothing.
+   The program asks for Thursday 18:30. Time stops at D3 17:00: Sora meets Yui in the assembly hall.
+   Yui does not go. On to D3 18:30. Written down by the game: Sora Minami waited; Yui Hara did not come. It was arranged: Sora meets Yui in the assembly hall (D3 17:00). Sora Minami kept to it at the assembly hall until D3 17:45; Yui Hara did not come, and sent no word.
+   D4 07:30. The world answers: Sora does not look up from her toast. "I stood in that hall for three quarters of an hour yesterday."
+
+Asked of the model in all: 13 replies, 75 questions.

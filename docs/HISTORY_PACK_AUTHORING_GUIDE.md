@@ -58,6 +58,8 @@ The engine uses a simple relative day clock:
 }
 ```
 
+`week` (optional) names the days of the world's week, day 0's first: `"week": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]` when day 0 is a Monday. Write it for a world that has a week but no dates (a school week); a game then knows which day a named one is, and people who agree on "Thursday" mean the same day. A world with dates does not need it: a game that gives day 0 a date takes the week from the date.
+
 A timestamp is `{"day": 0, "minute": 480}`: day zero, 08:00. `minute` is an integer from 0 to 1439. Days can be negative. The normalized sortable coordinate is `day * 1440 + minute`; negative days work naturally. This does not use real-world Unix time, daylight-saving rules, host timezone, or today's date.
 
 Choose one unambiguous reference day in the corrected chronology. Assign dates by their actual elapsed day differences. Preserve month/year transitions and simultaneous events. If a story does not establish an absolute year, a display year selected for the campaign is a display convention, not a new canon fact. Do not stretch one story year across several years just to make the calendar look more realistic.

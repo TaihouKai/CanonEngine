@@ -23,6 +23,9 @@ export const timeRule = (w: TimeRuleWords): string => `${w.end}: story time when
 /** How the standard calendar writes a time for a model. */
 export const STANDARD_TIME_FORMAT = "{day, minute} with minute = minutes after midnight on a 24-hour clock: noon / 中午12点 is 720, 12:10 is 730, midnight is 0; 晚上/下午 hours are after 12:00; a time after midnight is on the next day, day + 1";
 
+/** What a model is told of the list of the coming days (time.daysAhead), wherever it is given one. */
+export const DAYS_AHEAD_WORDS = 'days_ahead, when given, lists the coming days, each with its number and its day of the week: a day that a text names in words (a day of the week, "next Friday", a date) is the one listed there; take its number from the list and do not count. ';
+
 /** The words of `read`, by the world's calendar. */
 export function readTimeWords(cal: Calendar): TimeRuleWords {
   const std = isStandard(cal);
@@ -31,7 +34,7 @@ export function readTimeWords(cal: Calendar): TimeRuleWords {
       : `a number of ticks: one tick is ${cal.tick}, and this world has no days. Wherever this rule says minutes or gives clock times, they are of the reader's own world: turn them into ticks by what a tick is, and give "minutes" in ticks`;
   return {
     end: 'ends', text: 'the text', thisText: 'this text', format, statedIn: 'in before or in the text', evidence: 'time_evidence', evidenceIn: 'in before and the text', precision: '',
-    inputs: `${cal.day ? 'clock gives now as a label with the day number ("D2 16:25": D3 is the next day). ' : ''}before, when given, is the text that came just before this one and that it answers; now is the time before BOTH, so time that passes in before (a wait, a trip, a skip it states) is not in now yet: an explicit time, duration or skip in before counts exactly as one in the text, and the text ends after it. flashback=true if the text is framed as a flashback.`,
+    inputs: `${cal.day ? 'clock gives now as a label with the day number ("D2 16:25": D3 is the next day). ' : ''}${cal.week?.length || cal.origin ? DAYS_AHEAD_WORDS : ''}before, when given, is the text that came just before this one and that it answers; now is the time before BOTH, so time that passes in before (a wait, a trip, a skip it states) is not in now yet: an explicit time, duration or skip in before counts exactly as one in the text, and the text ends after it. flashback=true if the text is framed as a flashback.`,
   };
 }
 

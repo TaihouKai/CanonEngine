@@ -40,7 +40,9 @@ export interface CanonPack {
   $schema?: string;
   schema_version: '3.0.0';
   pack_id: Id; pack_version: string; title: string; language: string; description: string;
-  calendar: { system: 'relative_day'; origin_label: string; day_length_minutes: 1440; time_zone_label: string; notes: string; main_frame_name?: string };
+  /** week: the names of the days of this world's week, day 0's first ("Day 0 is a Monday" as data: a game then
+   *  knows which day a named one is). Left out, a game knows days of the week only from the date given to day 0. */
+  calendar: { system: 'relative_day'; origin_label: string; day_length_minutes: 1440; time_zone_label: string; notes: string; main_frame_name?: string; week?: string[] };
   /** Time frames (optional): places that keep their own local time. */
   frames?: PackFrame[];
   coverage: { start: PackTime; end: PackTime; notes: string };

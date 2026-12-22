@@ -3,7 +3,7 @@
 // of its term); the program keeps its own clock and its own things (whether the gate stands open, who has the key),
 // and the engine keeps the story true, has the world answer what the player writes, and settles what time crosses.
 //
-// It uses the public interface only (the one built file) and walks eight paths:
+// It uses the public interface only (the one built file) and walks nine paths:
 //   1. a day and a half with nobody writing: the original story runs its course, and no model is asked anything;
 //   2. the player talks the watchman into opening the gate: the reply would open it, the program rules that the key
 //      breaks, the reply is written again; the program's receipt of the failure, sent twice, counts once;
@@ -14,7 +14,10 @@
 //   7. an ordinary afternoon (days.mjs): where everyone is, asked by place and by person, with no model; the day of a
 //      far trip under this seed; an afternoon the story cuts short; a meeting agreed and called off;
 //   8. the program tells the scene with the player's message; the reply brings in someone who is elsewhere, the
-//      program says no by looking up where she is, and the reply is written again.
+//      program says no by looking up where she is, and the reply is written again;
+//   9. what people agree to: a meeting agreed in a reply is kept by the game; moved by agreement; a change the
+//      program's house rule refuses; the one who agreed cannot get there (the program's receipt, counted once);
+//      someone a fixed event needs cannot agree to be elsewhere; and a meeting the player character misses.
 //
 // Run:  node examples/runtime-host/host.mjs        (what it prints with the written answers: expected.txt)
 // By default the model is a table of written answers (answers.mjs: no network, no cost, the same every run). To play
@@ -52,6 +55,8 @@ const options = {
       keyWhole = false;                                                  // this program's rule: the worn key does not survive a night opening
       return { ok: false, why: 'the old key breaks in the lock as he turns it, and the gate stays shut' };
     }
+    // what someone undertakes for a later time: this program's house rule has boarders in from seven
+    if ('arrange' in ask && ask.arrange.comes % 1440 >= 19 * 60) return { ok: false, why: 'boarders are in the boarding house from seven, when the roll is called' };
     return { ok: true };
   }),
   onSave: (saved) => { disk = saved; },
@@ -172,5 +177,56 @@ scenePlace = sora.place;
 const talk = await game.say({ id: 'ask-sora', text: 'I ask Sora whether she has seen Rei this afternoon.', scene: { place: scenePlace, with: ['sora'] } });
 say(`\n8. Monday 16:30, ${name(scenePlace)}; with Yui: Sora (${about(sora)}).\n   The world answers: ${talk.reply}`);
 say(`   Left for the program to carry out: ${talk.asks.length} things.`);
+
+// ---- 9. what people agree to ---------------------------------------------------------------------------------------------
+// When someone agrees in a reply to do something at a later time, the game keeps it: nothing is set up for it. It is
+// a consequence of the ledger, so that person's day follows it, time stops for it, and the program can rule on it.
+const me2 = game.players()[0];
+const when = (tick) => query.time(game.world(), tick).label;
+const soraAt = (tick) => { const w = game.whereabouts({ who: 'sora', at: tick }); return `${about(w)} (${w.place})`; };
+const told = (list) => list.map((x) => `${x.what}, ${when(x.comes)} to ${clock(x.lapses)} (${x.status})`).join('; ') || 'nothing';
+const standing = () => query.consequences(game.world(), { by: 'sora' }).filter((c) => c.kind === 'consequence');
+const stands = () => standing().map((c) => `${c.what}, ${when(c.comes)}`).join('; ') || 'nothing';
+const waited = () => query.recall(game.world(), { about: ['sora'], viewer: 'sora' }).filter((e) => /waited/.test(e.title));
+const withSora = { place: scenePlace, with: ['sora'] };
+let said = await game.say({ id: 'meet', text: 'I ask Sora to meet me in the assembly hall tomorrow at five: there is something I want to show her.', scene: withSora });
+say(`\n9. Yui asks Sora to meet her in the hall tomorrow at five.\n   The world answers: ${said.reply}`);
+say(`   Kept by the game: ${told(said.arranged)}. Tuesday 17:10, Sora: ${soraAt(t(1, 17, 10))}.`);
+// moved by agreement: the same arrangement at its new time, and only that part of her day changes
+said = await game.say({ id: 'six', text: 'I ask Sora whether six would do instead.', scene: withSora });
+say(`   Yui asks for six instead. The world answers: ${said.reply}`);
+say(`   Kept: ${told(said.arranged)}. Tuesday 17:10, Sora: ${soraAt(t(1, 17, 10))}; 18:10: ${soraAt(t(1, 18, 10))}.`);
+// the program rules on what someone undertakes: its house rule has boarders in from seven (rule, above)
+said = await game.say({ id: 'nine', text: 'I ask Sora to make it nine in the evening instead.', scene: withSora });
+say(`   Yui asks for nine in the evening; the program's house rule has boarders in from seven. The world answers: ${said.reply}`);
+say(`   Kept: ${told(said.arranged)}. What stands: ${stands()}.`);
+// Tuesday. The program's map has the corridor to the hall roped off: Sora cannot get there. It says what happened and
+// settles the arrangement in one receipt, which counts once however often it is sent.
+await game.advance({ id: 'tue-1750', to: t(1, 17, 50) });
+const due = standing()[0];
+if (due) {
+  const blocked = { id: 'sora-blocked', entries: [
+    { type: 'event', id: 'sora-blocked', title: 'Sora could not reach the assembly hall: the corridor was roped off', actors: ['sora'], affected: [me2], places: ['school'], knownTo: ['sora'] },
+    { type: 'consequence', id: due.id, over: true },
+  ] };
+  const first = await game.establish(blocked), again = await game.establish(blocked);
+  await game.advance({ id: 'tue-1910', to: t(1, 19, 10) });
+  say(`   Tuesday 17:50: on the program's map the corridor is roped off, and Sora cannot get to the hall. Its receipt, sent twice: taken ${first.taken}, then ${again.taken}.`);
+  say(`   On to ${when(query.now(game.world()))}. What stands: ${stands()}. Anyone who waited in vain: ${waited().length}.`);
+}
+// that evening, in the boarding house
+said = await game.say({ id: 'thursday', text: 'I tell Sora I am sorry about the corridor, and ask her to meet me in the hall on Thursday at five instead.', scene: { place: 'dorm', with: ['sora'] } });
+say(`   The world answers: ${said.reply}\n   Kept: ${told(said.arranged)}.`);
+// near a fixed event of the story: the Lantern Night has Rei on Friday at six, whatever anyone arranges
+said = await game.say({ id: 'friday', text: 'I ask Rei to come down to the town with me on Friday at six.', scene: { place: 'dorm', with: ['rei'] } });
+say(`   Yui asks Rei to come down to the town on Friday at six. The world answers: ${said.reply}\n   Kept: ${told(said.arranged)}.`);
+// Thursday: time stops when the meeting comes; the player character does not go
+moved = await game.advance({ id: 'thu-1830', to: t(3, 18, 30) });
+say(`   The program asks for Thursday 18:30. Time stops at ${when(query.now(game.world()))}: ${moved.stopped?.why === 'coming' ? moved.stopped.what : 'nothing'}.`);
+moved = await game.advance({ id: 'thu-1830-on', to: t(3, 18, 30) });
+say(`   Yui does not go. On to ${when(query.now(game.world()))}. Written down by the game: ${waited().map((e) => `${e.title}. ${e.account}`).join(' ') || 'nothing'}`);
+await game.advance({ id: 'fri-0730', to: t(4, 7, 30) });
+said = await game.say({ id: 'morning', text: 'I say good morning to Sora.', scene: { place: 'dorm', with: ['sora'] } });
+say(`   ${when(query.now(game.world()))}. The world answers: ${said.reply}`);
 
 if (!real) say(`\nAsked of the model in all: ${written.asked.filter((a) => a === 'story').length} replies, ${written.asked.filter((a) => a !== 'story').length} questions.`);
