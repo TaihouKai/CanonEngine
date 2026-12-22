@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.86.2 — 2026-12-23
+
+Interface 0.19.2. A correction in the engine's runtime, found by an outside review of 1.86.1 with a reproduction on the example pack. The kernel is unchanged.
+
+- **An event of the original story has its people until its time is over, whether or not it is settled.** An event with a single time is settled when that time comes, and its people are at it after that (to the end of that part of their day, or a scene long). Asked at 18:10 about 18:20, `game.held` no longer gave the ceremony that began at six, while `whereabouts` and `present` still had Rei in the hall; a reply could have her agree to be elsewhere for that time. Reference: <https://taihoukai.github.io/CanonEngine/api/#game-held>.
+  - Where it came from: 1.86.1 made one function of two, and took the rule "only events still to come" from the one a game without days used. In a game with days that was new in 1.86.1. In a game without days, the extension and Play included, it had been so since 1.83.0 for the scene after a fixed event with a single time.
+  - Whether someone knows of an event: once it has begun (its time has come, or it took place) they are in it and know, whatever they knew beforehand, and no model is asked about one that has begun. Before, an event that comes without warning counted as unknown to them while they were in it.
+  - Who did not come to a meeting is also told by a fixed event that is under way and not settled yet (one with a window): it was written down that they had waited.
+- What a program's question and a reply are held to stays the fixed events; an event that is not fixed still counts only once it took place, as before.
+
 ## 1.86.1 — 2026-12-23
 
 Interface 0.19.1. A correction in the engine (runtime and kernel), found by an outside review of 1.80 to 1.86 with a reproduction on the example pack. Nothing changes in the extension or Play: they tell no days.

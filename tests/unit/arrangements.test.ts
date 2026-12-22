@@ -796,4 +796,67 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     expect(w.occurrences().filter((o) => o.occurrenceId.startsWith('missed:'))).toEqual([]);
     expect(w.engine.arrangementsView()!.items).toEqual([]);
   });
+
+  // ---- that an event is settled and that it has its people are two things (1.86.2): one with a single time is
+  // settled at that time, and has them after it until its time is over ----
+  const SIX = tick(4, 18, 0);
+  /** on to a time, through whatever stops on the way */
+  const onTo = async (x: Awaited<ReturnType<typeof begun>>, to: number) => { for (let i = 0; i < 6; i++) { const a = await x.g.advance({ id: `on-${to}-${i}`, to }); if (a.now >= to) return a; } throw new Error('did not get there'); };
+  const lanternOf = <T extends { id: string }>(hs: T[]) => hs.filter((h) => h.id === 'event:lantern-night');
+
+  it('AN7k a fixed event that has taken place still has its people until its time is over: asked by a program or agreed in a reply she cannot be elsewhere, nobody is asked whether she knew, and a save keeps it so', async () => {
+    for (const days of [true, false]) {
+      // (with days the night has her to the end of the afternoon, 19:00; with none, a scene long)
+      const x = await begun(days ? {} : { days: undefined }, tick(4, 17, 0));
+      const me = x.g.players()[0];
+      const moved = await onTo(x, SIX + 10);
+      expect(moved.settled).toMatchObject([{ event: 'lantern-night', disposition: 'occurred' }]);
+      const end = days ? tick(4, 19, 0) : SIX + x.g.world()!.world.calendar.scene;
+      const check = async (g: typeof x.g) => {
+        expect(lanternOf(await g.held({ who: 'rei', from: SIX + 20, to: SIX + 30 }))).toMatchObject([{ firm: true, known: true, from: SIX, to: end, place: 'hall' }]);
+        expect(lanternOf(await g.held({ who: 'rei', from: end, to: end + 10 }))).toEqual([]);
+        if (days) expect(g.whereabouts({ who: 'rei', at: SIX + 20 })).toMatchObject({ by: 'commitment', place: 'hall', to: end });
+      };
+      await check(x.g);
+      // in a reply: she does not agree to be in the house at twenty past six
+      x.model.draft('[rei-yes] Rei nods. "Twenty past six in the house. I will come."', '[rei-no] Rei shakes her head. "Not while the lanterns are being lit."');
+      x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-yes]'), { arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['rei'], with: [me], what: 'Rei meets Yui in the boarding house', place: 'dorm', at: T(SIX + 20), until: T(SIX + 40), quote: 'Twenty past six in the house. I will come.' }], present: ['rei'] });
+      x.model.on('evaluate', (i) => String(i.candidate).includes('[rei-no]'), { arrangements: [], present: ['rei'] });
+      const turn = await x.g.say({ id: 'm1', text: 'I ask Rei to meet me in the house at twenty past six.', scene: { place: 'hall', with: ['rei'] } });
+      expect(turn.reply).toContain('[rei-no]');
+      expect(turn.arranged).toEqual([]);
+      expect(drafts(x)[1]).toContain(`and cannot: from D4 18:00 to ${days ? 'D4 19:00' : 'D4 21:00'} Rei Kanzaki is at \\"The Lantern Night\\", which takes place whatever is arranged. Rei Kanzaki knows it`);
+      // the pack here does not say who knows of it beforehand: for one that has begun nobody is asked
+      expect(x.model.calls.filter((c) => c.task === 'foreknow')).toHaveLength(0);
+      const y = game(days ? {} : { days: undefined });
+      await y.g.resume(PACK, x.saves.at(-1)!);
+      await check(y.g);
+      expect(y.model.calls.filter((c) => c.task === 'foreknow')).toHaveLength(0);
+    }
+  });
+
+  it('AN7l an event under way that is not settled yet has its people too: who it comes on without warning knows of it once it has begun, and who did not come to a meeting is told by it', async () => {
+    // the night as something that runs from 18:00 to 19:30 and comes on Rei without warning
+    const pack = (() => { const p = JSON.parse(PACK); const ev = p.events.find((e: any) => e.id === 'lantern-night');
+      ev.when = { ...ev.when, precision: 'range', latest: { day: 4, minute: 19 * 60 + 30 } }; for (const c of ev.cast) c.foreknown = 'none'; return JSON.stringify(p); })();
+    for (const days of [true, false]) {
+      const x = game(days ? {} : { days: undefined });
+      await x.g.start(pack, { at: tick(4, 17, 0), players: [ME], seed: 'seed-1' });
+      const me = x.g.players()[0];
+      // before it begins she does not know: it has her, and she would agree in good faith
+      expect(lanternOf(await x.g.held({ who: 'rei', from: SIX + 20, to: SIX + 30 }))).toMatchObject([{ firm: true, known: false, from: SIX, to: tick(4, 19, 30) }]);
+      await x.g.establish({ id: 'e1', entries: [{ type: 'consequence', id: 'meet-rei', what: 'Rei meets Yui in the boarding house', by: ['rei'], to: [me, 'dorm'], comes: SIX + 10, lapses: SIX + 40 }] });
+      // under way, not settled: she is in it and knows
+      const at = await onTo(x, SIX + 15);
+      expect(at.settled).toEqual([]);
+      expect(lanternOf(await x.g.held({ who: 'rei', from: SIX + 20, to: SIX + 30 }))).toMatchObject([{ firm: true, known: true }]);
+      // the meeting's time runs out while the night is still under way: it is the night that had her
+      expect((await onTo(x, SIX + 45)).settled).toEqual([]);
+      const missed = [...x.g.world()!._state.occurrences.values()].filter((o: any) => String(o.occurrenceId).startsWith('missed:')) as any[];
+      expect(missed).toHaveLength(1);
+      expect(missed[0].title).toBe('Rei Kanzaki did not come: Rei meets Yui in the boarding house');
+      expect(missed[0].account).toContain('It did not take place. Rei Kanzaki did not come: at that time Rei Kanzaki was at "The Lantern Night".');
+      expect(x.model.calls.filter((c) => c.task === 'foreknow')).toHaveLength(0);
+    }
+  });
 });

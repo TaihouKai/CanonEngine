@@ -32,7 +32,9 @@ function castEvents(pack: LoadedPack, who: Id): Id[] {
 function castPeople(pack: LoadedPack): Id[] { castEvents(pack, ''); return [...castOf.get(pack)!.keys()]; }
 
 /** Something the original story has someone at. event: the pack event; occurred: it took place in this game (else
- *  it is still to come). firm (a Commitment's): a fixed event, which takes place whatever is arranged. */
+ *  it is still to come). firm (a Commitment's): a fixed event, which takes place whatever is arranged.
+ *  Whether an event is settled and whether it has someone are two things: one with a single time is settled at that
+ *  time and has its people after it, until `to`. Nothing here stops having someone because it took place. */
 export interface StoryHold extends Commitment { event: Id; occurred: boolean }
 
 /** What the original story has someone at: each event they are in the cast of whose time is known to within a day
@@ -60,17 +62,17 @@ export function storyHas(index: GameIndex, who: Id, endOf?: (at: number) => numb
 }
 const within = (h: Commitment, from: number, to: number) => h.from < to && from < h.to;
 
-/** What cannot be otherwise that has someone within a time: the fixed events of the original story still to come
- *  with them in its cast, as far as they overlap it. */
+/** What cannot be otherwise that has someone within a time: the fixed events of the original story with them in
+ *  its cast, as far as they overlap it — still to come, under way, or settled with its time not over yet. What
+ *  someone would not agree to be elsewhere for. */
 export function fixedHold(index: GameIndex, who: Id, from: number, to: number, endOf?: (at: number) => number | undefined): StoryHold[] {
-  return storyHas(index, who, endOf).filter((h) => h.firm && !h.occurred && within(h, from, to));
+  return storyHas(index, who, endOf).filter((h) => h.firm && within(h, from, to));
 }
 
-/** What had someone within a time that is past: an event of the original story that took place in this game with
- *  them in its cast. */
-export function wasAt(index: GameIndex, who: Id, from: number, to: number, endOf?: (at: number) => number | undefined): { id: Id; what: string; from: number; to: number } | null {
-  const h = storyHas(index, who, endOf).find((x) => x.occurred && within(x, from, to));
-  return h ? { id: h.event, what: h.what, from: h.from, to: h.to } : null;
+/** What the original story has or had someone at within a time, as a fact of this game: a fixed event (it takes
+ *  place whatever is arranged), and any other event once it took place. Why someone did not come. */
+export function storyAt(index: GameIndex, who: Id, from: number, to: number, endOf?: (at: number) => number | undefined): StoryHold | null {
+  return storyHas(index, who, endOf).find((h) => (h.firm || h.occurred) && within(h, from, to)) ?? null;
 }
 
 /** The days of a game: asked by person or by place, with what was looked at kept. */
