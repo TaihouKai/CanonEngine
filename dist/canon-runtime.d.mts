@@ -369,7 +369,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.19.5";
+export declare const API_VERSION = "0.20.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -543,7 +543,9 @@ export type Entry = {
  *  reeve: by the witness, informs the reeve); write their `learn` entries when it has happened. id: default "c<position>"; an entry with the id of an earlier one changes that one. over (with the
  *  id): it is settled — it happened (write the event down, with what it came of among its causes), or it was
  *  averted. met: its people have come together for it (an arrangement being kept: it stands until it lapses or
- *  is over, and is no longer something anyone failed to come to). */
+ *  is over, and is no longer something anyone failed to come to). came: who of its people has been where it is
+ *  for within its time, as far as that was shown — what it is settled by when its time runs out without their
+ *  having come together (nobody is taken to have stayed away for not being named). */
  | {
 	type: "consequence";
 	at: Time;
@@ -557,6 +559,7 @@ export type Entry = {
 	lapses?: number;
 	hostile?: boolean;
 	met?: boolean;
+	came?: Id[];
 	over?: boolean;
 }
 /** A grudge: the consequence in which one person holds something against one other and means to act on it (the
@@ -705,7 +708,8 @@ export interface ConsequenceView {
 	comes: number;
 	lapses?: number;
 	hostile: boolean; /** Its people have come together for it. */
-	met?: boolean;
+	met?: boolean; /** Who of them has been shown where it is for within its time. */
+	came?: Id[];
 	unaware: Id[];
 }
 export interface KnowledgeView {
@@ -2019,6 +2023,7 @@ interface Arrangement {
 	comes: number;
 	lapses?: number;
 	met?: boolean;
+	came?: Id[];
 }
 /** What a reply did to the arrangements: made or moved (as it now stands), or called off; quote: the words for it. */
 export interface Arranged extends Arrangement {

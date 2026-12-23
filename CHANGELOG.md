@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.87.0 — 2026-12-23
+
+Interface 0.20.0. Who came to an arrangement, and what is written down when its time runs out. From a proposal by the agent building a game on the runtime, with a probe on the example pack; the first part of it (the rest is in TODO.md, with what was decided against and why).
+
+- **A player character who was there is no longer said not to have come.** The player character alone in the hall at five, the arrangement's time running out: the game wrote "Sora kept to it at the assembly hall until 17:30; Yui did not come, and sent no word". Coming is each person's own and meeting is theirs together; only the second was kept.
+- **`came` on a consequence** (kernel; <https://taihoukai.github.io/CanonEngine/api/#entry-consequence>): who of its people has been where it is for within its time, as far as that was shown. Evidence, not a verdict: someone not named was not shown there. `query.consequences` gives it.
+- **A reply shows who came:** its scene at the arrangement's place (that place or within it; a place that is known) within its time has the people of that scene there, the player character alone too. A program with a map of its own says it with `came`, no word spoken.
+- **Settled by what was shown, the same whoever it is of** (<https://taihoukai.github.io/CanonEngine/api/#game-arranged>): the player character shown there and the other not — "Yui was at the assembly hall for it within its time; Sora was not found there, and no word had come" (not that Sora stayed away, nor why, nor that anyone waited the time out); both shown and never together — "they did not meet"; what the player character undertook themselves, there for it and the one it was for not found — no broken word. The event keeps its id, `missed:<id>:<comes>`, is written once, and is known to its people as before.
+- **Unchanged, and a default:** with nothing shown of anyone, the people of the world are taken to have kept their word and the player character not to have come. A game that tells nothing of where anyone is (a chat) depends on that; a program that knows better says who came.
+- Example: `examples/runtime-host/host.mjs`, path 12.
+
 ## 1.86.5 — 2026-12-23
 
 Interface 0.19.5. A correction in the engine's runtime, in the text turn, reported from a game built on the runtime with a reproduction on the example pack. It was so since 1.83.0. The kernel is unchanged.

@@ -28,8 +28,8 @@ export interface ArrangementsEvalOut {
 
 /** An arrangement that stands: a consequence of the ledger someone is to do (not a grudge), in force. by: who
  *  undertook it; to: whom it is with, and its place; place: that place (null: none said); from comes until lapses;
- *  met: its people have come together for it. */
-export interface Arrangement { id: string; what: string; by: Id[]; to: Id[]; place: Id | null; comes: number; lapses?: number; met?: boolean }
+ *  met: its people have come together for it; came: who of them has been shown at its place within its time. */
+export interface Arrangement { id: string; what: string; by: Id[]; to: Id[]; place: Id | null; comes: number; lapses?: number; met?: boolean; came?: Id[] }
 /** Something proposed for a later time that the one asked has not answered yet (they asked back, hesitated, spoke of
  *  something else): kept from reply to reply while they are still with the player character and its time has not
  *  passed, so that a yes two messages later, which does not repeat the time and the place, finds them. */
@@ -42,7 +42,7 @@ const placeOf = (index: GameIndex, ids: readonly Id[]): Id | null => ids.find((i
 /** The arrangements in force at a time (default: now), the soonest first. */
 export function arrangementsNow(index: GameIndex, tick: number = index.state.clock.lo): Arrangement[] {
   return comingAt(index.state, tick).filter((c) => c.kind !== 'grudge' && c.by.length > 0)
-    .map((c) => ({ id: c.id, what: c.what, by: c.by, to: c.to, place: placeOf(index, c.to), comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), ...(c.met ? { met: true } : {}) }))
+    .map((c) => ({ id: c.id, what: c.what, by: c.by, to: c.to, place: placeOf(index, c.to), comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), ...(c.met ? { met: true } : {}), ...(c.came?.length ? { came: c.came } : {}) }))
     .sort((a, b) => a.comes - b.comes || (a.id < b.id ? -1 : 1));
 }
 
@@ -159,7 +159,7 @@ const record = (st: StoryTime, summary: string, change: NonNullable<RecordDraft[
   recordId: newId('rec'), kind: 'consequence', storyTime: st, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [],
   visibility: { mode: 'public', knower_ids: [] }, summary: summary.slice(0, 300), evidenceKind: 'direct', consequences: [change], ...extra,
 });
-const asChange = (a: Arrangement) => ({ id: a.id, what: a.what, by: a.by, to: a.to, comes: a.comes, ...(a.lapses !== undefined ? { lapses: a.lapses } : {}) });
+const asChange = (a: Arrangement) => ({ id: a.id, what: a.what, by: a.by, to: a.to, comes: a.comes, ...(a.lapses !== undefined ? { lapses: a.lapses } : {}), ...(a.came?.length ? { came: a.came } : {}) });
 
 /** What had someone within a time that is past (an event of the original story that took place with them in it). */
 export type Away = (who: Id, from: number, to: number) => { what: string } | null;
@@ -171,7 +171,7 @@ export type Away = (who: Id, from: number, to: number) => { what: string } | nul
  *  One a player character undertook themselves: they did not come to those it was for (not counting one who was
  *  dead by then, or whom the original story had elsewhere: nobody was let down there).
  *  Decided by code: no reply has to tell it. `index`: the world with what happened in that time already in it. */
-export function missedRecords(index: GameIndex, from: number, to: number, when: (tick: number) => string, skip: ReadonlySet<string> = new Set(), away?: Away): RecordDraft[] {
+export function missedRecords(index: GameIndex, from: number, to: number, when: (tick: number) => string, skip: ReadonlySet<string> = new Set(), away?: Away, cameNow?: ReadonlyMap<string, Id[]>): RecordDraft[] {
   const players = new Set(index.playerIds), name = (id: Id) => index.entityName(id);
   const dead = (id: Id, tick: number) => { const f = factAt(index.state, id, 'alive', { tick }); return f.known && f.value === false; };
   const out: RecordDraft[] = [];
@@ -187,6 +187,10 @@ export function missedRecords(index: GameIndex, from: number, to: number, when: 
     const doers = a.by.filter((p) => !players.has(p));
     let people: Id[], title: string, occ: Omit<Occurrence, 'visibility'>;
     const rest = { locations: a.place ? [a.place] : [], time: st, outcome: [], causes: [], refPhrases: [], origin: 'offscreen' as const };
+    // what was shown of who came (a scene at its place within its time, or the program's word): a player character
+    // shown there did come, whatever became of the meeting
+    const came = new Set(cameNow?.get(a.id) || a.came || []), there = a.place ? `at ${name(a.place)}` : 'there', shown = absent.every((x) => came.has(x));
+    const both = (others: Id[]) => `${absent.map(name).join(', ')} and ${others.map(name).join(', ')} were each ${there} for it within its time, and not at the same moment: they did not meet.`;
     if (!doers.length) {
       const lapses = a.lapses;
       // (as with one they waited for: it is told as what happened to the people of the world, who were there for it)
@@ -194,12 +198,26 @@ export function missedRecords(index: GameIndex, from: number, to: number, when: 
       if (!let_down.length) continue;
       const them = absent.map(name).join(', '), those = let_down.map(name).join(', ');
       people = uniq([...absent, ...let_down]);
+      if (shown) {
+        // they came for it and did not find whom it was for: nobody was let down by them
+        const unseen = let_down.filter((x) => !came.has(x));
+        title = `${them} came for it and did not find ${(unseen.length ? unseen : let_down).map(name).join(', ')}: ${a.what}`;
+        occ = { occurrenceId: id, title, account: `${them} had undertaken, for ${those}: ${a.what} (${when(a.comes)}). ${unseen.length ? `${them} was ${there} for it within its time; ${unseen.map(name).join(', ')} was not found there.` : both(let_down)}`, actors: absent, affected: let_down, ...rest };
+      } else {
       title = `${them} did not keep to it: ${a.what}`;
       occ = { occurrenceId: id, title, account: `${them} had undertaken, for ${those}: ${a.what} (${when(a.comes)}). Until ${when(lapses)} ${them} did not come to ${those}, and sent no word.`, actors: let_down, affected: absent, ...rest };
+      }
     } else {
       people = uniq([...a.by, ...a.to.filter((x) => x !== a.place)]);
       const taken = doers.map((p) => ({ p, at: away?.(p, a.comes, a.lapses!) ?? null })).filter((x) => x.at), kept = doers.filter((p) => !taken.some((x) => x.p === p));
       const why = taken.map((x) => `${name(x.p)} did not come: at that time ${name(x.p)} was at "${x.at!.what}".`).join(' ');
+      // a player character shown there, and of those who undertook it (whom nothing else had) not all: it is they who
+      // were not found. No more is said than was shown: not that anyone waited the time out, nor why they were not there
+      const unseen = kept.filter((p) => !came.has(p));
+      if (shown && kept.length) {
+        title = unseen.length ? `${absent.map(name).join(', ')} came; ${unseen.map(name).join(', ')} was not there: ${a.what}` : `They did not meet: ${a.what}`;
+        occ = { occurrenceId: id, title, account: `It was arranged: ${a.what} (${when(a.comes)}). ${unseen.length ? `${absent.map(name).join(', ')} was ${there} for it within its time; ${unseen.map(name).join(', ')} was not found there, and no word had come.` : both(kept)}${why ? ` ${why}` : ''}`, actors: absent, affected: kept, ...rest };
+      } else {
       title = kept.length ? `${kept.map(name).join(', ')} waited; ${absent.map(name).join(', ')} did not come` : `${doers.map(name).join(', ')} did not come: ${a.what}`;
       occ = {
         occurrenceId: id, title, account: kept.length
@@ -207,6 +225,7 @@ export function missedRecords(index: GameIndex, from: number, to: number, when: 
           : `It was arranged: ${a.what} (${when(a.comes)}). It did not take place. ${why} ${doers.map(name).join(', ')} sent no word beforehand.`,
         actors: kept.length ? kept : doers, affected: absent, ...rest,
       };
+      }
     }
     const visibility = { mode: 'restricted' as const, knower_ids: people };
     out.push({ recordId: newId('rec'), kind: 'world_event', storyTime: st, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [id], occurrences: [{ ...occ, visibility }], visibility, summary: title.slice(0, 300), evidenceKind: 'direct' });
@@ -365,7 +384,19 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     met.add(s.id);
     records.push(record(a.sceneEnd, `Took place: ${s.what}`, { ...asChange(s), met: true, source: 'play' }));
   }
+  // ---- who came: a scene at an arrangement's place within its time shows its people in that scene there, whether or
+  // not the others are (the player character alone in the hall at five did come). Only a place that is known and is
+  // its place or within it shows that; an arrangement with no place has nowhere to be shown at alone ----
+  const came = new Map<string, Id[]>();
+  for (const s of standing.values()) {
+    if (s.met || met.has(s.id) || gone.has(s.id) || taken.has(s.id) || !s.place || s.comes > a.sceneEnd.hi || (s.lapses !== undefined && s.lapses <= (a.at?.told ? from : a.sceneEnd.lo))) continue;   // (a place the program told is where the reply began)
+    if (!a.at?.places.some((l) => a.index.isAt(l, s.place!))) continue;
+    const its = uniq([...s.by, ...s.to]).filter((p) => p !== s.place && (players.has(p) || here.has(p))), now = uniq([...(s.came || []), ...its]);
+    if (now.length === (s.came || []).length) continue;
+    came.set(s.id, now);
+    records.push(record(a.sceneEnd, `Came for it: ${s.what}`, { ...asChange(s), came: now, source: 'play' }));
+  }
   // ---- and one whose time ran out in this reply without that ----
-  records.push(...missedRecords(a.index, from, now, a.when, new Set([...met, ...gone, ...taken, ...untold]), a.away));
+  records.push(...missedRecords(a.index, from, now, a.when, new Set([...met, ...gone, ...taken, ...untold]), a.away, came));
   return { records, violations, warnings, arranged, proposed: [...proposed.values()] };
 }

@@ -9,6 +9,7 @@ import { ROOT } from './helpers';
 import { ScriptedModel, at, makeEngine, tick } from './fake';
 import { demoRaw } from './helpers';
 import { createGame, type Arranged, type DayOf, type DrawOption, type GameOptions, type Stretch } from '../../src/core/runtime/api';
+import { query } from '../../src/core/kernel/kernel';
 
 /** the example's pack as it ships: its casts say who knows of an event beforehand */
 const SHIPPED = readFileSync(join(ROOT, 'examples/runtime-host/linden-hall.canon.json'), 'utf8');
@@ -1091,5 +1092,94 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     expect(x.met()).toBe(true);
     await x.g.advance({ id: 't1', to: tick(2, 18, 0) });
     expect(x.missed()).toEqual([]);
+  });
+
+  // ---- who came (1.87.0): an arrangement whose time runs out is settled by what was shown, the same whoever it is ----
+  const settled = (x: Awaited<ReturnType<typeof due>>) => { const k = x.missed(); return k.length ? x.g.world()!._state.occurrences.get(k[0])! : null; };
+  const cameOf = (x: Awaited<ReturnType<typeof due>>) => x.g.world()!._state.consequences.filter((c) => c.id === 'meet').at(-1)?.came || [];
+  /** the program's own word of who was there (its map): the arrangement as it stands, with `came` */
+  const reports = (x: Awaited<ReturnType<typeof due>>, id: string, came: string[]) => {
+    const a = x.g.world()!._state.consequences.filter((c) => c.id === 'meet').at(-1)!;
+    return x.g.establish({ id, entries: [{ type: 'consequence', id: a.id, what: a.what, by: a.by, to: a.to, comes: a.comes, lapses: a.lapses, came }] });
+  };
+
+  it('AN13 the player character alone at its place in its time did come: what is written down says who was shown there and who was not found, and not that anyone stayed away or waited the time out', async () => {
+    for (const days of [true, false]) {
+      const x = await due('hall', days ? {} : { days: undefined });
+      x.model.draft('[alone] The hall is empty. The clock ticks.');
+      x.model.on('evaluate', (i) => String(i.candidate).includes('[alone]'), { present: [] });
+      await x.g.say({ id: 'm1', text: 'I am here in the hall.', scene: { place: 'hall', with: [] } });
+      expect(cameOf(x)).toEqual([x.me]);
+      expect(x.met()).toBe(false);
+      await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
+      const e = settled(x)!;
+      expect(e.title).toBe('Yui Hara came; Sora Minami was not there: Sora meets Yui');
+      expect(e.account).toBe('It was arranged: Sora meets Yui (D2 17:00). Yui Hara was at the assembly hall for it within its time; Sora Minami was not found there, and no word had come.');
+      expect(e).toMatchObject({ actors: [x.me], affected: ['sora'] });
+      // once, however often time is moved over it, and the same after a save
+      await x.g.advance({ id: 't2', to: tick(2, 18, 0) });
+      expect(x.missed()).toHaveLength(1);
+      const y = game(days ? {} : { days: undefined });
+      await y.g.resume(PACK, x.saves.at(-1)!);
+      expect([...y.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toEqual(x.missed());
+    }
+    // somewhere else, or only known to be in the school around the hall: that does not show her there
+    for (const at of ['town', 'school']) {
+      const x = await due('hall');
+      x.model.draft('[alone] Nobody is about.');
+      x.model.on('evaluate', (i) => String(i.candidate).includes('[alone]'), { present: [] });
+      await x.g.say({ id: 'm1', text: 'I look around.', scene: { place: at, with: [] } });
+      expect(cameOf(x)).toEqual([]);
+    }
+    // its time runs out within the reply that has her there
+    const x = await due('hall');
+    x.model.draft('[alone] She waits in the empty hall until the light goes.');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[alone]'), { present: [], scene_end: { lo: T(tick(2, 17, 40)), hi: T(tick(2, 17, 40)), precision: 'minute' } });
+    await x.g.say({ id: 'm1', text: 'I wait in the hall.', scene: { place: 'hall', with: [] } });
+    expect(settled(x)!.title).toBe('Yui Hara came; Sora Minami was not there: Sora meets Yui');
+  });
+
+  it('AN13b the same facts are settled the same whoever they are of: the program says who was there (no word is spoken); each alone, both at different moments, nothing shown', async () => {
+    // she was there and the player character was not shown there
+    let x = await due('hall');
+    await reports(x, 'c1', ['sora']);
+    await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
+    expect(settled(x)!.title).toBe('Sora Minami waited; Yui Hara did not come');
+    // the player character was there, by the program's word alone
+    x = await due('hall');
+    await reports(x, 'c1', [x.me]);
+    await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
+    expect(settled(x)!.title).toBe('Yui Hara came; Sora Minami was not there: Sora meets Yui');
+    // both were there, and never together
+    x = await due('hall');
+    await reports(x, 'c1', [x.me]);
+    await reports(x, 'c2', [x.me, 'sora']);
+    await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
+    expect(settled(x)).toMatchObject({ title: 'They did not meet: Sora meets Yui', account: 'It was arranged: Sora meets Yui (D2 17:00). Yui Hara and Sora Minami were each at the assembly hall for it within its time, and not at the same moment: they did not meet.' });
+    // they came together after all: nothing is missed
+    x = await due('hall');
+    await reports(x, 'c1', [x.me]);
+    await x.hello('m1', 'hall');
+    expect(x.met()).toBe(true);
+    await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
+    expect(settled(x)).toBeNull();
+    // what the kernel answers of it
+    x = await due('hall');
+    await reports(x, 'c1', [x.me]);
+    expect(query.consequences(x.g.world()!, {}).find((c) => c.id === 'meet')).toMatchObject({ came: [x.me] });
+    await expect(reports(x, 'c2', ['nobody-here'])).rejects.toMatchObject({ kind: 'invalid_input' });
+  });
+
+  it('AN13c what the player character undertook themselves: there for it, and the one it was for not found — they did not break their word', async () => {
+    const x = await begun({}, tick(2, 16, 45));
+    const me = x.g.players()[0];
+    await x.g.establish({ id: 'e1', entries: [{ type: 'consequence', id: 'meet', what: 'Yui brings Sora the notes', by: [me], to: ['sora', 'hall'], comes: tick(2, 17, 0), lapses: tick(2, 17, 30) }] });
+    await x.g.advance({ id: 't0', to: tick(2, 17, 0) });
+    x.model.draft('[alone] The hall is empty.');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[alone]'), { present: [] });
+    await x.g.say({ id: 'm1', text: 'I bring the notes to the hall.', scene: { place: 'hall', with: [] } });
+    await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
+    const k = [...x.g.world()!._state.occurrences.keys()].filter((i) => i.startsWith('missed:'));
+    expect(x.g.world()!._state.occurrences.get(k[0])).toMatchObject({ title: 'Yui Hara came for it and did not find Sora Minami: Yui brings Sora the notes', actors: [me], affected: ['sora'] });
   });
 });

@@ -290,4 +290,16 @@ say(`   The program has the hall burn down: ${await tried('hall-burns', [{ type:
 say(`   In one receipt, Mr. Tobe dies in the night and locks the gate in the morning: ${await tried('tobe', [{ type: 'facts', note: 'Mr. Tobe dies in his sleep', changes: [{ entity: 'tobe', predicate: 'alive', set: false }] }, { type: 'event', title: 'Mr. Tobe locks the gate', actors: ['tobe'], places: ['gate'] }])}`);
 say(`   Mr. Tobe is alive: ${query.fact(game.world(), 'tobe', 'alive').value !== false}.`);
 
+// ---- 12. who came --------------------------------------------------------------------------------------------------
+// Coming is each person's own; meeting is theirs together. On a map of its own the program says who was at an
+// arrangement's place within its time (`came`: evidence, the whole list each time), and when they stood together
+// (`met`). When the time runs out without the meeting, the game writes down what was shown and no more.
+const noon = { id: 'meet-noon', what: 'Sora meets Yui in the assembly hall at noon', by: ['sora'], to: [meYui, 'hall'], comes: t(4, 12, 0), lapses: t(4, 12, 30) };
+await game.establish({ id: 'noon', entries: [{ type: 'consequence', ...noon }] });
+moved = await game.advance({ id: 'fri-1300', to: t(4, 13, 0) });
+say(`\n12. Sora is to meet Yui in the hall at noon. Time stops at ${when(query.now(game.world()))}: ${moved.stopped?.what ?? 'nothing'}.`);
+await game.establish({ id: 'noon-yui', entries: [{ type: 'consequence', ...noon, came: [meYui] }] });   // Yui walks in, on the program's map; Sora is not there
+moved = await game.advance({ id: 'fri-1300-on', to: t(4, 13, 0) });
+say(`   Yui is in the hall; Sora is not. On to ${when(query.now(game.world()))}. Written down: ${query.event(game.world(), `missed:meet-noon:${noon.comes}`)?.account ?? 'nothing'}`);
+
 if (!real) say(`\nAsked of the model in all: ${written.asked.filter((a) => a === 'story').length} replies, ${written.asked.filter((a) => a !== 'story').length} questions.`);

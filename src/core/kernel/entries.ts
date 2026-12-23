@@ -191,7 +191,7 @@ export function toRecords(entries: readonly Entry[], world: World, basis?: Entry
         if (e.lapses !== undefined && (!Number.isInteger(e.lapses) || e.lapses <= comes)) bad(`${where}: "lapses" is a whole number of ticks after "comes"`);
         coming.add(id);
         push(i, '', { kind: 'consequence', storyTime: st, summary: e.what!.trim(), consequences: [{ id, what: e.what!.trim(), because: earlier(e.because, 'because', where), by: all(e.by, 'by', where), to: all(e.to, 'to', where),
-          informs: all(e.informs, 'informs', where), comes, ...(e.lapses !== undefined ? { lapses: e.lapses } : {}), hostile: !!e.hostile, ...(e.met ? { met: true } : {}) }] });
+          informs: all(e.informs, 'informs', where), comes, ...(e.lapses !== undefined ? { lapses: e.lapses } : {}), hostile: !!e.hostile, ...(e.met ? { met: true } : {}), ...(e.came?.length ? { came: all(e.came, 'came', where) } : {}) }] });
       }
     } else if (e.type === 'relation') {
       if (!Array.isArray(e.people) || e.people.length !== 2 || e.people[0] === e.people[1]) bad(`${where}: "people" is two different entities`);

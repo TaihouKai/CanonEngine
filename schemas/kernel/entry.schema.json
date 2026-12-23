@@ -816,6 +816,12 @@
               },
               "type": "array"
             },
+            "came": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
             "comes": {
               "type": "number"
             },

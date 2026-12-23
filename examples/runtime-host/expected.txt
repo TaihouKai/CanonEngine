@@ -1,4 +1,4 @@
-Canon Engine runtime 0.19.5 — written answers
+Canon Engine runtime 0.20.0 — written answers
 
 1. Monday 08:00. The player character is in the world: Yui Hara.
    Tuesday 20:00. Settled on the way: Sora slips out to the town — occurred.
@@ -76,5 +76,8 @@ Canon Engine runtime 0.19.5 — written answers
    The program has the hall burn down: story_needs: the assembly hall cannot cease to exist now: the fixed event "The Lantern Night" (D4 18:00) is still about it. Nothing was established.
    In one receipt, Mr. Tobe dies in the night and locks the gate in the morning: contradiction: Mr. Tobe is dead at that time (D4 09:00), and an entry has them act or undertake something ("Mr. Tobe locks the gate"). Nothing was established.
    Mr. Tobe is alive: true.
+
+12. Sora is to meet Yui in the hall at noon. Time stops at D4 12:00: Sora meets Yui in the assembly hall at noon.
+   Yui is in the hall; Sora is not. On to D4 13:00. Written down: It was arranged: Sora meets Yui in the assembly hall at noon (D4 12:00). Yui Hara was at the assembly hall for it within its time; Sora Minami was not found there, and no word had come.
 
 Asked of the model in all: 13 replies, 78 questions.
