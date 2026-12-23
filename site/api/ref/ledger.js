@@ -19,7 +19,8 @@ return { now: K.query.now(s), error };` },
     code: `{ entity, predicate, set: value, lasts?: 'lasting' | { ticks: number } | { marker: id } }
 { entity, predicate, clear: true }
 { entity, predicate, add: [ids], lasts? }     // an entity_set: members joining
-{ entity, predicate, drop: [ids] }            // members leaving` },
+{ entity, predicate, drop: [ids], lasts? }    // members leaving
+// add / drop change the set as it is at their time: what held only for a while and is over by then is no part of it` },
 
   { id: 'entry-event', group: 'ledger', name: 'event', sig: "{ type: 'event', at, id?, title, account?, actors?, affected?, places?, changes?, causes?, phrases?, knownTo? }",
     en: `<p>Something happened.</p>`, zh: `<p>发生了一件事。</p>`,

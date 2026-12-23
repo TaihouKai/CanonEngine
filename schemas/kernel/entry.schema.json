@@ -258,6 +258,9 @@
             "entity": {
               "$ref": "#/definitions/Id"
             },
+            "lasts": {
+              "$ref": "#/definitions/Lasts"
+            },
             "predicate": {
               "$ref": "#/definitions/Id"
             }

@@ -673,7 +673,15 @@ function bindingFrom(words, id, quote, source, why2) {
 
 // src/core/kernel/reducer.ts
 function settle(state, marker, s, replace = false) {
-  if (replace || !state.settled.has(marker)) state.settled.set(marker, s);
+  if (!replace && state.settled.has(marker)) return;
+  state.settled.set(marker, s);
+  const facts = state.facts, idle = state.idleChanges;
+  if (!facts || !idle) return;
+  for (const [k, list] of [...facts]) {
+    const upto = list.find((t) => t.untilEvent === marker);
+    if (!upto || ![...list, ...idle.get(k) || []].some((t) => t.change && t.tick >= s.tick)) continue;
+    rework(state, k, null);
+  }
 }
 var factKey = (entity, predicate) => `${entity}|${predicate}`;
 function emptyKernelState(world) {
@@ -753,22 +761,30 @@ function applyDelta(state, d, rec, tick) {
       t.end = state.eventEnds.get(d.until.event);
     }
   }
-  const all = [...state.facts.get(k) || [], ...state.idleChanges.get(k) || [], t].sort((a, b) => a.tick - b.tick || a.seq - b.seq);
+  rework(state, k, t);
+}
+function rework(state, k, first) {
+  const all = [...state.facts.get(k) || [], ...state.idleChanges.get(k) || [], ...first ? [first] : []].sort((a, b) => a.tick - b.tick || a.seq - b.seq);
   const list = [], idle = [];
-  let at = all.indexOf(t), settled = false;
+  const was = new Set(state.idleChanges.get(k) || []), at = first ? all.indexOf(first) : 0;
+  const standing = (x) => {
+    for (let j = list.length - 1; j >= 0; j--) if (!transitionOver(state, list[j], x.tick)) return list[j];
+    return void 0;
+  };
+  const lastsAsLong = (cur, x) => !cur || cur.end === void 0 && !cur.untilEvent || x.end !== void 0 && cur.end !== void 0 && cur.end >= x.end && cur.untilEvent === x.untilEvent;
   for (let i = 0; i < all.length; i++) {
     const x = all[i];
-    if (i > at && !x.change) settled = true;
-    if (x.change && i >= at && !settled) {
-      const cur = list[list.length - 1];
-      const r = applyChange(cur && cur.op === "set" ? cur.value : void 0, { ...x.change, entity_id: d.entity_id, predicate: d.predicate });
-      if (r === "same") {
+    if (x.change && i >= at) {
+      const cur = standing(x);
+      const r = applyChange(cur && cur.op === "set" ? cur.value : void 0, { ...x.change, entity_id: "", predicate: "" });
+      if (r === "same" && lastsAsLong(cur, x)) {
         idle.push(x);
         continue;
       }
-      x.op = r.value === void 0 ? "unset" : "set";
-      x.value = r.value === void 0 ? void 0 : normalizeValue(r.value);
-    } else if (x.change && (state.idleChanges.get(k) || []).includes(x)) {
+      const value = r === "same" ? cur && cur.op === "set" ? cur.value : void 0 : r.value;
+      x.op = value === void 0 ? "unset" : "set";
+      x.value = value === void 0 ? void 0 : normalizeValue(value);
+    } else if (x.change && was.has(x)) {
       idle.push(x);
       continue;
     }
@@ -1997,7 +2013,7 @@ function delta(c, where, world, known) {
   if (!c || typeof c.entity !== "string" || typeof c.predicate !== "string") bad(`${where}: a change names an entity and a predicate`);
   if (!known(c.entity)) bad(`${where}: unknown entity "${c.entity}"`);
   const p = world.predicates.get(c.predicate);
-  if (!p) return "set" in c ? { op: "set", entity_id: c.entity, predicate: c.predicate, value: c.set, until: lasting(c.lasts, world, where) } : "clear" in c ? { op: "unset", entity_id: c.entity, predicate: c.predicate } : "add" in c ? { op: "add", entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) } : "drop" in c ? { op: "remove", entity_id: c.entity, predicate: c.predicate, value: c.drop } : bad(`${where}: a change sets, clears, adds or drops`);
+  if (!p) return "set" in c ? { op: "set", entity_id: c.entity, predicate: c.predicate, value: c.set, until: lasting(c.lasts, world, where) } : "clear" in c ? { op: "unset", entity_id: c.entity, predicate: c.predicate } : "add" in c ? { op: "add", entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) } : "drop" in c ? { op: "remove", entity_id: c.entity, predicate: c.predicate, value: c.drop, until: lasting(c.lasts, world, where) } : bad(`${where}: a change sets, clears, adds or drops`);
   const ids = (v) => Array.isArray(v) && v.every((x) => typeof x === "string" && known(x));
   const fits = (v) => p.value_type === "boolean" ? typeof v === "boolean" : p.value_type === "number" ? typeof v === "number" && Number.isFinite(v) : p.value_type === "string" ? typeof v === "string" && (!p.allowed_values?.length || p.allowed_values.includes(v)) : p.value_type === "entity_ref" ? typeof v === "string" && known(v) : ids(v);
   const want = `${where}: ${c.entity}.${c.predicate} takes ${p.value_type === "entity_ref" ? "the id of an entity" : p.value_type === "entity_set" ? "a list of entity ids" : p.allowed_values?.length ? `one of ${p.allowed_values.join(", ")}` : `a ${p.value_type}`}`;
@@ -2006,7 +2022,7 @@ function delta(c, where, world, known) {
   if ("set" in c) return { op: "set", entity_id: c.entity, predicate: c.predicate, value: c.set, until: lasting(c.lasts, world, where) };
   if ("clear" in c) return { op: "unset", entity_id: c.entity, predicate: c.predicate };
   if ("add" in c) return { op: "add", entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) };
-  if ("drop" in c) return { op: "remove", entity_id: c.entity, predicate: c.predicate, value: c.drop };
+  if ("drop" in c) return { op: "remove", entity_id: c.entity, predicate: c.predicate, value: c.drop, until: lasting(c.lasts, world, where) };
   return bad(`${where}: a change sets, clears, adds or drops`);
 }
 function toRecords(entries, world, basis) {

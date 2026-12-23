@@ -402,6 +402,7 @@ export type Change = {
 	entity: Id;
 	predicate: Id;
 	drop: Id[];
+	lasts?: Lasts;
 };
 /** Who knows of something that happened: everyone, or only those named and the ones who did it. Someone it was done
  *  to knows only when named (a theft is done to its victim, who need not know of it). */

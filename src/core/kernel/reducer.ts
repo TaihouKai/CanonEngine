@@ -51,7 +51,17 @@ export interface Settled { tick: number; seq: number; recordId: string; happened
 
 /** Settle a marker (the one place the table is written). The first settling stands unless `replace`. */
 export function settle<S extends Settled>(state: { settled: Map<Id, S> }, marker: Id, s: S, replace = false): void {
-  if (replace || !state.settled.has(marker)) state.settled.set(marker, s);
+  if (!replace && state.settled.has(marker)) return;
+  state.settled.set(marker, s);
+  // What lasted until this marker is over from its settling on. A set changed after that time stood on it (the
+  // settling can come to be known later than the change): it is worked out again on what holds now.
+  const facts = (state as Partial<KernelState>).facts, idle = (state as Partial<KernelState>).idleChanges;
+  if (!facts || !idle) return;
+  for (const [k, list] of [...facts]) {
+    const upto = list.find((t) => t.untilEvent === marker);
+    if (!upto || ![...list, ...(idle.get(k) || [])].some((t) => t.change && t.tick >= s.tick)) continue;
+    rework(state as unknown as KernelState, k, null);
+  }
 }
 
 /** The state the records give, as the kernel keeps it: nothing here knows of an original story, a player or a chat
@@ -170,22 +180,35 @@ function applyDelta(state: KernelState, d: FactDelta, rec: LedgerRecord, tick: n
     if ('minutes' in d.until) { if (d.predicate !== HOLDER) t.end = tick + Math.max(1, Math.round(d.until.minutes)); }
     else { t.untilEvent = d.until.event; t.end = state.eventEnds.get(d.until.event); }
   }
+  rework(state, k, t);
+}
+
+/** The changes of one fact put in order, with every add/remove from `first` on worked out again (first: a change
+ *  just made, put in at its time; none: all of them — what they stood on has changed, a marker being settled). */
+function rework(state: KernelState, k: string, first: Transition | null): void {
   // ordered by (tick, seq), with the changes that change nothing in their places
-  const all = [...(state.facts.get(k) || []), ...(state.idleChanges.get(k) || []), t].sort((a, b) => a.tick - b.tick || a.seq - b.seq);
-  // add/remove apply to the fact as it stands at their time: this one, and those after it up to the next set/unset
-  // (which stands on nothing before it)
+  const all = [...(state.facts.get(k) || []), ...(state.idleChanges.get(k) || []), ...(first ? [first] : [])].sort((a, b) => a.tick - b.tick || a.seq - b.seq);
+  // add/remove apply to the fact as it stands at their time: to what holds then, among the changes before it — not to
+  // the last change before it, which may have held only for a while and be over (a place avoided for an hour is not
+  // avoided the next day, and what was so before that hour is so again). This one is worked out, and every one after
+  // it: a set/unset between them does not shield a later one, since one that held for a while is over by then and
+  // the later change stands on what was before it.
   const list: Transition[] = [], idle: Transition[] = [];
-  let at = all.indexOf(t), settled = false;
+  const was = new Set(state.idleChanges.get(k) || []), at = first ? all.indexOf(first) : 0;
+  const standing = (x: Transition) => { for (let j = list.length - 1; j >= 0; j--) if (!transitionOver(state, list[j], x.tick)) return list[j]; return undefined; };
+  // (how long it holds: no end — until it is changed)
+  const lastsAsLong = (cur: Transition | undefined, x: Transition) => !cur || (cur.end === undefined && !cur.untilEvent) || (x.end !== undefined && cur.end !== undefined && cur.end >= x.end && cur.untilEvent === x.untilEvent);
   for (let i = 0; i < all.length; i++) {
     const x = all[i];
-    if (i > at && !x.change) settled = true;
-    if (x.change && i >= at && !settled) {
-      const cur = list[list.length - 1];
-      const r = applyChange(cur && cur.op === 'set' ? cur.value : undefined, { ...x.change, entity_id: d.entity_id, predicate: d.predicate });
-      if (r === 'same') { idle.push(x); continue; }
-      x.op = r.value === undefined ? 'unset' : 'set';
-      x.value = r.value === undefined ? undefined : normalizeValue(r.value);
-    } else if (x.change && (state.idleChanges.get(k) || []).includes(x)) { idle.push(x); continue; }
+    if (x.change && i >= at) {
+      const cur = standing(x);
+      const r = applyChange(cur && cur.op === 'set' ? cur.value : undefined, { ...x.change, entity_id: '', predicate: '' });
+      // it changes nothing: the same members, for at least as long (one that makes what is there last longer does)
+      if (r === 'same' && lastsAsLong(cur, x)) { idle.push(x); continue; }
+      const value = r === 'same' ? (cur && cur.op === 'set' ? cur.value : undefined) : r.value;
+      x.op = value === undefined ? 'unset' : 'set';
+      x.value = value === undefined ? undefined : normalizeValue(value);
+    } else if (x.change && was.has(x)) { idle.push(x); continue; }
     list.push(x);
   }
   if (list.length) state.facts.set(k, list); else state.facts.delete(k);

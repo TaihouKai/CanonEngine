@@ -27,7 +27,7 @@ function delta(c: Change, where: string, world: World, known: (id: Id) => boolea
   // (a predicate the world does not declare is kept as given: a world may be defined as the story goes)
   const p = world.predicates.get(c.predicate);
   if (!p) return 'set' in c ? { op: 'set', entity_id: c.entity, predicate: c.predicate, value: c.set, until: lasting(c.lasts, world, where) } : 'clear' in c ? { op: 'unset', entity_id: c.entity, predicate: c.predicate }
-    : 'add' in c ? { op: 'add', entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) } : 'drop' in c ? { op: 'remove', entity_id: c.entity, predicate: c.predicate, value: c.drop } : bad(`${where}: a change sets, clears, adds or drops`);
+    : 'add' in c ? { op: 'add', entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) } : 'drop' in c ? { op: 'remove', entity_id: c.entity, predicate: c.predicate, value: c.drop, until: lasting(c.lasts, world, where) } : bad(`${where}: a change sets, clears, adds or drops`);
   const ids = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string' && known(x));
   const fits = (v: unknown) => (p.value_type === 'boolean' ? typeof v === 'boolean' : p.value_type === 'number' ? typeof v === 'number' && Number.isFinite(v)
     : p.value_type === 'string' ? typeof v === 'string' && (!p.allowed_values?.length || p.allowed_values.includes(v)) : p.value_type === 'entity_ref' ? typeof v === 'string' && known(v) : ids(v));
@@ -37,7 +37,7 @@ function delta(c: Change, where: string, world: World, known: (id: Id) => boolea
   if ('set' in c) return { op: 'set', entity_id: c.entity, predicate: c.predicate, value: c.set, until: lasting(c.lasts, world, where) };
   if ('clear' in c) return { op: 'unset', entity_id: c.entity, predicate: c.predicate };
   if ('add' in c) return { op: 'add', entity_id: c.entity, predicate: c.predicate, value: c.add, until: lasting(c.lasts, world, where) };
-  if ('drop' in c) return { op: 'remove', entity_id: c.entity, predicate: c.predicate, value: c.drop };
+  if ('drop' in c) return { op: 'remove', entity_id: c.entity, predicate: c.predicate, value: c.drop, until: lasting(c.lasts, world, where) };
   return bad(`${where}: a change sets, clears, adds or drops`);
 }
 
