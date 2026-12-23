@@ -1005,4 +1005,91 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     expect(x.sentBack()).toContain('Rei Kanzaki is at \\"The Lantern Night\\"');
     expect(x.foreknow()).toHaveLength(0);
   }, 60000);
+
+  // ---- an arrangement takes place at its place (1.86.5): its people together somewhere else are not meeting ----
+  /** Wednesday 17:00: an arrangement by Sora with Yui from 17:00 to 17:30 (place: where, or none) has come */
+  async function due(place: string | null, o: Partial<GameOptions> = {}) {
+    const x = await begun(o, tick(2, 16, 45));
+    const me = x.g.players()[0];
+    await x.g.establish({ id: 'e1', entries: [{ type: 'consequence', id: 'meet', what: 'Sora meets Yui', by: ['sora'], to: [me, ...(place ? [place] : [])], comes: tick(2, 17, 0), lapses: tick(2, 17, 30) }] });
+    await x.g.advance({ id: 't0', to: tick(2, 17, 0) });
+    const met = () => !!x.g.world()!._state.consequences.filter((c) => c.id === 'meet').at(-1)?.met;
+    /** a few words with Sora: where the program says the scene is (null: it does not say), and the places the
+     *  reviewer reads from the reply */
+    const hello = (id: string, at: string | null, read?: string[], more: object = {}) => {
+      x.model.draft(`[${id}] Sora nods. "Hi."`);
+      x.model.on('evaluate', (i) => String(i.candidate).includes(`[${id}]`), { present: ['sora'], ...(read ? { player_places: read } : {}), ...more });
+      return x.g.say({ id, text: 'Hello.', scene: { ...(at ? { place: at } : {}), with: ['sora'] } });
+    };
+    const missed = () => [...x.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'));
+    expect(met()).toBe(false);
+    return { ...x, me, met, hello, missed };
+  }
+
+  it('AN12 the program says where the scene is: talking in town is not meeting in the hall; within the place counts, the place around it does not; it still takes place once they are there', async () => {
+    for (const days of [true, false]) for (const [arrangedAt, sceneAt, expected] of [
+      ['hall', 'town', false], ['hall', 'hall', true], ['school', 'hall', true], ['hall', 'school', false], [null, 'town', true],
+    ] as [string | null, string, boolean][]) {
+      const x = await due(arrangedAt, days ? {} : { days: undefined });
+      await x.hello('m1', sceneAt);
+      expect(x.met(), `${arrangedAt} / ${sceneAt}`).toBe(expected);
+      // after a save too
+      const y = game(days ? {} : { days: undefined });
+      await y.g.resume(PACK, x.saves.at(-1)!);
+      expect(!!y.g.world()!._state.consequences.filter((c) => c.id === 'meet').at(-1)?.met).toBe(expected);
+      if (expected) continue;
+      // it stands, and takes place when they are at its place within its time
+      expect(x.missed()).toEqual([]);
+      await x.hello('m2', 'hall');
+      expect(x.met(), `${arrangedAt} / ${sceneAt}, then the hall`).toBe(true);
+    }
+  });
+
+  it('AN12b the reply itself takes them there: that is where it ends; one that only names what lies around them has not moved them', async () => {
+    let x = await due('hall');
+    const turn = await x.hello('m1', 'town', ['hall']);
+    expect(x.met()).toBe(true);
+    expect(turn.asks).toEqual([expect.objectContaining({ to: ['hall'], by: 'reply' })]);
+    // from the hall into town: they have left its place
+    x = await due('hall');
+    await x.hello('m1', 'hall', ['town']);
+    expect(x.met()).toBe(false);
+    // in the hall, and the reply speaks of the school around it: still the hall
+    x = await due('hall');
+    expect((await x.hello('m1', 'hall', ['school'])).asks).toEqual([]);
+    expect(x.met()).toBe(true);
+  });
+
+  it('AN12c nobody says where the scene is (a chat): what is read from the reply can show they are elsewhere, and cannot show less than that — no place read, or the place around it, and it takes place as before', async () => {
+    for (const [read, expected] of [[undefined, true], [['hall'], true], [['school'], true], [['town'], false], [['school', 'hall'], true]] as [string[] | undefined, boolean][]) {
+      const x = await due('hall', { days: undefined });
+      await x.hello('m1', null, read);
+      expect(x.met(), String(read)).toBe(expected);
+    }
+    // a place a reply brought in without saying where it lies: nothing says it is not in the hall
+    const x = await due('hall', { days: undefined });
+    await x.g.establish({ id: 'e-cafe', entries: [{ type: 'entity', entity: { id: 'corner', name: 'The corner by the stage', kind: 'place' } }] });
+    await x.hello('m1', null, ['corner']);
+    expect(x.met()).toBe(true);
+  });
+
+  it('AN12d never at its place: it runs out as any arrangement nobody came to; its time running out in a reply that has them together elsewhere writes down neither a meeting nor a wait in vain; one the program said took place stays so', async () => {
+    let x = await due('hall');
+    await x.hello('m1', 'town');
+    await x.g.advance({ id: 't1', to: tick(2, 18, 0) });
+    expect(x.met()).toBe(false);
+    expect(x.missed()).toHaveLength(1);
+    x = await due('hall');
+    await x.hello('m1', 'town', undefined, { scene_end: T(tick(2, 17, 40)) });
+    expect(x.met()).toBe(false);
+    expect(x.missed()).toEqual([]);
+    // the program's own word (its map had them come together)
+    x = await due('hall');
+    const a = x.g.world()!._state.consequences.find((c) => c.id === 'meet')!;
+    await x.g.establish({ id: 'e2', entries: [{ type: 'consequence', id: a.id, what: a.what, by: a.by, to: a.to, comes: a.comes, lapses: a.lapses, met: true }] });
+    await x.hello('m1', 'town');
+    expect(x.met()).toBe(true);
+    await x.g.advance({ id: 't1', to: tick(2, 18, 0) });
+    expect(x.missed()).toEqual([]);
+  });
 });

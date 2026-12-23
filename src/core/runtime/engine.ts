@@ -34,7 +34,7 @@ import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromM
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
 import type { HostEntry, ManualRecord, PackRef, Scene } from './types';
 import { daysSection, fixedHold, storyIn, type GameDays, type StoryHold } from './days';
-import { answersIntoReview, arrangedTimes, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, missedRecords, notComing, arrangementsNow, proposalsForReview, type Arranged, type ArrangementsViewData, type Elsewhere, type Proposal } from '../arrangements';
+import { answersIntoReview, arrangedTimes, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, missedRecords, notComing, arrangementsNow, sceneEndsAt, proposalsForReview, type Arranged, type ArrangementsViewData, type Elsewhere, type Proposal } from '../arrangements';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -1474,10 +1474,11 @@ export class CanonEngine {
     if (todo.length) await this.judgeForeknowledge(todo, signal ?? new AbortController().signal, operationId);
   }
 
-  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined, at: number = index.state.clock.lo): Pick<GateInput, 'toldWith' | 'held' | 'unsure' | 'away' | 'absent' | 'when' | 'proposedBefore'> {
+  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined, at: number = index.state.clock.lo): Pick<GateInput, 'toldWith' | 'toldPlace' | 'held' | 'unsure' | 'away' | 'absent' | 'when' | 'proposedBefore'> {
     const origin = this.campaign()?.binding.originDate || null;
     return {
       toldWith: userEntry?.scene?.with || [],
+      toldPlace: userEntry?.scene?.place ?? null,
       proposedBefore: proposedBefore || [],
       // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
       // the hour comes the event has them — missedRecords then says who did not come, and why)
@@ -2068,11 +2069,9 @@ export class CanonEngine {
     }
     // and where: a reply that ends somewhere else has taken the player character there
     const placeBefore = a.userEntry?.scene?.place;
-    if (placeBefore && index.entityExists(placeBefore) && gate.places.length && !gate.places.includes(placeBefore) && !evaluation.flashback && !a.leapTo) {
-      // the places the reply has them at, without those that only lie around another of them (the room, not also
-      // its house): a reply that names only what lies around where they are has not moved them
-      const inner = gate.places.filter((p) => !gate.places.some((q) => q !== p && index.isAt(q, p)));
-      if (!inner.every((p) => index.isAt(placeBefore, p))) gate.asks.push({ to: [...inner, ...gate.places.filter((p) => !inner.includes(p))], by: 'reply' });
+    if (placeBefore && !evaluation.flashback && !a.leapTo) {
+      const ends = sceneEndsAt(index, placeBefore, gate.places);
+      if (ends.moved) gate.asks.push({ to: [...ends.places, ...gate.places.filter((p) => !ends.places.includes(p))], by: 'reply' });
     }
     if (passesOver && a.mode === 'draft' && !a.accept) gate.violations.push(passesOver);
     const c = this.campaign();

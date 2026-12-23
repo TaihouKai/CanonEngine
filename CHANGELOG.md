@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.86.5 — 2026-12-23
+
+Interface 0.19.5. A correction in the engine's runtime, in the text turn, reported from a game built on the runtime with a reproduction on the example pack. It was so since 1.83.0. The kernel is unchanged.
+
+- **An arrangement takes place at its place.** A reply whose scene had its people with the player character in its time marked it as met, wherever the scene was: a few words with Sora in town kept a meeting arranged for the hall, and the mark stayed through a save. Now the scene has to be where the arrangement is for: at that place or within it (the hall, for one at the school), by the world's own account of places (`within`). Reference: <https://taihoukai.github.io/CanonEngine/api/#game-arranged>.
+  - **A program that says where the scene is** (`scene.place`): that place is exact. The school is not its hall. A reply that takes the player character somewhere else itself ends there (as the `to` it asks of the program says).
+  - **Nobody says where the scene is** (a chat, the extension): the place is read from the reply, and a reading can show that they are elsewhere, nothing less. No place read, the place around the one arranged, a place the story brought in without saying where it lies: it takes place as before.
+  - An arrangement with no place needs only its people, as before. One the program itself marked `met` stays so.
+  - Not met for being elsewhere, it stands unchanged: it takes place in a later reply that has them there within its time, and runs out by the usual rule if they never are. When its time runs out within a reply that has them together elsewhere, neither a meeting nor a wait in vain is written down.
+- **Behaviour change for a program:** `met` is no longer set by a reply in another place. A program with a map of its own that marks `met` itself is not affected. Saves load as they are; a mark set wrongly before is not taken back.
+
 ## 1.86.4 — 2026-12-23
 
 Interface 0.19.4. A correction in the engine's runtime, in the text turn, found by an outside review with fault injection. It was so since 1.83.0; the extension and Play get the correction too. The kernel is unchanged.

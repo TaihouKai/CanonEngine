@@ -46,6 +46,31 @@ export function arrangementsNow(index: GameIndex, tick: number = index.state.clo
     .sort((a, b) => a.comes - b.comes || (a.id < b.id ? -1 : 1));
 }
 
+/** Where a reply ends. told: the program running the game said where the scene is, and the reply did not move it —
+ *  that is where they are, exactly. Otherwise the places are read from the reply (the innermost of them), which may
+ *  say less than where they are (the town, for a room in it). */
+export interface SceneEndsAt { places: Id[]; told: boolean; moved: boolean }
+export function sceneEndsAt(index: GameIndex, told: Id | null | undefined, read: readonly Id[]): SceneEndsAt {
+  // (without those that only lie around another of them: the room, not also its house)
+  const inner = read.filter((p) => !read.some((q) => q !== p && index.isAt(q, p)));
+  if (!told || !index.entityExists(told)) return { places: inner, told: false, moved: false };
+  // a reply that names only what lies around where they are has not moved them
+  const moved = read.length > 0 && !read.includes(told) && !inner.every((p) => index.isAt(told, p));
+  return moved ? { places: inner, told: false, moved } : { places: [told], told: true, moved };
+}
+/** Whether being where a reply ends is being at an arrangement's place: at it or within it (the hall, for one at
+ *  the school). A place only read from the reply may be the wider one (the school, for one at its hall): that does
+ *  not say they are elsewhere; nor does a place the story brought in without saying where it lies (a café a reply
+ *  named: it may be in the very street arranged). A place the program told is exact: the school is not its hall. No
+ *  place arranged, or none known: nothing says they are elsewhere. */
+export function atPlaceOf(index: GameIndex, place: Id | null, at: SceneEndsAt | undefined): boolean {
+  if (!place || !at?.places.length) return true;
+  if (at.told) return at.places.some((l) => index.isAt(l, place));
+  // (where it lies is known: a place of the world's definition, or one brought in as part of another)
+  const lies = (p: Id) => index.world.entities.has(p) || !!index.placeWithin(p);
+  return at.places.some((l) => index.isAt(l, place) || index.isAt(place, l) || !lies(l) || !lies(place));
+}
+
 /** Whom the world has elsewhere within a time whatever is arranged (a fixed event of the original story), and whether
  *  they know of it by now. */
 export type Elsewhere = (who: Id, from: number, to: number) => { what: string; from: number; to: number; known: boolean } | null;
@@ -194,6 +219,8 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
   sceneEnd: StoryTime; calendar: Calendar; playerIds: readonly Id[]; when: (tick: number) => string;
   /** who is with the player character in this reply (as it ends, and as the host told it began) */
   together: readonly Id[];
+  /** where the reply ends, as far as that is known (sceneEndsAt). Empty: not known */
+  at?: SceneEndsAt;
   /** what cannot be otherwise that has someone within a time and that they know of beforehand (the cast of a fixed
    *  event: a duty, an appointment; not what comes on them without warning) */
   held?: (who: Id, from: number, to: number) => { what: string; from: number; to: number } | null;
@@ -321,7 +348,7 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     // what was open with the same people for that time is answered by it
     for (const p of [...proposed.values()]) if (sameSet(p.who, who) && (p.at === null || p.at === at)) proposed.delete(p.ref);
   }
-  // ---- one with a player character whose time has come, with its people together: it takes place ----
+  // ---- one with a player character whose time has come, with its people together at its place: it takes place ----
   // (a reply that ends after its time has run out, with its people together, shows neither that it took place nor
   // that it did not — they may have met as arranged, or the one who waited in vain may have come to say so: code
   // writes down neither, and the reply stands for itself)
@@ -331,6 +358,10 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     const doers = s.by.filter((p) => !players.has(p)), others = doers.length ? doers : s.to.filter((p) => p !== s.place && !players.has(p) && a.isPerson(p));
     if (s.met || gone.has(s.id) || taken.has(s.id) || s.comes > a.sceneEnd.hi || ![...s.by, ...s.to].some((p) => players.has(p)) || !others.length || !others.every((p) => here.has(p))) continue;
     if (s.lapses !== undefined && s.lapses <= a.sceneEnd.lo) { untold.add(s.id); continue; }
+    // together, and somewhere else: it has not taken place (talking in town is not meeting in the hall). It stands: it
+    // takes place when they are at its place within its time. Its time running out in this reply with them together
+    // elsewhere is no one waiting in vain for the other: code writes down neither
+    if (!atPlaceOf(a.index, s.place, a.at)) { if (s.lapses !== undefined && s.lapses <= a.sceneEnd.hi) untold.add(s.id); continue; }
     met.add(s.id);
     records.push(record(a.sceneEnd, `Took place: ${s.what}`, { ...asChange(s), met: true, source: 'play' }));
   }

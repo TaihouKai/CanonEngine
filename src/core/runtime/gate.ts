@@ -12,7 +12,7 @@ import type { GameIndex } from '../game/game-index';
 import { type Change, type TimeEvidence } from '../kernel';
 import { gateCombat, holderOf, type CombatEvalOut, type CombatReview } from '../combat';
 import { gateHostility, type HostilityEvalOut, type HostilityReview } from '../hostility';
-import { gateArrangements, type Arranged, type ArrangementsEvalOut, type Proposal } from '../arrangements';
+import { gateArrangements, sceneEndsAt, type Arranged, type ArrangementsEvalOut, type Proposal } from '../arrangements';
 import { ends, isDue, kept as keptNow, preempts, pendingHard, type Kept } from '../game/schedule';
 import type { ClaimInput, Retrieval } from './context';
 import { withUntil } from './ends';
@@ -134,6 +134,8 @@ export interface GateInput {
   /** 约定 (arrangements/review.ts): who is with the player character as the host told the reply began; and what
    *  cannot be otherwise that has someone within a time (a game whose people have days: the cast of a fixed event). */
   toldWith?: readonly Id[];
+  /** where the host told the scene is as the reply began (an arrangement takes place at its place) */
+  toldPlace?: Id | null;
   /** what was proposed for a later time before this reply and not yet answered */
   proposedBefore?: readonly Proposal[];
   held?: (who: Id, from: number, to: number) => { what: string; from: number; to: number } | null;
@@ -911,6 +913,8 @@ export function runGate(g: GateInput): GateResult {
   }
   const sceneEntities = uniq((ev.scene_entities || []).map(resolveId).filter(Boolean) as Id[]);
   const present = uniq((ev.present || []).map((x) => resolveId(String(x || '').trim())).filter((x): x is Id => !!x && (index.entityExists(x) ? index.entityKind(x) === 'person' : runtimeEntities.some((r) => r.id === x && r.kind === 'person'))));
+  const isPlace = (x: Id) => (index.entityExists(x) ? index.entityKind(x) === 'place' : runtimeEntities.some((r) => r.id === x && r.kind === 'place'));
+  const places = uniq((ev.player_places || []).map((x) => resolveId(String(x || '').trim())).filter((x): x is Id => !!x && isPlace(x))).slice(0, 4);
   // ---- 约定: what someone undertakes for a later time, and what becomes of one that stands (arrangements/review.ts) ----
   const arranged: Arranged[] = [];
   let proposed: Proposal[] = [...(g.proposedBefore || [])];
@@ -919,16 +923,14 @@ export function runGate(g: GateInput): GateResult {
     // there as it began, and whoever acts in what this reply shows happening (a reviewer that leaves the list out
     // must not turn a meeting that took place into one that was missed)
     const acting = records.flatMap((r) => r.occurrences || []).filter((o) => (o.origin === 'gm' || o.origin === 'player') && !o.undated && o.time.hi >= g.clockTick).flatMap((o) => o.actors);
-    const ar = gateArrangements(ev, { index, text, userText: g.userText || '', resolve: (x) => relationRef(String(x)), isPerson, isPlace: (x) => (index.entityExists(x) ? index.entityKind(x) === 'place' : runtimeEntities.some((r) => r.id === x && r.kind === 'place')),
-      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
+    const ar = gateArrangements(ev, { index, text, userText: g.userText || '', resolve: (x) => relationRef(String(x)), isPerson, isPlace,
+      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), at: sceneEndsAt(index, g.toldPlace, places), held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
     records.push(...ar.records);
     violations.push(...ar.violations);
     warnings.push(...ar.warnings);
     arranged.push(...ar.arranged);
     proposed = ar.proposed;
   }
-  const isPlace = (x: Id) => (index.entityExists(x) ? index.entityKind(x) === 'place' : runtimeEntities.some((r) => r.id === x && r.kind === 'place'));
-  const places = uniq((ev.player_places || []).map((x) => resolveId(String(x || '').trim())).filter((x): x is Id => !!x && isPlace(x))).slice(0, 4);
   // live: 佐天 walked with the player from 08:35 to 09:20 and the reply went past 索绮特's 09:00 chance encounter
   // without it; it was then settled offscreen as if she had been elsewhere.
   if (g.mode === 'draft' && !flashback) {

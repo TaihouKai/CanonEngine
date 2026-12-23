@@ -9,6 +9,6 @@
 // An arrangement is nothing new in the ledger: a consequence someone is to do (by), with whom and where (to), from
 // when to when (comes, lapses). The days of the world's people keep to it (kernel arrange), and time stops at one
 // that is with a player character (runtime/advance.ts).
-export { answersIntoReview, arrangedTimes, arrangementsForReview, arrangementsNow, gateArrangements, missedRecords, notComing, proposalsForReview, type Arranged, type Arrangement, type ArrangementsEvalOut, type Away, type Elsewhere, type Proposal } from './review';
+export { answersIntoReview, arrangedTimes, arrangementsForReview, arrangementsNow, gateArrangements, missedRecords, notComing, proposalsForReview, sceneEndsAt, type Arranged, type Arrangement, type ArrangementsEvalOut, type Away, type Elsewhere, type Proposal } from './review';
 export { arrangedSection } from './turn';
 export { arrangementPanelRecord, arrangementsView, type ArrangementsViewData } from './panel';

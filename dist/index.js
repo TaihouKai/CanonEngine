@@ -48513,7 +48513,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.86.4";
+var ENGINE_RELEASE = "1.86.5";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -51368,6 +51368,18 @@ var placeOf2 = (index, ids) => ids.find((i) => index.entityExists(i) && index.en
 function arrangementsNow(index, tick = index.state.clock.lo) {
   return comingAt(index.state, tick).filter((c) => c.kind !== "grudge" && c.by.length > 0).map((c) => ({ id: c.id, what: c.what, by: c.by, to: c.to, place: placeOf2(index, c.to), comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, ...c.met ? { met: true } : {} })).sort((a, b) => a.comes - b.comes || (a.id < b.id ? -1 : 1));
 }
+function sceneEndsAt(index, told, read3) {
+  const inner = read3.filter((p) => !read3.some((q) => q !== p && index.isAt(q, p)));
+  if (!told || !index.entityExists(told)) return { places: inner, told: false, moved: false };
+  const moved = read3.length > 0 && !read3.includes(told) && !inner.every((p) => index.isAt(told, p));
+  return moved ? { places: inner, told: false, moved } : { places: [told], told: true, moved };
+}
+function atPlaceOf(index, place, at) {
+  if (!place || !at?.places.length) return true;
+  if (at.told) return at.places.some((l) => index.isAt(l, place));
+  const lies = (p) => index.world.entities.has(p) || !!index.placeWithin(p);
+  return at.places.some((l) => index.isAt(l, place) || index.isAt(place, l) || !lies(l) || !lies(place));
+}
 function notComing(a, tick, scene, elsewhere) {
   if (!elsewhere || a.met) return [];
   const due = a.comes <= tick;
@@ -51623,6 +51635,10 @@ function gateArrangements(ev, a) {
     if (s.met || gone.has(s.id) || taken.has(s.id) || s.comes > a.sceneEnd.hi || ![...s.by, ...s.to].some((p) => players.has(p)) || !others.length || !others.every((p) => here.has(p))) continue;
     if (s.lapses !== void 0 && s.lapses <= a.sceneEnd.lo) {
       untold.add(s.id);
+      continue;
+    }
+    if (!atPlaceOf(a.index, s.place, a.at)) {
+      if (s.lapses !== void 0 && s.lapses <= a.sceneEnd.hi) untold.add(s.id);
       continue;
     }
     met.add(s.id);
@@ -52469,6 +52485,8 @@ function runGate(g) {
   }
   const sceneEntities = uniq((ev.scene_entities || []).map(resolveId).filter(Boolean));
   const present = uniq((ev.present || []).map((x) => resolveId(String(x || "").trim())).filter((x) => !!x && (index.entityExists(x) ? index.entityKind(x) === "person" : runtimeEntities.some((r) => r.id === x && r.kind === "person"))));
+  const isPlace = (x) => index.entityExists(x) ? index.entityKind(x) === "place" : runtimeEntities.some((r) => r.id === x && r.kind === "place");
+  const places = uniq((ev.player_places || []).map((x) => resolveId(String(x || "").trim())).filter((x) => !!x && isPlace(x))).slice(0, 4);
   const arranged = [];
   let proposed = [...g.proposedBefore || []];
   if (!g.leap && !flashback) {
@@ -52479,12 +52497,13 @@ function runGate(g) {
       userText: g.userText || "",
       resolve: (x) => relationRef(String(x)),
       isPerson,
-      isPlace: (x) => index.entityExists(x) ? index.entityKind(x) === "place" : runtimeEntities.some((r) => r.id === x && r.kind === "place"),
+      isPlace,
       sceneEnd,
       calendar: pack2.calendar,
       playerIds: g.playerIds || (g.playerId ? [g.playerId] : []),
       when: g.when || ((t2) => formatTick(t2)),
       together: uniq([...present, ...g.toldWith || [], ...acting]),
+      at: sceneEndsAt(index, g.toldPlace, places),
       held: g.held,
       unsure: g.unsure,
       away: g.away,
@@ -52497,8 +52516,6 @@ function runGate(g) {
     arranged.push(...ar.arranged);
     proposed = ar.proposed;
   }
-  const isPlace = (x) => index.entityExists(x) ? index.entityKind(x) === "place" : runtimeEntities.some((r) => r.id === x && r.kind === "place");
-  const places = uniq((ev.player_places || []).map((x) => resolveId(String(x || "").trim())).filter((x) => !!x && isPlace(x))).slice(0, 4);
   if (g.mode === "draft" && !flashback) {
     const shown = new Set(ev.occurrences.map((o) => o.pack_event_id).filter(Boolean));
     for (const c of g.chanceCompanions || []) {
@@ -55101,6 +55118,7 @@ var CanonEngine = class {
     const origin = this.campaign()?.binding.originDate || null;
     return {
       toldWith: userEntry?.scene?.with || [],
+      toldPlace: userEntry?.scene?.place ?? null,
       proposedBefore: proposedBefore || [],
       // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
       // the hour comes the event has them — missedRecords then says who did not come, and why)
@@ -55757,9 +55775,9 @@ var CanonEngine = class {
       for (const id of was) if (!gate.present.includes(id)) gate.asks.push({ who: id, here: false, by: "reply" });
     }
     const placeBefore = a.userEntry?.scene?.place;
-    if (placeBefore && index.entityExists(placeBefore) && gate.places.length && !gate.places.includes(placeBefore) && !evaluation.flashback && !a.leapTo) {
-      const inner = gate.places.filter((p) => !gate.places.some((q) => q !== p && index.isAt(q, p)));
-      if (!inner.every((p) => index.isAt(placeBefore, p))) gate.asks.push({ to: [...inner, ...gate.places.filter((p) => !inner.includes(p))], by: "reply" });
+    if (placeBefore && !evaluation.flashback && !a.leapTo) {
+      const ends3 = sceneEndsAt(index, placeBefore, gate.places);
+      if (ends3.moved) gate.asks.push({ to: [...ends3.places, ...gate.places.filter((p) => !ends3.places.includes(p))], by: "reply" });
     }
     if (passesOver && a.mode === "draft" && !a.accept) gate.violations.push(passesOver);
     const c = this.campaign();
