@@ -37592,6 +37592,10 @@ function lintPack(input) {
           if (ef.op !== "set") err(`${P}/canonical_effects/${j}/until`, 'a change of who belongs (add/remove) lasts: "lasting"');
           else if ("minutes" in u) {
             if (!(Number.isInteger(u.minutes) && u.minutes > 0)) err(`${P}/canonical_effects/${j}/until/minutes`, "minutes must be a positive whole number");
+            else {
+              const w2 = whenToStoryTime(ev.when), about = pack2.entities.find((x) => x.id === ef.fact.entity_id)?.kind;
+              if (w2 && w2.hi > w2.lo && u.minutes <= w2.hi - w2.lo && (about === "place" || about === "object")) warn(`${P}/canonical_effects/${j}/until`, `the effect holds for ${u.minutes} minutes from the start of an event whose window is ${w2.hi - w2.lo} minutes long: when the event is settled at the end of its window with nobody playing it, the effect is already over and is never in force (only when the event is played out or settled earlier). For something that holds from a moment on, give the event that one time and let the effect last until an event ({"event": id}) or longer than the window; keep the people it has (cast) on an event of their own with the window`);
+            }
           } else if ("event" in u) {
             if (!pack2.events.some((x) => x.id === u.event)) err(`${P}/canonical_effects/${j}/until/event`, `unknown event "${u.event}"`);
             else if (u.event === ev.id) err(`${P}/canonical_effects/${j}/until/event`, "an effect cannot last until its own event");

@@ -877,6 +877,9 @@
             },
             "what": {
               "type": "string"
+            },
+            "yields": {
+              "type": "boolean"
             }
           },
           "required": [

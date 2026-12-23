@@ -79,7 +79,7 @@ export interface HostPort {
    *  breaks in the lock"), which the rewrite is told. Nothing is carried out here: a reply that is kept comes with the
    *  asks it was let (publish's interpretation, say's result), and the host then establishes what it did. Without it
    *  every ask stands. */
-  rule?(asks: import('./gate').Ask[]): Promise<{ ok: boolean; why?: string }[]> | { ok: boolean; why?: string }[];
+  rule?(asks: import('./gate').Ask[]): Promise<{ ok: boolean; why?: string; free?: string[] }[]> | { ok: boolean; why?: string; free?: string[] }[];
   /** Compute the content hash the host would assign to an assistant message with this text. */
   hashAssistant(text: string): string;
   getCampaign(): CampaignData | null;

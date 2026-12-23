@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.89.0 — 2026-12-24
+
+Interface 0.22.0. From an independent review of 1.88.1 with reports from a game built on the runtime (five items, all reproduced). One correction; the rest are additions a program opts into, and nothing changes for one that uses none of them.
+
+- **Correction — set changes stand on the set as it is at their time** (kernel). An `add` or `drop` took the last change before it as what it changed, also when that one had held only for a while and was over: the same member added again was "no change", another member brought the expired ones back, a `drop` lost what had been so before. Each is now worked out on what holds at its time among the changes before it, and so is every change after one put in at an earlier time (a set that held for a while no longer shields them). A member said again that makes what is there last longer is a change. A marker settled for an earlier time than a change that stood on what it ended works that change out again. `drop` takes `lasts`, as `add` and `set` do (it was ignored without a word). A game that worked around this by resetting such sets at midnight can drop the workaround.
+- **Something of their own that gives way** (`yields` on a consequence; kernel `Commitment.yields`). Where its time overlaps something else they undertook that does not yield, the other has them and it keeps the rest of its time; it stands and is not given up. `whereabouts`, `present`, `held` and the narration agree, with no model.
+- **A request for that hour is the program's to decide** (runtime). In a reply, someone asked for an hour in which they have such a thing was refused before the program's `rule` was asked. Now the ask carries what is in the way (`Ask.arrange.inTheWay`), and the ruling is one of: refuse (`ok: false, why`), come (`ok: true`: the errand gives way for that time), or say yes and keep to what they had (`ok: true, free: [who]`). Only for what `yields`, only when nothing else stands against it (a fixed event they know of or anything else they undertook refuses as before), only in a game with a `rule`. The ask changes nothing: the ruling takes effect with the reply that is kept.
+- **How an arrangement ended** (`query.outcomes`). After its time an arrangement is no longer among `consequences`; its outcome stays answerable by id: `met`, `lapsed`, `over`, `moved`, `void` or `standing`, with who was shown there and away. What the ledger was told, nothing taken for granted.
+- **A call kept whole or not at all** (`atomic` on `game.say` and `game.advance`). A turn that fails leaves the game as it was: no message left unanswered in the record, nothing saved in between, the same id again a new turn. Without it, as before.
+- **Validator**: warns of an effect on a place or a thing that holds for so many minutes from the start of an event whose window is no shorter — settled at the end of its window with nobody playing it, such an effect is already over. The timing itself is unchanged (pinned by a test).
+- New example `examples/runtime-host/errand.mjs`; hand-off notes `docs/ARRANGEMENTS_FOR_HOSTS.md` (English) and `docs/ARRANGEMENTS_FOR_HOSTS_ZH.md`.
+
 ## 1.88.1 — 2026-12-23
 
 Interface 0.21.1. Three corrections found by an independent review of 1.88.0 through the public runtime (12 cases, 5 failing, all reproduced). No call changes.

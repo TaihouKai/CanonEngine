@@ -9,7 +9,7 @@ import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
 import * as runtime from '../../src/core/runtime/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.21.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.22.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -23,7 +23,7 @@ describe('the public interface holds', () => {
   it('CT2 the exported names are these', () => {
     expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'arrange', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'prompts', 'query', 'read', 'reduce', 'speak', 'touch']);
     expect(Object.keys(api.prompts).sort()).toEqual(['choose', 'deliberate', 'fill', 'foresee', 'holder', 'identify', 'judge', 'meant', 'read', 'speak', 'touch']);
-    expect(Object.keys(api.query).sort()).toEqual(['check', 'confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'place', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
+    expect(Object.keys(api.query).sort()).toEqual(['check', 'confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'outcomes', 'place', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.foresee).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.deliberate).sort()).toEqual(['accept', 'prepare']);
@@ -34,7 +34,7 @@ describe('the public interface holds', () => {
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.touch).sort()).toEqual(['accept', 'acceptAll', 'prepare', 'prepareAll', 'settle']);
-    expect(api.API_VERSION).toMatch(/^0[.]21[.]\d+$/);   // the fixture is contract-0.21: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]22[.]\d+$/);   // the fixture is contract-0.22: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {

@@ -30,7 +30,10 @@ export interface ArrangementsEvalOut {
  *  undertook it; to: whom it is with, and its place; place: that place (null: none said); from comes until lapses;
  *  met: its people have come together for it; came, away: who of them has been shown at its place within its time,
  *  and who shown not there; free: those of `by` whose time it does not take (it stands as what was said). */
-export interface Arrangement { id: string; what: string; by: Id[]; to: Id[]; place: Id | null; comes: number; lapses?: number; met?: boolean; came?: Id[]; away?: Id[]; free?: Id[] }
+export interface Arrangement { id: string; what: string; by: Id[]; to: Id[]; place: Id | null; comes: number; lapses?: number; met?: boolean; came?: Id[]; away?: Id[]; free?: Id[]; yields?: boolean }
+/** Something of their own that someone already has within the time asked, and that gives way (a consequence with
+ *  `yields`): whose, which, and the time of it. */
+export interface InTheWay { who: Id; id: string; what: string; from: number; to: number; place: Id | null }
 /** What a reply shows of who was at an arrangement's place within its time, and who was not. */
 export interface Shown { came: Id[]; away: Id[] }
 /** Something proposed for a later time that the one asked has not answered yet (they asked back, hesitated, spoke of
@@ -38,14 +41,17 @@ export interface Shown { came: Id[]; away: Id[] }
  *  passed, so that a yes two messages later, which does not repeat the time and the place, finds them. */
 export interface Proposal { ref: string; who: Id[]; with: Id[]; what: string; place: Id | null; at: number | null; until: number | null }
 /** What a reply did to the arrangements: made or moved (as it now stands), or called off; quote: the words for it. */
-export interface Arranged extends Arrangement { status: 'made' | 'changed' | 'called_off'; quote: string }
+/** inTheWay: what of their own those who undertake it have within its time, that gives way (the program running the
+ *  game decides it: its ruling may refuse, let it stand — the other gives way for that time — or have them say yes
+ *  with their time left as it is, `free`). */
+export interface Arranged extends Arrangement { status: 'made' | 'changed' | 'called_off'; quote: string; inTheWay?: InTheWay[] }
 
 const placeOf = (index: GameIndex, ids: readonly Id[]): Id | null => ids.find((i) => index.entityExists(i) && index.entityKind(i) === 'place') ?? null;
 
 /** The arrangements in force at a time (default: now), the soonest first. */
 export function arrangementsNow(index: GameIndex, tick: number = index.state.clock.lo): Arrangement[] {
   return comingAt(index.state, tick).filter((c) => c.kind !== 'grudge' && c.by.length > 0)
-    .map((c) => ({ id: c.id, what: c.what, by: c.by, to: c.to, place: placeOf(index, c.to), comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), ...(c.met ? { met: true } : {}), ...(c.came?.length ? { came: c.came } : {}), ...(c.away?.length ? { away: c.away } : {}), ...(c.free?.length ? { free: c.free } : {}) }))
+    .map((c) => ({ id: c.id, what: c.what, by: c.by, to: c.to, place: placeOf(index, c.to), comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), ...(c.met ? { met: true } : {}), ...(c.came?.length ? { came: c.came } : {}), ...(c.away?.length ? { away: c.away } : {}), ...(c.free?.length ? { free: c.free } : {}), ...(c.yields ? { yields: true } : {}) }))
     .sort((a, b) => a.comes - b.comes || (a.id < b.id ? -1 : 1));
 }
 
@@ -236,6 +242,17 @@ export function missedRecords(index: GameIndex, from: number, to: number, when: 
   return out;
 }
 
+/** The program's ruling on something a reply arranges had some of those who undertake it say yes with their time left
+ *  as it is (Ruling.free): the arrangement as it is recorded, and as the reply is said to have made it, has them free
+ *  of it. Only those who undertake it and are no player character; others named are left out. */
+export function freeByRuling(records: RecordDraft[], made: Arranged, free: readonly Id[], playerIds: readonly Id[]): void {
+  const who = made.by.filter((p) => free.includes(p) && !playerIds.includes(p));
+  if (!who.length) return;
+  const all = uniq([...(made.free || []), ...who]);
+  made.free = all;
+  for (const r of records) for (const c of r.consequences || []) if (c.id === made.id && !c.over && c.comes === made.comes && c.source === 'play' && c.quote === made.quote) c.free = all;
+}
+
 export function gateArrangements(ev: ArrangementsEvalOut, a: {
   index: GameIndex; text: string; userText: string; resolve: (x: string) => Id | null; isPerson: (id: Id) => boolean; isPlace: (id: Id) => boolean;
   sceneEnd: StoryTime; calendar: Calendar; playerIds: readonly Id[]; when: (tick: number) => string;
@@ -244,6 +261,10 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
   /** who says yes to what is asked of them for a later time whether or not they are free then: the decision of the
    *  program running the game for them. What they agree to stands and does not take their time */
   assents?: readonly Id[];
+  /** the program running the game rules on what a reply arranges (it has a `rule`): what gives way (`yields`) and is
+   *  in the way of something asked is then its to decide, and is given to it with the arrangement. Without it such a
+   *  thing stands in the way like anything else they undertook */
+  decides?: boolean;
   /** where the reply ends, as far as that is known (sceneEndsAt). Empty: not known */
   at?: SceneEndsAt;
   /** what cannot be otherwise that has someone within a time and that they know of beforehand (the cast of a fixed
@@ -359,7 +380,7 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     // free then: nothing that cannot be otherwise has them, and nothing they undertook before and did not call off
     // (a player character is free to undertake two things for one hour: which they keep is the player's to choose)
     let clash = '';
-    const hollow = who.filter((p) => assenting.has(p));
+    const hollow = who.filter((p) => assenting.has(p)), inTheWay: InTheWay[] = [];
     for (const p of own ? [] : who) {
       // (the program decided it for them: they say yes knowing what else they have. What they have stays theirs, and
       // this takes none of their time: nobody is in two places)
@@ -367,14 +388,19 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
       const h = a.held?.(p, at, lapses);
       if (!h && a.unsure?.(p, at, lapses)) { clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and it is not settled in this reply: ${name(p)} is not sure of being free then. In this reply ${name(p)} says neither yes nor no: they have to see what they have on at that time, and will answer later. Nothing is agreed yet.`; break; }
       if (h) { clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and cannot: from ${a.when(h.from)} to ${a.when(h.to)} ${name(p)} is at "${h.what}", which takes place whatever is arranged. ${name(p)} knows it: in this reply they say so, and refuse or offer another time.`; break; }
-      const other = [...standing.values()].find((s) => s.id !== id && !gone.has(s.id) && s.by.includes(p) && !s.free?.includes(p) && s.comes < lapses && at < (s.lapses ?? s.comes + a.calendar.scene));
+      const others = [...standing.values()].filter((s) => s.id !== id && !gone.has(s.id) && s.by.includes(p) && !s.free?.includes(p) && s.comes < lapses && at < (s.lapses ?? s.comes + a.calendar.scene));
+      // Something of their own that gives way is the program's to decide, when it rules on what a reply arranges and
+      // nothing else they have then stands against it (one thing that does not give way refuses it, as before): it
+      // goes to the ruling with the arrangement, and is not said to anyone here
+      const other = others.find((s) => !(a.decides && a.draft && s.yields));
+      if (!other) inTheWay.push(...others.map((s) => ({ who: p, id: s.id, what: s.what, from: Math.max(s.comes, at), to: Math.min(s.lapses ?? s.comes + a.calendar.scene, lapses), place: s.place })));
       if (other) { clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and has already undertaken "${other.what}" for ${a.when(other.comes)}. ${name(p)} remembers it: in this reply they either say so and another time is found, or call the earlier one off in so many words.`; break; }
     }
     if (clash) { (a.draft ? violations : warnings).push(a.draft ? clash : `arrangement "${label}" ignored: ${clash}`); continue; }
     taken.add(id);
     const to = uniq([...withWhom, ...(place ? [place] : [])]);
     records.push(record(a.sceneEnd, `${moved ? 'Moved' : 'Arranged'}: ${what}`, { id, what, by: who, to, comes: at, lapses, ...(hollow.length ? { free: hollow } : {}), quote: x.quote, source: 'play' }));
-    arranged.push({ id, what, by: who, to, place, comes: at, lapses, ...(hollow.length ? { free: hollow } : {}), status: moved ? 'changed' : 'made', quote: x.quote });
+    arranged.push({ id, what, by: who, to, place, comes: at, lapses, ...(hollow.length ? { free: hollow } : {}), status: moved ? 'changed' : 'made', quote: x.quote, ...(inTheWay.length ? { inTheWay } : {}) });
     // what was open with the same people for that time is answered by it
     for (const p of [...proposed.values()]) if (sameSet(p.who, who) && (p.at === null || p.at === at)) proposed.delete(p.ref);
   }

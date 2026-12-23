@@ -138,6 +138,8 @@ export interface GateInput {
   toldPlace?: Id | null;
   /** who says yes to what is asked of them for a later time whether or not they are free then (the program's decision) */
   assents?: readonly Id[];
+  /** the host rules on what a reply arranges (arrangements/review.ts gateArrangements `decides`) */
+  decides?: boolean;
   /** what was proposed for a later time before this reply and not yet answered */
   proposedBefore?: readonly Proposal[];
   held?: (who: Id, from: number, to: number) => { what: string; from: number; to: number } | null;
@@ -213,7 +215,10 @@ export interface GateResult {
  *  first, then the places it lies in).
  *  What someone of the world undertakes for a later time in the reply, or an arrangement that stands moved (arrange:
  *  as it would stand; arrangements/review.ts): the host may know why it cannot be (a way that is shut, a rule of its
- *  world). */
+ *  world). arrange.inTheWay: what of their own those who undertake it have within that time and that gives way (a
+ *  consequence the host wrote with `yields`): nothing else stands against it, and whether they refuse, come, or say
+ *  yes and keep to what they had is the host's ruling (Ruling.ok, Ruling.free). The ask changes nothing: it is asked
+ *  for every draft of a reply, and only the ruling on the draft that is kept takes effect, with the reply. */
 export type Ask = { change: Change; quote: string; in?: string } | { time: number; quote: string; by: 'reply' | 'player' } | { who: Id; here: boolean; by: 'reply' } | { to: Id[]; by: 'reply' } | { arrange: Arranged; by: 'reply' };
 const askChange = (d: FactDelta): Change => (d.op === 'set' ? { entity: d.entity_id, predicate: d.predicate, set: d.value } : d.op === 'unset' ? { entity: d.entity_id, predicate: d.predicate, clear: true }
   : d.op === 'add' ? { entity: d.entity_id, predicate: d.predicate, add: d.value as Id[] } : { entity: d.entity_id, predicate: d.predicate, drop: d.value as Id[] });
@@ -926,7 +931,7 @@ export function runGate(g: GateInput): GateResult {
     // must not turn a meeting that took place into one that was missed)
     const acting = records.flatMap((r) => r.occurrences || []).filter((o) => (o.origin === 'gm' || o.origin === 'player') && !o.undated && o.time.hi >= g.clockTick).flatMap((o) => o.actors);
     const ar = gateArrangements(ev, { index, text, userText: g.userText || '', resolve: (x) => relationRef(String(x)), isPerson, isPlace,
-      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), at: sceneEndsAt(index, g.toldPlace, places), assents: g.assents, held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
+      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), at: sceneEndsAt(index, g.toldPlace, places), assents: g.assents, decides: !!g.decides && !g.accept, held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
     records.push(...ar.records);
     violations.push(...ar.violations);
     warnings.push(...ar.warnings);

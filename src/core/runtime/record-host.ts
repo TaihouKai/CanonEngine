@@ -15,8 +15,11 @@ import { GM_PROMPT_EN } from './gm-prompt';
 export interface RecordItem { role: 'user' | 'gm' | 'host' | 'clock'; id: string; vid: string; text?: string; entries?: HostEntry[]; to?: number; speaksFor?: string[]; scene?: Scene }
 
 /** The host's ruling on one ask: whether it can come about as the reply shows it; when not, why (what happens
- *  instead: "the key breaks in the lock"). */
-export interface Ruling { ok: boolean; why?: string }
+ *  instead: "the key breaks in the lock"). free, on something arranged that is let stand (ok): those who undertake
+ *  it and say yes with their time left as it is — it stands as what was said and takes none of their time (the
+ *  arrangement's `free`). Left out: it has them at its time, and what of their own gives way (Ask.arrange.inTheWay)
+ *  gives way for that time. */
+export interface Ruling { ok: boolean; why?: string; free?: string[] }
 
 export interface RecordHostOptions {
   complete: Complete;
@@ -97,7 +100,10 @@ export class RecordHost implements HostPort {
   hashAssistant(text: string): string { return hashOf({ role: 'gm', id: '', vid: '', text }); }
   getCampaign(): CampaignData | null { return this.game; }
   setCampaign(data: CampaignData | null): void { this.game = data; }
-  async save(): Promise<void> { if (this.o.onSave) await this.o.onSave(this.saved()); }
+  /** While a call that is kept whole or not at all is under way (api.ts `atomic`), nothing is saved: what it has
+   *  done so far is not yet the game. */
+  holding = false;
+  async save(): Promise<void> { if (this.holding) return; if (this.o.onSave) await this.o.onSave(this.saved()); }
   async publish(req: PublishRequest, _interp: Interpretation): Promise<void> {
     const last = this.record[this.record.length - 1];
     // another writing of the last reply, or more of it: in its place (the record keeps no alternatives)

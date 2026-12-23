@@ -1997,8 +1997,8 @@ var CanonKernel = (() => {
       const u = [.../* @__PURE__ */ new Set([...a || [], ...b || []])];
       return u.length ? u : void 0;
     };
-    const came = both(prev.came, c.came), away = both(prev.away, c.away), free = c.free ?? prev.free;
-    return { ...c, ...prev.met || c.met ? { met: true } : {}, ...came ? { came } : {}, ...away ? { away } : {}, ...free ? { free } : {} };
+    const came = both(prev.came, c.came), away = both(prev.away, c.away), free = c.free ?? prev.free, yields = c.yields ?? prev.yields;
+    return { ...c, ...prev.met || c.met ? { met: true } : {}, ...came ? { came } : {}, ...away ? { away } : {}, ...free ? { free } : {}, ...yields !== void 0 ? { yields } : {} };
   }
   function comingAt(state, tick = state.clock.lo) {
     const last = /* @__PURE__ */ new Map();
@@ -2019,6 +2019,59 @@ var CanonKernel = (() => {
       out.push({ ...change, since });
     }
     return out;
+  }
+  function outcomesAt(state, tick = state.clock.lo, id) {
+    const dead = (p) => {
+      const a = factAt(state, p, "alive", { tick });
+      return a.known && a.value === false;
+    };
+    const runs = /* @__PURE__ */ new Map();
+    for (const c of state.consequences) {
+      if (c.tick > tick || c.kind === "grudge" || id !== void 0 && c.id !== id) continue;
+      const list = runs.get(c.id) || [], last = list.at(-1);
+      runs.set(c.id, list);
+      const lapsed = (r) => r.c.lapses !== void 0 && c.tick >= r.c.lapses;
+      const open = last && !last.closed && !(lapsed(last) && (c.over || c.comes !== last.c.comes)) ? last : void 0;
+      if (!open) {
+        if (c.over) continue;
+        list.push({ c, since: c.tick, ...c.met ? { met: c.tick } : {} });
+        continue;
+      }
+      if (c.over) {
+        open.closed = { state: "over", at: c.tick };
+        if (c.ended) open.c = { ...open.c, ended: c.ended };
+        continue;
+      }
+      if (c.comes !== open.c.comes) {
+        open.closed = { state: "moved", at: c.tick, movedTo: c.comes };
+        list.push({ c, since: c.tick, ...c.met ? { met: c.tick } : {} });
+        continue;
+      }
+      open.c = carried(open.c, c);
+      if (c.met && open.met === void 0) open.met = c.tick;
+    }
+    const out = [];
+    for (const list of runs.values()) for (const r of list) {
+      const c = r.c;
+      const end = r.met !== void 0 ? { state: "met", at: r.met } : r.closed ?? (c.lapses !== void 0 && tick >= c.lapses ? { state: "lapsed", at: c.lapses } : c.by.length && c.by.every(dead) ? { state: "void", at: tick } : { state: "standing", at: r.since });
+      out.push({
+        id: c.id,
+        comes: c.comes,
+        ...c.lapses !== void 0 ? { lapses: c.lapses } : {},
+        what: c.what,
+        by: c.by,
+        to: c.to,
+        since: r.since,
+        state: end.state,
+        at: end.at,
+        came: c.came || [],
+        away: c.away || [],
+        free: c.free || [],
+        ...end.state === "over" && c.ended ? { ended: c.ended } : {},
+        ...end.movedTo !== void 0 ? { movedTo: end.movedTo } : {}
+      });
+    }
+    return out.sort((a, b) => a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   }
   function grudgesNow(state, tick = state.clock.lo, target) {
     return comingAt(state, tick).filter((c) => c.kind === "grudge" && (target === void 0 || !c.to.length || c.to[0] === target)).map((c) => ({
@@ -2256,6 +2309,7 @@ var CanonKernel = (() => {
           const free = shown("free");
           for (const p of free || []) if (!by.includes(p)) bad(`${where}: "free" names "${p}", who is not among those it is by ("by")`);
           const came = shown("came"), away = shown("away");
+          if (e.yields !== void 0 && typeof e.yields !== "boolean") bad(`${where}: "yields" is true or false`);
           push(i, "", { kind: "consequence", storyTime: st, summary: e.what.trim(), consequences: [{
             id,
             what: e.what.trim(),
@@ -2269,7 +2323,8 @@ var CanonKernel = (() => {
             ...e.met ? { met: true } : {},
             ...came?.length ? { came } : {},
             ...away?.length ? { away } : {},
-            ...free ? { free } : {}
+            ...free ? { free } : {},
+            ...e.yields !== void 0 ? { yields: e.yields } : {}
           }] });
         }
       } else if (e.type === "relation") {
@@ -2337,7 +2392,7 @@ var CanonKernel = (() => {
   }
 
   // src/core/kernel/kernel.ts
-  var API_VERSION = "0.21.1";
+  var API_VERSION = "0.22.0";
   function reduce(world, entries) {
     const s = emptyKernelState(world);
     for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -2382,7 +2437,7 @@ var CanonKernel = (() => {
       const because = c.because || [];
       if (c.kind === "grudge") {
         if (c.to.length) out.push({ id: c.key ?? "", kind: "grudge", what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) });
-      } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, ...c.away?.length ? { away: c.away } : {}, ...c.free?.length ? { free: c.free } : {}, unaware: unaware(c.by, because) });
+      } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, ...c.away?.length ? { away: c.away } : {}, ...c.free?.length ? { free: c.free } : {}, ...c.yields ? { yields: true } : {}, unaware: unaware(c.by, because) });
     }
     return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
   }
@@ -2652,6 +2707,17 @@ var CanonKernel = (() => {
       for (const t of to || []) there(s, t, "consequences (to)");
       when(q.at, "consequences");
       return coming(s, q.at ?? s._state.clock.hi).filter((c) => (!by || c.by.some((b) => by.includes(b))) && (!to || c.to.some((t) => to.includes(t))));
+    },
+    /** How what was to come ended, or that it stands: one outcome for each time a thing was set for, in the order they
+     *  began (id: of that one thing; left out: of everything). Unlike `consequences`, which lists what is in force,
+     *  this stays answerable after its time: met, lapsed (its time ran out and its people had not met), over (called
+     *  off or settled), moved (to another time: the next outcome of that id), void, or standing — with who was shown
+     *  there and who was shown away. What the ledger was told and no more: it does not say who was to blame, who
+     *  waited, or who knows of it (the events written of it say that: knowsOf). at: as known at that time. */
+    outcomes(s, q = {}) {
+      if (q.id !== void 0 && typeof q.id !== "string") bad('outcomes: "id" is the id of something that was to come');
+      when(q.at, "outcomes");
+      return outcomesAt(s._state, q.at ?? s._state.clock.hi, q.id);
     },
     /** What comes now: those of `consequences` whose time has come. The host stages each (or lets it pass), writes
      *  down what happened, and settles it (over). */
@@ -11865,7 +11931,7 @@ ${MEANT_TASK}`) };
       const list = versions2.get(c.id) || [], had = list.at(-1), live = had && had.ends === void 0 ? had : void 0;
       if (live) live.ends = c.tick;
       if (c.over) continue;
-      list.push({ at: c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (live && live.comes === c.comes ? live.free : void 0), first: !live });
+      list.push({ at: c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (live && live.comes === c.comes ? live.free : void 0), yields: c.yields ?? (live && live.comes === c.comes ? live.yields : void 0), first: !live });
       versions2.set(c.id, list);
     }
     const out = [];
@@ -11875,8 +11941,8 @@ ${MEANT_TASK}`) };
       const to = Math.min(v.lapses ?? Infinity, v.ends ?? Infinity, v.lapses === void 0 ? Math.max(until(v.comes), v.comes) : Infinity);
       if (!(to > from)) continue;
       const place = placeOf(s, v.to), last = out.at(-1);
-      if (last && last.id === id && last.to === from && last.what === v.what && last.place === place) last.to = to;
-      else out.push({ id, from, to, what: v.what, place, made: v.at });
+      if (last && last.id === id && last.to === from && last.what === v.what && last.place === place && !!last.yields === !!v.yields) last.to = to;
+      else out.push({ id, from, to, what: v.what, place, made: v.at, ...v.yields ? { yields: true } : {} });
     }
     return out;
   }
@@ -11905,9 +11971,11 @@ ${MEANT_TASK}`) };
       const endOf = (t) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t + s.world.calendar.scene;
       const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       const covering = all.filter((c) => c.from <= at && at < c.to);
-      const on = covering.find((c) => c.firm) ?? covering[0];
-      const cut = on && !on.firm ? Math.min(on.to, ...all.filter((c) => c.firm && c.from > at).map((c) => c.from)) : on?.to;
-      const since = on && !on.firm ? Math.max(on.from, ...all.filter((c) => c.firm && c.to <= at && c.to > on.from).map((c) => c.to)) : on?.from;
+      const weight = (c) => c.firm ? 2 : c.yields ? 0 : 1;
+      const on = covering.find((c) => c.firm) ?? covering.find((c) => !c.yields) ?? covering[0];
+      const over2 = on ? all.filter((c) => weight(c) > weight(on)) : [];
+      const cut = on ? Math.min(on.to, ...over2.filter((c) => c.from > at).map((c) => c.from)) : void 0;
+      const since = on ? Math.max(on.from, ...over2.filter((c) => c.to <= at && c.to > on.from).map((c) => c.to)) : void 0;
       if (on) return { who, at, from: since, to: cut, by: "commitment", stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
       if (!S) {
         const before = Math.max(-Infinity, ...stretches.filter((x) => x.to <= at).map((x) => x.to), ...all.filter((c) => c.to <= at).map((c) => c.to));

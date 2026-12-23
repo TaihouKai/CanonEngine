@@ -2268,8 +2268,8 @@ function carried(prev, c) {
     const u = [.../* @__PURE__ */ new Set([...a || [], ...b || []])];
     return u.length ? u : void 0;
   };
-  const came = both(prev.came, c.came), away = both(prev.away, c.away), free = c.free ?? prev.free;
-  return { ...c, ...prev.met || c.met ? { met: true } : {}, ...came ? { came } : {}, ...away ? { away } : {}, ...free ? { free } : {} };
+  const came = both(prev.came, c.came), away = both(prev.away, c.away), free = c.free ?? prev.free, yields = c.yields ?? prev.yields;
+  return { ...c, ...prev.met || c.met ? { met: true } : {}, ...came ? { came } : {}, ...away ? { away } : {}, ...free ? { free } : {}, ...yields !== void 0 ? { yields } : {} };
 }
 function comingAt(state, tick = state.clock.lo) {
   const last = /* @__PURE__ */ new Map();
@@ -2290,6 +2290,59 @@ function comingAt(state, tick = state.clock.lo) {
     out.push({ ...change, since });
   }
   return out;
+}
+function outcomesAt(state, tick = state.clock.lo, id) {
+  const dead = (p) => {
+    const a = factAt(state, p, "alive", { tick });
+    return a.known && a.value === false;
+  };
+  const runs = /* @__PURE__ */ new Map();
+  for (const c of state.consequences) {
+    if (c.tick > tick || c.kind === "grudge" || id !== void 0 && c.id !== id) continue;
+    const list = runs.get(c.id) || [], last = list.at(-1);
+    runs.set(c.id, list);
+    const lapsed = (r) => r.c.lapses !== void 0 && c.tick >= r.c.lapses;
+    const open = last && !last.closed && !(lapsed(last) && (c.over || c.comes !== last.c.comes)) ? last : void 0;
+    if (!open) {
+      if (c.over) continue;
+      list.push({ c, since: c.tick, ...c.met ? { met: c.tick } : {} });
+      continue;
+    }
+    if (c.over) {
+      open.closed = { state: "over", at: c.tick };
+      if (c.ended) open.c = { ...open.c, ended: c.ended };
+      continue;
+    }
+    if (c.comes !== open.c.comes) {
+      open.closed = { state: "moved", at: c.tick, movedTo: c.comes };
+      list.push({ c, since: c.tick, ...c.met ? { met: c.tick } : {} });
+      continue;
+    }
+    open.c = carried(open.c, c);
+    if (c.met && open.met === void 0) open.met = c.tick;
+  }
+  const out = [];
+  for (const list of runs.values()) for (const r of list) {
+    const c = r.c;
+    const end = r.met !== void 0 ? { state: "met", at: r.met } : r.closed ?? (c.lapses !== void 0 && tick >= c.lapses ? { state: "lapsed", at: c.lapses } : c.by.length && c.by.every(dead) ? { state: "void", at: tick } : { state: "standing", at: r.since });
+    out.push({
+      id: c.id,
+      comes: c.comes,
+      ...c.lapses !== void 0 ? { lapses: c.lapses } : {},
+      what: c.what,
+      by: c.by,
+      to: c.to,
+      since: r.since,
+      state: end.state,
+      at: end.at,
+      came: c.came || [],
+      away: c.away || [],
+      free: c.free || [],
+      ...end.state === "over" && c.ended ? { ended: c.ended } : {},
+      ...end.movedTo !== void 0 ? { movedTo: end.movedTo } : {}
+    });
+  }
+  return out.sort((a, b) => a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 function grudgesNow(state, tick = state.clock.lo, target) {
   return comingAt(state, tick).filter((c) => c.kind === "grudge" && (target === void 0 || !c.to.length || c.to[0] === target)).map((c) => ({
@@ -2527,6 +2580,7 @@ function toRecords(entries, world, basis) {
         const free = shown("free");
         for (const p of free || []) if (!by.includes(p)) bad(`${where}: "free" names "${p}", who is not among those it is by ("by")`);
         const came = shown("came"), away = shown("away");
+        if (e.yields !== void 0 && typeof e.yields !== "boolean") bad(`${where}: "yields" is true or false`);
         push(i, "", { kind: "consequence", storyTime: st, summary: e.what.trim(), consequences: [{
           id,
           what: e.what.trim(),
@@ -2540,7 +2594,8 @@ function toRecords(entries, world, basis) {
           ...e.met ? { met: true } : {},
           ...came?.length ? { came } : {},
           ...away?.length ? { away } : {},
-          ...free ? { free } : {}
+          ...free ? { free } : {},
+          ...e.yields !== void 0 ? { yields: e.yields } : {}
         }] });
       }
     } else if (e.type === "relation") {
@@ -2608,7 +2663,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.21.1";
+var API_VERSION = "0.22.0";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -2653,7 +2708,7 @@ function coming(s, at) {
     const because = c.because || [];
     if (c.kind === "grudge") {
       if (c.to.length) out.push({ id: c.key ?? "", kind: "grudge", what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) });
-    } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, ...c.away?.length ? { away: c.away } : {}, ...c.free?.length ? { free: c.free } : {}, unaware: unaware(c.by, because) });
+    } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, ...c.away?.length ? { away: c.away } : {}, ...c.free?.length ? { free: c.free } : {}, ...c.yields ? { yields: true } : {}, unaware: unaware(c.by, because) });
   }
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
@@ -2923,6 +2978,17 @@ var query = {
     for (const t of to || []) there(s, t, "consequences (to)");
     when(q.at, "consequences");
     return coming(s, q.at ?? s._state.clock.hi).filter((c) => (!by || c.by.some((b) => by.includes(b))) && (!to || c.to.some((t) => to.includes(t))));
+  },
+  /** How what was to come ended, or that it stands: one outcome for each time a thing was set for, in the order they
+   *  began (id: of that one thing; left out: of everything). Unlike `consequences`, which lists what is in force,
+   *  this stays answerable after its time: met, lapsed (its time ran out and its people had not met), over (called
+   *  off or settled), moved (to another time: the next outcome of that id), void, or standing — with who was shown
+   *  there and who was shown away. What the ledger was told and no more: it does not say who was to blame, who
+   *  waited, or who knows of it (the events written of it say that: knowsOf). at: as known at that time. */
+  outcomes(s, q = {}) {
+    if (q.id !== void 0 && typeof q.id !== "string") bad('outcomes: "id" is the id of something that was to come');
+    when(q.at, "outcomes");
+    return outcomesAt(s._state, q.at ?? s._state.clock.hi, q.id);
   },
   /** What comes now: those of `consequences` whose time has come. The host stages each (or lets it pass), writes
    *  down what happened, and settles it (over). */
@@ -12137,7 +12203,7 @@ function committed(s, who, until) {
     const list = versions2.get(c.id) || [], had = list.at(-1), live = had && had.ends === void 0 ? had : void 0;
     if (live) live.ends = c.tick;
     if (c.over) continue;
-    list.push({ at: c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (live && live.comes === c.comes ? live.free : void 0), first: !live });
+    list.push({ at: c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (live && live.comes === c.comes ? live.free : void 0), yields: c.yields ?? (live && live.comes === c.comes ? live.yields : void 0), first: !live });
     versions2.set(c.id, list);
   }
   const out = [];
@@ -12147,8 +12213,8 @@ function committed(s, who, until) {
     const to = Math.min(v.lapses ?? Infinity, v.ends ?? Infinity, v.lapses === void 0 ? Math.max(until(v.comes), v.comes) : Infinity);
     if (!(to > from)) continue;
     const place = placeOf(s, v.to), last = out.at(-1);
-    if (last && last.id === id && last.to === from && last.what === v.what && last.place === place) last.to = to;
-    else out.push({ id, from, to, what: v.what, place, made: v.at });
+    if (last && last.id === id && last.to === from && last.what === v.what && last.place === place && !!last.yields === !!v.yields) last.to = to;
+    else out.push({ id, from, to, what: v.what, place, made: v.at, ...v.yields ? { yields: true } : {} });
   }
   return out;
 }
@@ -12177,9 +12243,11 @@ var arrange = {
     const endOf = (t) => stretches.find((x) => x.from <= t && t < x.to)?.to ?? t + s.world.calendar.scene;
     const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const covering = all.filter((c) => c.from <= at && at < c.to);
-    const on = covering.find((c) => c.firm) ?? covering[0];
-    const cut = on && !on.firm ? Math.min(on.to, ...all.filter((c) => c.firm && c.from > at).map((c) => c.from)) : on?.to;
-    const since = on && !on.firm ? Math.max(on.from, ...all.filter((c) => c.firm && c.to <= at && c.to > on.from).map((c) => c.to)) : on?.from;
+    const weight = (c) => c.firm ? 2 : c.yields ? 0 : 1;
+    const on = covering.find((c) => c.firm) ?? covering.find((c) => !c.yields) ?? covering[0];
+    const over2 = on ? all.filter((c) => weight(c) > weight(on)) : [];
+    const cut = on ? Math.min(on.to, ...over2.filter((c) => c.from > at).map((c) => c.from)) : void 0;
+    const since = on ? Math.max(on.from, ...over2.filter((c) => c.to <= at && c.to > on.from).map((c) => c.to)) : void 0;
     if (on) return { who, at, from: since, to: cut, by: "commitment", stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
     if (!S) {
       const before = Math.max(-Infinity, ...stretches.filter((x) => x.to <= at).map((x) => x.to), ...all.filter((c) => c.to <= at).map((c) => c.to));
@@ -43761,6 +43829,10 @@ function lintPack(input) {
           if (ef.op !== "set") err(`${P}/canonical_effects/${j}/until`, 'a change of who belongs (add/remove) lasts: "lasting"');
           else if ("minutes" in u) {
             if (!(Number.isInteger(u.minutes) && u.minutes > 0)) err(`${P}/canonical_effects/${j}/until/minutes`, "minutes must be a positive whole number");
+            else {
+              const w2 = whenToStoryTime(ev.when), about = pack2.entities.find((x) => x.id === ef.fact.entity_id)?.kind;
+              if (w2 && w2.hi > w2.lo && u.minutes <= w2.hi - w2.lo && (about === "place" || about === "object")) warn(`${P}/canonical_effects/${j}/until`, `the effect holds for ${u.minutes} minutes from the start of an event whose window is ${w2.hi - w2.lo} minutes long: when the event is settled at the end of its window with nobody playing it, the effect is already over and is never in force (only when the event is played out or settled earlier). For something that holds from a moment on, give the event that one time and let the effect last until an event ({"event": id}) or longer than the window; keep the people it has (cast) on an event of their own with the window`);
+            }
           } else if ("event" in u) {
             if (!pack2.events.some((x) => x.id === u.event)) err(`${P}/canonical_effects/${j}/until/event`, `unknown event "${u.event}"`);
             else if (u.event === ev.id) err(`${P}/canonical_effects/${j}/until/event`, "an effect cannot last until its own event");
@@ -50589,7 +50661,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.88.1";
+var ENGINE_RELEASE = "1.89.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -53442,7 +53514,7 @@ THE WORLD KEEPS THESE IN BEING. A fixed event later is about them, and they are 
 // src/core/arrangements/review.ts
 var placeOf2 = (index, ids) => ids.find((i) => index.entityExists(i) && index.entityKind(i) === "place") ?? null;
 function arrangementsNow(index, tick = index.state.clock.lo) {
-  return comingAt(index.state, tick).filter((c) => c.kind !== "grudge" && c.by.length > 0).map((c) => ({ id: c.id, what: c.what, by: c.by, to: c.to, place: placeOf2(index, c.to), comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, ...c.away?.length ? { away: c.away } : {}, ...c.free?.length ? { free: c.free } : {} })).sort((a, b) => a.comes - b.comes || (a.id < b.id ? -1 : 1));
+  return comingAt(index.state, tick).filter((c) => c.kind !== "grudge" && c.by.length > 0).map((c) => ({ id: c.id, what: c.what, by: c.by, to: c.to, place: placeOf2(index, c.to), comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, ...c.away?.length ? { away: c.away } : {}, ...c.free?.length ? { free: c.free } : {}, ...c.yields ? { yields: true } : {} })).sort((a, b) => a.comes - b.comes || (a.id < b.id ? -1 : 1));
 }
 function sceneEndsAt(index, told, read3) {
   const inner = read3.filter((p) => !read3.some((q) => q !== p && index.isAt(q, p)));
@@ -53586,6 +53658,13 @@ function missedRecords(index, from, to, when3, skip = /* @__PURE__ */ new Set(),
   }
   return out;
 }
+function freeByRuling(records, made, free, playerIds2) {
+  const who = made.by.filter((p) => free.includes(p) && !playerIds2.includes(p));
+  if (!who.length) return;
+  const all = uniq([...made.free || [], ...who]);
+  made.free = all;
+  for (const r of records) for (const c of r.consequences || []) if (c.id === made.id && !c.over && c.comes === made.comes && c.source === "play" && c.quote === made.quote) c.free = all;
+}
 function gateArrangements(ev, a) {
   const records = [], violations = [], warnings = [], arranged = [];
   const from = a.index.state.clock.lo, now2 = Math.max(a.sceneEnd.lo, from);
@@ -53695,7 +53774,7 @@ function gateArrangements(ev, a) {
     const same = standing.get(id);
     if (same && !gone.has(id) && same.comes === at && same.place === place && (x.status !== "changed" || (same.lapses ?? null) === lapses)) continue;
     let clash = "";
-    const hollow = who.filter((p) => assenting.has(p));
+    const hollow = who.filter((p) => assenting.has(p)), inTheWay = [];
     for (const p of own ? [] : who) {
       if (assenting.has(p)) continue;
       const h = a.held?.(p, at, lapses);
@@ -53707,7 +53786,9 @@ function gateArrangements(ev, a) {
         clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and cannot: from ${a.when(h.from)} to ${a.when(h.to)} ${name(p)} is at "${h.what}", which takes place whatever is arranged. ${name(p)} knows it: in this reply they say so, and refuse or offer another time.`;
         break;
       }
-      const other = [...standing.values()].find((s) => s.id !== id && !gone.has(s.id) && s.by.includes(p) && !s.free?.includes(p) && s.comes < lapses && at < (s.lapses ?? s.comes + a.calendar.scene));
+      const others = [...standing.values()].filter((s) => s.id !== id && !gone.has(s.id) && s.by.includes(p) && !s.free?.includes(p) && s.comes < lapses && at < (s.lapses ?? s.comes + a.calendar.scene));
+      const other = others.find((s) => !(a.decides && a.draft && s.yields));
+      if (!other) inTheWay.push(...others.map((s) => ({ who: p, id: s.id, what: s.what, from: Math.max(s.comes, at), to: Math.min(s.lapses ?? s.comes + a.calendar.scene, lapses), place: s.place })));
       if (other) {
         clash = `${name(p)} undertakes this for ${a.when(at)} ("${x.quote.slice(0, 160)}"), and has already undertaken "${other.what}" for ${a.when(other.comes)}. ${name(p)} remembers it: in this reply they either say so and another time is found, or call the earlier one off in so many words.`;
         break;
@@ -53720,7 +53801,7 @@ function gateArrangements(ev, a) {
     taken.add(id);
     const to = uniq([...withWhom, ...place ? [place] : []]);
     records.push(record(a.sceneEnd, `${moved ? "Moved" : "Arranged"}: ${what}`, { id, what, by: who, to, comes: at, lapses, ...hollow.length ? { free: hollow } : {}, quote: x.quote, source: "play" }));
-    arranged.push({ id, what, by: who, to, place, comes: at, lapses, ...hollow.length ? { free: hollow } : {}, status: moved ? "changed" : "made", quote: x.quote });
+    arranged.push({ id, what, by: who, to, place, comes: at, lapses, ...hollow.length ? { free: hollow } : {}, status: moved ? "changed" : "made", quote: x.quote, ...inTheWay.length ? { inTheWay } : {} });
     for (const p of [...proposed.values()]) if (sameSet(p.who, who) && (p.at === null || p.at === at)) proposed.delete(p.ref);
   }
   const met = /* @__PURE__ */ new Set(), untold = /* @__PURE__ */ new Set();
@@ -53781,7 +53862,8 @@ function arrangedSection(index, here, tick, origin, elsewhere) {
   const cal = index.pack.calendar, when3 = (t) => formatTick(t, origin, cal);
   const name = (id) => index.entityExists(id) ? index.entityName(id) : id;
   const players = new Set(index.playerIds);
-  const lines = arrangementsNow(index, tick).filter((a) => [...a.by, ...a.to].some((x) => set.has(x))).map((a) => {
+  const standing = arrangementsNow(index, tick);
+  const lines = standing.filter((a) => [...a.by, ...a.to].some((x) => set.has(x))).map((a) => {
     const others = a.to.filter((x) => x !== a.place);
     if (a.by.every((x) => players.has(x))) return `- ${a.met ? "UNDER WAY" : a.comes <= tick ? "NOW" : when3(a.comes)}${a.lapses !== void 0 ? ` (until ${when3(a.lapses)})` : ""}: ${a.what} \u2014 ${a.by.map(name).join(", ")} gave ${others.length ? others.map(name).join(", ") : "their word"}${others.length ? " their word for it" : ""}${a.place ? `, at ${name(a.place)}` : ""}. It is the player's to keep: nobody does it for ${a.by.map(name).join(", ")}.`;
     const due = a.comes <= tick;
@@ -53791,7 +53873,9 @@ function arrangedSection(index, here, tick, origin, elsewhere) {
       const at = `from ${when3(x.from)} to ${when3(x.to)} ${name(x.who)} is at "${x.what}", which takes place whatever is arranged`;
       return x.due ? ` ${name(x.who)} DOES NOT COME and is not there: ${at}. No word of it was sent, unless the story so far tells of one.` : ` ${name(x.who)} knows by now that this cannot be kept (${at}), and says so at the first chance.`;
     }).join("");
-    return `- ${a.met ? "UNDER WAY" : due ? "NOW" : when3(a.comes)}${a.lapses !== void 0 ? ` (until ${when3(a.lapses)})` : ""}: ${a.what} \u2014 undertaken by ${a.by.map(name).join(", ")}${others.length ? `, with ${others.map(name).join(", ")}` : ""}${a.place ? `, at ${name(a.place)}` : ""}.${out}${hollow}`;
+    const end = (x) => x.lapses ?? x.comes + cal.scene;
+    const gives = !a.yields ? "" : a.by.flatMap((p) => standing.filter((o) => o.id !== a.id && !o.yields && o.by.includes(p) && !o.free?.includes(p) && o.comes < end(a) && a.comes < end(o)).map((o) => ` From ${when3(Math.max(o.comes, a.comes))} to ${when3(Math.min(end(o), end(a)))} ${name(p)} is at "${o.what}" instead; this is not given up, and has the rest of its time.`)).join("");
+    return `- ${a.met ? "UNDER WAY" : due ? "NOW" : when3(a.comes)}${a.lapses !== void 0 ? ` (until ${when3(a.lapses)})` : ""}: ${a.what} \u2014 undertaken by ${a.by.map(name).join(", ")}${others.length ? `, with ${others.map(name).join(", ")}` : ""}${a.place ? `, at ${name(a.place)}` : ""}.${out}${hollow}${gives}`;
   });
   const blocks = [];
   const broken = notKept(index, here, tick, when3);
@@ -54617,6 +54701,7 @@ function runGate(g) {
       together: uniq([...present, ...g.toldWith || [], ...acting]),
       at: sceneEndsAt(index, g.toldPlace, places),
       assents: g.assents,
+      decides: !!g.decides && !g.accept,
       held: g.held,
       unsure: g.unsure,
       away: g.away,
@@ -57309,6 +57394,7 @@ var CanonEngine = class {
       toldWith: userEntry?.scene?.with || [],
       toldPlace: userEntry?.scene?.place ?? null,
       assents: userEntry?.scene?.assents || [],
+      decides: !!this.host.rule,
       proposedBefore: proposedBefore || [],
       // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
       // the hour comes the event has them — missedRecords then says who did not come, and why)
@@ -58551,6 +58637,7 @@ var CanonEngine = class {
             const rulings = await this.host.rule(shown);
             this.checkFences(fences, excludeLast);
             shown.forEach((a, k) => {
+              if ("arrange" in a && rulings[k] && rulings[k].ok !== false && Array.isArray(rulings[k].free)) freeByRuling(review.gate.records, a.arrange, rulings[k].free.map(String), rIndex.playerIds);
               if (!rulings[k] || rulings[k].ok !== false) return;
               const why2 = String(rulings[k].why || "it is not possible as things stand").slice(0, 300);
               violations.push("arrange" in a ? `${a.arrange.by.map((p) => rIndex.entityName(p)).join(", ")} undertake${a.arrange.by.length > 1 ? "" : "s"} this for ${formatTick(a.arrange.comes, c.binding.originDate || null)} ("${a.arrange.quote.slice(0, 200)}"), and cannot: ${why2}. In this reply they do not agree to it: they say what stands in the way, or offer something else.` : "to" in a ? `The reply takes the player character to ${rIndex.entityName(a.to[0])}, and it cannot: ${why2}. The player character is still ${scene.places.length ? `at ${rIndex.entityName(scene.places[0])}` : "where the scene is"} when this reply ends: they may set out, and the reply ends there.` : "who" in a ? a.here ? `The reply brings ${rIndex.entityName(a.who)} to the player character, and it cannot: ${why2}. ${rIndex.entityName(a.who)} does not come into this reply.` : `The reply has ${rIndex.entityName(a.who)} leave the player character, and it cannot: ${why2}. ${rIndex.entityName(a.who)} stays where the scene is.` : "time" in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why2}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why2}. Write what happens instead; it does not come about in this reply.`);
@@ -61237,7 +61324,11 @@ var RecordHost = class {
   setCampaign(data) {
     this.game = data;
   }
+  /** While a call that is kept whole or not at all is under way (api.ts `atomic`), nothing is saved: what it has
+   *  done so far is not yet the game. */
+  holding = false;
   async save() {
+    if (this.holding) return;
     if (this.o.onSave) await this.o.onSave(this.saved());
   }
   async publish(req, _interp) {
@@ -61316,6 +61407,32 @@ function createGame(o) {
   const working = ["idle", "error", "conflict", "disabled"];
   const days = o.days ? new GameDays(o.days, { seed: () => host.seed, kept: () => host.keptDraws(), keep: (key2, path) => host.keepDraw(key2, path) }) : null;
   engine.days = days;
+  let wholeUnderWay = false;
+  const changing = (fn) => {
+    if (wholeUnderWay) return Promise.reject(new EngineError("busy", "A call that is kept whole or not at all is under way; call again when it is done."));
+    return fn();
+  };
+  const whole = async (fn) => {
+    if (wholeUnderWay || working.every((p) => p !== engine.status.phase)) throw new EngineError("busy", "Something is under way; call again when it is done.");
+    if (!host.getCampaign()) throw new EngineError("invalid_input", "No game is open.");
+    const before = host.saved();
+    wholeUnderWay = true;
+    host.holding = true;
+    try {
+      const r = await fn();
+      host.holding = false;
+      await host.save();
+      return r;
+    } catch (e) {
+      host.holding = true;
+      host.load(before);
+      await engine.onChatLoaded();
+      throw e;
+    } finally {
+      host.holding = false;
+      wholeUnderWay = false;
+    }
+  };
   return {
     async start(pack2, s) {
       if (!Number.isInteger(s?.at)) throw new EngineError("invalid_input", 'start: "at" is a whole number of ticks');
@@ -61349,11 +61466,11 @@ function createGame(o) {
       return days.present(w, cur.index, input);
     },
     held: (input) => engine.held(input),
-    establish: (input) => engine.establish(input),
-    advance: (input) => engine.advance(input),
-    say: (input) => engine.say(input),
+    establish: (input) => changing(() => engine.establish(input)),
+    advance: ({ atomic, ...input }) => atomic ? whole(() => engine.advance(input)) : changing(() => engine.advance(input)),
+    say: ({ atomic, ...input }) => atomic ? whole(() => engine.say(input)) : changing(() => engine.say(input)),
     async godMode(on) {
-      if (on !== void 0) await engine.setGodMode(on);
+      if (on !== void 0) await changing(() => engine.setGodMode(on));
       return engine.godMode();
     },
     cancel: () => engine.cancel(),

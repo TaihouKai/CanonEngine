@@ -1,0 +1,28 @@
+Canon Engine runtime 0.22.0
+
+== she refuses ==
+The program was asked, with what is in the way: sora: "Sora goes to Lower Linden for ink", Tue 17:00–Tue 17:30.
+Reply (2 written): Sora shakes her head. "Not at five tomorrow. Six stands."
+Arranged: nothing.
+Standing: Sora goes to Lower Linden for ink (gives way).
+Sora on Tuesday — 16:40: Lower Linden ("Sora goes to Lower Linden for ink", Tue 16:30–Tue 17:30); 17:10: Lower Linden ("Sora goes to Lower Linden for ink", Tue 16:30–Tue 17:30).
+
+== she comes ==
+The program was asked, with what is in the way: sora: "Sora goes to Lower Linden for ink", Tue 17:00–Tue 17:30.
+Reply (1 written): Sora closes her book on a finger. "Tomorrow at five, in the hall? Fine. I will be there."
+Arranged: "Sora meets Yui in the assembly hall" Tue 17:00–Tue 17:45.
+Standing: Sora goes to Lower Linden for ink (gives way); Sora meets Yui in the assembly hall.
+Sora on Tuesday — 16:40: Lower Linden ("Sora goes to Lower Linden for ink", Tue 16:30–Tue 17:00); 17:10: the assembly hall ("Sora meets Yui in the assembly hall", Tue 17:00–Tue 17:45).
+Tue 17:55. In force still: false. Its outcome: met (Tue 17:00); came: —; away: —.
+Written down of it: nothing (it took place).
+A turn with the model down, atomic: provider_failure. The game is as it was: true; the message is in the record: false.
+Time moves on with no model: Tue 18:00.
+
+== she says yes, and keeps to her errand ==
+The program was asked, with what is in the way: sora: "Sora goes to Lower Linden for ink", Tue 17:00–Tue 17:30.
+Reply (1 written): Sora closes her book on a finger. "Tomorrow at five, in the hall? Fine. I will be there."
+Arranged: "Sora meets Yui in the assembly hall" Tue 17:00–Tue 17:45, free of it: sora.
+Standing: Sora goes to Lower Linden for ink (gives way); Sora meets Yui in the assembly hall.
+Sora on Tuesday — 16:40: Lower Linden ("Sora goes to Lower Linden for ink", Tue 16:30–Tue 17:30); 17:10: Lower Linden ("Sora goes to Lower Linden for ink", Tue 16:30–Tue 17:30).
+Tue 17:55. In force still: false. Its outcome: lapsed (Tue 17:45); came: Yui Hara; away: Sora Minami.
+Written down of it: "Yui Hara came; Sora Minami was not there: Sora meets Yui in the assembly hall", known to Yui Hara.

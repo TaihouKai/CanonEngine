@@ -326,7 +326,19 @@ export function lintPack(input: CanonPack): { errors: LintIssue[]; warnings: Lin
         if (u === undefined) err(`${P}/canonical_effects/${j}/until`, 'an effect must say how long it holds: "lasting", {"minutes": n} or {"event": id}');
         else if (u !== 'lasting') {
           if (ef.op !== 'set') err(`${P}/canonical_effects/${j}/until`, 'a change of who belongs (add/remove) lasts: "lasting"');
-          else if ('minutes' in u) { if (!(Number.isInteger(u.minutes) && u.minutes > 0)) err(`${P}/canonical_effects/${j}/until/minutes`, 'minutes must be a positive whole number'); }
+          else if ('minutes' in u) {
+            if (!(Number.isInteger(u.minutes) && u.minutes > 0)) err(`${P}/canonical_effects/${j}/until/minutes`, 'minutes must be a positive whole number');
+            else {
+              // The minutes count from when the event begins, and an event nobody plays is settled when its window
+              // ends: an effect no longer than the window is then already over, and a game that only lets time pass
+              // never has it in force. (It is in force when the event is settled within its window: played out in a
+              // scene, or taken up; and a look back at that time has it.)
+              // Said of a place or a thing — what anyone could come upon. What someone who is in the event is like for a
+              // while (hurt, out cold) is part of the event, and nobody meets them elsewhere meanwhile: not warned of.
+              const w = whenToStoryTime(ev.when), about = pack.entities.find((x) => x.id === ef.fact.entity_id)?.kind;
+              if (w && w.hi > w.lo && u.minutes <= w.hi - w.lo && (about === 'place' || about === 'object')) warn(`${P}/canonical_effects/${j}/until`, `the effect holds for ${u.minutes} minutes from the start of an event whose window is ${w.hi - w.lo} minutes long: when the event is settled at the end of its window with nobody playing it, the effect is already over and is never in force (only when the event is played out or settled earlier). For something that holds from a moment on, give the event that one time and let the effect last until an event ({"event": id}) or longer than the window; keep the people it has (cast) on an event of their own with the window`);
+            }
+          }
           else if ('event' in u) {
             if (!pack.events.some((x) => x.id === u.event)) err(`${P}/canonical_effects/${j}/until/event`, `unknown event "${u.event}"`);
             else if (u.event === ev.id) err(`${P}/canonical_effects/${j}/until/event`, 'an effect cannot last until its own event');

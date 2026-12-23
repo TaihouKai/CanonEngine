@@ -1,6 +1,6 @@
 # 约定：给在 Runtime 上做游戏的程序
 
-适用版本：引擎 1.88.1，接口 0.21.1。完整参考见接口说明网页的「约定」「consequence 条目」两节（<https://taihoukai.github.io/CanonEngine/api/#game-arranged>，<https://taihoukai.github.io/CanonEngine/api/#entry-consequence>）。
+适用版本：引擎 1.89.0，接口 0.22.0。英文版：`ARRANGEMENTS_FOR_HOSTS.md`。完整参考见接口说明网页的「约定」「consequence 条目」两节（<https://taihoukai.github.io/CanonEngine/api/#game-arranged>，<https://taihoukai.github.io/CanonEngine/api/#entry-consequence>）。
 
 可运行的例子（不联网，不花钱）：
 
@@ -138,6 +138,116 @@ if (has.some((h) => h.known) && myPolicySaysSheAgreesAnyway('sora')) {
 - 这不涉及预知：她答应是程序的决定。她不知道的未来事件本来就不会让她拒绝。
 - `assents` 里只能是世界里的人；玩家角色自己回答。
 
+## 自己的差事，和同一个钟点的邀约：`yields`（1.89.0）
+
+你的排程器让某个 NPC 临时改道去办一件自己的事，为了让地图和叙事一致，你把它写成了一条后果。以前这样写之后，玩家再约她那个钟点，回应会在到达你的 `rule` 之前就被退回重写——她的性格没有机会参与。现在：
+
+```js
+// 这是她自己的事，可以让步
+await game.establish({ id: 'errand', entries: [
+  { type: 'consequence', id: 'ink', what: 'Sora goes to Lower Linden for ink',
+    by: ['sora'], to: ['town'], comes: t(1, 16, 30), lapses: t(1, 17, 30), yields: true },
+] });
+```
+
+之后玩家在 `say` 里约她周二 17:00 礼堂见，回应里她答应了。保留这条回应之前，引擎用 `rule` 问你：
+
+```js
+rule: (asks) => asks.map((a) => {
+  if (!('arrange' in a) || !a.arrange.inTheWay) return { ok: true };
+  // a.arrange           约定成立后的样子：{ id, what, by, to, place, comes, lapses, quote, ... }
+  // a.arrange.inTheWay  每个当事人那时自己手上的事：[{ who, id, what, from, to, place }]
+  const decision = decideFor(a.arrange);          // 你的：性格、掷骰、Purpose……
+  if (decision === 'refuse') return { ok: false, why: '她那个钟点有自己的事，没有说是什么' };
+  if (decision === 'come')   return { ok: true };                 // 真去：差事让出重叠的那段
+  return { ok: true, free: ['sora'] };                            // 嘴上答应，照旧去办差事
+}),
+```
+
+| 裁决 | 结果 |
+| --- | --- |
+| `{ ok: false, why }` | 回应带着 `why` 重写，她不答应。什么都没记下，差事原样。`why` 会交给叙事模型，别人能不能听到她的私事由你写的这句话决定 |
+| `{ ok: true }` | 约定成立，占用她的时间。差事**没有取消**：重叠的那段归约定，其余时间仍是差事的（16:30–17:00 在镇上，17:00 起在礼堂） |
+| `{ ok: true, free: ['sora'] }` | 约定成立但不占用她的时间（同 `free`）。她的下午仍是差事 |
+
+要点：
+
+- **只有 `yields: true` 的事才会来问你。** 她知道的必然事件、她答应过别人的事（没有 `yields` 的约定）照旧直接拒绝，不问。同一钟点既有差事又有别的承诺，也照旧拒绝——不会因为其中一件可让步就全部放行。
+- **没有 `rule` 的游戏、没有写 `yields` 的条目，行为和以前完全一样。**
+- **`rule` 每一稿都会被问一次，本身不改变任何东西。** 只有被留下的那条回应上的裁决生效，并且和那条回应一起生效。回应被别的原因退回、模型失败、同一条回应里别的约定被你拒绝——都不会留下半截结果。所以不要在 `rule` 里产生副作用；要掷骰的话，按 `a.arrange.id` 把结果存好，重复问到时给同一个答案。
+- **真正采纳了什么，看 `say` 返回的 `arranged`**：有 `free` 就是「口头答应」，没有就是「真去」；`inTheWay` 是当时让路的那些事。
+- 同一条约定有多个当事人时，`inTheWay` 里每人各有各的条目；`free` 里写谁，谁就是口头答应，其余的人真去。
+- `scene.assents`（事先授权某人答应）照旧可用：被点名的人直接 `free`，不会再来问你。
+- 让步是按重叠推出来的，不是改了差事：`whereabouts`、`present`、`held`（返回的条目带 `yields`）、叙事提醒口径一致，不问模型；约定时间之前的时刻回查不受影响。差事改期时 `yields` 要重新写上（和 `free` 一样）。
+- 不通过 `say`、直接用 `establish` 写约定的游戏，没有裁决这一步：你自己决定后写下即可，重叠时引擎照样让差事让路。
+
+完整可运行的例子：`examples/runtime-host/errand.mjs`（三种裁决各跑一遍，输出见 `errand.expected.txt`）。
+
+## 约定最后怎样了：`query.outcomes`（1.89.0）
+
+约定时间一过，它就不在 `query.consequences` 里了。不要靠「它消失了」、`advance` 的返回值、或英文记录的措辞来判断结果，用这个查询：
+
+```js
+const [o] = query.outcomes(game.world(), { id: 'meet' });   // 每个「定过的时间」一条，按开始先后
+// { id, comes, lapses, what, by, to, since, state, at, came, away, free, ended?, movedTo? }
+```
+
+| `state` | 含义 |
+| --- | --- |
+| `standing` | 还没到，或正在它的时间里 |
+| `met` | 约定的人碰了面（`say` 里到齐，或你报告了 `met: true`）。最终结果，之后再写什么都不变 |
+| `lapsed` | 时间过了，没有碰面。看 `came` / `away` 知道表明过什么 |
+| `over` | 在那之前被取消或了结 |
+| `moved` | 被改到另一个时间（`movedTo`）；改期后的那一次是下一条结果 |
+| `void` | 当事人都死了 |
+
+- 快进、重放、读档之后结果相同；带 `at` 可以查「当时已知的」结果。
+- **这是程序真值，三件事要分开看**：① `outcomes` 给的是账本被告知的事实，没有任何推定——`lapsed` 且 `came`、`away` 都空，意思是「没人报告过」，不是「没人来」；`away` 是「某一刻在别处」，不是「失约」。② 谁知道这件事，问为它写下的事件：`query.event(world, 'missed:<id>:<comes>')` 的 `knownTo`，或 `query.knowsOf`（事件 id 没有变）。③ 什么都没报告时「对方等了、玩家没来」的默认说法只存在于那条事件的文字里，是给聊天宿主的推定；全程掌握行踪的游戏应当报告证据，让它不发生。
+- `met` 只表示碰了面，不表示交付或任务完成。如果你自己另有一条 `kept` 之类的记录，用 `outcomes` 取代它即可，不要两边都记。
+- 之前说的「到期后没有任何结构化证据」不准确：`query.consequences(world, { at: lapses - 1 })` 一直能回看到当时的 `met` / `came` / `away`。但那是某一刻的切片，分不清改期和取消，所以请用 `outcomes`。
+
+## 回合失败之后：`atomic`（1.89.0）
+
+默认行为没有变：`say` 没写出回应时，玩家那句话留在记录里，原样再调一次就从断点继续。它的代价是你已经遇到的那些：
+
+- 失败在「读玩家消息」这一步时，记录里有一条没读过的消息。之后 `establish` 报 `conflicting_transcript`；`advance` 会去问模型来读它——也就是说，用户已经放弃的那句话，恢复网络后会被 `advance` 消费掉。
+- 失败在「写回应」这一步时，消息已经读过，可能已经产生了效果，单删一条消息撤不回。
+
+需要「整回合提交」的宿主：
+
+```js
+try {
+  const turn = await game.say({ id, text, scene, atomic: true });
+} catch (e) {
+  // 游戏和调用之前一模一样：消息不在记录里，从它读出的东西都不算数，抽签记录也还原。
+  // 重试：同一个 id 再调一次（是一个全新的回合）。放弃：什么都不用做。
+}
+```
+
+- 中途不会调用 `onSave`；回合被留下时调用一次。那一次保存失败，也算回合失败（内存和你的存储都停在回合之前）。
+- 超时、`game.cancel()`、模型迟到的回答：都一样，迟到的回答不会写进任何东西。
+- 进行期间，其他会改变游戏的调用（`establish`、`advance`、另一个 `say`）会抛 `busy`。查询照常。
+- `advance` 也有 `atomic`：判断失败时不会在记录里留下「把时间推到那里」的请求。
+- **边界**：引擎只撤回引擎里的状态。你在 `rule`、`complete`、`onChange` 里自己做的事要自己撤。重试会把这个回合的问题重新问一遍模型（默认模式是从断点继续，更省）。
+- 你们现有的快照回退和它是同一个做法（取存档、失败放回）；`tests/unit/runtime-api.test.ts` 的 RA11 / RA11b 是等价性的验证清单，对照通过后可以撤掉自己的那套。
+
+## 集合类事实的临时改动（1.89.0 更正）
+
+`add` / `drop` 现在作用在「那一刻实际生效的」集合上。之前临时改动过期后再做增量操作会出错（同成员再加被当成没变化、加别的成员把过期成员带回来、drop 丢掉原有成员）。如果你为此做了「午夜重置临时措施」之类的绕行，升级后可以去掉。语义：
+
+- 带 `lasts` 的 `set` / `add` / `drop` 是「整份集合在这段时间里是这样」，到期后回到之前仍然生效的那一份。不是每个成员各自计时。
+- 临时改动还没过期时再 `add` 另一个成员并带新的 `lasts`：这段时间里是「当前集合 + 新成员」，按新的时效到期。
+- 同成员再加一次、时效更长：算一次改动（延长了）。时效不更长：没有变化。
+
+## 原作事件的定时效果（没有改，只加了校验警告）
+
+「持续 30 分钟」从事件开始的时刻算；没人玩到的事件在时间窗**结束**时才结算。所以：
+
+- 事件是单个时刻（20:10）：效果 20:10–20:40 生效，快进时看得到。但事件的出场人员（`cast`）会被占到事件所在时段结束。
+- 事件是时间窗（20:10–20:40）：出场人员 20:40 就放人，但 30 分钟的效果在结算时已经过期，游戏里从未生效（回看 20:20 的历史是有的）。
+
+想要「从某一刻起生效一段时间，同时人员只占一段窗口」：把「开始」写成一个单点事件，效果用 `until: { event: <结束事件> }` 或比窗口长的分钟数；把出场人员放在另一个带时间窗的事件上。`canon-lint` 会对地点和物件上「时效不长于时间窗」的效果给出警告（对人物不警告：那是事件中的人的状态）。
+
 ## 文字回合自己能看出的证据
 
 给了 `scene.place` 的 `say`，如果落在某条约定的时间内：
@@ -156,6 +266,8 @@ if (has.some((h) => h.known) && myPolicySaysSheAgreesAnyway('sora')) {
   - `came` 从「整条覆盖」变成「累加」。
   - 在约定时间内于别处进行的 `say` 会写下 `away`。
 - 不使用 `free`、`away`、`assents` 的宿主，行为与 1.87.0 相同，除了上面第三条和「默认认定不再与已知事实矛盾」。
+
+- 0.21.1 → 0.22.0：`add` / `drop` 的更正见上。其余都是新增（`yields`、`Ruling.free`、`Ask.arrange.inTheWay`、`query.outcomes`、`atomic`），不使用就没有变化。校验器多了一条警告。
 
 ## 引擎不做的（由游戏做）
 

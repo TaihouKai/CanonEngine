@@ -2,6 +2,7 @@
 // examples/runtime-host — a program with no conversation drives the game: it establishes, moves time, has the player
 // write, rules on what it decides, saves and continues.
 import { describe, expect, it } from 'vitest';
+import { validatePack } from '../../src/core/game/pack';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -249,6 +250,150 @@ describe('a game driven by a program', () => {
     expect(x.g.needs().map((n) => n.id)).toEqual(['rei']);
   });
 
+  it('RA11 a turn kept whole or not at all (atomic): failing at reading the message or at the reply, the game is as it was — record, world, saves; the program goes on with no model, nothing of the turn is made up for later, and the same id again is one turn', async () => {
+    for (const stage of ['extract_user', 'draft'] as const) {
+      const x = await begun();
+      await x.g.establish({ id: 'h0', entries: [{ type: 'event', title: 'Rain since morning', places: ['school'] }] });
+      const before = { saved: x.g.saved(), saves: x.saves.length, record: x.g.record(), now: query.now(x.w()) };
+      x.model.failTask[stage] = 99;
+      await expect(x.g.say({ id: 'u1', text: 'I knock on the warden\'s door.', atomic: true })).rejects.toThrow(/simulated provider failure|provider/i);
+      // as it was: the message is not in the record, nothing was saved in between, and what is kept is the same text
+      expect(x.g.record()).toEqual(before.record);
+      expect(x.g.saved()).toBe(before.saved);
+      expect(x.saves.length).toBe(before.saves);
+      // the program goes on with every question to the model failing: nothing of the turn is left to be read
+      x.model.calls.length = 0;
+      for (const t of Object.keys(x.model.failTask)) x.model.failTask[t as 'draft'] = 0;
+      const offline = new Proxy({}, { get: () => 99 }) as typeof x.model.failTask;
+      x.model.failTask = offline;
+      expect(await x.g.establish({ id: 'h1', entries: [{ type: 'state', who: 'arai', text: 'called away to the telephone' }] })).toMatchObject({ taken: true });
+      expect((await x.g.advance({ id: 'c1', to: before.now + 5 })).now).toBe(before.now + 5);
+      expect(x.model.calls).toHaveLength(0);
+      expect(x.g.record().map((e) => e.role)).toEqual(['host', 'host', 'clock']);
+      // back on line: what was given up is not asked about after all
+      x.model.failTask = {};
+      await x.g.establish({ id: 'h2', entries: [{ type: 'event', title: 'The bell rings', places: ['school'] }] });
+      await x.g.advance({ id: 'c2', to: before.now + 10 });
+      expect(x.model.calls.filter((c) => c.task === 'extract_user' || c.task === 'draft')).toHaveLength(0);
+      // the same id again: a new turn, kept once, saved once
+      x.model.draft('Ms. Arai opens the door a hand\'s width. [RA11]');
+      const saves = x.saves.length;
+      const r = await x.g.say({ id: 'u1', text: 'I knock on the warden\'s door.', atomic: true });
+      expect(r.reply).toContain('[RA11]');
+      expect(x.g.record().filter((e) => e.role === 'user' || e.role === 'gm').map((e) => e.role)).toEqual(['user', 'gm']);
+      expect(x.saves.length).toBe(saves + 1);
+      expect(x.saves.at(-1)).toBe(x.g.saved());
+      // kept: the same call again gives the reply and changes nothing
+      const again = await x.g.say({ id: 'u1', text: 'I knock on the warden\'s door.', atomic: true });
+      expect(again.reply).toBe(r.reply);
+      expect(x.g.record().filter((e) => e.role === 'gm')).toHaveLength(1);
+      // and a saved game continued elsewhere has the turn once
+      const y = game();
+      await y.g.resume(PACK, x.saves.at(-1)!);
+      expect(y.g.record()).toEqual(x.g.record());
+    }
+  });
+
+  it('RA11b atomic: cancelled, timed out with the answer coming late, a save that fails, time that cannot move — each leaves the game as it was; meanwhile other calls are refused; without atomic the turn stays as before', async () => {
+    // cancelled while the reply is being written
+    let x = await begun();
+    let before = x.g.saved();
+    let release: () => void = () => {};
+    x.model.taskGate.draft = () => new Promise<void>((r) => { release = r; });
+    const turn = x.g.say({ id: 'u1', text: 'I knock on the warden\'s door.', atomic: true });
+    const refused = expect(turn).rejects.toMatchObject({ kind: 'cancelled' });
+    while (!x.model.calls.some((c) => c.task === 'draft')) await new Promise((r) => setTimeout(r, 5));
+    // (under way: nothing else changes the game)
+    await expect(x.g.establish({ id: 'h1', entries: [{ type: 'event', title: 'The bell rings' }] })).rejects.toMatchObject({ kind: 'busy' });
+    await expect(x.g.advance({ id: 'c1', to: tick(0, 9, 0) })).rejects.toMatchObject({ kind: 'busy' });
+    await expect(x.g.say({ id: 'u9', text: 'Hello?', atomic: true })).rejects.toMatchObject({ kind: 'busy' });
+    x.g.cancel();
+    await refused;
+    expect(x.g.saved()).toBe(before);
+    // the answer comes after all: it changes nothing
+    release();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(x.g.saved()).toBe(before);
+    expect(x.g.record()).toEqual([]);
+    delete x.model.taskGate.draft;
+    expect(await x.g.establish({ id: 'h1', entries: [{ type: 'event', title: 'The bell rings' }] })).toMatchObject({ taken: true });
+
+    // timed out, and the reply comes late
+    x = await begun({ replyTimeoutMs: 60, maxRepairs: 0 });
+    before = x.g.saved();
+    x.model.taskGate.draft = () => new Promise<void>((r) => setTimeout(r, 400));
+    await expect(x.g.say({ id: 'u1', text: 'I knock.', atomic: true })).rejects.toThrow();
+    expect(x.g.saved()).toBe(before);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(x.g.saved()).toBe(before);
+    expect(x.g.record()).toEqual([]);
+
+    // the one save at the end fails: the turn is not kept, in the program's store or here
+    const stored: string[] = [];
+    let fail = false;
+    const z = game({ onSave: (s) => { if (fail) throw new Error('disk full'); stored.push(s); } });
+    await z.g.start(PACK, { at: tick(0, 8, 0), players: [ME] });
+    before = z.g.saved()!;
+    const kept = stored.length;
+    fail = true;
+    z.model.draft('Ms. Arai opens the door. [lost]');
+    await expect(z.g.say({ id: 'u1', text: 'I knock.', atomic: true })).rejects.toThrow(/disk full/);
+    expect(z.g.saved()).toBe(before);
+    expect(stored.length).toBe(kept);
+    fail = false;
+    z.model.draft('Ms. Arai opens the door. [kept]');
+    expect((await z.g.say({ id: 'u1', text: 'I knock.', atomic: true })).reply).toContain('[kept]');
+    expect(stored.at(-1)).toBe(z.g.saved());
+
+    // time that does not come to be moved (here: it cannot be saved): no request to move it is left in the record
+    before = z.g.saved()!;
+    fail = true;
+    await expect(z.g.advance({ id: 'c1', to: tick(0, 9, 0), atomic: true })).rejects.toThrow(/disk full/);
+    expect(z.g.saved()).toBe(before);
+    expect(z.g.record().some((e) => e.role === 'clock')).toBe(false);
+    fail = false;
+    expect((await z.g.advance({ id: 'c1', to: tick(0, 9, 0), atomic: true })).now).toBe(tick(0, 9, 0));
+    expect(z.g.record().filter((e) => e.role === 'clock')).toHaveLength(1);
+
+    // without atomic: as before — the message stays, and the same call again writes the reply
+    x = await begun();
+    x.model.failTask.draft = 99;
+    await expect(x.g.say({ id: 'u1', text: 'I knock.' })).rejects.toThrow();
+    expect(x.g.record().map((e) => e.role)).toEqual(['user']);
+  });
+
+  it('RA12 an effect for so many minutes on an event with a window: from one moment it is in force as time passes; from the start of a window no longer than it, never (the validator says so, of places and things) — and looked back at, it was', async () => {
+    const power = (w: ReturnType<typeof game>['g']) => query.fact(w.world()!, 'school', 'power').value;
+    const variant = (width: number) => {
+      const pack = JSON.parse(PACK);
+      const e = pack.events.find((x: { id: string }) => x.id === 'blackout');
+      if (width) Object.assign(e.when, { precision: 'range', latest: { day: 2, minute: 1210 + width }, label: 'from ten past eight' });
+      e.canonical_effects = [{ op: 'set', fact: { entity_id: 'school', predicate: 'power', value: false }, until: { minutes: 30 } }];
+      return pack;
+    };
+    const about = (pack: unknown) => validatePack(pack).warnings.filter((w) => /already over/.test(w.message));
+    expect(about(variant(0))).toEqual([]);
+    expect(about(variant(30))).toMatchObject([{ path: expect.stringMatching(/canonical_effects\/0\/until$/) }]);
+    expect(about(variant(30))[0].message).toMatch(/only when the event is played out or settled earlier/);
+    // (longer than the window: in force for what is left of it after the window)
+    const longer = variant(30);
+    longer.events.find((x: { id: string }) => x.id === 'blackout').canonical_effects[0].until = { minutes: 45 };
+    expect(about(longer)).toEqual([]);
+    // (said of someone in the event: part of the event, not warned of)
+    const person = variant(30);
+    person.events.find((x: { id: string }) => x.id === 'blackout').canonical_effects = [{ op: 'set', fact: { entity_id: 'tobe', predicate: 'state', value: 'groping for the fuse box' }, until: { minutes: 30 } }];
+    expect(about(person)).toEqual([]);
+    const seen = async (width: number) => {
+      const x = game({ keepsTime: false });
+      await x.g.start(JSON.stringify(variant(width)), { at: tick(2, 20, 0), players: [ME] });
+      const out: unknown[] = [];
+      for (const m of [9, 15, 39, 40, 45]) { await x.g.advance({ id: `t${m}`, to: tick(2, 20, m) }); out.push(power(x.g)); }
+      return { out, back: query.fact(x.g.world()!, 'school', 'power', tick(2, 20, 20)).value };
+    };
+    expect(await seen(0)).toEqual({ out: [true, false, false, true, true], back: false });
+    expect(await seen(30)).toEqual({ out: [true, true, true, true, true], back: false });
+  });
+
   it('RA8 the example program (examples/runtime-host) runs on the built file and prints what it is said to print', () => {
     execFileSync(process.execPath, ['scripts/build-core.mjs'], { cwd: ROOT });
     const out = execFileSync(process.execPath, ['examples/runtime-host/host.mjs'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, MODEL_URL: '' } });
@@ -256,5 +401,8 @@ describe('a game driven by a program', () => {
     // (and the smaller one: someone says yes and does not mean to come)
     const promise = execFileSync(process.execPath, ['examples/runtime-host/promise.mjs'], { cwd: ROOT, encoding: 'utf8' });
     expect(promise.replace(/\r\n/g, '\n')).toBe(readFileSync(join(ROOT, 'examples/runtime-host/promise.expected.txt'), 'utf8').replace(/\r\n/g, '\n'));
+    // (and: an errand of her own and a request for the same hour, the outcome asked afterwards, a turn kept whole or not at all)
+    const errand = execFileSync(process.execPath, ['examples/runtime-host/errand.mjs'], { cwd: ROOT, encoding: 'utf8' });
+    expect(errand.replace(/\r\n/g, '\n')).toBe(readFileSync(join(ROOT, 'examples/runtime-host/errand.expected.txt'), 'utf8').replace(/\r\n/g, '\n'));
   }, 120000);
 });

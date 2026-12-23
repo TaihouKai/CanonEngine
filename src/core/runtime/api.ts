@@ -126,8 +126,9 @@ export interface Game {
   establish(input: { id: string; entries: HostEntry[] }): Promise<{ taken: boolean; now: number }>;
   /** Time moves to `to`, or less far: to the first thing the world has for a player character (stopped). The
    *  original events whose time passes are settled away from the player (settled). A judgement that fails makes the
-   *  call fail, and time has not moved. */
-  advance(input: { id: string; to: number }): Promise<Advanced>;
+   *  call fail, and time has not moved (the request to move it stays in the record, and the next call reads it again).
+   *  atomic: the call is kept whole or not at all — when it fails, the game is as it was before it (see say). */
+  advance(input: { id: string; to: number; atomic?: boolean }): Promise<Advanced>;
   /** Something the player writes, and the world's reply. asks: what the reply shows coming about of the things the
    *  program decides (owns, keepsTime), which it let stand (rule): for it to carry out and establish, or to answer by
    *  advance. settled: the original events the reply itself had happen or not (a scene played one out), as advance
@@ -137,8 +138,15 @@ export interface Game {
    *  own knows; left out, the scene is as the last reply left it). The reply is written into that scene, with what
    *  the people in it are about by their days. Told who is there (scene.with), the program is asked about whoever
    *  the reply's text brings to the player character or has leave them: an ask each ({ who, here }), ruled on like
-   *  the others. */
-  say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled']; arranged: Arranged[] }>;
+   *  the others.
+   *  atomic: the turn is kept whole or not at all. When it comes to no reply — a question to the model failed or
+   *  timed out, it was cancelled, saving failed — the game is as it was before the call: the message is not in the
+   *  record, nothing read from it stands, the draws are as they were, and nothing was saved in between (onSave is
+   *  given the game once, when the turn is kept). The error is thrown as it was. The same id again is then a new
+   *  turn; giving it up needs nothing more. While such a call is under way every other call that changes the game
+   *  throws busy. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
+   *  take back. Left out: as before (the message stays, and the same call again goes on from it). */
+  say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene; atomic?: boolean }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled']; arranged: Arranged[] }>;
   /** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). On,
    *  nothing is kept for the story either: what a fixed event needs can be ended, and the event is then judged as
    *  the game stands when its time comes. */
@@ -163,6 +171,35 @@ export function createGame(o: GameOptions): Game {
   const working = ['idle', 'error', 'conflict', 'disabled'];
   const days = o.days ? new GameDays(o.days, { seed: () => host.seed, kept: () => host.keptDraws(), keep: (key, path) => host.keepDraw(key, path) }) : null;
   engine.days = days;
+  // A call kept whole or not at all (atomic): the game is one text (the record, what the engine keeps, the draws), so
+  // it is taken before the call and put back when the call fails. Nothing is saved while it runs, and nothing else
+  // changes the game meanwhile (another call would be lost with it, or would stand on what is taken back).
+  let wholeUnderWay = false;
+  const changing = <T>(fn: () => Promise<T>): Promise<T> => {
+    if (wholeUnderWay) return Promise.reject(new EngineError('busy', 'A call that is kept whole or not at all is under way; call again when it is done.'));
+    return fn();
+  };
+  const whole = async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (wholeUnderWay || working.every((p) => p !== engine.status.phase)) throw new EngineError('busy', 'Something is under way; call again when it is done.');
+    if (!host.getCampaign()) throw new EngineError('invalid_input', 'No game is open.');
+    const before = host.saved();
+    wholeUnderWay = true;
+    host.holding = true;
+    try {
+      const r = await fn();
+      host.holding = false;
+      await host.save();
+      return r;
+    } catch (e) {
+      host.holding = true;
+      host.load(before);
+      await engine.onChatLoaded();
+      throw e;
+    } finally {
+      host.holding = false;
+      wholeUnderWay = false;
+    }
+  };
   return {
     async start(pack, s) {
       if (!Number.isInteger(s?.at)) throw new EngineError('invalid_input', 'start: "at" is a whole number of ticks');
@@ -196,10 +233,10 @@ export function createGame(o: GameOptions): Game {
       return days.present(w, cur.index, input);
     },
     held: (input) => engine.held(input),
-    establish: (input) => engine.establish(input),
-    advance: (input) => engine.advance(input),
-    say: (input) => engine.say(input),
-    async godMode(on) { if (on !== undefined) await engine.setGodMode(on); return engine.godMode(); },
+    establish: (input) => changing(() => engine.establish(input)),
+    advance: ({ atomic, ...input }) => (atomic ? whole(() => engine.advance(input)) : changing(() => engine.advance(input))),
+    say: ({ atomic, ...input }) => (atomic ? whole(() => engine.say(input)) : changing(() => engine.say(input))),
+    async godMode(on) { if (on !== undefined) await changing(() => engine.setGodMode(on)); return engine.godMode(); },
     cancel: () => engine.cancel(),
     doing: () => (working.includes(engine.status.phase) ? '' : engine.status.message || engine.status.phase),
     onChange: (fn) => engine.onChange(fn),

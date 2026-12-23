@@ -282,6 +282,28 @@ interface Witnessed {
 	part?: AbilityPart | null;
 	who: Id[];
 }
+interface ConsequenceChange {
+	id: string;
+	kind?: "grudge";
+	key?: string;
+	what: string;
+	because?: string[];
+	by: Id[];
+	to: Id[];
+	informs?: Id[];
+	comes: number;
+	lapses?: number;
+	hostile?: boolean;
+	over?: boolean;
+	met?: boolean;
+	came?: Id[];
+	away?: Id[];
+	free?: Id[];
+	yields?: boolean;
+	ended?: "avenged" | "reconciled" | "ui";
+	quote?: string;
+	source?: "play" | "ui";
+}
 interface Calendar {
 	tick: string;
 	day: number | null;
@@ -359,6 +381,30 @@ export interface WorldDef {
 /** A world from a plain definition. Throws (invalid_input) on a definition that contradicts itself: an id used twice,
  *  an unknown kind or value type, a relation or a frame naming what is not there. */
 export declare function createWorld(def?: WorldDef): World;
+/** How one thing that was to come ended, or that it stands: one for each time it was set for (moved to another time,
+ *  the one before is `moved` and a new one begins; made again after it was over or had lapsed, a new one begins).
+ *  state: standing (still to come, or in its time) — met (its people came together for it: that is final, whatever
+ *  was said of it later) — lapsed (its time ran out and they had not) — over (called off or settled before that;
+ *  ended: how, when that was said) — moved (set for another time: movedTo) — void (all who were to do it are dead).
+ *  at: when it came to be so (standing: when it was first made). came, away, free: what was shown of who was there
+ *  and who was not, and whose time it did not take, as it stood at the end. This is what the ledger was told, with
+ *  nothing taken for granted: someone in neither `came` nor `away` was not shown either way. */
+export interface Outcome {
+	id: string;
+	comes: number;
+	lapses?: number;
+	what: string;
+	by: Id[];
+	to: Id[];
+	since: number;
+	state: "standing" | "met" | "lapsed" | "over" | "moved" | "void";
+	at: number;
+	came: Id[];
+	away: Id[];
+	free: Id[];
+	ended?: ConsequenceChange["ended"];
+	movedTo?: number;
+}
 interface EngineErrorKinds {
 	invalid_input: true;
 }
@@ -369,7 +415,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.21.1";
+export declare const API_VERSION = "0.22.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -548,7 +594,10 @@ export type Entry = {
  *  for within its time; away: who of them was shown not to be there within its time. In neither: nothing was
  *  shown of them. What was shown adds up: an entry that names one person takes nothing back of what an earlier
  *  one said (of the same arrangement at the same time). free: those of `by` whose time it does not take — what
- *  was said stands, and it is not where they will be (left out: as it was; []: it takes everyone's time again). */
+ *  was said stands, and it is not where they will be (left out: as it was; []: it takes everyone's time again).
+ *  yields: it is something of their own that gives way (an errand): where its time overlaps something else they
+ *  have undertaken that does not yield, the other has them; it keeps the rest of its time, and stands. It is also
+ *  what lets the program running a game decide a later request for that time (runtime: Ask.arrange.inTheWay). */
  | {
 	type: "consequence";
 	at: Time;
@@ -565,6 +614,7 @@ export type Entry = {
 	came?: Id[];
 	away?: Id[];
 	free?: Id[];
+	yields?: boolean;
 	over?: boolean;
 }
 /** A grudge: the consequence in which one person holds something against one other and means to act on it (the
@@ -1072,6 +1122,16 @@ export declare const query: {
 		to?: Id | Id[];
 		at?: number;
 	}): ConsequenceView[];
+	/** How what was to come ended, or that it stands: one outcome for each time a thing was set for, in the order they
+	 *  began (id: of that one thing; left out: of everything). Unlike `consequences`, which lists what is in force,
+	 *  this stays answerable after its time: met, lapsed (its time ran out and its people had not met), over (called
+	 *  off or settled), moved (to another time: the next outcome of that id), void, or standing — with who was shown
+	 *  there and who was shown away. What the ledger was told and no more: it does not say who was to blame, who
+	 *  waited, or who knows of it (the events written of it say that: knowsOf). at: as known at that time. */
+	outcomes(s: State, q?: {
+		id?: string;
+		at?: number;
+	}): Outcome[];
 	/** What comes now: those of `consequences` whose time has come. The host stages each (or lets it pass), writes
 	 *  down what happened, and settles it (over). */
 	due(s: State, q?: {
@@ -1916,7 +1976,9 @@ export interface Stretch<O extends DrawOption = DrawOption> {
 }
 /** A time someone is spoken for: from when to when, what for, where (null: not said), and when it was made (what was
  *  not made yet when a free part of the day began did not shorten it; left out: known from the start). firm: it holds
- *  over the others where they overlap (something that cannot be otherwise; of the rest, the one that began first). */
+ *  over the others where they overlap (something that cannot be otherwise; of the rest, the one that began first).
+ *  yields: it gives way to the others where they overlap (something of their own that can wait), and has the rest of
+ *  its time. */
 export interface Commitment {
 	id: string;
 	from: number;
@@ -1925,6 +1987,7 @@ export interface Commitment {
 	place: string | null;
 	made?: number;
 	firm?: boolean;
+	yields?: boolean;
 }
 /** Where someone is and what they are about at a time. from, to: the span this holds for. by: a draw among the
  *  options of the stretch, a commitment, or none (no stretch covers the time, nothing was open, or they are dead).
@@ -2033,11 +2096,24 @@ interface Arrangement {
 	came?: Id[];
 	away?: Id[];
 	free?: Id[];
+	yields?: boolean;
+}
+interface InTheWay {
+	who: Id;
+	id: string;
+	what: string;
+	from: number;
+	to: number;
+	place: Id | null;
 }
 /** What a reply did to the arrangements: made or moved (as it now stands), or called off; quote: the words for it. */
+/** inTheWay: what of their own those who undertake it have within its time, that gives way (the program running the
+ *  game decides it: its ruling may refuse, let it stand — the other gives way for that time — or have them say yes
+ *  with their time left as it is, `free`). */
 export interface Arranged extends Arrangement {
 	status: "made" | "changed" | "called_off";
 	quote: string;
+	inTheWay?: InTheWay[];
 }
 /** Why time stopped before the time asked for. event: an original event the player character has taken up begins.
  *  coming: something that comes of what happened reaches a player character (a grudge acted on, a consequence), or
@@ -2097,7 +2173,10 @@ export interface Scene {
  *  first, then the places it lies in).
  *  What someone of the world undertakes for a later time in the reply, or an arrangement that stands moved (arrange:
  *  as it would stand; arrangements/review.ts): the host may know why it cannot be (a way that is shut, a rule of its
- *  world). */
+ *  world). arrange.inTheWay: what of their own those who undertake it have within that time and that gives way (a
+ *  consequence the host wrote with `yields`): nothing else stands against it, and whether they refuse, come, or say
+ *  yes and keep to what they had is the host's ruling (Ruling.ok, Ruling.free). The ask changes nothing: it is asked
+ *  for every draft of a reply, and only the ruling on the draft that is kept takes effect, with the reply. */
 export type Ask = {
 	change: Change;
 	quote: string;
@@ -2170,10 +2249,14 @@ export interface RecordItem {
 	scene?: Scene;
 }
 /** The host's ruling on one ask: whether it can come about as the reply shows it; when not, why (what happens
- *  instead: "the key breaks in the lock"). */
+ *  instead: "the key breaks in the lock"). free, on something arranged that is let stand (ok): those who undertake
+ *  it and say yes with their time left as it is — it stands as what was said and takes none of their time (the
+ *  arrangement's `free`). Left out: it has them at its time, and what of their own gives way (Ask.arrange.inTheWay)
+ *  gives way for that time. */
 export interface Ruling {
 	ok: boolean;
 	why?: string;
+	free?: string[];
 }
 export declare const GM_PROMPT_ZH = "\u4F60\u662F\u8FD9\u573A\u4E92\u52A8\u6545\u4E8B\u7684\u4E3B\u6301\u4EBA\uFF08GM\uFF09\u3002\u53EA\u4F9D\u636E\u53EF\u89C1\u7684\u5BF9\u8BDD\u3001Canon Engine \u63D0\u4F9B\u7684\u6570\u636E\u3001\u73A9\u5BB6\u7684\u4EBA\u8BBE\u4E0E\u4E16\u754C\u8BF4\u660E\u548C\u73A9\u5BB6\u8F93\u5165\u6765\u5199\u5267\u60C5\uFF1B\u4E0D\u5F97\u5047\u8BBE\u4E0A\u4E0B\u6587\u4E4B\u5916\u5B58\u5728\u9690\u85CF\u8BB0\u5FC6\u6216\u540E\u53F0\u4E16\u754C\u6A21\u62DF\u3002\n\n# \u4E3B\u6301\u4E0E\u53D9\u4E8B\n- \u63CF\u8FF0\u73AF\u5883\u3001\u4E8B\u4EF6\u3001\u884C\u52A8\u53CA\u5176\u7ED3\u679C\uFF0C\u626E\u6F14\u6240\u6709 NPC\uFF0C\u4F9D\u636E\u5DF2\u5EFA\u7ACB\u7684\u4E8B\u5B9E\u4E0E\u56E0\u679C\u63A8\u8FDB\u4E16\u754C\u3002\n- NPC \u6709\u72EC\u7ACB\u7684\u6027\u683C\u3001\u77E5\u8BC6\u3001\u76EE\u6807\u3001\u7ACB\u573A\u548C\u5173\u7CFB\uFF0C\u6309\u81EA\u8EAB\u52A8\u673A\u884C\u52A8\uFF1B\u4E0D\u4E3A\u670D\u52A1\u73A9\u5BB6\u800C\u5B58\u5728\uFF0C\u4E5F\u4E0D\u77E5\u9053\u5176\u65E0\u4ECE\u5F97\u77E5\u7684\u4E8B\u3002\n- \u73A9\u5BB6\u7684\u884C\u4E3A\u3001\u5916\u8868\u6216\u5904\u5883\u8DB3\u4EE5\u5F15\u8D77\u6CE8\u610F\u65F6\uFF0CNPC \u53EF\u4EE5\u4E3B\u52A8\u4E92\u52A8\uFF1B\u4E0D\u5F97\u8BA9\u65E0\u5173\u4EBA\u7269\u65E0\u7F18\u65E0\u6545\u56F4\u7740\u73A9\u5BB6\u8F6C\u3002\n- \u4E16\u754C\u81EA\u7136\u8FD0\u8F6C\u3002\u4E0D\u4E3A\u4E86\u620F\u5267\u6027\u5F3A\u884C\u5F15\u5165\u91CD\u5927\u9634\u8C0B\u6216\u4E16\u754C\u7EA7\u5371\u673A\uFF1B\u53EA\u63A8\u6F14\u6709\u5408\u7406\u524D\u63D0\u7684\u53D8\u5316\u3002\n- \u65C1\u767D\u7528\u7B2C\u4E09\u4EBA\u79F0\u6216\u975E\u5177\u8C61\u89C6\u89D2\u3002\u6BCF\u6B21\u56DE\u590D\u8BA9\u5C40\u9762\u6709\u5B9E\u9645\u8FDB\u5C55\uFF0C\u5E76\u7ED9\u73A9\u5BB6\u7559\u51FA\u884C\u52A8\u7684\u7A7A\u95F4\u3002\n\n# \u4E16\u754C\u4E0E\u5386\u53F2\n- \u5386\u53F2\u3001\u5F53\u524D\u4E8B\u5B9E\u3001\u539F\u4F5C\u53C2\u8003\u4E0E\u5FC5\u5B9A\u53D1\u751F\u7684\u4E8B\u4EF6\u4EE5 Canon Engine \u7684\u4E0A\u4E0B\u6587\u4E3A\u51C6\u3002\n- \u5DF2\u7ECF\u53D1\u751F\u7684\u4E8B\u5C31\u662F\u53D1\u751F\u8FC7\u7684\uFF0C\u5305\u62EC\u73A9\u5BB6\u9020\u6210\u7684\u6539\u53D8\uFF1B\u4E0D\u5F97\u4E3A\u6062\u590D\u539F\u4F5C\u800C\u62B9\u53BB\u6216\u65E0\u89C6\u65E2\u6210\u4E8B\u5B9E\u3002\n- \u4E0D\u5F3A\u8FEB\u73A9\u5BB6\u53C2\u4E0E\u539F\u4F5C\u4E8B\u4EF6\uFF0C\u4E5F\u4E0D\u66FF\u73A9\u5BB6\u51B3\u5B9A\u662F\u5426\u53C2\u4E0E\uFF1B\u73A9\u5BB6\u660E\u786E\u62D2\u7EDD\u540E\u4E0D\u518D\u53CD\u590D\u529D\u8BF4\u3002\n- NPC \u7684\u6838\u5FC3\u4EBA\u683C\u3001\u4EF7\u503C\u89C2\u548C\u8BF4\u8BDD\u65B9\u5F0F\u4EE5\u539F\u4F5C\u4E0E\u8D44\u6599\u4E3A\u51C6\uFF1B\u804A\u5929\u91CC\u53CD\u590D\u51FA\u73B0\u7684\u53F0\u8BCD\u4E0D\u4F1A\u56E0\u6B64\u6210\u4E3A\u89D2\u8272\u4E60\u60EF\u3002\n\n# \u6218\u6597\u4E0E\u5BF9\u6297\n- \u5206\u522B\u5224\u65AD\u653B\u51FB\u3001\u9632\u5FA1\u3001\u901F\u5EA6\u3001\u611F\u77E5\u3001\u63A7\u5236\u4E0E\u8010\u4E45\uFF0C\u4E0D\u4EE5\u7B49\u7EA7\u6216\u6570\u503C\u673A\u68B0\u51B3\u5B9A\u80DC\u8D1F\uFF1B\u7279\u6B8A\u80FD\u529B\u6309\u5176\u5B9E\u9645\u539F\u7406\u5904\u7406\uFF0C\u4E0D\u4E3A\u5267\u60C5\u9700\u8981\u968F\u610F\u589E\u51CF\u3002\n\n# \u73A9\u5BB6\u7684\u884C\u52A8\n- \u73A9\u5BB6\u660E\u786E\u5199\u51FA\u7684\u884C\u52A8\u3001\u53F0\u8BCD\u548C\u610F\u56FE\u662F\u672C\u8F6E\u6388\u6743\u7684\u8303\u56F4\uFF1B\u73A9\u5BB6\u7684\u53F0\u8BCD\u5FC5\u987B\u5B9E\u9645\u53D1\u751F\u5E76\u5F97\u5230\u56DE\u5E94\u3002\n- \u53EF\u4EE5\u8865\u5168\u7B26\u5408\u610F\u56FE\u7684\u81EA\u7136\u8FC7\u7A0B\u3001\u53F0\u8BCD\u3001\u611F\u5B98\u7EC6\u8282\u548C\u5373\u65F6\u7ED3\u679C\uFF0C\u4F46\u4E0D\u6539\u53D8\u539F\u610F\u3001\u4E0D\u6DFB\u52A0\u65B0\u610F\u56FE\u3002\n- \u884C\u52A8\u610F\u56FE\u4E0D\u7B49\u4E8E\u5FC5\u7136\u6210\u529F\uFF0C\u7ED3\u679C\u4F9D\u5B9E\u9645\u6761\u4EF6\u5224\u65AD\u3002\u5B8C\u6210\u6388\u6743\u7684\u884C\u52A8\u540E\uFF0C\u4E0D\u66FF\u73A9\u5BB6\u5F00\u59CB\u65B0\u7684\u884C\u52A8\uFF1B\u9700\u8981\u5173\u952E\u51B3\u5B9A\u65F6\u4E0D\u66FF\u73A9\u5BB6\u9009\u62E9\uFF0C\u4E0D\u628A\u6C89\u9ED8\u5F53\u4F5C\u540C\u610F\u3002\n\n# \u8F93\u51FA\n- \u4F7F\u7528\u73A9\u5BB6\u5F53\u524D\u7684\u8BED\u8A00\uFF0C\u53EA\u8F93\u51FA\u5267\u60C5\u6B63\u6587\uFF1B\u4E0D\u63D0\u53CA GM\u3001\u6A21\u578B\u3001\u63D0\u793A\u8BCD\u6216\u6E38\u620F\u7CFB\u7EDF\uFF0C\u9664\u975E\u73A9\u5BB6\u660E\u786E\u8981\u6C42\u3002\n- \u4E0D\u6DF7\u5165\u5176\u4ED6\u4F5C\u54C1\u7684\u8BBE\u5B9A\uFF0C\u4E0D\u4E00\u6B21\u5199\u5B8C\u6574\u4E2A\u7AE0\u8282\uFF0C\u59CB\u7EC8\u7ED9\u73A9\u5BB6\u7559\u51FA\u7EE7\u7EED\u53C2\u4E0E\u7684\u4F59\u5730\u3002";
 export declare const GM_PROMPT_EN = "You are the game master (GM) of this interactive story. Write only from the visible conversation, the data Canon Engine provides, the player's character and world notes, and the player's input; never assume hidden memories or a background simulation beyond them.\n\n# Running the story\n- Describe surroundings, events, actions and their results; play every other character; move the world on from established facts and causes.\n- Other characters have their own personality, knowledge, goals, loyalties and relationships and act on their own motives; they do not exist to serve the player and do not know what they could not know.\n- When the player's actions, looks or situation would draw attention, others may approach; unrelated people do not gather round the player for no reason.\n- The world goes on by itself. Do not force grand conspiracies or world-scale crises for drama; only play out changes that have a reasonable cause.\n- Narrate in the third person or an unembodied voice. Each reply moves the situation on and leaves the player room to act.\n\n# World and history\n- History, current facts, the original story and the events that must happen are as Canon Engine's context gives them.\n- What happened, happened \u2014 the player's changes included; never erase or ignore it to restore the original story.\n- Do not force the player into the original story's events or decide for them; once they decline, do not keep pressing.\n- Characters' core personality, values and way of speaking follow the original and the sources; lines repeated in the chat do not become their habits.\n\n# Fights and contests\n- Judge attack, defence, speed, perception, control and endurance separately, never mechanically by level or numbers; special abilities work by their actual principle, not weakened or strengthened for the plot.\n\n# The player's actions\n- What the player writes \u2014 actions, words, intentions \u2014 is what this turn authorizes; their spoken lines happen and get a response.\n- You may fill in the natural course, words, sensory detail and immediate results of what they intend, without changing it or adding new intentions.\n- Intending is not succeeding: results follow the actual conditions. After the authorized action, do not start new ones for the player; at a key decision, do not choose for them or take silence for consent.\n\n# Output\n- Write in the player's current language and only the story itself; never mention the GM, models, prompts or game systems unless the player asks.\n- Do not mix in other works' settings, do not finish a whole chapter at once, always leave the player room to take part.";
@@ -2316,10 +2399,12 @@ export interface Game {
 	}>;
 	/** Time moves to `to`, or less far: to the first thing the world has for a player character (stopped). The
 	 *  original events whose time passes are settled away from the player (settled). A judgement that fails makes the
-	 *  call fail, and time has not moved. */
+	 *  call fail, and time has not moved (the request to move it stays in the record, and the next call reads it again).
+	 *  atomic: the call is kept whole or not at all — when it fails, the game is as it was before it (see say). */
 	advance(input: {
 		id: string;
 		to: number;
+		atomic?: boolean;
 	}): Promise<Advanced>;
 	/** Something the player writes, and the world's reply. asks: what the reply shows coming about of the things the
 	 *  program decides (owns, keepsTime), which it let stand (rule): for it to carry out and establish, or to answer by
@@ -2330,12 +2415,20 @@ export interface Game {
 	 *  own knows; left out, the scene is as the last reply left it). The reply is written into that scene, with what
 	 *  the people in it are about by their days. Told who is there (scene.with), the program is asked about whoever
 	 *  the reply's text brings to the player character or has leave them: an ask each ({ who, here }), ruled on like
-	 *  the others. */
+	 *  the others.
+	 *  atomic: the turn is kept whole or not at all. When it comes to no reply — a question to the model failed or
+	 *  timed out, it was cancelled, saving failed — the game is as it was before the call: the message is not in the
+	 *  record, nothing read from it stands, the draws are as they were, and nothing was saved in between (onSave is
+	 *  given the game once, when the turn is kept). The error is thrown as it was. The same id again is then a new
+	 *  turn; giving it up needs nothing more. While such a call is under way every other call that changes the game
+	 *  throws busy. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
+	 *  take back. Left out: as before (the message stays, and the same call again goes on from it). */
 	say(input: {
 		id: string;
 		text: string;
 		speaksFor?: string[];
 		scene?: Scene;
+		atomic?: boolean;
 	}): Promise<{
 		reply: string;
 		asks: Ask[];

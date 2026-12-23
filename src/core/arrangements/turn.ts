@@ -41,7 +41,8 @@ export function arrangedSection(index: GameIndex, here: readonly Id[], tick: num
   const cal = index.pack.calendar, when = (t: number) => formatTick(t, origin, cal);
   const name = (id: Id) => (index.entityExists(id) ? index.entityName(id) : id);
   const players = new Set(index.playerIds);
-  const lines = arrangementsNow(index, tick).filter((a) => [...a.by, ...a.to].some((x) => set.has(x))).map((a) => {
+  const standing = arrangementsNow(index, tick);
+  const lines = standing.filter((a) => [...a.by, ...a.to].some((x) => set.has(x))).map((a) => {
     const others = a.to.filter((x) => x !== a.place);
     // what a player character undertook themselves: theirs to keep
     if (a.by.every((x) => players.has(x))) return `- ${a.met ? 'UNDER WAY' : a.comes <= tick ? 'NOW' : when(a.comes)}${a.lapses !== undefined ? ` (until ${when(a.lapses)})` : ''}: ${a.what} — ${a.by.map(name).join(', ')} gave ${others.length ? others.map(name).join(', ') : 'their word'}${others.length ? ' their word for it' : ''}${a.place ? `, at ${name(a.place)}` : ''}. It is the player's to keep: nobody does it for ${a.by.map(name).join(', ')}.`;
@@ -61,7 +62,12 @@ export function arrangedSection(index: GameIndex, here: readonly Id[], tick: num
       return x.due ? ` ${name(x.who)} DOES NOT COME and is not there: ${at}. No word of it was sent, unless the story so far tells of one.`
         : ` ${name(x.who)} knows by now that this cannot be kept (${at}), and says so at the first chance.`;
     }).join('');
-    return `- ${a.met ? 'UNDER WAY' : due ? 'NOW' : when(a.comes)}${a.lapses !== undefined ? ` (until ${when(a.lapses)})` : ''}: ${a.what} — undertaken by ${a.by.map(name).join(', ')}${others.length ? `, with ${others.map(name).join(', ')}` : ''}${a.place ? `, at ${name(a.place)}` : ''}.${out}${hollow}`;
+    // something of their own that gives way, where something else they undertook has them: they are at the other
+    // for that time, and this keeps the rest of its time (it is not given up)
+    const end = (x: { comes: number; lapses?: number }) => x.lapses ?? x.comes + cal.scene;
+    const gives = !a.yields ? '' : a.by.flatMap((p) => standing.filter((o) => o.id !== a.id && !o.yields && o.by.includes(p) && !o.free?.includes(p) && o.comes < end(a) && a.comes < end(o))
+      .map((o) => ` From ${when(Math.max(o.comes, a.comes))} to ${when(Math.min(end(o), end(a)))} ${name(p)} is at "${o.what}" instead; this is not given up, and has the rest of its time.`)).join('');
+    return `- ${a.met ? 'UNDER WAY' : due ? 'NOW' : when(a.comes)}${a.lapses !== undefined ? ` (until ${when(a.lapses)})` : ''}: ${a.what} — undertaken by ${a.by.map(name).join(', ')}${others.length ? `, with ${others.map(name).join(', ')}` : ''}${a.place ? `, at ${name(a.place)}` : ''}.${out}${hollow}${gives}`;
   });
   const blocks: string[] = [];
   const broken = notKept(index, here, tick, when);

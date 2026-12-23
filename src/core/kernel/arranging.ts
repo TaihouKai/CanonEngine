@@ -18,8 +18,10 @@ import { EngineError } from './util';
 export interface Stretch<O extends DrawOption = DrawOption> { id: string; from: number; to: number; options: O[] }
 /** A time someone is spoken for: from when to when, what for, where (null: not said), and when it was made (what was
  *  not made yet when a free part of the day began did not shorten it; left out: known from the start). firm: it holds
- *  over the others where they overlap (something that cannot be otherwise; of the rest, the one that began first). */
-export interface Commitment { id: string; from: number; to: number; what: string; place: string | null; made?: number; firm?: boolean }
+ *  over the others where they overlap (something that cannot be otherwise; of the rest, the one that began first).
+ *  yields: it gives way to the others where they overlap (something of their own that can wait), and has the rest of
+ *  its time. */
+export interface Commitment { id: string; from: number; to: number; what: string; place: string | null; made?: number; firm?: boolean; yields?: boolean }
 /** Where someone is and what they are about at a time. from, to: the span this holds for. by: a draw among the
  *  options of the stretch, a commitment, or none (no stretch covers the time, nothing was open, or they are dead).
  *  doing / path: the options drawn, first to last. place: the place of the last drawn option that has one, or the
@@ -61,7 +63,7 @@ export function committed(s: State, who: Id, until: (comes: number) => number): 
   // Each change of an arrangement is how it stood from the time the change was made until the next one: a later
   // change (another time, someone free of it, called off) alters what is still to come, and what its time had
   // already taken stays as it was. So a look back at an hour that has passed answers as it did then.
-  interface Version { at: number; comes: number; lapses?: number; what: string; to: Id[]; by: Id[]; free?: Id[]; ends?: number; first: boolean }
+  interface Version { at: number; comes: number; lapses?: number; what: string; to: Id[]; by: Id[]; free?: Id[]; yields?: boolean; ends?: number; first: boolean }
   const versions = new Map<string, Version[]>();
   for (const c of s._state.consequences) {
     if (c.kind === 'grudge') continue;
@@ -69,7 +71,7 @@ export function committed(s: State, who: Id, until: (comes: number) => number): 
     if (live) live.ends = c.tick;
     if (c.over) continue;
     // (free: those whose time it does not take; as it was while it stands at the same time, unless the change says)
-    list.push({ at: c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (live && live.comes === c.comes ? live.free : undefined), first: !live });
+    list.push({ at: c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (live && live.comes === c.comes ? live.free : undefined), yields: c.yields ?? (live && live.comes === c.comes ? live.yields : undefined), first: !live });
     versions.set(c.id, list);
   }
   const out: Commitment[] = [];
@@ -83,10 +85,10 @@ export function committed(s: State, who: Id, until: (comes: number) => number): 
     if (!(to > from)) continue;
     const place = placeOf(s, v.to), last = out.at(-1);
     // (changes that left its time, its words and its place as they were — a report of who came — are one stretch)
-    if (last && last.id === id && last.to === from && last.what === v.what && last.place === place) last.to = to;
+    if (last && last.id === id && last.to === from && last.what === v.what && last.place === place && !!last.yields === !!v.yields) last.to = to;
     // (made: when this stretch of it came to be known — one who is held again after being free of it was not known
     // to be held before, and what they were about until then is not shortened by it)
-    else out.push({ id, from, to, what: v.what, place, made: v.at });
+    else out.push({ id, from, to, what: v.what, place, made: v.at, ...(v.yields ? { yields: true } : {}) });
   }
   return out;
 }
@@ -120,10 +122,14 @@ export const arrange = {
     const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))]
       .sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const covering = all.filter((c) => c.from <= at && at < c.to);
-    const on = covering.find((c) => c.firm) ?? covering[0];
-    // (it holds until its end, or until a firm one takes them from it)
-    const cut = on && !on.firm ? Math.min(on.to, ...all.filter((c) => c.firm && c.from > at).map((c) => c.from)) : on?.to;
-    const since = on && !on.firm ? Math.max(on.from, ...all.filter((c) => c.firm && c.to <= at && c.to > on.from).map((c) => c.to)) : on?.from;
+    // which one has them where several overlap: what cannot be otherwise, then what they undertook, then what gives
+    // way; of the same, the one that began first
+    const weight = (c: Commitment) => (c.firm ? 2 : c.yields ? 0 : 1);
+    const on = covering.find((c) => c.firm) ?? covering.find((c) => !c.yields) ?? covering[0];
+    // (it holds until its end, or until one that weighs more takes them from it; and from when such a one let them go)
+    const over = on ? all.filter((c) => weight(c) > weight(on)) : [];
+    const cut = on ? Math.min(on.to, ...over.filter((c) => c.from > at).map((c) => c.from)) : undefined;
+    const since = on ? Math.max(on.from, ...over.filter((c) => c.to <= at && c.to > on.from).map((c) => c.to)) : undefined;
     if (on) return { who, at, from: since!, to: cut!, by: 'commitment', stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
     if (!S) {
       const before = Math.max(-Infinity, ...stretches.filter((x) => x.to <= at).map((x) => x.to), ...all.filter((c) => c.to <= at).map((c) => c.to));

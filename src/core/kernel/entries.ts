@@ -194,8 +194,9 @@ export function toRecords(entries: readonly Entry[], world: World, basis?: Entry
         const free = shown('free');
         for (const p of free || []) if (!by.includes(p)) bad(`${where}: "free" names "${p}", who is not among those it is by ("by")`);
         const came = shown('came'), away = shown('away');
+        if (e.yields !== undefined && typeof e.yields !== 'boolean') bad(`${where}: "yields" is true or false`);
         push(i, '', { kind: 'consequence', storyTime: st, summary: e.what!.trim(), consequences: [{ id, what: e.what!.trim(), because: earlier(e.because, 'because', where), by, to: all(e.to, 'to', where),
-          informs: all(e.informs, 'informs', where), comes, ...(e.lapses !== undefined ? { lapses: e.lapses } : {}), hostile: !!e.hostile, ...(e.met ? { met: true } : {}), ...(came?.length ? { came } : {}), ...(away?.length ? { away } : {}), ...(free ? { free } : {}) }] });
+          informs: all(e.informs, 'informs', where), comes, ...(e.lapses !== undefined ? { lapses: e.lapses } : {}), hostile: !!e.hostile, ...(e.met ? { met: true } : {}), ...(came?.length ? { came } : {}), ...(away?.length ? { away } : {}), ...(free ? { free } : {}), ...(e.yields !== undefined ? { yields: e.yields } : {}) }] });
       }
     } else if (e.type === 'relation') {
       if (!Array.isArray(e.people) || e.people.length !== 2 || e.people[0] === e.people[1]) bad(`${where}: "people" is two different entities`);

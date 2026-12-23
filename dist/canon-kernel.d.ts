@@ -282,6 +282,28 @@ interface Witnessed {
 	part?: AbilityPart | null;
 	who: Id[];
 }
+interface ConsequenceChange {
+	id: string;
+	kind?: "grudge";
+	key?: string;
+	what: string;
+	because?: string[];
+	by: Id[];
+	to: Id[];
+	informs?: Id[];
+	comes: number;
+	lapses?: number;
+	hostile?: boolean;
+	over?: boolean;
+	met?: boolean;
+	came?: Id[];
+	away?: Id[];
+	free?: Id[];
+	yields?: boolean;
+	ended?: "avenged" | "reconciled" | "ui";
+	quote?: string;
+	source?: "play" | "ui";
+}
 interface Calendar {
 	tick: string;
 	day: number | null;
@@ -359,6 +381,30 @@ export interface WorldDef {
 /** A world from a plain definition. Throws (invalid_input) on a definition that contradicts itself: an id used twice,
  *  an unknown kind or value type, a relation or a frame naming what is not there. */
 export declare function createWorld(def?: WorldDef): World;
+/** How one thing that was to come ended, or that it stands: one for each time it was set for (moved to another time,
+ *  the one before is `moved` and a new one begins; made again after it was over or had lapsed, a new one begins).
+ *  state: standing (still to come, or in its time) — met (its people came together for it: that is final, whatever
+ *  was said of it later) — lapsed (its time ran out and they had not) — over (called off or settled before that;
+ *  ended: how, when that was said) — moved (set for another time: movedTo) — void (all who were to do it are dead).
+ *  at: when it came to be so (standing: when it was first made). came, away, free: what was shown of who was there
+ *  and who was not, and whose time it did not take, as it stood at the end. This is what the ledger was told, with
+ *  nothing taken for granted: someone in neither `came` nor `away` was not shown either way. */
+export interface Outcome {
+	id: string;
+	comes: number;
+	lapses?: number;
+	what: string;
+	by: Id[];
+	to: Id[];
+	since: number;
+	state: "standing" | "met" | "lapsed" | "over" | "moved" | "void";
+	at: number;
+	came: Id[];
+	away: Id[];
+	free: Id[];
+	ended?: ConsequenceChange["ended"];
+	movedTo?: number;
+}
 interface EngineErrorKinds {
 	invalid_input: true;
 }
@@ -369,7 +415,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.21.1";
+export declare const API_VERSION = "0.22.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -548,7 +594,10 @@ export type Entry = {
  *  for within its time; away: who of them was shown not to be there within its time. In neither: nothing was
  *  shown of them. What was shown adds up: an entry that names one person takes nothing back of what an earlier
  *  one said (of the same arrangement at the same time). free: those of `by` whose time it does not take — what
- *  was said stands, and it is not where they will be (left out: as it was; []: it takes everyone's time again). */
+ *  was said stands, and it is not where they will be (left out: as it was; []: it takes everyone's time again).
+ *  yields: it is something of their own that gives way (an errand): where its time overlaps something else they
+ *  have undertaken that does not yield, the other has them; it keeps the rest of its time, and stands. It is also
+ *  what lets the program running a game decide a later request for that time (runtime: Ask.arrange.inTheWay). */
  | {
 	type: "consequence";
 	at: Time;
@@ -565,6 +614,7 @@ export type Entry = {
 	came?: Id[];
 	away?: Id[];
 	free?: Id[];
+	yields?: boolean;
 	over?: boolean;
 }
 /** A grudge: the consequence in which one person holds something against one other and means to act on it (the
@@ -1072,6 +1122,16 @@ export declare const query: {
 		to?: Id | Id[];
 		at?: number;
 	}): ConsequenceView[];
+	/** How what was to come ended, or that it stands: one outcome for each time a thing was set for, in the order they
+	 *  began (id: of that one thing; left out: of everything). Unlike `consequences`, which lists what is in force,
+	 *  this stays answerable after its time: met, lapsed (its time ran out and its people had not met), over (called
+	 *  off or settled), moved (to another time: the next outcome of that id), void, or standing — with who was shown
+	 *  there and who was shown away. What the ledger was told and no more: it does not say who was to blame, who
+	 *  waited, or who knows of it (the events written of it say that: knowsOf). at: as known at that time. */
+	outcomes(s: State, q?: {
+		id?: string;
+		at?: number;
+	}): Outcome[];
 	/** What comes now: those of `consequences` whose time has come. The host stages each (or lets it pass), writes
 	 *  down what happened, and settles it (over). */
 	due(s: State, q?: {
@@ -1916,7 +1976,9 @@ export interface Stretch<O extends DrawOption = DrawOption> {
 }
 /** A time someone is spoken for: from when to when, what for, where (null: not said), and when it was made (what was
  *  not made yet when a free part of the day began did not shorten it; left out: known from the start). firm: it holds
- *  over the others where they overlap (something that cannot be otherwise; of the rest, the one that began first). */
+ *  over the others where they overlap (something that cannot be otherwise; of the rest, the one that began first).
+ *  yields: it gives way to the others where they overlap (something of their own that can wait), and has the rest of
+ *  its time. */
 export interface Commitment {
 	id: string;
 	from: number;
@@ -1925,6 +1987,7 @@ export interface Commitment {
 	place: string | null;
 	made?: number;
 	firm?: boolean;
+	yields?: boolean;
 }
 /** Where someone is and what they are about at a time. from, to: the span this holds for. by: a draw among the
  *  options of the stretch, a commitment, or none (no stretch covers the time, nothing was open, or they are dead).

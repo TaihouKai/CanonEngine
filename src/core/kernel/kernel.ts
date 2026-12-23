@@ -15,14 +15,15 @@ import { createWorld, type World, type WorldDef, type WorldEntityDef } from './w
 import { applyKernel, emptyKernelState, factAt, factHistory, type KernelState, type OccurrenceEntry, type Transition } from './reducer';
 import { WorldIndex } from './world-query';
 import { normalizeName } from './values';
-import { comingAt, grudgesNow } from './consequences';
+import { comingAt, grudgesNow, outcomesAt, type Outcome } from './consequences';
+export type { Outcome } from './consequences';
 import type { FactValue, Id, LedgerRecord } from './types';
 import { EngineError } from './util';
 import { bad, toRecords } from './entries';
 import { agoLabel, formatTick, fromTick, weekdayOf } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.21.1';
+export const API_VERSION = '0.22.0';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -103,8 +104,11 @@ export type Entry = {
    *  for within its time; away: who of them was shown not to be there within its time. In neither: nothing was
    *  shown of them. What was shown adds up: an entry that names one person takes nothing back of what an earlier
    *  one said (of the same arrangement at the same time). free: those of `by` whose time it does not take — what
-   *  was said stands, and it is not where they will be (left out: as it was; []: it takes everyone's time again). */
-  | { type: 'consequence'; at: Time; id?: string; what?: string; because?: string[]; by?: Id[]; to?: Id[]; informs?: Id[]; comes?: number; lapses?: number; hostile?: boolean; met?: boolean; came?: Id[]; away?: Id[]; free?: Id[]; over?: boolean }
+   *  was said stands, and it is not where they will be (left out: as it was; []: it takes everyone's time again).
+   *  yields: it is something of their own that gives way (an errand): where its time overlaps something else they
+   *  have undertaken that does not yield, the other has them; it keeps the rest of its time, and stands. It is also
+   *  what lets the program running a game decide a later request for that time (runtime: Ask.arrange.inTheWay). */
+  | { type: 'consequence'; at: Time; id?: string; what?: string; because?: string[]; by?: Id[]; to?: Id[]; informs?: Id[]; comes?: number; lapses?: number; hostile?: boolean; met?: boolean; came?: Id[]; away?: Id[]; free?: Id[]; yields?: boolean; over?: boolean }
   /** A grudge: the consequence in which one person holds something against one other and means to act on it (the
    *  same as a hostile consequence by the holder to the target; kept as an entry of its own because a holder's
    *  grudges against someone are taken up and settled together). Someone comes to hold a grudge against someone and means to act on it: why, the events it is held for
@@ -198,7 +202,7 @@ function coming(s: State, at: number): ConsequenceView[] {
   for (const c of comingAt(s._state, at)) {
     const because = c.because || [];
     if (c.kind === 'grudge') { if (c.to.length) out.push({ id: c.key ?? '', kind: 'grudge', what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) }); }
-    else out.push({ id: c.id, kind: 'consequence', what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), hostile: !!c.hostile, ...(c.met ? { met: true } : {}), ...(c.came?.length ? { came: c.came } : {}), ...(c.away?.length ? { away: c.away } : {}), ...(c.free?.length ? { free: c.free } : {}), unaware: unaware(c.by, because) });
+    else out.push({ id: c.id, kind: 'consequence', what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), hostile: !!c.hostile, ...(c.met ? { met: true } : {}), ...(c.came?.length ? { came: c.came } : {}), ...(c.away?.length ? { away: c.away } : {}), ...(c.free?.length ? { free: c.free } : {}), ...(c.yields ? { yields: true as const } : {}), unaware: unaware(c.by, because) });
   }
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
@@ -437,6 +441,17 @@ export const query = {
     for (const t of to || []) there(s, t, 'consequences (to)');
     when(q.at, 'consequences');
     return coming(s, q.at ?? s._state.clock.hi).filter((c) => (!by || c.by.some((b) => by.includes(b))) && (!to || c.to.some((t) => to.includes(t))));
+  },
+  /** How what was to come ended, or that it stands: one outcome for each time a thing was set for, in the order they
+   *  began (id: of that one thing; left out: of everything). Unlike `consequences`, which lists what is in force,
+   *  this stays answerable after its time: met, lapsed (its time ran out and its people had not met), over (called
+   *  off or settled), moved (to another time: the next outcome of that id), void, or standing — with who was shown
+   *  there and who was shown away. What the ledger was told and no more: it does not say who was to blame, who
+   *  waited, or who knows of it (the events written of it say that: knowsOf). at: as known at that time. */
+  outcomes(s: State, q: { id?: string; at?: number } = {}): Outcome[] {
+    if (q.id !== undefined && typeof q.id !== 'string') bad('outcomes: "id" is the id of something that was to come');
+    when(q.at, 'outcomes');
+    return outcomesAt(s._state, q.at ?? s._state.clock.hi, q.id);
   },
   /** What comes now: those of `consequences` whose time has come. The host stages each (or lets it pass), writes
    *  down what happened, and settles it (over). */
