@@ -210,7 +210,7 @@ export function missedRecords(index: GameIndex, from: number, to: number, when: 
       title = m.length && t.length ? `They did not meet: ${a.what}` : m.length ? `${names(m)} came; ${names(theirs)} was not there: ${a.what}` : t.length ? `${names(t)} came; ${names(mine)} was not there: ${a.what}` : `It did not take place: ${a.what}`;
       // (who was there saw it; nobody there: what each did is their own to know, and nobody learns of the other's)
       people = comers;
-      occ = { occurrenceId: id, title, account: `${intro} ${told.length ? `${told.join('; ')}. ` : ''}${m.length && t.length ? 'They were not there at the same moment, and did not meet.' : comers.length ? 'They did not meet.' : 'It did not take place.'}${why ? ` ${why}` : ''}`,
+      occ = { occurrenceId: id, title, account: `${intro} ${told.length ? `${told.join('; ')}. ` : ''}${comers.length ? 'They did not meet.' : 'It did not take place.'}${why ? ` ${why}` : ''}`,
         actors: comers, affected: everyone.filter((p) => !came.has(p)), ...rest };
     } else if (own) {
       // the usual course, nothing shown against it: the people of the world keep their word and are where they said,

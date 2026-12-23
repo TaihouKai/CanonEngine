@@ -2283,7 +2283,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.21.0";
+var API_VERSION = "0.21.1";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -11805,22 +11805,24 @@ var prompts = {
 // src/core/kernel/arranging.ts
 var placeOf = (s, ids) => ids.find((i) => s._index.entityExists(i) && s._index.entityKind(i) === "place") ?? null;
 function committed(s, who, until) {
-  const seen = /* @__PURE__ */ new Map();
+  const versions2 = /* @__PURE__ */ new Map();
   for (const c of s._state.consequences) {
     if (c.kind === "grudge") continue;
-    const had = seen.get(c.id);
-    if (c.over) {
-      if (had && had.over === void 0) had.over = c.tick;
-      continue;
-    }
-    seen.set(c.id, { made: had && had.over === void 0 ? had.made : c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (had && had.over === void 0 && had.comes === c.comes ? had.free : void 0) });
+    const list = versions2.get(c.id) || [], had = list.at(-1), live = had && had.ends === void 0 ? had : void 0;
+    if (live) live.ends = c.tick;
+    if (c.over) continue;
+    list.push({ at: c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (live && live.comes === c.comes ? live.free : void 0), first: !live });
+    versions2.set(c.id, list);
   }
   const out2 = [];
-  for (const [id, c] of seen) {
-    if (!c.by.includes(who) || c.free?.includes(who)) continue;
-    const to = Math.min(c.lapses ?? Infinity, c.over ?? Infinity, c.lapses === void 0 ? Math.max(until(c.comes), c.comes) : Infinity);
-    if (!(to > c.comes)) continue;
-    out2.push({ id, from: c.comes, to, what: c.what, place: placeOf(s, c.to), made: c.made });
+  for (const [id, list] of versions2) for (const v of list) {
+    if (!v.by.includes(who) || v.free?.includes(who)) continue;
+    const from = v.first ? v.comes : Math.max(v.comes, v.at);
+    const to = Math.min(v.lapses ?? Infinity, v.ends ?? Infinity, v.lapses === void 0 ? Math.max(until(v.comes), v.comes) : Infinity);
+    if (!(to > from)) continue;
+    const place = placeOf(s, v.to), last = out2.at(-1);
+    if (last && last.id === id && last.to === from && last.what === v.what && last.place === place) last.to = to;
+    else out2.push({ id, from, to, what: v.what, place, made: v.at });
   }
   return out2;
 }

@@ -22,7 +22,7 @@ import { bad, toRecords } from './entries';
 import { agoLabel, formatTick, fromTick, weekdayOf } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.21.0';
+export const API_VERSION = '0.21.1';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 

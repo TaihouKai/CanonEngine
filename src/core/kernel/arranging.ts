@@ -55,23 +55,38 @@ const placeOf = (s: State, ids: readonly Id[]): string | null => ids.find((i) =>
 /** What the ledger has someone committed to: each thing that is coming by them (not a grudge, which is a standing
  *  with someone and no errand), from the time it comes until it lapses or was settled; one with no end holds until
  *  `until(comes)` (the end of the stretch it comes in, or a scene long). One settled before its time never held; one
- *  that does not take their time (its `free`) does not hold them, though it stands. */
+ *  that does not take their time (its `free`) does not hold them, though it stands. What changes later — its time,
+ *  who is free of it — holds from the change on: the part of its time already past stays as it was. */
 export function committed(s: State, who: Id, until: (comes: number) => number): Commitment[] {
-  const seen = new Map<string, { made: number; comes: number; lapses?: number; what: string; to: Id[]; by: Id[]; over?: number; free?: Id[] }>();
+  // Each change of an arrangement is how it stood from the time the change was made until the next one: a later
+  // change (another time, someone free of it, called off) alters what is still to come, and what its time had
+  // already taken stays as it was. So a look back at an hour that has passed answers as it did then.
+  interface Version { at: number; comes: number; lapses?: number; what: string; to: Id[]; by: Id[]; free?: Id[]; ends?: number; first: boolean }
+  const versions = new Map<string, Version[]>();
   for (const c of s._state.consequences) {
     if (c.kind === 'grudge') continue;
-    const had = seen.get(c.id);
-    if (c.over) { if (had && had.over === undefined) had.over = c.tick; continue; }
+    const list = versions.get(c.id) || [], had = list.at(-1), live = had && had.ends === undefined ? had : undefined;
+    if (live) live.ends = c.tick;
+    if (c.over) continue;
     // (free: those whose time it does not take; as it was while it stands at the same time, unless the change says)
-    seen.set(c.id, { made: had && had.over === undefined ? had.made : c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (had && had.over === undefined && had.comes === c.comes ? had.free : undefined) });
+    list.push({ at: c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (live && live.comes === c.comes ? live.free : undefined), first: !live });
+    versions.set(c.id, list);
   }
   const out: Commitment[] = [];
-  for (const [id, c] of seen) {
+  for (const [id, list] of versions) for (const v of list) {
     // (it stands as what was said and is not where they will be: nothing of their day is taken by it)
-    if (!c.by.includes(who) || c.free?.includes(who)) continue;
-    const to = Math.min(c.lapses ?? Infinity, c.over ?? Infinity, c.lapses === undefined ? Math.max(until(c.comes), c.comes) : Infinity);
-    if (!(to > c.comes)) continue;
-    out.push({ id, from: c.comes, to, what: c.what, place: placeOf(s, c.to), made: c.made });
+    if (!v.by.includes(who) || v.free?.includes(who)) continue;
+    // from when it comes — a change of one that stood: from when the change was made — until it lapses, the next
+    // change, or (with no end) the end of the stretch it comes in
+    const from = v.first ? v.comes : Math.max(v.comes, v.at);
+    const to = Math.min(v.lapses ?? Infinity, v.ends ?? Infinity, v.lapses === undefined ? Math.max(until(v.comes), v.comes) : Infinity);
+    if (!(to > from)) continue;
+    const place = placeOf(s, v.to), last = out.at(-1);
+    // (changes that left its time, its words and its place as they were — a report of who came — are one stretch)
+    if (last && last.id === id && last.to === from && last.what === v.what && last.place === place) last.to = to;
+    // (made: when this stretch of it came to be known — one who is held again after being free of it was not known
+    // to be held before, and what they were about until then is not shortened by it)
+    else out.push({ id, from, to, what: v.what, place, made: v.at });
   }
   return out;
 }

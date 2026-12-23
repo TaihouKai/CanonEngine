@@ -9,7 +9,7 @@ import { arrangementsNow, notComing, type Elsewhere } from './review';
  *  had no occasion to speak of it, and the GM must not depend on a search to learn of it. Afterwards it is history
  *  like any other. */
 function notKept(index: GameIndex, here: readonly Id[], tick: number, when: (t: number) => string): string[] {
-  const set = new Set(here), players = new Set(index.playerIds);
+  const set = new Set(here), players = new Set(index.playerIds), name = (id: Id) => index.entityName(id), names = (ids: readonly Id[]) => ids.map(name).join(', ');
   const withPlayer = (ids: readonly Id[]) => ids.some((x) => players.has(x));
   const out: { at: number; line: string }[] = [];
   for (const [id, o] of index.state.occurrences) {
@@ -18,7 +18,16 @@ function notKept(index: GameIndex, here: readonly Id[], tick: number, when: (t: 
     if (!people.length) continue;
     const since = (p: Id) => index.occurrencesForEntity(p).some((x) => { const y = index.state.occurrences.get(x); return !!y && !x.startsWith('missed:') && y.time.lo >= o.time.hi && y.time.lo <= tick && withPlayer([...y.actors, ...y.affected]); });
     if (people.every(since)) continue;
-    out.push({ at: o.time.lo, line: `- ${o.account}` });
+    // Who knows what was written down: those it was restricted to (who was there for it), and whoever learned of it
+    // since. Being named in it is not knowing it: someone who was not there knows what they did themselves, and
+    // that there was such an arrangement — not where anyone else was, nor what anyone found.
+    const knows = (p: Id) => o.visibility.mode === 'public' || o.visibility.knower_ids.includes(p) || (o.learned || []).some((l) => l.who === p && l.tick <= tick);
+    const all = [...o.actors, ...o.affected], aware = people.filter(knows), unaware = people.filter((p) => !knows(p));
+    const others = all.filter((p) => !aware.includes(p) && !unaware.includes(p)), notKnown = others.filter((p) => !knows(p));
+    const lines: string[] = [];
+    if (aware.length) lines.push(`- ${o.account} [Known to ${names(aware)}${notKnown.length || unaware.length ? `; NOT known to ${names([...unaware, ...notKnown])}, who is not told it by the narration as something they know, and hears of it only from someone who does` : ''}.]`);
+    if (unaware.length) lines.push(`- ${aware.length ? 'Of the same' : `"${o.title.split(': ').slice(1).join(': ') || o.title}" (${when(o.time.lo)}) did not take place`}: ${names(unaware)} knows only that it was arranged, and what ${names(unaware)} did at that time; ${names(unaware)} was not there for it, and does not know where anyone else was then or what anyone found. Nothing here says more to ${names(unaware)} than that.`);
+    out.push({ at: o.time.lo, line: lines.join('\n') });
   }
   return out.sort((a, b) => a.at - b.at).map((x) => x.line);
 }
@@ -37,10 +46,16 @@ export function arrangedSection(index: GameIndex, here: readonly Id[], tick: num
     // what a player character undertook themselves: theirs to keep
     if (a.by.every((x) => players.has(x))) return `- ${a.met ? 'UNDER WAY' : a.comes <= tick ? 'NOW' : when(a.comes)}${a.lapses !== undefined ? ` (until ${when(a.lapses)})` : ''}: ${a.what} — ${a.by.map(name).join(', ')} gave ${others.length ? others.map(name).join(', ') : 'their word'}${others.length ? ' their word for it' : ''}${a.place ? `, at ${name(a.place)}` : ''}. It is the player's to keep: nobody does it for ${a.by.map(name).join(', ')}.`;
     const due = a.comes <= tick;
-    // whose time it does not take (they said yes and do not mean to come): theirs alone to know. With them in the
-    // scene before its time, the narrator plays them so; at its time they are not there, unless the scene has them
-    const hollow = (a.free || []).filter((p) => !players.has(p) && !a.met).map((p) => (due ? (here.includes(p) ? '' : ` ${name(p)} has not come and is not there. No word of it was sent.`)
-      : here.includes(p) ? ` Privately, ${name(p)} does not mean to come, and keeps that to themselves: they do not call it off, and nothing they say or do gives it away.` : '')).join('');
+    // Whose time it does not take (they said yes and do not mean to come): theirs alone to know, and a thing they
+    // mean, not a thing that happened. With them in the scene before its time, the narrator plays them so. At its
+    // time, and they are not in this scene: nothing follows from what they meant — the narrator is told only not to
+    // show them waiting there (the general rule below would). Whether they came, and whether any word was sent, is
+    // what was shown and what the story tells, not this.
+    const absentNow = (p: Id) => due && !a.met && !players.has(p) && !here.includes(p);
+    const hollow = (a.free || []).filter((p) => !players.has(p) && !a.met).map((p) => (absentNow(p) ? ` ${name(p)} is not in this scene, and is not shown waiting for it anywhere: where ${name(p)} is now is not told here.`
+      : !due && here.includes(p) ? ` Privately, ${name(p)} does not mean to come, and keeps that to themselves: they do not call it off, and nothing they say or do gives it away.` : '')).join('')
+      // (the same of someone it holds who was shown elsewhere within its time: they are not waiting there)
+      + (a.away || []).filter((p) => a.by.includes(p) && !(a.free || []).includes(p) && absentNow(p)).map((p) => ` ${name(p)} is not in this scene, and is not shown waiting for it anywhere: where ${name(p)} is now is not told here.`).join('');
     const out = notComing(a, tick, cal.scene, elsewhere).map((x) => {
       const at = `from ${when(x.from)} to ${when(x.to)} ${name(x.who)} is at "${x.what}", which takes place whatever is arranged`;
       return x.due ? ` ${name(x.who)} DOES NOT COME and is not there: ${at}. No word of it was sent, unless the story so far tells of one.`
@@ -50,7 +65,7 @@ export function arrangedSection(index: GameIndex, here: readonly Id[], tick: num
   });
   const blocks: string[] = [];
   const broken = notKept(index, here, tick, when);
-  if (broken.length) blocks.push([`NOT KEPT (arranged with someone here, and it did not take place; written down by the world when its time ran out. Those named know it, and have not been with the player character in anything since: it stands between them until the story has them speak of it. How they take it is theirs, by who they are.)`, ...broken].join('\n'));
+  if (broken.length) blocks.push([`NOT KEPT (arranged with someone here, and it did not take place; written down by the world when its time ran out. Each line says who of those here knows it: nobody speaks or acts from more than they know, and what one of them does not know is not told as common knowledge. They have not been with the player character in anything since: it stands between them until the story has them speak of it. How they take it is theirs, by who they are.)`, ...broken].join('\n'));
   if (!lines.length) return blocks.join('\n\n');
   return [...blocks, [`ARRANGED (what people have undertaken, recorded when they agreed to it; those it is by or with know of it, others do not. They keep to it, and say so if they no longer can. One marked NOW has its time: when its people are in this scene it takes place here, as agreed, and nobody arranges it again or acts as if it were news; when the one who undertook it is not in this scene, they are where it was to be, waiting — unless its line says they do not come. UNDER WAY: they have come together for it. One a player character gave their word for is the player's to keep: those it is for count on it and may speak of it, and nobody acts it out for the player character.)`, ...lines].join('\n')].join('\n\n');
 }

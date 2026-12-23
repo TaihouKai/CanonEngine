@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.88.1 — 2026-12-23
+
+Interface 0.21.1. Three corrections found by an independent review of 1.88.0 through the public runtime (12 cases, 5 failing, all reproduced). No call changes.
+
+- **A change of an arrangement holds from when it is made** (kernel, `arrange`). The latest change of an arrangement was applied to all of its time: someone freed of it at 17:10 was no longer in the hall at 17:05, and someone held again at 17:10 had been there since 17:00; the evidence reported in between stayed, the day around it did not. Each change is now how it stood from the time it was made until the next: what its time had already taken stays, and `whereabouts`, `present` and `held` for an hour that has passed answer as they did then, after a save too. The same for one moved to another time or called off under way. A change made before its time changes all of it, as before.
+- **A reply is told who knows what** (runtime). After an arrangement's time ran out, a reply with someone of it in the scene was given the whole account with "those named know it": Sora, who was elsewhere, was handed what only Yui had found. Each line now says who of those there knows it; someone who was not there for it is given only that it was arranged and what they did themselves, and what one does not know is not told as common knowledge. A promise simply not kept (nothing shown, both know) is told as before.
+- **What someone means is not told as what happened** (runtime). Someone `free` of an arrangement and not in the scene at its time was told as "has not come and is not there. No word of it was sent" — also when they had been shown there. The reply is now told only not to show them waiting there; whether they came is what was shown, and nothing is said of word sent. The same line for someone it holds who was shown elsewhere (the general rule had them waiting).
+- Both shown there and not met: "they did not meet". It said "not at the same moment", which was not shown.
+
 ## 1.88.0 — 2026-12-23
 
 Interface 0.21.0. What was said, where someone will be, and what happened are three things of an arrangement. The user's decisions on the proposal 1.87.0 began, after an independent review of 1.87.0 through the public runtime. For a program building on the runtime: `docs/ARRANGEMENTS_FOR_HOSTS_ZH.md`, and `examples/runtime-host/promise.mjs` (runs with no network).

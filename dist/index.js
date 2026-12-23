@@ -10064,22 +10064,24 @@ var prompts = {
 // src/core/kernel/arranging.ts
 var placeOf = (s, ids) => ids.find((i) => s._index.entityExists(i) && s._index.entityKind(i) === "place") ?? null;
 function committed(s, who, until) {
-  const seen = /* @__PURE__ */ new Map();
+  const versions2 = /* @__PURE__ */ new Map();
   for (const c of s._state.consequences) {
     if (c.kind === "grudge") continue;
-    const had = seen.get(c.id);
-    if (c.over) {
-      if (had && had.over === void 0) had.over = c.tick;
-      continue;
-    }
-    seen.set(c.id, { made: had && had.over === void 0 ? had.made : c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (had && had.over === void 0 && had.comes === c.comes ? had.free : void 0) });
+    const list = versions2.get(c.id) || [], had = list.at(-1), live = had && had.ends === void 0 ? had : void 0;
+    if (live) live.ends = c.tick;
+    if (c.over) continue;
+    list.push({ at: c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (live && live.comes === c.comes ? live.free : void 0), first: !live });
+    versions2.set(c.id, list);
   }
   const out = [];
-  for (const [id, c] of seen) {
-    if (!c.by.includes(who) || c.free?.includes(who)) continue;
-    const to = Math.min(c.lapses ?? Infinity, c.over ?? Infinity, c.lapses === void 0 ? Math.max(until(c.comes), c.comes) : Infinity);
-    if (!(to > c.comes)) continue;
-    out.push({ id, from: c.comes, to, what: c.what, place: placeOf(s, c.to), made: c.made });
+  for (const [id, list] of versions2) for (const v of list) {
+    if (!v.by.includes(who) || v.free?.includes(who)) continue;
+    const from = v.first ? v.comes : Math.max(v.comes, v.at);
+    const to = Math.min(v.lapses ?? Infinity, v.ends ?? Infinity, v.lapses === void 0 ? Math.max(until(v.comes), v.comes) : Infinity);
+    if (!(to > from)) continue;
+    const place = placeOf(s, v.to), last2 = out.at(-1);
+    if (last2 && last2.id === id && last2.to === from && last2.what === v.what && last2.place === place) last2.to = to;
+    else out.push({ id, from, to, what: v.what, place, made: v.at });
   }
   return out;
 }
@@ -48529,7 +48531,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.88.0";
+var ENGINE_RELEASE = "1.88.1";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -51499,7 +51501,7 @@ function missedRecords(index, from, to, when3, skip = /* @__PURE__ */ new Set(),
       occ = {
         occurrenceId: id,
         title,
-        account: `${intro} ${told.length ? `${told.join("; ")}. ` : ""}${m.length && t2.length ? "They were not there at the same moment, and did not meet." : comers.length ? "They did not meet." : "It did not take place."}${why2 ? ` ${why2}` : ""}`,
+        account: `${intro} ${told.length ? `${told.join("; ")}. ` : ""}${comers.length ? "They did not meet." : "It did not take place."}${why2 ? ` ${why2}` : ""}`,
         actors: comers,
         affected: everyone.filter((p) => !came.has(p)),
         ...rest
@@ -51694,7 +51696,7 @@ function gateArrangements(ev, a) {
 
 // src/core/arrangements/turn.ts
 function notKept(index, here, tick, when3) {
-  const set = new Set(here), players = new Set(index.playerIds);
+  const set = new Set(here), players = new Set(index.playerIds), name2 = (id) => index.entityName(id), names = (ids) => ids.map(name2).join(", ");
   const withPlayer = (ids) => ids.some((x) => players.has(x));
   const out = [];
   for (const [id, o] of index.state.occurrences) {
@@ -51706,7 +51708,13 @@ function notKept(index, here, tick, when3) {
       return !!y && !x.startsWith("missed:") && y.time.lo >= o.time.hi && y.time.lo <= tick && withPlayer([...y.actors, ...y.affected]);
     });
     if (people.every(since)) continue;
-    out.push({ at: o.time.lo, line: `- ${o.account}` });
+    const knows2 = (p) => o.visibility.mode === "public" || o.visibility.knower_ids.includes(p) || (o.learned || []).some((l) => l.who === p && l.tick <= tick);
+    const all = [...o.actors, ...o.affected], aware = people.filter(knows2), unaware = people.filter((p) => !knows2(p));
+    const others = all.filter((p) => !aware.includes(p) && !unaware.includes(p)), notKnown = others.filter((p) => !knows2(p));
+    const lines = [];
+    if (aware.length) lines.push(`- ${o.account} [Known to ${names(aware)}${notKnown.length || unaware.length ? `; NOT known to ${names([...unaware, ...notKnown])}, who is not told it by the narration as something they know, and hears of it only from someone who does` : ""}.]`);
+    if (unaware.length) lines.push(`- ${aware.length ? "Of the same" : `"${o.title.split(": ").slice(1).join(": ") || o.title}" (${when3(o.time.lo)}) did not take place`}: ${names(unaware)} knows only that it was arranged, and what ${names(unaware)} did at that time; ${names(unaware)} was not there for it, and does not know where anyone else was then or what anyone found. Nothing here says more to ${names(unaware)} than that.`);
+    out.push({ at: o.time.lo, line: lines.join("\n") });
   }
   return out.sort((a, b) => a.at - b.at).map((x) => x.line);
 }
@@ -51719,7 +51727,8 @@ function arrangedSection(index, here, tick, origin, elsewhere) {
     const others = a.to.filter((x) => x !== a.place);
     if (a.by.every((x) => players.has(x))) return `- ${a.met ? "UNDER WAY" : a.comes <= tick ? "NOW" : when3(a.comes)}${a.lapses !== void 0 ? ` (until ${when3(a.lapses)})` : ""}: ${a.what} \u2014 ${a.by.map(name2).join(", ")} gave ${others.length ? others.map(name2).join(", ") : "their word"}${others.length ? " their word for it" : ""}${a.place ? `, at ${name2(a.place)}` : ""}. It is the player's to keep: nobody does it for ${a.by.map(name2).join(", ")}.`;
     const due = a.comes <= tick;
-    const hollow = (a.free || []).filter((p) => !players.has(p) && !a.met).map((p) => due ? here.includes(p) ? "" : ` ${name2(p)} has not come and is not there. No word of it was sent.` : here.includes(p) ? ` Privately, ${name2(p)} does not mean to come, and keeps that to themselves: they do not call it off, and nothing they say or do gives it away.` : "").join("");
+    const absentNow = (p) => due && !a.met && !players.has(p) && !here.includes(p);
+    const hollow = (a.free || []).filter((p) => !players.has(p) && !a.met).map((p) => absentNow(p) ? ` ${name2(p)} is not in this scene, and is not shown waiting for it anywhere: where ${name2(p)} is now is not told here.` : !due && here.includes(p) ? ` Privately, ${name2(p)} does not mean to come, and keeps that to themselves: they do not call it off, and nothing they say or do gives it away.` : "").join("") + (a.away || []).filter((p) => a.by.includes(p) && !(a.free || []).includes(p) && absentNow(p)).map((p) => ` ${name2(p)} is not in this scene, and is not shown waiting for it anywhere: where ${name2(p)} is now is not told here.`).join("");
     const out = notComing(a, tick, cal.scene, elsewhere).map((x) => {
       const at = `from ${when3(x.from)} to ${when3(x.to)} ${name2(x.who)} is at "${x.what}", which takes place whatever is arranged`;
       return x.due ? ` ${name2(x.who)} DOES NOT COME and is not there: ${at}. No word of it was sent, unless the story so far tells of one.` : ` ${name2(x.who)} knows by now that this cannot be kept (${at}), and says so at the first chance.`;
@@ -51728,7 +51737,7 @@ function arrangedSection(index, here, tick, origin, elsewhere) {
   });
   const blocks = [];
   const broken = notKept(index, here, tick, when3);
-  if (broken.length) blocks.push([`NOT KEPT (arranged with someone here, and it did not take place; written down by the world when its time ran out. Those named know it, and have not been with the player character in anything since: it stands between them until the story has them speak of it. How they take it is theirs, by who they are.)`, ...broken].join("\n"));
+  if (broken.length) blocks.push([`NOT KEPT (arranged with someone here, and it did not take place; written down by the world when its time ran out. Each line says who of those here knows it: nobody speaks or acts from more than they know, and what one of them does not know is not told as common knowledge. They have not been with the player character in anything since: it stands between them until the story has them speak of it. How they take it is theirs, by who they are.)`, ...broken].join("\n"));
   if (!lines.length) return blocks.join("\n\n");
   return [...blocks, [`ARRANGED (what people have undertaken, recorded when they agreed to it; those it is by or with know of it, others do not. They keep to it, and say so if they no longer can. One marked NOW has its time: when its people are in this scene it takes place here, as agreed, and nobody arranges it again or acts as if it were news; when the one who undertook it is not in this scene, they are where it was to be, waiting \u2014 unless its line says they do not come. UNDER WAY: they have come together for it. One a player character gave their word for is the player's to keep: those it is for count on it and may speak of it, and nobody acts it out for the player character.)`, ...lines].join("\n")].join("\n\n");
 }
