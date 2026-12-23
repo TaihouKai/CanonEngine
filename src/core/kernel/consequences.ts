@@ -44,18 +44,20 @@ export function comingAt(state: KernelState, tick: number = state.clock.lo): Com
 
 /** How one thing that was to come ended, or that it stands: one for each time it was set for (moved to another time,
  *  the one before is `moved` and a new one begins; made again after it was over or had lapsed, a new one begins).
- *  state: standing (still to come, or in its time) — met (its people came together for it: that is final, whatever
- *  was said of it later) — lapsed (its time ran out and they had not) — over (called off or settled before that;
- *  ended: how, when that was said) — moved (set for another time: movedTo) — void (all who were to do it are dead).
- *  at: when it came to be so (standing: when it was first made). came, away, free: what was shown of who was there
- *  and who was not, and whose time it did not take, as it stood at the end. This is what the ledger was told, with
- *  nothing taken for granted: someone in neither `came` nor `away` was not shown either way. */
+ *  state: standing (still to come, or in its time) — met (its people came together for it within its time: that is
+ *  final, whatever was said of it later) — lapsed (its time ran out and they had not; said to have met only after
+ *  that, it stays lapsed) — over (called off or settled before that; ended: how, when that was said) — moved (set
+ *  for another time: movedTo) — void (all who were to do it, `by`, were dead when it would have ended: it ended when
+ *  the last of them died, and a death after its time changes nothing of it).
+ *  at: when it came to be so (standing: when it was first made) — never the time of asking. came, away, free: what
+ *  was shown of who was there and who was not, and whose time it did not take, as it stood at the end. This is what
+ *  the ledger was told, with nothing taken for granted: someone in neither `came` nor `away` was not shown either
+ *  way. The lists are the caller's own: changing them changes nothing here. */
 export interface Outcome { id: string; comes: number; lapses?: number; what: string; by: Id[]; to: Id[]; since: number;
   state: 'standing' | 'met' | 'lapsed' | 'over' | 'moved' | 'void'; at: number; came: Id[]; away: Id[]; free: Id[]; ended?: ConsequenceChange['ended']; movedTo?: number }
 
 /** The outcomes of what was to come under one id (or of everything), as known at `tick`: in the order they began. */
 export function outcomesAt(state: KernelState, tick: number = state.clock.lo, id?: string): Outcome[] {
-  const dead = (p: Id) => { const a = factAt(state, p, 'alive', { tick }); return a.known && a.value === false; };
   interface Run { c: ConsequenceChange; since: number; met?: number; closed?: { state: Outcome['state']; at: number; movedTo?: number } }
   const runs = new Map<string, Run[]>();
   for (const c of state.consequences) {
@@ -74,16 +76,27 @@ export function outcomesAt(state: KernelState, tick: number = state.clock.lo, id
     }
     if (c.over) { open.closed = { state: 'over', at: c.tick }; if (c.ended) open.c = { ...open.c, ended: c.ended }; continue; }
     if (c.comes !== open.c.comes) { open.closed = { state: 'moved', at: c.tick, movedTo: c.comes }; list.push({ c, since: c.tick, ...(c.met ? { met: c.tick } : {}) }); continue; }
-    open.c = carried(open.c, c);
-    if (c.met && open.met === undefined) open.met = c.tick;
+    // (that they met, said only after its time had run out, is not taken: by then it had lapsed, and what was shown
+    // of who came is still added)
+    const late = lapsed(open);
+    open.c = carried(open.c, late && c.met ? { ...c, met: undefined } : c);
+    if (c.met && !late && open.met === undefined) open.met = c.tick;
   }
   const out: Outcome[] = [];
   for (const list of runs.values()) for (const r of list) {
     const c = r.c;
-    const end: { state: Outcome['state']; at: number; movedTo?: number } = r.met !== undefined ? { state: 'met', at: r.met }
-      : r.closed ?? (c.lapses !== undefined && tick >= c.lapses ? { state: 'lapsed', at: c.lapses } : c.by.length && c.by.every(dead) ? { state: 'void', at: tick } : { state: 'standing', at: r.since });
-    out.push({ id: c.id, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), what: c.what, by: c.by, to: c.to, since: r.since, state: end.state, at: end.at,
-      came: c.came || [], away: c.away || [], free: c.free || [], ...(end.state === 'over' && c.ended ? { ended: c.ended } : {}), ...(end.movedTo !== undefined ? { movedTo: end.movedTo } : {}) });
+    // How it ended, by what came first. Its last moment: the one before it was called off, moved or lapsed, or the
+    // time asked. All who were to do it dead at that moment: it was void from when the last of them died (not from
+    // the time asked, and not undone by its time running out afterwards); someone dead only after its time changes
+    // nothing of it.
+    const until = r.closed?.at ?? (c.lapses !== undefined && tick >= c.lapses ? c.lapses : undefined), last = until !== undefined ? until - 1 : tick;
+    const died = c.by.map((p) => { const a = factAt(state, p, 'alive', { tick: last }); return a.known && a.value === false ? a.validFrom ?? last : null; });
+    const gone = c.by.length && died.every((d) => d !== null) ? Math.max(r.since, ...(died as number[])) : null;
+    const end: { state: Outcome['state']; at: number; movedTo?: number } = r.met !== undefined && (gone === null || r.met <= gone) ? { state: 'met', at: r.met }
+      : gone !== null ? { state: 'void', at: gone }
+        : r.closed ?? (until !== undefined ? { state: 'lapsed', at: until } : { state: 'standing', at: r.since });
+    out.push({ id: c.id, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), what: c.what, by: [...c.by], to: [...c.to], since: r.since, state: end.state, at: end.at,
+      came: [...(c.came || [])], away: [...(c.away || [])], free: [...(c.free || [])], ...(end.state === 'over' && c.ended ? { ended: c.ended } : {}), ...(end.movedTo !== undefined ? { movedTo: end.movedTo } : {}) });
   }
   return out.sort((a, b) => a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }

@@ -1700,4 +1700,88 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     expect(x.model.calls).toHaveLength(0);
     await expect(x.g.establish({ id: 'bad', entries: [{ ...ERRAND, yields: 'yes' as unknown as boolean }] })).rejects.toThrow(/"yields" is true or false/);
   });
+
+  // ---- 1.89.1: what one reply arranges, taken together; and an arrangement that took place, remembered ----
+  /** in one reply Sora agrees to two things: `first` in the hall at five, and `second` */
+  const twoIn = async (second: Record<string, unknown>, o: Partial<GameOptions> = {}, scene: Record<string, unknown> = SCENE, who2 = ['sora']) => {
+    const x = await begun(o);
+    const me = x.g.players()[0], q1 = "Five o'clock, in the hall. I will be there.", q2 = 'And the other thing as well.';
+    x.model.draft(`[two] Sora nods. "${q1}" "${q2}"`, '[one] Sora shakes her head. "One thing at a time."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[two]'), { arrangements: [
+      { id: null, status: 'made', answer: 'yes', who: ['sora'], with: [me], what: 'Sora meets Yui in the assembly hall', place: 'hall', at: T(tick(2, 17, 0)), until: T(tick(2, 17, 45)), quote: q1 },
+      { id: null, status: 'made', answer: 'yes', who: who2, with: [me], what: 'the other thing', place: 'town', at: T(tick(2, 17, 15)), until: T(tick(2, 18, 0)), quote: q2, ...second }], present: ['sora', 'rei'] });
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[one]'), { arrangements: [], present: ['sora', 'rei'] });
+    const turn = await x.g.say({ id: 'm1', text: 'I ask for both.', scene: { ...scene, with: ['sora', 'rei'] } });
+    return { ...x, me, turn, standing: () => query.consequences(x.g.world()!, {}).length };
+  };
+
+  it('AN20 in one reply nobody of the world agrees to be at two places at once: the reply is written again and neither is dropped by code; what does not exclude each other is kept — one of them takes none of her time, they follow each other, they are at one place, they are two people\'s', async () => {
+    // two places, times that overlap, both would have her: written again
+    let x = await twoIn({});
+    expect(drafts(x)).toHaveLength(2);
+    expect(drafts(x)[1]).toContain('undertakes two things for the same time at two places');
+    expect(drafts(x)[1]).toContain('agrees to one of them only');
+    expect(x.turn.reply).toContain('[one]');
+    expect(x.turn.arranged).toEqual([]);
+    expect(x.standing()).toBe(0);
+    // the same with a program that lets everything stand
+    x = await twoIn({}, { rule: (asks) => asks.map(() => ({ ok: true })) });
+    expect(x.turn.reply).toContain('[one]');
+    expect(x.standing()).toBe(0);
+    // the program has her say yes to the second and keep her time: both stand, and she is in the hall
+    x = await twoIn({}, { rule: (asks) => asks.map((a) => ('arrange' in a && a.arrange.place === 'town' ? { ok: true, free: ['sora'] } : { ok: true })) });
+    expect(x.turn.reply).toContain('[two]');
+    expect(x.turn.arranged.map((a) => a.free ?? null)).toEqual([null, ['sora']]);
+    expect(afternoon(x, 'sora', tick(2, 17, 20)).place).toBe('hall');
+    // said beforehand that she says yes whatever she has (assents): neither takes her time
+    x = await twoIn({}, {}, { ...SCENE, assents: ['sora'] });
+    expect(x.turn.arranged.map((a) => a.free)).toEqual([['sora'], ['sora']]);
+    // one ends as the other begins
+    x = await twoIn({ at: T(tick(2, 17, 45)), until: T(tick(2, 18, 30)) });
+    expect(x.turn.reply).toContain('[two]');
+    expect(x.standing()).toBe(2);
+    expect([tick(2, 17, 20), tick(2, 17, 50)].map((t) => afternoon(x, 'sora', t).place)).toEqual(['hall', 'town']);
+    // both in the hall: one stay serves both
+    x = await twoIn({ place: 'hall' });
+    expect(x.turn.reply).toContain('[two]');
+    expect(x.standing()).toBe(2);
+    // the second has no place said
+    x = await twoIn({ place: null });
+    expect(x.standing()).toBe(2);
+    // the second is Rei's
+    x = await twoIn({}, {}, SCENE, ['rei']);
+    expect(x.turn.reply).toContain('[two]');
+    expect(x.standing()).toBe(2);
+    expect(['sora', 'rei'].map((w) => afternoon(x, w, tick(2, 17, 20)).place)).toEqual(['hall', 'town']);
+  });
+
+  it('AN21 an arrangement the program said took place, with no scene of it: the next reply with her is told that they met and what for, as theirs to know — not while it is under way, not to someone who was no part of it, and no longer once something they both lived since is on record', async () => {
+    const told = async (x: Awaited<ReturnType<typeof begun>>, id: string, withWhom: string[]) => {
+      x.model.draft(`[${id}] The hall is quiet.`);
+      x.model.on('evaluate', (i) => String(i.candidate).includes(`[${id}]`), { arrangements: [], present: withWhom });
+      await x.g.say({ id, text: 'Did we meet as planned this afternoon?', scene: { place: 'hall', with: withWhom } });
+      return JSON.parse(drafts(x).at(-1)!).messages.map((m: any) => m.content).join('\n') as string;
+    };
+    const x = await begun({ keepsTime: true }, tick(2, 16, 45));
+    const me = x.g.players()[0];
+    const meetAt = { type: 'consequence' as const, id: 'meet', what: 'Sora meets Yui about the Cobalt ledger', by: ['sora'], to: [me, 'hall'], comes: tick(2, 17, 0), lapses: tick(2, 17, 30) };
+    await x.g.establish({ id: 'e1', entries: [meetAt] });
+    await x.g.advance({ id: 't0', to: tick(2, 17, 0) });
+    await x.g.establish({ id: 'e2', entries: [{ ...meetAt, met: true }] });
+    // under way: it is in what is arranged, not in what took place
+    expect(await told(x, 'during', ['sora'])).not.toContain('KEPT (');
+    await x.g.advance({ id: 't1', to: tick(2, 17, 40) });
+    expect(query.outcomes(x.g.world()!, { id: 'meet' })[0].state).toBe('met');
+    const line = '- Sora meets Yui about the Cobalt ledger (D2 17:00, at the assembly hall): it took place — Sora Minami and Yui Hara met for it. [Known to Sora Minami, Yui Hara, who were there; to nobody else by this.]';
+    const after = await told(x, 'after', ['sora']);
+    expect(after).toContain('KEPT (');
+    expect(after).toContain(line);
+    expect(after).not.toContain('NOT KEPT');
+    // someone who was no part of it is told nothing of it
+    expect(await told(x, 'rei', ['rei'])).not.toContain('Cobalt ledger');
+    // the program writes down what they both lived since (its own memory of the meeting): that is then what is
+    // remembered, and this line is not said beside it
+    await x.g.establish({ id: 'e3', entries: [{ type: 'event', id: 'kept', title: 'They went through the Cobalt ledger', account: 'Sora and Yui went through the Cobalt ledger in the hall.', actors: [me, 'sora'], places: ['hall'], knownTo: [me, 'sora'] }] });
+    expect(await told(x, 'later', ['sora'])).not.toContain('KEPT (');
+  });
 });

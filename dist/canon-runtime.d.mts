@@ -383,12 +383,15 @@ export interface WorldDef {
 export declare function createWorld(def?: WorldDef): World;
 /** How one thing that was to come ended, or that it stands: one for each time it was set for (moved to another time,
  *  the one before is `moved` and a new one begins; made again after it was over or had lapsed, a new one begins).
- *  state: standing (still to come, or in its time) — met (its people came together for it: that is final, whatever
- *  was said of it later) — lapsed (its time ran out and they had not) — over (called off or settled before that;
- *  ended: how, when that was said) — moved (set for another time: movedTo) — void (all who were to do it are dead).
- *  at: when it came to be so (standing: when it was first made). came, away, free: what was shown of who was there
- *  and who was not, and whose time it did not take, as it stood at the end. This is what the ledger was told, with
- *  nothing taken for granted: someone in neither `came` nor `away` was not shown either way. */
+ *  state: standing (still to come, or in its time) — met (its people came together for it within its time: that is
+ *  final, whatever was said of it later) — lapsed (its time ran out and they had not; said to have met only after
+ *  that, it stays lapsed) — over (called off or settled before that; ended: how, when that was said) — moved (set
+ *  for another time: movedTo) — void (all who were to do it, `by`, were dead when it would have ended: it ended when
+ *  the last of them died, and a death after its time changes nothing of it).
+ *  at: when it came to be so (standing: when it was first made) — never the time of asking. came, away, free: what
+ *  was shown of who was there and who was not, and whose time it did not take, as it stood at the end. This is what
+ *  the ledger was told, with nothing taken for granted: someone in neither `came` nor `away` was not shown either
+ *  way. The lists are the caller's own: changing them changes nothing here. */
 export interface Outcome {
 	id: string;
 	comes: number;
@@ -415,7 +418,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.22.0";
+export declare const API_VERSION = "0.22.1";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -2420,8 +2423,12 @@ export interface Game {
 	 *  timed out, it was cancelled, saving failed — the game is as it was before the call: the message is not in the
 	 *  record, nothing read from it stands, the draws are as they were, and nothing was saved in between (onSave is
 	 *  given the game once, when the turn is kept). The error is thrown as it was. The same id again is then a new
-	 *  turn; giving it up needs nothing more. While such a call is under way every other call that changes the game
-	 *  throws busy. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
+	 *  turn; giving it up needs nothing more. While such a call is under way — until it is kept, its one save
+	 *  included, or put back — every other call that would change this game throws busy and touches nothing:
+	 *  establish, advance, say, godMode, and start and resume too (cancel does not: it ends the call). A call that is
+	 *  itself still changing the game refuses an atomic one the same way. Another game (another createGame) is not
+	 *  concerned. What onSave wrote somewhere and then threw on is outside the engine: the game here is put back,
+	 *  what was written there is the program's to take back. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
 	 *  take back. Left out: as before (the message stays, and the same call again goes on from it). */
 	say(input: {
 		id: string;

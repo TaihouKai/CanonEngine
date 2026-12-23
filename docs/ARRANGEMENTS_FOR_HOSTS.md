@@ -1,6 +1,6 @@
 # Arrangements, for programs that run their own game
 
-For engine 1.89.0, interface 0.22.0. The full Chinese notes are in `ARRANGEMENTS_FOR_HOSTS_ZH.md`; the reference is
+For engine 1.89.1, interface 0.22.1. The full Chinese notes are in `ARRANGEMENTS_FOR_HOSTS_ZH.md`; the reference is
 `site/api/` (both languages). This page is what a program built on the runtime needs to adopt 1.88–1.89.
 
 ## Three things, kept apart
@@ -57,6 +57,37 @@ was told: do not read an outcome from an arrangement having gone from `consequen
 from the English of a record. Who knows of it: `query.event(world, 'missed:<id>:<comes>').knownTo` (the id is
 unchanged). `met` says they met, not that anything else was delivered.
 
+`void` is from when the last of those who were to do it (`by`) died, never from the time of asking, and it stays
+void past its time; someone who dies after its time changes nothing (`lapsed`). Say that they met **before**
+moving time past `lapses`: afterwards `met: true` is refused (`contradiction`, `details.event` names the
+`missed:…` event already written) and nothing is added; a late `came` / `away` is still taken. What a query
+gives you is your own copy: changing it changes nothing of the ledger.
+
+## A fact of the program is not what someone remembers
+
+| | What | Where | Who has it |
+| --- | --- | --- | --- |
+| Program fact | how the arrangement ended | `query.outcomes` | your program and its UI; nobody in the world "knows" by it |
+| Memory | what someone remembers happened | an `event` in the ledger | the narrator is given the events those in the scene know of |
+| Who knows | whose it is to know | the event's `knownTo`, later `learn` | nobody else is told, or should say it |
+
+A meeting played as a scene leaves events by itself. A meeting your map reported (`met: true`, no words) leaves
+none: from 1.89.1 the narrator is told, with those who met in the scene and as theirs to know, that it took place
+and what it was for — until something they both lived since is on record. For a lasting memory, or for what was
+said there, write one event of your own from the confirmed `met`, idempotently (a fixed id such as
+`kept:<id>:<comes>`), `knownTo` those who were there. It is memory only: the outcome is `outcomes`' to say, not
+that event's. Do not delete such events because `outcomes` exists, and do not make private plans public in them.
+Once it is written, the engine's line is no longer said beside it.
+
+## Two things for the same time in one reply (1.89.1)
+
+Someone of the world who in one reply agrees to two things whose times overlap, at two different places, both
+taking their time: the reply is written again (they agree to one, and say no or name another time for the other).
+Neither is dropped by code. Kept as before: one of the two takes none of their time (`scene.assents`, or your
+ruling's `free` on it), one ends as the other begins, the same place or no place said, two different people, what
+a player character undertakes themselves. The check comes after your rulings. A game that writes arrangements with
+`establish` has no such check: ask `game.held` for the span first.
+
 ## A turn kept whole or not at all (`atomic`, 1.89.0)
 
 ```js
@@ -65,8 +96,12 @@ catch (e) { /* the game is as it was: retry with the same id (a new turn), or do
 ```
 
 No `onSave` in between; one when the turn is kept (if that save fails, the turn is not kept). Timeouts, `cancel()`
-and late answers leave nothing. Meanwhile other calls that change the game throw `busy`. `advance` takes `atomic`
-too. The engine takes back its own state only: what you did in `rule`, `complete` or `onChange` is yours to undo,
+and late answers leave nothing. Until it is kept (its save included) or put back, every other call that would put
+another state in the game's place throws `busy` and touches nothing: `establish`, `advance`, `say`, `godMode`, and
+`start` and `resume` too (corrected in 1.89.1: a game loaded meanwhile was overwritten by what was put back).
+`cancel()` is not refused. A plain call still under way refuses an atomic one. Other games are not concerned.
+What is read meanwhile is the call's work so far. If `onSave` wrote to your store and then threw, the engine puts
+its own side back and your store is yours to undo. `advance` takes `atomic` too. The engine takes back its own state only: what you did in `rule`, `complete` or `onChange` is yours to undo,
 and a retry asks the model the turn's questions again. Without `atomic`, as before: the message stays in the
 record and the same call goes on from it — and a later `advance` reads a message left there.
 

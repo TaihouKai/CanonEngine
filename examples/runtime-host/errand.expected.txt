@@ -1,4 +1,4 @@
-Canon Engine runtime 0.22.0
+Canon Engine runtime 0.22.1
 
 == she refuses ==
 The program was asked, with what is in the way: sora: "Sora goes to Lower Linden for ink", Tue 17:00–Tue 17:30.

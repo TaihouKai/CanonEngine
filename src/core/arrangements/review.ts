@@ -253,6 +253,26 @@ export function freeByRuling(records: RecordDraft[], made: Arranged, free: reado
   for (const r of records) for (const c of r.consequences || []) if (c.id === made.id && !c.over && c.comes === made.comes && c.source === 'play' && c.quote === made.quote) c.free = all;
 }
 
+/** What one reply arranges, taken together: someone of the world who in the same reply undertakes two things for
+ *  times that overlap, at two different places, and whose time both would take. Each was checked against what stood
+ *  before the reply, and neither against the other. Said for the reply to be written again — which of the two they
+ *  agree to is theirs to say, and neither is dropped by code.
+ *  Not this: one of the two takes none of their time (`free`: by the program's word beforehand, or by its ruling);
+ *  one ends as the other begins; the two are at the same place, or one has no place (one stay can serve several
+ *  things); what a player character undertakes themselves (theirs to choose between); one called off in the reply.
+ *  `made`: what the reply made or moved, as it would stand after the program's rulings. */
+export function exclusive(made: readonly Arranged[], playerIds: readonly Id[], name: (id: Id) => string, when: (tick: number) => string, scene: number): string[] {
+  const out: string[] = [], end = (x: Arranged) => x.lapses ?? x.comes + scene;
+  const live = made.filter((x) => x.status !== 'called_off');
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+    const x = live[i], y = live[j];
+    if (x.id === y.id || !(x.comes < end(y) && y.comes < end(x)) || !x.place || !y.place || x.place === y.place) continue;
+    const both = x.by.filter((p) => y.by.includes(p) && !playerIds.includes(p) && !x.free?.includes(p) && !y.free?.includes(p));
+    for (const p of both) out.push(`In this reply ${name(p)} undertakes two things for the same time at two places: "${x.what}" (${when(x.comes)} to ${when(end(x))}, at ${name(x.place)}: "${x.quote.slice(0, 120)}") and "${y.what}" (${when(y.comes)} to ${when(end(y))}, at ${name(y.place)}: "${y.quote.slice(0, 120)}"). ${name(p)} cannot be at both. In this reply ${name(p)} agrees to one of them only, and of the other says no or names another time.`);
+  }
+  return out;
+}
+
 export function gateArrangements(ev: ArrangementsEvalOut, a: {
   index: GameIndex; text: string; userText: string; resolve: (x: string) => Id | null; isPerson: (id: Id) => boolean; isPlace: (id: Id) => boolean;
   sceneEnd: StoryTime; calendar: Calendar; playerIds: readonly Id[]; when: (tick: number) => string;

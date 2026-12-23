@@ -2191,10 +2191,6 @@ function comingAt(state, tick = state.clock.lo) {
   return out;
 }
 function outcomesAt(state, tick = state.clock.lo, id) {
-  const dead = (p) => {
-    const a = factAt(state, p, "alive", { tick });
-    return a.known && a.value === false;
-  };
   const runs = /* @__PURE__ */ new Map();
   for (const c of state.consequences) {
     if (c.tick > tick || c.kind === "grudge" || id !== void 0 && c.id !== id) continue;
@@ -2217,26 +2213,33 @@ function outcomesAt(state, tick = state.clock.lo, id) {
       list.push({ c, since: c.tick, ...c.met ? { met: c.tick } : {} });
       continue;
     }
-    open.c = carried(open.c, c);
-    if (c.met && open.met === void 0) open.met = c.tick;
+    const late = lapsed(open);
+    open.c = carried(open.c, late && c.met ? { ...c, met: void 0 } : c);
+    if (c.met && !late && open.met === void 0) open.met = c.tick;
   }
   const out = [];
   for (const list of runs.values()) for (const r of list) {
     const c = r.c;
-    const end = r.met !== void 0 ? { state: "met", at: r.met } : r.closed ?? (c.lapses !== void 0 && tick >= c.lapses ? { state: "lapsed", at: c.lapses } : c.by.length && c.by.every(dead) ? { state: "void", at: tick } : { state: "standing", at: r.since });
+    const until = r.closed?.at ?? (c.lapses !== void 0 && tick >= c.lapses ? c.lapses : void 0), last2 = until !== void 0 ? until - 1 : tick;
+    const died = c.by.map((p) => {
+      const a = factAt(state, p, "alive", { tick: last2 });
+      return a.known && a.value === false ? a.validFrom ?? last2 : null;
+    });
+    const gone = c.by.length && died.every((d) => d !== null) ? Math.max(r.since, ...died) : null;
+    const end = r.met !== void 0 && (gone === null || r.met <= gone) ? { state: "met", at: r.met } : gone !== null ? { state: "void", at: gone } : r.closed ?? (until !== void 0 ? { state: "lapsed", at: until } : { state: "standing", at: r.since });
     out.push({
       id: c.id,
       comes: c.comes,
       ...c.lapses !== void 0 ? { lapses: c.lapses } : {},
       what: c.what,
-      by: c.by,
-      to: c.to,
+      by: [...c.by],
+      to: [...c.to],
       since: r.since,
       state: end.state,
       at: end.at,
-      came: c.came || [],
-      away: c.away || [],
-      free: c.free || [],
+      came: [...c.came || []],
+      away: [...c.away || []],
+      free: [...c.free || []],
       ...end.state === "over" && c.ended ? { ended: c.ended } : {},
       ...end.movedTo !== void 0 ? { movedTo: end.movedTo } : {}
     });
@@ -2567,10 +2570,10 @@ var view = (o, at = Infinity) => ({
   title: o.title,
   account: o.account,
   at: { from: o.time.lo, to: o.time.hi },
-  actors: o.actors,
-  affected: o.affected,
-  places: o.locations,
-  causes: o.causes,
+  actors: [...o.actors],
+  affected: [...o.affected],
+  places: [...o.locations],
+  causes: [...o.causes],
   knownTo: o.visibility.mode === "public" ? "public" : [.../* @__PURE__ */ new Set([...o.visibility.knower_ids, ...(o.learned || []).filter((l) => l.tick <= at).map((l) => l.who)])]
 });
 var knows = (o, viewer, at) => o.visibility.mode === "public" || o.actors.includes(viewer) || o.visibility.knower_ids.includes(viewer) || (o.learned || []).some((l) => l.who === viewer && l.tick <= at);
@@ -2598,10 +2601,10 @@ function coming(s, at) {
   }));
   const out = [];
   for (const c of comingAt(s._state, at)) {
-    const because = c.because || [];
+    const because = [...c.because || []], by = [...c.by], to = [...c.to];
     if (c.kind === "grudge") {
-      if (c.to.length) out.push({ id: c.key ?? "", kind: "grudge", what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) });
-    } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, ...c.away?.length ? { away: c.away } : {}, ...c.free?.length ? { free: c.free } : {}, ...c.yields ? { yields: true } : {}, unaware: unaware(c.by, because) });
+      if (c.to.length) out.push({ id: c.key ?? "", kind: "grudge", what: c.what, by, to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) });
+    } else out.push({ id: c.id, kind: "consequence", what: c.what, by, to, informs: [...c.informs || []], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: [...c.came] } : {}, ...c.away?.length ? { away: [...c.away] } : {}, ...c.free?.length ? { free: [...c.free] } : {}, ...c.yields ? { yields: true } : {}, unaware: unaware(c.by, because) });
   }
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
@@ -2859,7 +2862,7 @@ var query = {
     if (q.holder !== void 0) there(s, q.holder, "grudges (holder)");
     if (q.target !== void 0) there(s, q.target, "grudges (target)");
     when(q.at, "grudges");
-    return grudgesNow(s._state, q.at ?? s._state.clock.hi).filter((g) => g.target !== null && (!q.holder || g.holder === q.holder) && (!q.target || g.target === q.target)).map((g) => ({ id: g.key ?? "", holder: g.holder, target: g.target, why: g.why, because: g.because || [], since: g.since, comes: g.comes }));
+    return grudgesNow(s._state, q.at ?? s._state.clock.hi).filter((g) => g.target !== null && (!q.holder || g.holder === q.holder) && (!q.target || g.target === q.target)).map((g) => ({ id: g.key ?? "", holder: g.holder, target: g.target, why: g.why, because: [...g.because || []], since: g.since, comes: g.comes }));
   },
   /** What is to come of what happened, in force (at a time), grudges among them: all, or what any of those named is to
    *  do (by), or what is to reach any of those named (to). Each: one id or several ( — a person, the groups they belong to, the
@@ -48619,7 +48622,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.89.0";
+var ENGINE_RELEASE = "1.89.1";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -51623,6 +51626,17 @@ function freeByRuling(records, made, free, playerIds2) {
   made.free = all;
   for (const r of records) for (const c of r.consequences || []) if (c.id === made.id && !c.over && c.comes === made.comes && c.source === "play" && c.quote === made.quote) c.free = all;
 }
+function exclusive(made, playerIds2, name2, when3, scene) {
+  const out = [], end = (x) => x.lapses ?? x.comes + scene;
+  const live = made.filter((x) => x.status !== "called_off");
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+    const x = live[i], y = live[j];
+    if (x.id === y.id || !(x.comes < end(y) && y.comes < end(x)) || !x.place || !y.place || x.place === y.place) continue;
+    const both = x.by.filter((p) => y.by.includes(p) && !playerIds2.includes(p) && !x.free?.includes(p) && !y.free?.includes(p));
+    for (const p of both) out.push(`In this reply ${name2(p)} undertakes two things for the same time at two places: "${x.what}" (${when3(x.comes)} to ${when3(end(x))}, at ${name2(x.place)}: "${x.quote.slice(0, 120)}") and "${y.what}" (${when3(y.comes)} to ${when3(end(y))}, at ${name2(y.place)}: "${y.quote.slice(0, 120)}"). ${name2(p)} cannot be at both. In this reply ${name2(p)} agrees to one of them only, and of the other says no or names another time.`);
+  }
+  return out;
+}
 function gateArrangements(ev, a) {
   const records = [], violations = [], warnings = [], arranged = [];
   const from = a.index.state.clock.lo, now = Math.max(a.sceneEnd.lo, from);
@@ -51815,6 +51829,24 @@ function notKept(index, here, tick, when3) {
   }
   return out.sort((a, b) => a.at - b.at).map((x) => x.line);
 }
+function keptOnes(index, here, tick, when3) {
+  const set = new Set(here), players = new Set(index.playerIds), name2 = (id) => index.entityName(id);
+  const person = (x) => index.entityExists(x) && index.entityKind(x) === "person";
+  const out = [];
+  for (const o of outcomesAt(index.state, tick)) {
+    if (o.state !== "met" || o.lapses === void 0 || tick < o.lapses) continue;
+    const its = [.../* @__PURE__ */ new Set([...o.by, ...o.to])].filter(person), people = its.filter((x) => set.has(x) && !players.has(x));
+    if (!people.length || !its.some((x) => players.has(x))) continue;
+    const since = (p) => index.occurrencesForEntity(p).some((x) => {
+      const y = index.state.occurrences.get(x);
+      return !!y && y.time.lo >= o.at && y.time.lo <= tick && [...y.actors, ...y.affected].some((z) => players.has(z));
+    });
+    if (people.every(since)) continue;
+    const place = o.to.find((x) => index.entityExists(x) && index.entityKind(x) === "place");
+    out.push({ at: o.comes, line: `- ${o.what} (${when3(o.comes)}${place ? `, at ${name2(place)}` : ""}): it took place \u2014 ${its.map(name2).join(" and ")} met for it. [Known to ${its.map(name2).join(", ")}, who were there; to nobody else by this.]` });
+  }
+  return out.sort((a, b) => a.at - b.at).map((x) => x.line);
+}
 function arrangedSection(index, here, tick, origin, elsewhere) {
   const set = /* @__PURE__ */ new Set([...here, ...index.playerIds]);
   const cal = index.pack.calendar, when3 = (t2) => formatTick(t2, origin, cal);
@@ -51838,6 +51870,8 @@ function arrangedSection(index, here, tick, origin, elsewhere) {
   const blocks = [];
   const broken = notKept(index, here, tick, when3);
   if (broken.length) blocks.push([`NOT KEPT (arranged with someone here, and it did not take place; written down by the world when its time ran out. Each line says who of those here knows it: nobody speaks or acts from more than they know, and what one of them does not know is not told as common knowledge. They have not been with the player character in anything since: it stands between them until the story has them speak of it. How they take it is theirs, by who they are.)`, ...broken].join("\n"));
+  const kept2 = keptOnes(index, here, tick, when3);
+  if (kept2.length) blocks.push([`KEPT (arranged with someone here, and it took place as arranged: they met for it. Those who met remember that they did, and what it was for. What was said or done at it is not told here: nobody is made to recall words that are not in the story so far.)`, ...kept2].join("\n"));
   if (!lines.length) return blocks.join("\n\n");
   return [...blocks, [`ARRANGED (what people have undertaken, recorded when they agreed to it; those it is by or with know of it, others do not. They keep to it, and say so if they no longer can. One marked NOW has its time: when its people are in this scene it takes place here, as agreed, and nobody arranges it again or acts as if it were news; when the one who undertook it is not in this scene, they are where it was to be, waiting \u2014 unless its line says they do not come. UNDER WAY: they have come together for it. One a player character gave their word for is the player's to keep: those it is for count on it and may speak of it, and nobody acts it out for the player character.)`, ...lines].join("\n")].join("\n\n");
 }
@@ -54624,6 +54658,11 @@ var CanonEngine = class {
       if (gone) throw new EngineError("contradiction", `${name2(gone)} is dead at that time (${formatTick(r.storyTime.lo)}), and an entry has them act or undertake something ("${r.summary}"). Nothing was established.`, { id: gone, predicate: "alive", at: r.storyTime.lo });
       for (const d of r.factsSetOrUnset || []) if (d.op === "set" && d.predicate === "alive" && typeof d.value === "boolean") set.set(d.entity_id, { alive: d.value, at: r.storyTime.lo });
     }
+    for (const r of records) for (const c of r.consequences || []) {
+      if (!c.met || c.over || c.kind === "grudge") continue;
+      const missed = state.occurrences.has(`missed:${c.id}:${c.comes}`);
+      if (missed || c.lapses !== void 0 && r.storyTime.lo >= c.lapses) throw new EngineError("contradiction", `"${c.what}" (${formatTick(c.comes)}) is said to have been met, and its time ran out${c.lapses !== void 0 ? ` at ${formatTick(c.lapses)}` : ""} without that${missed ? `: it was written down then (event "missed:${c.id}:${c.comes}")` : ""}. Say that its people met before time moves past it (advance stops at its time and gives "lapses"); who came and who was away can still be told. Nothing was established.`, { id: c.id, comes: c.comes, ...missed ? { event: `missed:${c.id}:${c.comes}` } : {} });
+    }
     for (const r of records) for (const d of r.factsSetOrUnset || []) {
       const c = preempts(pack2, state, d, r.storyTime.hi);
       if (c) throw new EngineError("story_needs", `${name2(d.entity_id)}.${d.predicate} becomes so by the fixed event "${c.event.title}" (${formatTick(c.lo)}), and by nothing before it. Nothing was established.`, { id: d.entity_id, as: "outcome", predicate: d.predicate, event: c.event.id, title: c.event.title, from: c.lo, until: c.hi });
@@ -56526,6 +56565,7 @@ var CanonEngine = class {
               violations.push("arrange" in a ? `${a.arrange.by.map((p) => rIndex.entityName(p)).join(", ")} undertake${a.arrange.by.length > 1 ? "" : "s"} this for ${formatTick(a.arrange.comes, c.binding.originDate || null)} ("${a.arrange.quote.slice(0, 200)}"), and cannot: ${why2}. In this reply they do not agree to it: they say what stands in the way, or offer something else.` : "to" in a ? `The reply takes the player character to ${rIndex.entityName(a.to[0])}, and it cannot: ${why2}. The player character is still ${scene.places.length ? `at ${rIndex.entityName(scene.places[0])}` : "where the scene is"} when this reply ends: they may set out, and the reply ends there.` : "who" in a ? a.here ? `The reply brings ${rIndex.entityName(a.who)} to the player character, and it cannot: ${why2}. ${rIndex.entityName(a.who)} does not come into this reply.` : `The reply has ${rIndex.entityName(a.who)} leave the player character, and it cannot: ${why2}. ${rIndex.entityName(a.who)} stays where the scene is.` : "time" in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why2}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why2}. Write what happens instead; it does not come about in this reply.`);
             });
           }
+          if (!turn?.accept) violations.push(...exclusive(review.gate.arranged, rIndex.playerIds, (id) => rIndex.entityName(id), (t2) => formatTick(t2, c.binding.originDate || null), pack2.calendar.scene));
           trace.attempts.push({
             candidateHash: sha256(candidate),
             violations,

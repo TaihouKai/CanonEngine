@@ -36,7 +36,7 @@ export { type TimeEvidence, checkTimeEvidence, evidenceLine, settleSceneEnd, tim
 export { ADDRESS_USES, addressLine, cleanAddress, cleanForms, cleanViews } from './address';
 export { HOLDER, applyKernel, emptyKernelState, factAt, settle } from './reducer';
 export type { Checkpoint, KernelState, RelationEntry, Settled, TieEntry } from './reducer';
-export { comingAt, grudgeId, grudgesNow } from './consequences';
+export { comingAt, grudgeId, grudgesNow, outcomesAt } from './consequences';
 export type { Grudge } from './consequences';
 export { WorldIndex } from './world-query';
 export type { EntityStateView, HistoryRecordView, RelationBody } from './world-query';

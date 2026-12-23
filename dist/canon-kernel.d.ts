@@ -383,12 +383,15 @@ export interface WorldDef {
 export declare function createWorld(def?: WorldDef): World;
 /** How one thing that was to come ended, or that it stands: one for each time it was set for (moved to another time,
  *  the one before is `moved` and a new one begins; made again after it was over or had lapsed, a new one begins).
- *  state: standing (still to come, or in its time) — met (its people came together for it: that is final, whatever
- *  was said of it later) — lapsed (its time ran out and they had not) — over (called off or settled before that;
- *  ended: how, when that was said) — moved (set for another time: movedTo) — void (all who were to do it are dead).
- *  at: when it came to be so (standing: when it was first made). came, away, free: what was shown of who was there
- *  and who was not, and whose time it did not take, as it stood at the end. This is what the ledger was told, with
- *  nothing taken for granted: someone in neither `came` nor `away` was not shown either way. */
+ *  state: standing (still to come, or in its time) — met (its people came together for it within its time: that is
+ *  final, whatever was said of it later) — lapsed (its time ran out and they had not; said to have met only after
+ *  that, it stays lapsed) — over (called off or settled before that; ended: how, when that was said) — moved (set
+ *  for another time: movedTo) — void (all who were to do it, `by`, were dead when it would have ended: it ended when
+ *  the last of them died, and a death after its time changes nothing of it).
+ *  at: when it came to be so (standing: when it was first made) — never the time of asking. came, away, free: what
+ *  was shown of who was there and who was not, and whose time it did not take, as it stood at the end. This is what
+ *  the ledger was told, with nothing taken for granted: someone in neither `came` nor `away` was not shown either
+ *  way. The lists are the caller's own: changing them changes nothing here. */
 export interface Outcome {
 	id: string;
 	comes: number;
@@ -415,7 +418,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.22.0";
+export declare const API_VERSION = "0.22.1";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;

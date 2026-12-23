@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.89.1 — 2026-12-24
+
+Interface 0.22.1. From an independent review of 1.89.0 (six items, all reproduced: 7 failing assertions and one observation). No call changes.
+
+- **A call kept whole or not at all has the game to itself** (runtime). While an `atomic` call was under way `start` and `resume` went through, and the snapshot put back on failure overwrote the game just loaded. Until the call is kept (its one save included) or put back, everything that would put another state in the game's place now throws `busy` before touching anything: `establish`, `advance`, `say`, `godMode`, `start`, `resume`. `cancel` is not refused; another game is not concerned; a plain call still under way refuses an atomic one.
+- **`query.outcomes`: when it became void is not when it is asked** (kernel). `void` took the time of the query as its time and turned `lapsed` once the arrangement's time ran out. It is now void from when the last of those who were to do it died, and stays so; someone who dies after its time changes nothing; whom it is with does not count. That they met, said only after its time ran out, no longer turns `lapsed` into `met`.
+- **An answer cannot change the ledger** (kernel). `outcomes`, `consequences`, `due`, `event`, `recall` and `grudges` gave out the ledger's own lists: emptying one changed later answers, whereabouts and the save. They give copies.
+- **What was written down as final is not said otherwise afterwards** (runtime). After an arrangement's time ran out and the world wrote down that its people did not meet, `establish` took `met: true` for it, and both stood. It is refused (`contradiction`, naming the event); who came and who was away is still taken late.
+- **Two things at once in one reply** (runtime). Someone who in one reply agreed to two things whose times overlap at two different places had both recorded. The reply is written again; neither is dropped by code. One that takes none of their time, one that follows the other, the same place, two people's: kept as before.
+- **A meeting the program reported is remembered** (runtime). An arrangement `met: true` said took place with no scene of it left nothing the narrator was told. Once its time is over, a reply with one of its people is told that it took place, as theirs to know, until something they both lived since is on record.
+- The hand-off notes no longer suggest replacing a game's own "kept" events with `query.outcomes`: one is the program's fact, the other someone's memory.
+
 ## 1.89.0 — 2026-12-24
 
 Interface 0.22.0. From an independent review of 1.88.1 with reports from a game built on the runtime (five items, all reproduced). One correction; the rest are additions a program opts into, and nothing changes for one that uses none of them.

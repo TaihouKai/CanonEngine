@@ -23,7 +23,7 @@ import { bad, toRecords } from './entries';
 import { agoLabel, formatTick, fromTick, weekdayOf } from './time';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.22.0';
+export const API_VERSION = '0.22.1';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -170,8 +170,8 @@ export interface Recalled extends EventView {
   why: ('about' | 'text' | 'event' | 'cause' | 'effect')[];
 }
 
-const view = (o: OccurrenceEntry, at = Infinity): EventView => ({ id: o.occurrenceId, title: o.title, account: o.account, at: { from: o.time.lo, to: o.time.hi }, actors: o.actors, affected: o.affected, places: o.locations,
-  causes: o.causes, knownTo: o.visibility.mode === 'public' ? 'public' : [...new Set([...o.visibility.knower_ids, ...(o.learned || []).filter((l) => l.tick <= at).map((l) => l.who)])] });
+const view = (o: OccurrenceEntry, at = Infinity): EventView => ({ id: o.occurrenceId, title: o.title, account: o.account, at: { from: o.time.lo, to: o.time.hi }, actors: [...o.actors], affected: [...o.affected], places: [...o.locations],
+  causes: [...o.causes], knownTo: o.visibility.mode === 'public' ? 'public' : [...new Set([...o.visibility.knower_ids, ...(o.learned || []).filter((l) => l.tick <= at).map((l) => l.who)])] });
 /** Whether someone has reason to know of an event: it is public, they did it, or they are among those it is known
  *  to (told at the time or later). */
 const knows = (o: OccurrenceEntry, viewer: Id, at: number) => o.visibility.mode === 'public' || o.actors.includes(viewer) || o.visibility.knower_ids.includes(viewer)
@@ -199,10 +199,11 @@ const when = (at: unknown, what: string): void => { if (at !== undefined && !Num
 function coming(s: State, at: number): ConsequenceView[] {
   const unaware = (by: Id[], because: string[]) => by.filter((who) => because.some((e) => { const o = s._state.occurrences.get(e); return !!o && !knows(o, who, at); }));
   const out: ConsequenceView[] = [];
+  // (the lists given out are the caller's own: an answer that is changed changes nothing of the ledger)
   for (const c of comingAt(s._state, at)) {
-    const because = c.because || [];
-    if (c.kind === 'grudge') { if (c.to.length) out.push({ id: c.key ?? '', kind: 'grudge', what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) }); }
-    else out.push({ id: c.id, kind: 'consequence', what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), hostile: !!c.hostile, ...(c.met ? { met: true } : {}), ...(c.came?.length ? { came: c.came } : {}), ...(c.away?.length ? { away: c.away } : {}), ...(c.free?.length ? { free: c.free } : {}), ...(c.yields ? { yields: true as const } : {}), unaware: unaware(c.by, because) });
+    const because = [...(c.because || [])], by = [...c.by], to = [...c.to];
+    if (c.kind === 'grudge') { if (c.to.length) out.push({ id: c.key ?? '', kind: 'grudge', what: c.what, by, to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) }); }
+    else out.push({ id: c.id, kind: 'consequence', what: c.what, by, to, informs: [...(c.informs || [])], because, since: c.since, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), hostile: !!c.hostile, ...(c.met ? { met: true } : {}), ...(c.came?.length ? { came: [...c.came] } : {}), ...(c.away?.length ? { away: [...c.away] } : {}), ...(c.free?.length ? { free: [...c.free] } : {}), ...(c.yields ? { yields: true as const } : {}), unaware: unaware(c.by, because) });
   }
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
@@ -429,7 +430,7 @@ export const query = {
     if (q.target !== undefined) there(s, q.target, 'grudges (target)');
     when(q.at, 'grudges');
     return grudgesNow(s._state, q.at ?? s._state.clock.hi).filter((g) => g.target !== null && (!q.holder || g.holder === q.holder) && (!q.target || g.target === q.target))
-      .map((g) => ({ id: g.key ?? '', holder: g.holder, target: g.target!, why: g.why, because: g.because || [], since: g.since, comes: g.comes }));
+      .map((g) => ({ id: g.key ?? '', holder: g.holder, target: g.target!, why: g.why, because: [...(g.because || [])], since: g.since, comes: g.comes }));
   },
   /** What is to come of what happened, in force (at a time), grudges among them: all, or what any of those named is to
    *  do (by), or what is to reach any of those named (to). Each: one id or several ( — a person, the groups they belong to, the

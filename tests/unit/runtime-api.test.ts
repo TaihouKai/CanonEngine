@@ -394,6 +394,94 @@ describe('a game driven by a program', () => {
     expect(await seen(30)).toEqual({ out: [true, true, true, true, true], back: false });
   });
 
+  it('RA13 while a call kept whole or not at all is under way, nothing else puts another game in its place — establish, advance, say, god mode, start, resume — until it is kept (its save included) or put back; another game is not concerned; cancel ends it', async () => {
+    // a game saved twenty minutes on, to be loaded in the middle
+    const other = await begun({}, tick(0, 8, 20));
+    const later = other.g.saved()!;
+    for (const call of ['say', 'advance'] as const) {
+      // say: held while the message is being read, and then the model fails. advance: held in its one save at the
+      // end, which then fails
+      let release: () => void = () => {}, inside: () => void = () => {}, blocking = false;
+      const entered = new Promise<void>((r) => { inside = r; });
+      const hold = () => new Promise<void>((_, no) => { release = () => no(new Error(call === 'say' ? 'offline' : 'disk full')); inside(); });
+      const x = game(call === 'advance' ? { onSave: async () => { if (blocking) await hold(); } } : {});
+      await x.g.start(PACK, { at: tick(0, 8, 0), players: [ME] });
+      if (call === 'say') x.model.taskGate.extract_user = hold;
+      blocking = true;
+      const g = x.g, was = g.saved()!;
+      const under = call === 'say' ? g.say({ id: 'u1', text: 'I knock on the warden\'s door.', atomic: true }) : g.advance({ id: 'c1', to: tick(0, 9, 0), atomic: true });
+      const ended = under.then(() => 'kept', (e) => `${e.kind || ''} ${e.message}`);
+      await entered;
+      const tries: Record<string, Promise<unknown>> = {
+        establish: g.establish({ id: 'h1', entries: [{ type: 'event', title: 'The bell rings' }] }),
+        advance: g.advance({ id: 'c9', to: tick(0, 8, 30) }),
+        say: g.say({ id: 'u9', text: 'Hello?' }),
+        atomic: g.say({ id: 'u8', text: 'Hello?', atomic: true }),
+        godMode: g.godMode(true),
+        start: g.start(PACK, { at: tick(0, 8, 20), players: [ME] }),
+        resume: g.resume(PACK, later),
+      };
+      for (const [name, p] of Object.entries(tries)) expect(await p.then(() => 'ok', (e) => e.kind), name).toBe('busy');
+      // reading is not refused, and another game goes its own way meanwhile
+      // (what is read meanwhile is the call's work so far, not yet the game: time has moved in the advance that is being saved)
+      expect(query.now(g.world()!)).toBe(call === 'say' ? tick(0, 8, 0) : tick(0, 9, 0));
+      expect((await other.g.establish({ id: `o-${call}`, entries: [{ type: 'event', title: 'Rain' }] })).taken).toBe(true);
+      release();
+      blocking = false;
+      expect(await ended).toMatch(call === 'say' ? /provider_failure/ : /disk full/);
+      expect(g.saved()).toBe(was);
+      // put back: the game is open to everything again, and loading the other one now takes
+      expect((await g.establish({ id: 'h1', entries: [{ type: 'event', title: 'The bell rings' }] })).taken).toBe(true);
+      if (call === 'say') { await g.resume(PACK, later); expect(query.now(g.world()!)).toBe(tick(0, 8, 20)); }
+    }
+    // cancel is not refused: it is how the call is ended
+    const x = await begun();
+    const before = x.g.saved();
+    x.model.taskGate.draft = () => new Promise<void>(() => {});
+    const turn = x.g.say({ id: 'u1', text: 'I knock.', atomic: true }).then(() => 'kept', (e) => e.kind);
+    while (!x.model.calls.some((c) => c.task === 'draft')) await new Promise((r) => setTimeout(r, 5));
+    x.g.cancel();
+    expect(await turn).toBe('cancelled');
+    expect(x.g.saved()).toBe(before);
+    // and a call that is itself still changing the game refuses one that would be kept whole
+    const z = await begun();
+    z.model.taskGate.draft = () => new Promise<void>((r) => setTimeout(r, 80));
+    const plain = z.g.say({ id: 'u1', text: 'I knock.' });
+    while (!z.model.calls.some((c) => c.task === 'draft')) await new Promise((r) => setTimeout(r, 5));
+    await expect(z.g.advance({ id: 'c1', to: tick(0, 9, 0), atomic: true })).rejects.toMatchObject({ kind: 'busy' });
+    expect((await plain).reply).toBeTruthy();
+  });
+
+  it('RA14 what was written down as final is not said otherwise afterwards: that they met, told after its time ran out, is refused (who came is still taken); told in time, it is how it ended, before and after a save', async () => {
+    const x = await begun({ keepsTime: true });
+    const me = x.g.players()[0];
+    const meet = { type: 'consequence' as const, id: 'meet', what: 'Sora meets Yui in the hall', by: ['sora'], to: [me, 'hall'], comes: tick(0, 9, 0), lapses: tick(0, 9, 30) };
+    const go = async (to: number) => { for (let i = 0; i < 6 && query.now(x.w()) < to; i++) await x.g.advance({ id: `go-${to}-${i}`, to }); };
+    const outcome = (g = x.g) => query.outcomes(g.world()!, { id: 'meet' }).map((o) => [o.state, o.came]);
+    await x.g.establish({ id: 'e1', entries: [meet] });
+    await go(tick(0, 9, 40));
+    const missed = `missed:meet:${meet.comes}`;
+    expect(query.event(x.w(), missed)).toBeTruthy();
+    await expect(x.g.establish({ id: 'late', entries: [{ ...meet, met: true }] })).rejects.toMatchObject({ kind: 'contradiction', details: { id: 'meet', event: missed } });
+    // (dated back into its time: refused all the same — the world has told those who were there)
+    await expect(x.g.establish({ id: 'late2', entries: [{ ...meet, met: true, at: tick(0, 9, 10) }] })).rejects.toMatchObject({ kind: 'contradiction' });
+    expect(x.g.record().some((e) => e.id === 'late' || e.id === 'late2')).toBe(false);
+    expect(outcome()).toEqual([['lapsed', []]]);
+    await x.g.establish({ id: 'late3', entries: [{ ...meet, came: ['sora'] }] });
+    expect(outcome()).toEqual([['lapsed', ['sora']]]);
+    // made again for later and told in time: met, and no "missed" beside it
+    const again = { ...meet, comes: tick(0, 11, 0), lapses: tick(0, 11, 30) };
+    await x.g.establish({ id: 'e2', entries: [again] });
+    await go(again.comes);
+    await x.g.establish({ id: 'e3', entries: [{ ...again, met: true }] });
+    await go(tick(0, 11, 40));
+    expect(outcome()).toEqual([['lapsed', ['sora']], ['met', []]]);
+    expect(query.event(x.w(), `missed:meet:${again.comes}`)).toBeNull();
+    const y = game({ keepsTime: true });
+    await y.g.resume(PACK, x.saves.at(-1)!);
+    expect(outcome(y.g)).toEqual([['lapsed', ['sora']], ['met', []]]);
+  });
+
   it('RA8 the example program (examples/runtime-host) runs on the built file and prints what it is said to print', () => {
     execFileSync(process.execPath, ['scripts/build-core.mjs'], { cwd: ROOT });
     const out = execFileSync(process.execPath, ['examples/runtime-host/host.mjs'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, MODEL_URL: '' } });

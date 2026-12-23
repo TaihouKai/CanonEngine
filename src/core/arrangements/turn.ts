@@ -1,6 +1,6 @@
 // 约定 for the GM: what the people of this scene have undertaken (with each other, with a player character), so that
 // they keep to it, and so that one whose time has come is played when its people are together.
-import { type Id, formatTick } from '../kernel';
+import { type Id, formatTick, outcomesAt } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import { arrangementsNow, notComing, type Elsewhere } from './review';
 
@@ -28,6 +28,28 @@ function notKept(index: GameIndex, here: readonly Id[], tick: number, when: (t: 
     if (aware.length) lines.push(`- ${o.account} [Known to ${names(aware)}${notKnown.length || unaware.length ? `; NOT known to ${names([...unaware, ...notKnown])}, who is not told it by the narration as something they know, and hears of it only from someone who does` : ''}.]`);
     if (unaware.length) lines.push(`- ${aware.length ? 'Of the same' : `"${o.title.split(': ').slice(1).join(': ') || o.title}" (${when(o.time.lo)}) did not take place`}: ${names(unaware)} knows only that it was arranged, and what ${names(unaware)} did at that time; ${names(unaware)} was not there for it, and does not know where anyone else was then or what anyone found. Nothing here says more to ${names(unaware)} than that.`);
     out.push({ at: o.time.lo, line: lines.join('\n') });
+  }
+  return out.sort((a, b) => a.at - b.at).map((x) => x.line);
+}
+
+/** What was arranged between someone here and a player character and took place (its people met for it, and its
+ *  time is over): that they met is something both remember, whether a scene showed it or the program running the
+ *  game said so with no words at all. Told for as long as nothing that happened since has them and a player
+ *  character in it together — a meeting played out as a scene is such a thing itself, and is then history like any
+ *  other; one the program only reported has left nothing else to remember it by. Only those who met are told of
+ *  (it is theirs to know), and nothing of what was said or done at it: that is not known here. */
+function keptOnes(index: GameIndex, here: readonly Id[], tick: number, when: (t: number) => string): string[] {
+  const set = new Set(here), players = new Set(index.playerIds), name = (id: Id) => index.entityName(id);
+  const person = (x: Id) => index.entityExists(x) && index.entityKind(x) === 'person';
+  const out: { at: number; line: string }[] = [];
+  for (const o of outcomesAt(index.state, tick)) {
+    if (o.state !== 'met' || o.lapses === undefined || tick < o.lapses) continue;
+    const its = [...new Set([...o.by, ...o.to])].filter(person), people = its.filter((x) => set.has(x) && !players.has(x));
+    if (!people.length || !its.some((x) => players.has(x))) continue;
+    const since = (p: Id) => index.occurrencesForEntity(p).some((x) => { const y = index.state.occurrences.get(x); return !!y && y.time.lo >= o.at && y.time.lo <= tick && [...y.actors, ...y.affected].some((z) => players.has(z)); });
+    if (people.every(since)) continue;
+    const place = o.to.find((x) => index.entityExists(x) && index.entityKind(x) === 'place');
+    out.push({ at: o.comes, line: `- ${o.what} (${when(o.comes)}${place ? `, at ${name(place)}` : ''}): it took place — ${its.map(name).join(' and ')} met for it. [Known to ${its.map(name).join(', ')}, who were there; to nobody else by this.]` });
   }
   return out.sort((a, b) => a.at - b.at).map((x) => x.line);
 }
@@ -72,6 +94,8 @@ export function arrangedSection(index: GameIndex, here: readonly Id[], tick: num
   const blocks: string[] = [];
   const broken = notKept(index, here, tick, when);
   if (broken.length) blocks.push([`NOT KEPT (arranged with someone here, and it did not take place; written down by the world when its time ran out. Each line says who of those here knows it: nobody speaks or acts from more than they know, and what one of them does not know is not told as common knowledge. They have not been with the player character in anything since: it stands between them until the story has them speak of it. How they take it is theirs, by who they are.)`, ...broken].join('\n'));
+  const kept = keptOnes(index, here, tick, when);
+  if (kept.length) blocks.push([`KEPT (arranged with someone here, and it took place as arranged: they met for it. Those who met remember that they did, and what it was for. What was said or done at it is not told here: nobody is made to recall words that are not in the story so far.)`, ...kept].join('\n'));
   if (!lines.length) return blocks.join('\n\n');
   return [...blocks, [`ARRANGED (what people have undertaken, recorded when they agreed to it; those it is by or with know of it, others do not. They keep to it, and say so if they no longer can. One marked NOW has its time: when its people are in this scene it takes place here, as agreed, and nobody arranges it again or acts as if it were news; when the one who undertook it is not in this scene, they are where it was to be, waiting — unless its line says they do not come. UNDER WAY: they have come together for it. One a player character gave their word for is the player's to keep: those it is for count on it and may speak of it, and nobody acts it out for the player character.)`, ...lines].join('\n')].join('\n\n');
 }

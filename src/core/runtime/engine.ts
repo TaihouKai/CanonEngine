@@ -34,7 +34,7 @@ import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromM
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
 import type { HostEntry, ManualRecord, PackRef, Scene } from './types';
 import { daysSection, fixedHold, storyIn, type GameDays, type StoryHold } from './days';
-import { answersIntoReview, arrangedTimes, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, freeByRuling, missedRecords, notComing, arrangementsNow, sceneEndsAt, proposalsForReview, type Arranged, type ArrangementsViewData, type Elsewhere, type Proposal } from '../arrangements';
+import { answersIntoReview, arrangedTimes, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, exclusive, freeByRuling, missedRecords, notComing, arrangementsNow, sceneEndsAt, proposalsForReview, type Arranged, type ArrangementsViewData, type Elsewhere, type Proposal } from '../arrangements';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -863,6 +863,14 @@ export class CanonEngine {
       const gone = doers.find((id) => dead(id, r.storyTime.lo));
       if (gone) throw new EngineError('contradiction', `${name(gone)} is dead at that time (${formatTick(r.storyTime.lo)}), and an entry has them act or undertake something ("${r.summary}"). Nothing was established.`, { id: gone, predicate: 'alive', at: r.storyTime.lo });
       for (const d of r.factsSetOrUnset || []) if (d.op === 'set' && d.predicate === 'alive' && typeof d.value === 'boolean') set.set(d.entity_id, { alive: d.value, at: r.storyTime.lo });
+    }
+    // What was written down as final is not said otherwise afterwards: an arrangement whose time ran out without its
+    // people having met stays so (the world may have told those who were there: missed:<id>:<comes>). Who came and
+    // who was away may still be told late; that they met is told before time moves past it.
+    for (const r of records) for (const c of r.consequences || []) {
+      if (!c.met || c.over || c.kind === 'grudge') continue;
+      const missed = state.occurrences.has(`missed:${c.id}:${c.comes}`);
+      if (missed || (c.lapses !== undefined && r.storyTime.lo >= c.lapses)) throw new EngineError('contradiction', `"${c.what}" (${formatTick(c.comes)}) is said to have been met, and its time ran out${c.lapses !== undefined ? ` at ${formatTick(c.lapses)}` : ''} without that${missed ? `: it was written down then (event "missed:${c.id}:${c.comes}")` : ''}. Say that its people met before time moves past it (advance stops at its time and gives "lapses"); who came and who was away can still be told. Nothing was established.`, { id: c.id, comes: c.comes, ...(missed ? { event: `missed:${c.id}:${c.comes}` } : {}) });
     }
     for (const r of records) for (const d of r.factsSetOrUnset || []) {
       const c = preempts(pack, state, d, r.storyTime.hi);
@@ -2629,6 +2637,9 @@ export class CanonEngine {
                 : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why}. Write what happens instead; it does not come about in this reply.`);
             });
           }
+          // what this reply arranges, taken together, as it stands after the rulings: nobody of the world agrees in
+          // one breath to be at two places at once (a reply taken as it is — accept — is not written again)
+          if (!turn?.accept) violations.push(...exclusive(review.gate.arranged, rIndex.playerIds, (id) => rIndex.entityName(id), (t) => formatTick(t, c.binding.originDate || null), pack.calendar.scene));
           trace.attempts.push({ candidateHash: sha256(candidate), violations, coverageGaps: review.gate.coverageGaps, manifestId: review.manifest?.manifestId || '',
             ...(this.settings.debug ? { draft: candidate, warnings: review.gate.warnings.slice(0, 20) } : {}) });
           if (!violations.length && review.manifest?.complete) { accepted = { review, adj }; break; }

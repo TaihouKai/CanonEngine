@@ -44,4 +44,51 @@ describe('kernel: outcomes of what was to come', () => {
     expect(query.outcomes(s, { id: 'nothing' })).toEqual([]);
     expect(() => query.outcomes(s, { at: 1.5 })).toThrow(/whole number of ticks/);
   });
+
+  const dies = (at: number, who = 'sora', alive = false): Entry => ({ type: 'facts', at, changes: [{ entity: who, predicate: 'alive', set: alive }] });
+  it('OC5 void is from when the last of those who were to do it died, not from when it is asked; it stays void past its time; a death after its time changes nothing of it', () => {
+    const base = [meet(10), dies(40)];
+    expect(of([...base, { type: 'time', at: 50 }])).toMatchObject([{ state: 'void', at: 40 }]);
+    expect(of([...base, { type: 'time', at: 90 }])).toMatchObject([{ state: 'void', at: 40 }]);
+    expect(of([...base, { type: 'time', at: 200 }])).toMatchObject([{ state: 'void', at: 40 }]);
+    // as known at earlier times
+    expect(of([...base, { type: 'time', at: 200 }], { id: 'meet', at: 39 })).toMatchObject([{ state: 'standing', at: 10 }]);
+    expect(of([...base, { type: 'time', at: 200 }], { id: 'meet', at: 40 })).toMatchObject([{ state: 'void', at: 40 }]);
+    // dead only after its time ran out: it lapsed
+    expect(of([meet(10), { type: 'time', at: 140 }, dies(150), { type: 'time', at: 200 }])).toMatchObject([{ state: 'lapsed', at: 130 }]);
+    // they met, and she died afterwards: they met
+    expect(of([meet(10), meet(105, { met: true }), dies(110), { type: 'time', at: 200 }])).toMatchObject([{ state: 'met', at: 105 }]);
+    // two were to do it: void only when both are dead, from the second death
+    const two = (at: number) => meet(at, { by: ['sora', 'yui'], to: ['hall'] });
+    expect(of([two(10), dies(30), { type: 'time', at: 50 }])).toMatchObject([{ state: 'standing' }]);
+    expect(of([two(10), dies(30), dies(60, 'yui'), { type: 'time', at: 200 }])).toMatchObject([{ state: 'void', at: 60 }]);
+    expect(of([two(10), dies(30), { type: 'time', at: 200 }])).toMatchObject([{ state: 'lapsed', at: 130 }]);
+    // whom it is with is not who is to do it: her death does not void it
+    expect(of([meet(10), dies(30, 'yui'), { type: 'time', at: 200 }])).toMatchObject([{ state: 'lapsed', at: 130 }]);
+    // dead and back before its time ran out: it was in force at the end, and lapsed
+    expect(of([meet(10), dies(30), dies(60, 'sora', true), { type: 'time', at: 200 }])).toMatchObject([{ state: 'lapsed', at: 130 }]);
+    expect(of([meet(10), dies(30), dies(60, 'sora', true), { type: 'time', at: 200 }], { id: 'meet', at: 45 })).toMatchObject([{ state: 'void', at: 30 }]);
+    // called off or moved after she was dead: it had ended with her; called off while she lived: over
+    expect(of([meet(10), dies(30), { type: 'consequence', at: 50, id: 'meet', over: true }, { type: 'time', at: 200 }])).toMatchObject([{ state: 'void', at: 30 }]);
+    expect(of([meet(10), { type: 'consequence', at: 20, id: 'meet', over: true }, dies(30), { type: 'time', at: 200 }])).toMatchObject([{ state: 'over', at: 20 }]);
+    // dead before it was made: void from when it was made
+    expect(of([dies(5), meet(10), { type: 'time', at: 200 }])).toMatchObject([{ state: 'void', at: 10 }]);
+  });
+
+  it('OC6 that they met, said only after its time ran out, is not taken: it lapsed; who came, said late, still is', () => {
+    expect(of([meet(10), { type: 'time', at: 140 }, meet(150, { met: true, came: ['sora'] }), { type: 'time', at: 200 }])).toEqual([{ state: 'lapsed', at: 130, comes: 100, came: ['sora'], away: [], free: [] }]);
+    expect(of([meet(10), meet(129, { met: true }), { type: 'time', at: 200 }])).toMatchObject([{ state: 'met', at: 129 }]);
+  });
+
+  it('OC7 an answer is the caller\'s own: changing what a query gave changes nothing of the ledger, and the next answer is the same', () => {
+    const s = reduce(world(), [{ type: 'event', at: 5, id: 'quarrel', title: 'They quarrel', actors: ['sora'], affected: ['yui'], places: ['hall'], knownTo: ['sora', 'yui'] },
+      meet(10, { free: ['sora'], because: ['quarrel'], informs: ['yui'] }), meet(101, { came: ['yui'], away: ['sora'] }),
+      { type: 'grudge', at: 20, holder: 'sora', target: 'yui', why: 'the quarrel', because: ['quarrel'] } as Entry, { type: 'time', at: 110 }]);
+    const ask = () => JSON.stringify([query.outcomes(s), query.consequences(s), query.due(s), query.event(s, 'quarrel'), query.recall(s, { about: ['sora'] }), query.grudges(s)]);
+    const before = ask(), state = JSON.stringify(s._state.consequences);
+    const empty = (v: unknown): void => { if (Array.isArray(v)) { v.forEach(empty); v.length = 0; } else if (v && typeof v === 'object') for (const x of Object.values(v)) empty(x); };
+    for (const answer of [query.outcomes(s), query.consequences(s), query.due(s), query.event(s, 'quarrel'), query.recall(s, { about: ['sora'] }), query.grudges(s)]) empty(answer);
+    expect(ask()).toBe(before);
+    expect(JSON.stringify(s._state.consequences)).toBe(state);
+  });
 });

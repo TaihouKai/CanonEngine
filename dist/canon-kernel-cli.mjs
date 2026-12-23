@@ -1983,10 +1983,6 @@ function comingAt(state, tick = state.clock.lo) {
   return out2;
 }
 function outcomesAt(state, tick = state.clock.lo, id) {
-  const dead = (p) => {
-    const a = factAt(state, p, "alive", { tick });
-    return a.known && a.value === false;
-  };
   const runs = /* @__PURE__ */ new Map();
   for (const c of state.consequences) {
     if (c.tick > tick || c.kind === "grudge" || id !== void 0 && c.id !== id) continue;
@@ -2009,26 +2005,33 @@ function outcomesAt(state, tick = state.clock.lo, id) {
       list.push({ c, since: c.tick, ...c.met ? { met: c.tick } : {} });
       continue;
     }
-    open.c = carried(open.c, c);
-    if (c.met && open.met === void 0) open.met = c.tick;
+    const late = lapsed(open);
+    open.c = carried(open.c, late && c.met ? { ...c, met: void 0 } : c);
+    if (c.met && !late && open.met === void 0) open.met = c.tick;
   }
   const out2 = [];
   for (const list of runs.values()) for (const r of list) {
     const c = r.c;
-    const end = r.met !== void 0 ? { state: "met", at: r.met } : r.closed ?? (c.lapses !== void 0 && tick >= c.lapses ? { state: "lapsed", at: c.lapses } : c.by.length && c.by.every(dead) ? { state: "void", at: tick } : { state: "standing", at: r.since });
+    const until = r.closed?.at ?? (c.lapses !== void 0 && tick >= c.lapses ? c.lapses : void 0), last = until !== void 0 ? until - 1 : tick;
+    const died = c.by.map((p) => {
+      const a = factAt(state, p, "alive", { tick: last });
+      return a.known && a.value === false ? a.validFrom ?? last : null;
+    });
+    const gone = c.by.length && died.every((d) => d !== null) ? Math.max(r.since, ...died) : null;
+    const end = r.met !== void 0 && (gone === null || r.met <= gone) ? { state: "met", at: r.met } : gone !== null ? { state: "void", at: gone } : r.closed ?? (until !== void 0 ? { state: "lapsed", at: until } : { state: "standing", at: r.since });
     out2.push({
       id: c.id,
       comes: c.comes,
       ...c.lapses !== void 0 ? { lapses: c.lapses } : {},
       what: c.what,
-      by: c.by,
-      to: c.to,
+      by: [...c.by],
+      to: [...c.to],
       since: r.since,
       state: end.state,
       at: end.at,
-      came: c.came || [],
-      away: c.away || [],
-      free: c.free || [],
+      came: [...c.came || []],
+      away: [...c.away || []],
+      free: [...c.free || []],
       ...end.state === "over" && c.ended ? { ended: c.ended } : {},
       ...end.movedTo !== void 0 ? { movedTo: end.movedTo } : {}
     });
@@ -2354,7 +2357,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.22.0";
+var API_VERSION = "0.22.1";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -2365,10 +2368,10 @@ var view = (o, at = Infinity) => ({
   title: o.title,
   account: o.account,
   at: { from: o.time.lo, to: o.time.hi },
-  actors: o.actors,
-  affected: o.affected,
-  places: o.locations,
-  causes: o.causes,
+  actors: [...o.actors],
+  affected: [...o.affected],
+  places: [...o.locations],
+  causes: [...o.causes],
   knownTo: o.visibility.mode === "public" ? "public" : [.../* @__PURE__ */ new Set([...o.visibility.knower_ids, ...(o.learned || []).filter((l) => l.tick <= at).map((l) => l.who)])]
 });
 var knows = (o, viewer, at) => o.visibility.mode === "public" || o.actors.includes(viewer) || o.visibility.knower_ids.includes(viewer) || (o.learned || []).some((l) => l.who === viewer && l.tick <= at);
@@ -2396,10 +2399,10 @@ function coming(s, at) {
   }));
   const out2 = [];
   for (const c of comingAt(s._state, at)) {
-    const because = c.because || [];
+    const because = [...c.because || []], by = [...c.by], to = [...c.to];
     if (c.kind === "grudge") {
-      if (c.to.length) out2.push({ id: c.key ?? "", kind: "grudge", what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) });
-    } else out2.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, ...c.away?.length ? { away: c.away } : {}, ...c.free?.length ? { free: c.free } : {}, ...c.yields ? { yields: true } : {}, unaware: unaware(c.by, because) });
+      if (c.to.length) out2.push({ id: c.key ?? "", kind: "grudge", what: c.what, by, to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) });
+    } else out2.push({ id: c.id, kind: "consequence", what: c.what, by, to, informs: [...c.informs || []], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: [...c.came] } : {}, ...c.away?.length ? { away: [...c.away] } : {}, ...c.free?.length ? { free: [...c.free] } : {}, ...c.yields ? { yields: true } : {}, unaware: unaware(c.by, because) });
   }
   return out2.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
@@ -2657,7 +2660,7 @@ var query = {
     if (q.holder !== void 0) there(s, q.holder, "grudges (holder)");
     if (q.target !== void 0) there(s, q.target, "grudges (target)");
     when(q.at, "grudges");
-    return grudgesNow(s._state, q.at ?? s._state.clock.hi).filter((g) => g.target !== null && (!q.holder || g.holder === q.holder) && (!q.target || g.target === q.target)).map((g) => ({ id: g.key ?? "", holder: g.holder, target: g.target, why: g.why, because: g.because || [], since: g.since, comes: g.comes }));
+    return grudgesNow(s._state, q.at ?? s._state.clock.hi).filter((g) => g.target !== null && (!q.holder || g.holder === q.holder) && (!q.target || g.target === q.target)).map((g) => ({ id: g.key ?? "", holder: g.holder, target: g.target, why: g.why, because: [...g.because || []], since: g.since, comes: g.comes }));
   },
   /** What is to come of what happened, in force (at a time), grudges among them: all, or what any of those named is to
    *  do (by), or what is to reach any of those named (to). Each: one id or several ( — a person, the groups they belong to, the

@@ -143,8 +143,12 @@ export interface Game {
    *  timed out, it was cancelled, saving failed — the game is as it was before the call: the message is not in the
    *  record, nothing read from it stands, the draws are as they were, and nothing was saved in between (onSave is
    *  given the game once, when the turn is kept). The error is thrown as it was. The same id again is then a new
-   *  turn; giving it up needs nothing more. While such a call is under way every other call that changes the game
-   *  throws busy. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
+   *  turn; giving it up needs nothing more. While such a call is under way — until it is kept, its one save
+   *  included, or put back — every other call that would change this game throws busy and touches nothing:
+   *  establish, advance, say, godMode, and start and resume too (cancel does not: it ends the call). A call that is
+   *  itself still changing the game refuses an atomic one the same way. Another game (another createGame) is not
+   *  concerned. What onSave wrote somewhere and then threw on is outside the engine: the game here is put back,
+   *  what was written there is the program's to take back. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
    *  take back. Left out: as before (the message stays, and the same call again goes on from it). */
   say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene; atomic?: boolean }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled']; arranged: Arranged[] }>;
   /** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). On,
@@ -174,13 +178,21 @@ export function createGame(o: GameOptions): Game {
   // A call kept whole or not at all (atomic): the game is one text (the record, what the engine keeps, the draws), so
   // it is taken before the call and put back when the call fails. Nothing is saved while it runs, and nothing else
   // changes the game meanwhile (another call would be lost with it, or would stand on what is taken back).
-  let wholeUnderWay = false;
-  const changing = <T>(fn: () => Promise<T>): Promise<T> => {
-    if (wholeUnderWay) return Promise.reject(new EngineError('busy', 'A call that is kept whole or not at all is under way; call again when it is done.'));
-    return fn();
+  // Until it is kept or put back — the last save included — it alone has the game: everything else that would put
+  // another state in its place is refused before it touches anything (establish, advance, say, god mode, and start
+  // and resume, which replace the whole game: a game loaded meanwhile would be overwritten by what is put back).
+  // Putting back is done here and is not refused; cancel stays open (it is how the call is ended). And a call that
+  // changes the game and is still under way refuses one that is to be kept whole: what would be put back is a game
+  // half changed.
+  let wholeUnderWay = false, underWay = 0;
+  const refuse = (): never => { throw new EngineError('busy', 'A call that is kept whole or not at all is under way; call again when it is done.'); };
+  const changing = async <T>(fn: () => Promise<T>): Promise<T> => {
+    if (wholeUnderWay) refuse();
+    underWay++;
+    try { return await fn(); } finally { underWay--; }
   };
   const whole = async <T>(fn: () => Promise<T>): Promise<T> => {
-    if (wholeUnderWay || working.every((p) => p !== engine.status.phase)) throw new EngineError('busy', 'Something is under way; call again when it is done.');
+    if (wholeUnderWay || underWay > 0 || working.every((p) => p !== engine.status.phase)) throw new EngineError('busy', 'Something is under way; call again when it is done.');
     if (!host.getCampaign()) throw new EngineError('invalid_input', 'No game is open.');
     const before = host.saved();
     wholeUnderWay = true;
@@ -202,6 +214,7 @@ export function createGame(o: GameOptions): Game {
   };
   return {
     async start(pack, s) {
+      if (wholeUnderWay) refuse();
       if (!Number.isInteger(s?.at)) throw new EngineError('invalid_input', 'start: "at" is a whole number of ticks');
       host.begin(s.players || [], s.seed);
       await engine.onChatLoaded();
@@ -209,6 +222,7 @@ export function createGame(o: GameOptions): Game {
       await engine.readPlayers();
     },
     async resume(pack, saved) {
+      if (wholeUnderWay) refuse();
       const r = validatePackText(pack);
       if (!r.ok || !r.loaded) throw new EngineError('invalid_pack', r.errors.map((e) => `${e.path}: ${e.message}`).join('\n'));
       host.load(saved);
