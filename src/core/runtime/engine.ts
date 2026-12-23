@@ -2639,7 +2639,7 @@ export class CanonEngine {
           }
           // what this reply arranges, taken together, as it stands after the rulings: nobody of the world agrees in
           // one breath to be at two places at once (a reply taken as it is — accept — is not written again)
-          if (!turn?.accept) violations.push(...exclusive(review.gate.arranged, rIndex.playerIds, (id) => rIndex.entityName(id), (t) => formatTick(t, c.binding.originDate || null), pack.calendar.scene));
+          if (!turn?.accept) violations.push(...exclusive(review.gate.arranged, rIndex.playerIds, (id) => rIndex.entityName(id), (t) => formatTick(t, c.binding.originDate || null), pack.calendar.scene, (at, place) => rIndex.isAt(at, place)));
           trace.attempts.push({ candidateHash: sha256(candidate), violations, coverageGaps: review.gate.coverageGaps, manifestId: review.manifest?.manifestId || '',
             ...(this.settings.debug ? { draft: candidate, warnings: review.gate.warnings.slice(0, 20) } : {}) });
           if (!violations.length && review.manifest?.complete) { accepted = { review, adj }; break; }

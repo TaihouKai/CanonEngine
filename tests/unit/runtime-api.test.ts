@@ -450,6 +450,34 @@ describe('a game driven by a program', () => {
     while (!z.model.calls.some((c) => c.task === 'draft')) await new Promise((r) => setTimeout(r, 5));
     await expect(z.g.advance({ id: 'c1', to: tick(0, 9, 0), atomic: true })).rejects.toMatchObject({ kind: 'busy' });
     expect((await plain).reply).toBeTruthy();
+    // a start or a resume not yet done is such a call: nothing kept whole begins on a game half loaded; once it
+    // is done the game is open, and another game was never concerned
+    for (const first of ['resume', 'start'] as const) {
+      let let_go: () => void = () => {}, blocking = false;
+      const w = game({ onSave: async () => { if (blocking) await new Promise<void>((r) => { let_go = r; }); } });
+      await w.g.start(PACK, { at: tick(0, 8, 0), players: [ME] });
+      const loading = first === 'resume' ? w.g.resume(PACK, later) : w.g.start(PACK, { at: tick(0, 8, 20), players: [ME] });
+      await expect(w.g.advance({ id: 'c1', to: tick(0, 9, 0), atomic: true })).rejects.toMatchObject({ kind: 'busy' });
+      await expect(w.g.say({ id: 'u1', text: 'Hello?', atomic: true })).rejects.toMatchObject({ kind: 'busy' });
+      expect((await other.g.advance({ id: `o-${first}`, to: tick(0, 8, 30), atomic: true })).now).toBe(tick(0, 8, 30));
+      await loading;
+      expect(query.now(w.g.world()!)).toBe(tick(0, 8, 20));
+      // held in its one save, an atomic call refuses a resume; and when that save fails the game is put back, open again
+      blocking = true;
+      const kept = w.g.advance({ id: 'c2', to: tick(0, 9, 0), atomic: true });
+      while (let_go.length === 0 && !blocking) await new Promise((r) => setTimeout(r, 1));
+      await new Promise((r) => setTimeout(r, 20));
+      await expect(w.g.resume(PACK, later)).rejects.toMatchObject({ kind: 'busy' });
+      blocking = false;
+      let_go();
+      expect((await kept).now).toBe(tick(0, 9, 0));
+      await w.g.resume(PACK, later);
+      expect(query.now(w.g.world()!)).toBe(tick(0, 8, 20));
+    }
+    // a resume that fails leaves no call under way behind it
+    const v = await begun();
+    await expect(v.g.resume('not a pack', later)).rejects.toMatchObject({ kind: 'invalid_pack' });
+    expect((await v.g.advance({ id: 'c1', to: tick(0, 8, 30), atomic: true })).now).toBe(tick(0, 8, 30));
   });
 
   it('RA14 what was written down as final is not said otherwise afterwards: that they met, told after its time ran out, is refused (who came is still taken); told in time, it is how it ended, before and after a save', async () => {

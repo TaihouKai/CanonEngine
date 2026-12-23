@@ -146,7 +146,7 @@ export interface Game {
    *  turn; giving it up needs nothing more. While such a call is under way — until it is kept, its one save
    *  included, or put back — every other call that would change this game throws busy and touches nothing:
    *  establish, advance, say, godMode, and start and resume too (cancel does not: it ends the call). A call that is
-   *  itself still changing the game refuses an atomic one the same way. Another game (another createGame) is not
+   *  itself still changing the game — a start or a resume not yet done among them — refuses an atomic one the same way. Another game (another createGame) is not
    *  concerned. What onSave wrote somewhere and then threw on is outside the engine: the game here is put back,
    *  what was written there is the program's to take back. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
    *  take back. Left out: as before (the message stays, and the same call again goes on from it). */
@@ -213,23 +213,23 @@ export function createGame(o: GameOptions): Game {
     }
   };
   return {
-    async start(pack, s) {
-      if (wholeUnderWay) refuse();
+    // (start and resume put a whole game in place: while they are at it a call to be kept whole is refused like
+    // while any other change is under way — what it would put back is a game half loaded)
+    start: (pack, s) => changing(async () => {
       if (!Number.isInteger(s?.at)) throw new EngineError('invalid_input', 'start: "at" is a whole number of ticks');
       host.begin(s.players || [], s.seed);
       await engine.onChatLoaded();
       await engine.bind(pack, { startTick: s.at, originDate: s.origin ?? null, mode: 'new' });
       await engine.readPlayers();
-    },
-    async resume(pack, saved) {
-      if (wholeUnderWay) refuse();
+    }),
+    resume: (pack, saved) => changing(async () => {
       const r = validatePackText(pack);
       if (!r.ok || !r.loaded) throw new EngineError('invalid_pack', r.errors.map((e) => `${e.path}: ${e.message}`).join('\n'));
       host.load(saved);
       if (host.getCampaign()!.packHash !== r.loaded.hash) throw new EngineError('pack_missing', 'resume: this is not the pack the saved game was started on');
       host.holdPack(r.loaded.hash, pack);
       await engine.onChatLoaded();
-    },
+    }),
     saved: () => (host.getCampaign() ? host.saved() : null),
     world: () => engine.world(),
     players: () => [...(engine.current?.index.playerIds || [])],

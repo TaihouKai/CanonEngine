@@ -1,6 +1,6 @@
 # 约定：给在 Runtime 上做游戏的程序
 
-适用版本：引擎 1.89.1，接口 0.22.1。英文版：`ARRANGEMENTS_FOR_HOSTS.md`。完整参考见接口说明网页的「约定」「consequence 条目」两节（<https://taihoukai.github.io/CanonEngine/api/#game-arranged>，<https://taihoukai.github.io/CanonEngine/api/#entry-consequence>）。
+适用版本：引擎 1.89.2，接口 0.22.2。英文版：`ARRANGEMENTS_FOR_HOSTS.md`。完整参考见接口说明网页的「约定」「consequence 条目」两节（<https://taihoukai.github.io/CanonEngine/api/#game-arranged>，<https://taihoukai.github.io/CanonEngine/api/#entry-consequence>）。
 
 可运行的例子（不联网，不花钱）：
 
@@ -191,7 +191,7 @@ rule: (asks) => asks.map((a) => {
 
 - 其中一件不占她的时间（`scene.assents` 事先授权，或你的 `rule` 对那一件答了 `free`）。所以你可以在 `rule` 里把其中一件判成口头答应来化解；
 - 首尾相接（一件 17:45 结束，另一件 17:45 开始）；
-- 同一个地点，或其中一件没有说地点（一次停留可以办几件事）；
+- 同一个地点、一个地点在另一个里面（礼堂在学校里：人在礼堂，两件都到了；1.89.2 起），或其中一件没有说地点（一次停留可以办几件事）。这只说明地点不冲突，不说明两件具体的事真能一起办完：那由你的 `rule` 判断；
 - 两个不同的人各答应一件；
 - 玩家角色自己许下的（选哪件由玩家决定）；
 - 可让步的差事（`yields`）——那是另一条规则，见上一节。
@@ -263,7 +263,7 @@ try {
 
 - 中途不会调用 `onSave`；回合被留下时调用一次。那一次保存失败，也算回合失败（内存和你的存储都停在回合之前）。
 - 超时、`game.cancel()`、模型迟到的回答：都一样，迟到的回答不会写进任何东西。
-- 进行期间——直到它被留下（含最后那一次保存）或被退回——其他会把这局游戏换成另一个状态的调用都抛 `busy`，并且什么都不碰：`establish`、`advance`、另一个 `say`、`godMode`，以及 **`start` 和 `resume`**（1.89.1 修正：此前读档会成功，随后被退回的旧快照覆盖）。`game.cancel()` 不受限，它就是用来结束这次调用的。反过来，一个普通调用还在进行时，`atomic` 调用也会抛 `busy`。别的 `createGame` 实例互不影响。
+- 进行期间——直到它被留下（含最后那一次保存）或被退回——其他会把这局游戏换成另一个状态的调用都抛 `busy`，并且什么都不碰：`establish`、`advance`、另一个 `say`、`godMode`，以及 **`start` 和 `resume`**（1.89.1 修正：此前读档会成功，随后被退回的旧快照覆盖）。`game.cancel()` 不受限，它就是用来结束这次调用的。反过来，一个普通调用还在进行时——包括还没完成的 `start` / `resume`（1.89.2 起）——`atomic` 调用也会抛 `busy`。别的 `createGame` 实例互不影响。
 - 进行期间的查询读到的是这次调用「做到一半」的状态，还不是游戏；要给玩家看的东西等调用返回再读。
 - **所有权边界**：`onSave` 如果已经把内容写到了你的存储、然后才抛异常，引擎只能把自己这边退回，你存储里的那份要你自己撤。
 - `advance` 也有 `atomic`：判断失败时不会在记录里留下「把时间推到那里」的请求。
@@ -306,6 +306,7 @@ try {
   - 在约定时间内于别处进行的 `say` 会写下 `away`。
 - 不使用 `free`、`away`、`assents` 的宿主，行为与 1.87.0 相同，除了上面第三条和「默认认定不再与已知事实矛盾」。
 
+- 0.22.1 → 0.22.2（更正，调用方式没有变化）：`start` / `resume` 还没完成时，`atomic` 调用抛 `busy`；一个地点在另一个里面不再算两个地点，`whereabouts` 在两件事都生效时给出更具体的那个地点，与写入顺序无关。
 - 0.22.0 → 0.22.1（都是更正，调用方式没有变化）：`atomic` 进行期间 `start` / `resume` / `godMode` 也会 `busy`；`outcomes` 的 `void` 时刻和过期后的状态修正；查询返回副本；过期后再报 `met` 被拒绝；同一条回应里互斥的两件事会退回重写；地图上报告的碰面，之后有一句带知情范围的提醒。
 - 0.21.1 → 0.22.0：`add` / `drop` 的更正见上。其余都是新增（`yields`、`Ruling.free`、`Ask.arrange.inTheWay`、`query.outcomes`、`atomic`），不使用就没有变化。校验器多了一条警告。
 

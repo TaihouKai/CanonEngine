@@ -10,6 +10,7 @@ import { ScriptedModel, at, makeEngine, tick } from './fake';
 import { demoRaw } from './helpers';
 import { createGame, type Arranged, type DayOf, type DrawOption, type GameOptions, type HostEntry, type Stretch } from '../../src/core/runtime/api';
 import { query } from '../../src/core/kernel/kernel';
+import { arrange } from '../../src/core/kernel';
 
 /** the example's pack as it ships: its casts say who knows of an event beforehand */
 const SHIPPED = readFileSync(join(ROOT, 'examples/runtime-host/linden-hall.canon.json'), 'utf8');
@@ -1783,5 +1784,38 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     // remembered, and this line is not said beside it
     await x.g.establish({ id: 'e3', entries: [{ type: 'event', id: 'kept', title: 'They went through the Cobalt ledger', account: 'Sora and Yui went through the Cobalt ledger in the hall.', actors: [me, 'sora'], places: ['hall'], knownTo: [me, 'sora'] }] });
     expect(await told(x, 'later', ['sora'])).not.toContain('KEPT (');
+  });
+
+  it('AN22 a place within another is not another place: in one reply the hall and the school it is in are both kept, and she is in the hall while both hold — whichever was written first; two places apart still exclude each other; what cannot be otherwise still has her', async () => {
+    // one reply: the hall at five, the school (the hall is in it) at a quarter past
+    let x = await twoIn({ place: 'school' });
+    expect(drafts(x)).toHaveLength(1);
+    expect(x.standing()).toBe(2);
+    expect([tick(2, 17, 5), tick(2, 17, 20), tick(2, 17, 50)].map((t) => afternoon(x, 'sora', t).place)).toEqual(['hall', 'hall', 'school']);
+    // the dormitory is not in the school: written again
+    x = await twoIn({ place: 'dorm' });
+    expect(drafts(x)).toHaveLength(2);
+    expect(x.standing()).toBe(0);
+    // written by the program, in either order, the wider one beginning first or second: the same answer
+    const span = (id: string, place: string, from: number, to: number) => ({ type: 'consequence' as const, id, what: `be at ${place}`, by: ['sora'], to: [place], comes: from, lapses: to });
+    const hall = span('h', 'hall', tick(2, 17, 0), tick(2, 17, 45)), school = span('s', 'school', tick(2, 16, 30), tick(2, 18, 0));
+    for (const order of [[hall, school], [school, hall]]) {
+      const y = await begun();
+      for (const [i, e] of order.entries()) await y.g.establish({ id: `e${i}`, entries: [e] });
+      const at = (t: number) => afternoon(y, 'sora', t);
+      expect([tick(2, 16, 40), tick(2, 17, 0), tick(2, 17, 44), tick(2, 17, 45)].map((t) => at(t).place)).toEqual(['school', 'hall', 'hall', 'school']);
+      // (and each answer says from when to when it holds)
+      expect([at(tick(2, 16, 40)).to, at(tick(2, 17, 20)).from, at(tick(2, 17, 20)).to, at(tick(2, 17, 50)).from]).toEqual([tick(2, 17, 0), tick(2, 17, 0), tick(2, 17, 45), tick(2, 17, 45)]);
+    }
+    // two places side by side (neither in the other): as before, the one that began first
+    const y = await begun();
+    await y.g.establish({ id: 'e', entries: [span('d', 'dorm', tick(2, 17, 10), tick(2, 17, 40)), hall] });
+    expect(afternoon(y, 'sora', tick(2, 17, 20)).place).toBe('hall');
+    // what cannot be otherwise has her at the school: something undertaken in its hall does not take her from it
+    const firm = { id: 'assembly', what: 'the assembly', from: tick(2, 16, 30), to: tick(2, 18, 0), place: 'school', firm: true };
+    const z = await begun();
+    await z.g.establish({ id: 'e', entries: [hall] });
+    const w = arrange.at(z.g.world()!, { who: 'sora', at: tick(2, 17, 20), seed: 's', stretches: [], commitments: [firm] });
+    expect([w.place, w.commitment?.id]).toEqual(['school', 'assembly']);
   });
 });

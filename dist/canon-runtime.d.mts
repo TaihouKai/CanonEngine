@@ -418,7 +418,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.22.1";
+export declare const API_VERSION = "0.22.2";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -2426,7 +2426,7 @@ export interface Game {
 	 *  turn; giving it up needs nothing more. While such a call is under way — until it is kept, its one save
 	 *  included, or put back — every other call that would change this game throws busy and touches nothing:
 	 *  establish, advance, say, godMode, and start and resume too (cancel does not: it ends the call). A call that is
-	 *  itself still changing the game refuses an atomic one the same way. Another game (another createGame) is not
+	 *  itself still changing the game — a start or a resume not yet done among them — refuses an atomic one the same way. Another game (another createGame) is not
 	 *  concerned. What onSave wrote somewhere and then threw on is outside the engine: the game here is put back,
 	 *  what was written there is the program's to take back. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
 	 *  take back. Left out: as before (the message stays, and the same call again goes on from it). */

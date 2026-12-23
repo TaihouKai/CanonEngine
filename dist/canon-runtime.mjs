@@ -2666,7 +2666,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.22.1";
+var API_VERSION = "0.22.2";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -12247,8 +12247,11 @@ var arrange = {
     const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const covering = all.filter((c) => c.from <= at && at < c.to);
     const weight = (c) => c.firm ? 2 : c.yields ? 0 : 1;
-    const on = covering.find((c) => c.firm) ?? covering.find((c) => !c.yields) ?? covering[0];
-    const over2 = on ? all.filter((c) => weight(c) > weight(on)) : [];
+    const inside = (c, of) => !!c.place && !!of.place && c.place !== of.place && s._index.isAt(c.place, of.place);
+    const takes = (c, from) => weight(c) > weight(from) || weight(c) === weight(from) && inside(c, from);
+    let on = covering.find((c) => c.firm) ?? covering.find((c) => !c.yields) ?? covering[0];
+    for (let next; on && (next = covering.find((c) => weight(c) === weight(on) && inside(c, on))); ) on = next;
+    const over2 = on ? all.filter((c) => takes(c, on)) : [];
     const cut = on ? Math.min(on.to, ...over2.filter((c) => c.from > at).map((c) => c.from)) : void 0;
     const since = on ? Math.max(on.from, ...over2.filter((c) => c.to <= at && c.to > on.from).map((c) => c.to)) : void 0;
     if (on) return { who, at, from: since, to: cut, by: "commitment", stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };
@@ -50664,7 +50667,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.89.1";
+var ENGINE_RELEASE = "1.89.2";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -53668,12 +53671,12 @@ function freeByRuling(records, made, free, playerIds2) {
   made.free = all;
   for (const r of records) for (const c of r.consequences || []) if (c.id === made.id && !c.over && c.comes === made.comes && c.source === "play" && c.quote === made.quote) c.free = all;
 }
-function exclusive(made, playerIds2, name, when3, scene) {
+function exclusive(made, playerIds2, name, when3, scene, isAt) {
   const out = [], end = (x) => x.lapses ?? x.comes + scene;
   const live = made.filter((x) => x.status !== "called_off");
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
     const x = live[i], y = live[j];
-    if (x.id === y.id || !(x.comes < end(y) && y.comes < end(x)) || !x.place || !y.place || x.place === y.place) continue;
+    if (x.id === y.id || !(x.comes < end(y) && y.comes < end(x)) || !x.place || !y.place || isAt(x.place, y.place) || isAt(y.place, x.place)) continue;
     const both = x.by.filter((p) => y.by.includes(p) && !playerIds2.includes(p) && !x.free?.includes(p) && !y.free?.includes(p));
     for (const p of both) out.push(`In this reply ${name(p)} undertakes two things for the same time at two places: "${x.what}" (${when3(x.comes)} to ${when3(end(x))}, at ${name(x.place)}: "${x.quote.slice(0, 120)}") and "${y.what}" (${when3(y.comes)} to ${when3(end(y))}, at ${name(y.place)}: "${y.quote.slice(0, 120)}"). ${name(p)} cannot be at both. In this reply ${name(p)} agrees to one of them only, and of the other says no or names another time.`);
   }
@@ -58682,7 +58685,7 @@ var CanonEngine = class {
               violations.push("arrange" in a ? `${a.arrange.by.map((p) => rIndex.entityName(p)).join(", ")} undertake${a.arrange.by.length > 1 ? "" : "s"} this for ${formatTick(a.arrange.comes, c.binding.originDate || null)} ("${a.arrange.quote.slice(0, 200)}"), and cannot: ${why2}. In this reply they do not agree to it: they say what stands in the way, or offer something else.` : "to" in a ? `The reply takes the player character to ${rIndex.entityName(a.to[0])}, and it cannot: ${why2}. The player character is still ${scene.places.length ? `at ${rIndex.entityName(scene.places[0])}` : "where the scene is"} when this reply ends: they may set out, and the reply ends there.` : "who" in a ? a.here ? `The reply brings ${rIndex.entityName(a.who)} to the player character, and it cannot: ${why2}. ${rIndex.entityName(a.who)} does not come into this reply.` : `The reply has ${rIndex.entityName(a.who)} leave the player character, and it cannot: ${why2}. ${rIndex.entityName(a.who)} stays where the scene is.` : "time" in a ? `The reply lets time pass ("${a.quote.slice(0, 200)}"), and it cannot: ${why2}. Even where the player's message asks for it, this reply tells the present moment only: the player character sets about it (sits down to it, lies down, sets out), and the reply ends there, before any time has gone by. Do not write a later time arriving.` : `The reply has "${a.quote.slice(0, 200)}" come about, and it cannot: ${why2}. Write what happens instead; it does not come about in this reply.`);
             });
           }
-          if (!turn?.accept) violations.push(...exclusive(review.gate.arranged, rIndex.playerIds, (id) => rIndex.entityName(id), (t) => formatTick(t, c.binding.originDate || null), pack2.calendar.scene));
+          if (!turn?.accept) violations.push(...exclusive(review.gate.arranged, rIndex.playerIds, (id) => rIndex.entityName(id), (t) => formatTick(t, c.binding.originDate || null), pack2.calendar.scene, (at, place) => rIndex.isAt(at, place)));
           trace.attempts.push({
             candidateHash: sha256(candidate),
             violations,
@@ -61482,23 +61485,23 @@ function createGame(o) {
     }
   };
   return {
-    async start(pack2, s) {
-      if (wholeUnderWay) refuse();
+    // (start and resume put a whole game in place: while they are at it a call to be kept whole is refused like
+    // while any other change is under way — what it would put back is a game half loaded)
+    start: (pack2, s) => changing(async () => {
       if (!Number.isInteger(s?.at)) throw new EngineError("invalid_input", 'start: "at" is a whole number of ticks');
       host.begin(s.players || [], s.seed);
       await engine.onChatLoaded();
       await engine.bind(pack2, { startTick: s.at, originDate: s.origin ?? null, mode: "new" });
       await engine.readPlayers();
-    },
-    async resume(pack2, saved) {
-      if (wholeUnderWay) refuse();
+    }),
+    resume: (pack2, saved) => changing(async () => {
       const r = validatePackText(pack2);
       if (!r.ok || !r.loaded) throw new EngineError("invalid_pack", r.errors.map((e) => `${e.path}: ${e.message}`).join("\n"));
       host.load(saved);
       if (host.getCampaign().packHash !== r.loaded.hash) throw new EngineError("pack_missing", "resume: this is not the pack the saved game was started on");
       host.holdPack(r.loaded.hash, pack2);
       await engine.onChatLoaded();
-    },
+    }),
     saved: () => host.getCampaign() ? host.saved() : null,
     world: () => engine.world(),
     players: () => [...engine.current?.index.playerIds || []],

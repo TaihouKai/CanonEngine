@@ -2395,7 +2395,7 @@ var CanonKernel = (() => {
   }
 
   // src/core/kernel/kernel.ts
-  var API_VERSION = "0.22.1";
+  var API_VERSION = "0.22.2";
   function reduce(world, entries) {
     const s = emptyKernelState(world);
     for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -11975,8 +11975,11 @@ ${MEANT_TASK}`) };
       const all = [...committed(s, who, endOf), ...(input.commitments || []).map((c) => ({ ...c, place: c.place ?? null }))].sort((a, b) => a.from - b.from || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       const covering = all.filter((c) => c.from <= at && at < c.to);
       const weight = (c) => c.firm ? 2 : c.yields ? 0 : 1;
-      const on = covering.find((c) => c.firm) ?? covering.find((c) => !c.yields) ?? covering[0];
-      const over2 = on ? all.filter((c) => weight(c) > weight(on)) : [];
+      const inside = (c, of) => !!c.place && !!of.place && c.place !== of.place && s._index.isAt(c.place, of.place);
+      const takes = (c, from) => weight(c) > weight(from) || weight(c) === weight(from) && inside(c, from);
+      let on = covering.find((c) => c.firm) ?? covering.find((c) => !c.yields) ?? covering[0];
+      for (let next; on && (next = covering.find((c) => weight(c) === weight(on) && inside(c, on))); ) on = next;
+      const over2 = on ? all.filter((c) => takes(c, on)) : [];
       const cut = on ? Math.min(on.to, ...over2.filter((c) => c.from > at).map((c) => c.from)) : void 0;
       const since = on ? Math.max(on.from, ...over2.filter((c) => c.to <= at && c.to > on.from).map((c) => c.to)) : void 0;
       if (on) return { who, at, from: since, to: cut, by: "commitment", stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.89.2 — 2026-12-24
+
+Interface 0.22.2. Two things left over from the review of 1.89.1; no call changes.
+
+- **A start or a resume not yet done is a call under way** (runtime). An `atomic` call made while a `resume` on the same game had not finished went through beside it (after a `start`: `invalid_input`). It is refused with `busy`, as while any other change is under way.
+- **A place within another is not another place** (kernel, runtime). In one reply, something in the hall and something at the school the hall is in no longer send the reply back: in the hall they are at both. Where two things someone undertook hold at once, one at a place within the other's, `arrange.at` has them at the inner place, whichever was written or began first (it gave the one that began first). Two places apart exclude each other as before; what cannot be otherwise still has them. That the places agree does not say the two things can be done together: that is the program's ruling.
+
 ## 1.89.1 — 2026-12-24
 
 Interface 0.22.1. From an independent review of 1.89.0 (six items, all reproduced: 7 failing assertions and one observation). No call changes.

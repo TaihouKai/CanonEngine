@@ -125,9 +125,15 @@ export const arrange = {
     // which one has them where several overlap: what cannot be otherwise, then what they undertook, then what gives
     // way; of the same, the one that began first
     const weight = (c: Commitment) => (c.firm ? 2 : c.yields ? 0 : 1);
-    const on = covering.find((c) => c.firm) ?? covering.find((c) => !c.yields) ?? covering[0];
-    // (it holds until its end, or until one that weighs more takes them from it; and from when such a one let them go)
-    const over = on ? all.filter((c) => weight(c) > weight(on)) : [];
+    // Of the same weight, one whose place lies within the other's: there they are at both, so that is where they
+    // are — whichever was made or began first (the hall, for something in the hall and something at the school it
+    // is in).
+    const inside = (c: Commitment, of: Commitment) => !!c.place && !!of.place && c.place !== of.place && s._index.isAt(c.place, of.place);
+    const takes = (c: Commitment, from: Commitment) => weight(c) > weight(from) || (weight(c) === weight(from) && inside(c, from));
+    let on = covering.find((c) => c.firm) ?? covering.find((c) => !c.yields) ?? covering[0];
+    for (let next; on && (next = covering.find((c) => weight(c) === weight(on!) && inside(c, on!)));) on = next;
+    // (it holds until its end, or until one that takes them from it does; and from when such a one let them go)
+    const over = on ? all.filter((c) => takes(c, on!)) : [];
     const cut = on ? Math.min(on.to, ...over.filter((c) => c.from > at).map((c) => c.from)) : undefined;
     const since = on ? Math.max(on.from, ...over.filter((c) => c.to <= at && c.to > on.from).map((c) => c.to)) : undefined;
     if (on) return { who, at, from: since!, to: cut!, by: 'commitment', stretch: S?.id ?? null, doing: [], path: [], commitment: on, place: on.place, key: null, layers: [] };

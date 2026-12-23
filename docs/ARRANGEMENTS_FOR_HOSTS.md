@@ -1,6 +1,6 @@
 # Arrangements, for programs that run their own game
 
-For engine 1.89.1, interface 0.22.1. The full Chinese notes are in `ARRANGEMENTS_FOR_HOSTS_ZH.md`; the reference is
+For engine 1.89.2, interface 0.22.2. The full Chinese notes are in `ARRANGEMENTS_FOR_HOSTS_ZH.md`; the reference is
 `site/api/` (both languages). This page is what a program built on the runtime needs to adopt 1.88–1.89.
 
 ## Three things, kept apart
@@ -84,7 +84,9 @@ Once it is written, the engine's line is no longer said beside it.
 Someone of the world who in one reply agrees to two things whose times overlap, at two different places, both
 taking their time: the reply is written again (they agree to one, and say no or name another time for the other).
 Neither is dropped by code. Kept as before: one of the two takes none of their time (`scene.assents`, or your
-ruling's `free` on it), one ends as the other begins, the same place or no place said, two different people, what
+ruling's `free` on it), one ends as the other begins, the same place, one place within the other (the hall and the school it is in: in the
+hall they are at both, and that is where `whereabouts` has them while both hold, whichever was written first; from
+1.89.2) or no place said, two different people, what
 a player character undertakes themselves. The check comes after your rulings. A game that writes arrangements with
 `establish` has no such check: ask `game.held` for the span first.
 
@@ -99,7 +101,7 @@ No `onSave` in between; one when the turn is kept (if that save fails, the turn 
 and late answers leave nothing. Until it is kept (its save included) or put back, every other call that would put
 another state in the game's place throws `busy` and touches nothing: `establish`, `advance`, `say`, `godMode`, and
 `start` and `resume` too (corrected in 1.89.1: a game loaded meanwhile was overwritten by what was put back).
-`cancel()` is not refused. A plain call still under way refuses an atomic one. Other games are not concerned.
+`cancel()` is not refused. A plain call still under way — a `start` or `resume` not yet done among them, from 1.89.2 — refuses an atomic one. Other games are not concerned.
 What is read meanwhile is the call's work so far. If `onSave` wrote to your store and then threw, the engine puts
 its own side back and your store is yours to undo. `advance` takes `atomic` too. The engine takes back its own state only: what you did in `rule`, `complete` or `onChange` is yours to undo,
 and a retry asks the model the turn's questions again. Without `atomic`, as before: the message stays in the
