@@ -804,6 +804,12 @@
             "at": {
               "$ref": "#/definitions/Time"
             },
+            "away": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
+            },
             "because": {
               "items": {
                 "type": "string"
@@ -824,6 +830,12 @@
             },
             "comes": {
               "type": "number"
+            },
+            "free": {
+              "items": {
+                "$ref": "#/definitions/Id"
+              },
+              "type": "array"
             },
             "hostile": {
               "type": "boolean"

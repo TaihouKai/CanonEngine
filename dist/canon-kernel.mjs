@@ -1190,8 +1190,8 @@ function readSetting(index, a) {
   const named = withTouched(namedNow(index, a.texts, a.owners || []).filter((n) => !not.has(n.node)), (a.touched || []).filter((t) => N.has(t.node)), a.texts, most);
   const now = uniq(named.map((n) => n.node));
   const waiting = [...a.carried || []].filter((c) => N.has(c.node) && !now.includes(c.node)).sort((x, y) => x.idle - y.idle);
-  const carried = most === null ? waiting : waiting.slice(0, Math.max(0, most - now.length));
-  const still = new Set(carried.map((c) => c.node));
+  const carried2 = most === null ? waiting : waiting.slice(0, Math.max(0, most - now.length));
+  const still = new Set(carried2.map((c) => c.node));
   const starts = [...now, ...still];
   if (!starts.length) return null;
   const are = /* @__PURE__ */ new Map();
@@ -1225,7 +1225,7 @@ function readSetting(index, a) {
     nodes: walk.nodes.map((w) => ({ ...w, tie: tie(w) })),
     read: {
       named,
-      ...carried.length ? { carried } : {},
+      ...carried2.length ? { carried: carried2 } : {},
       are: [...are].filter(([id]) => walk.nodes.some((w) => w.node.id === id)).map(([node, x]) => ({ node, who: x.who })),
       nodes: walk.nodes.map((w) => ({ id: w.node.id, depth: w.depth, ...w.inward || w.caseOf ? { inward: true } : {}, from: w.viaFrom })),
       left: walk.cut,
@@ -1934,13 +1934,22 @@ var WorldIndex = class {
 
 // src/core/kernel/consequences.ts
 var grudgeId = (holder, target, key2) => `${holder}|${target ?? ""}${key2 === void 0 ? "" : `|${key2}`}`;
+function carried(prev, c) {
+  if (prev.over || c.over || prev.comes !== c.comes) return c;
+  const both = (a, b) => {
+    const u = [.../* @__PURE__ */ new Set([...a || [], ...b || []])];
+    return u.length ? u : void 0;
+  };
+  const came = both(prev.came, c.came), away = both(prev.away, c.away), free = c.free ?? prev.free;
+  return { ...c, ...prev.met || c.met ? { met: true } : {}, ...came ? { came } : {}, ...away ? { away } : {}, ...free ? { free } : {} };
+}
 function comingAt(state, tick = state.clock.lo) {
   const last = /* @__PURE__ */ new Map();
   for (const c of state.consequences) {
     if (c.tick > tick) continue;
     const k = `${c.kind ?? ""}|${c.id}`;
     const prev = last.get(k);
-    last.set(k, { c, since: prev && !prev.c.over ? prev.since : c.tick });
+    last.set(k, { c: prev ? carried(prev.c, c) : c, since: prev && !prev.c.over ? prev.since : c.tick });
   }
   const dead = (id) => {
     const a = factAt(state, id, "alive", { tick });
@@ -2186,18 +2195,24 @@ function toRecords(entries, world, basis) {
         const comes = e.comes ?? st.lo;
         if (e.lapses !== void 0 && (!Number.isInteger(e.lapses) || e.lapses <= comes)) bad(`${where}: "lapses" is a whole number of ticks after "comes"`);
         coming2.add(id);
+        const by = all(e.by, "by", where), shown = (k) => e[k] === void 0 ? void 0 : all(e[k], k, where);
+        const free = shown("free");
+        for (const p of free || []) if (!by.includes(p)) bad(`${where}: "free" names "${p}", who is not among those it is by ("by")`);
+        const came = shown("came"), away = shown("away");
         push(i, "", { kind: "consequence", storyTime: st, summary: e.what.trim(), consequences: [{
           id,
           what: e.what.trim(),
           because: earlier(e.because, "because", where),
-          by: all(e.by, "by", where),
+          by,
           to: all(e.to, "to", where),
           informs: all(e.informs, "informs", where),
           comes,
           ...e.lapses !== void 0 ? { lapses: e.lapses } : {},
           hostile: !!e.hostile,
           ...e.met ? { met: true } : {},
-          ...e.came?.length ? { came: all(e.came, "came", where) } : {}
+          ...came?.length ? { came } : {},
+          ...away?.length ? { away } : {},
+          ...free ? { free } : {}
         }] });
       }
     } else if (e.type === "relation") {
@@ -2265,7 +2280,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.20.0";
+var API_VERSION = "0.21.0";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
@@ -2310,7 +2325,7 @@ function coming(s, at) {
     const because = c.because || [];
     if (c.kind === "grudge") {
       if (c.to.length) out.push({ id: c.key ?? "", kind: "grudge", what: c.what, by: c.by, to: c.to, informs: [], because, since: c.since, comes: c.comes, hostile: true, unaware: unaware(c.by, because) });
-    } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, unaware: unaware(c.by, because) });
+    } else out.push({ id: c.id, kind: "consequence", what: c.what, by: c.by, to: c.to, informs: c.informs || [], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: c.came } : {}, ...c.away?.length ? { away: c.away } : {}, ...c.free?.length ? { free: c.free } : {}, unaware: unaware(c.by, because) });
   }
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
 }
@@ -11795,11 +11810,11 @@ function committed(s, who, until) {
       if (had && had.over === void 0) had.over = c.tick;
       continue;
     }
-    seen.set(c.id, { made: had && had.over === void 0 ? had.made : c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by });
+    seen.set(c.id, { made: had && had.over === void 0 ? had.made : c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (had && had.over === void 0 && had.comes === c.comes ? had.free : void 0) });
   }
   const out = [];
   for (const [id, c] of seen) {
-    if (!c.by.includes(who)) continue;
+    if (!c.by.includes(who) || c.free?.includes(who)) continue;
     const to = Math.min(c.lapses ?? Infinity, c.over ?? Infinity, c.lapses === void 0 ? Math.max(until(c.comes), c.comes) : Infinity);
     if (!(to > c.comes)) continue;
     out.push({ id, from: c.comes, to, what: c.what, place: placeOf(s, c.to), made: c.made });

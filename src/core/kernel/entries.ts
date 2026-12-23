@@ -190,8 +190,12 @@ export function toRecords(entries: readonly Entry[], world: World, basis?: Entry
         const comes = e.comes ?? st.lo;
         if (e.lapses !== undefined && (!Number.isInteger(e.lapses) || e.lapses <= comes)) bad(`${where}: "lapses" is a whole number of ticks after "comes"`);
         coming.add(id);
-        push(i, '', { kind: 'consequence', storyTime: st, summary: e.what!.trim(), consequences: [{ id, what: e.what!.trim(), because: earlier(e.because, 'because', where), by: all(e.by, 'by', where), to: all(e.to, 'to', where),
-          informs: all(e.informs, 'informs', where), comes, ...(e.lapses !== undefined ? { lapses: e.lapses } : {}), hostile: !!e.hostile, ...(e.met ? { met: true } : {}), ...(e.came?.length ? { came: all(e.came, 'came', where) } : {}) }] });
+        const by = all(e.by, 'by', where), shown = (k: 'came' | 'away' | 'free') => (e[k] === undefined ? undefined : all(e[k], k, where));
+        const free = shown('free');
+        for (const p of free || []) if (!by.includes(p)) bad(`${where}: "free" names "${p}", who is not among those it is by ("by")`);
+        const came = shown('came'), away = shown('away');
+        push(i, '', { kind: 'consequence', storyTime: st, summary: e.what!.trim(), consequences: [{ id, what: e.what!.trim(), because: earlier(e.because, 'because', where), by, to: all(e.to, 'to', where),
+          informs: all(e.informs, 'informs', where), comes, ...(e.lapses !== undefined ? { lapses: e.lapses } : {}), hostile: !!e.hostile, ...(e.met ? { met: true } : {}), ...(came?.length ? { came } : {}), ...(away?.length ? { away } : {}), ...(free ? { free } : {}) }] });
       }
     } else if (e.type === 'relation') {
       if (!Array.isArray(e.people) || e.people.length !== 2 || e.people[0] === e.people[1]) bad(`${where}: "people" is two different entities`);

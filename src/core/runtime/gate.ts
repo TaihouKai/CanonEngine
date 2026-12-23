@@ -136,6 +136,8 @@ export interface GateInput {
   toldWith?: readonly Id[];
   /** where the host told the scene is as the reply began (an arrangement takes place at its place) */
   toldPlace?: Id | null;
+  /** who says yes to what is asked of them for a later time whether or not they are free then (the program's decision) */
+  assents?: readonly Id[];
   /** what was proposed for a later time before this reply and not yet answered */
   proposedBefore?: readonly Proposal[];
   held?: (who: Id, from: number, to: number) => { what: string; from: number; to: number } | null;
@@ -924,7 +926,7 @@ export function runGate(g: GateInput): GateResult {
     // must not turn a meeting that took place into one that was missed)
     const acting = records.flatMap((r) => r.occurrences || []).filter((o) => (o.origin === 'gm' || o.origin === 'player') && !o.undated && o.time.hi >= g.clockTick).flatMap((o) => o.actors);
     const ar = gateArrangements(ev, { index, text, userText: g.userText || '', resolve: (x) => relationRef(String(x)), isPerson, isPlace,
-      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), at: sceneEndsAt(index, g.toldPlace, places), held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
+      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), at: sceneEndsAt(index, g.toldPlace, places), assents: g.assents, held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
     records.push(...ar.records);
     violations.push(...ar.violations);
     warnings.push(...ar.warnings);

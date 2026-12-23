@@ -1,0 +1,15 @@
+Canon Engine runtime 0.21.0
+
+1. Wednesday 15:00. Sora's afternoon at 17:10, as it would be: Lower Linden (draw).
+2. Sora says yes, and does not mean to come. It stands: "Sora meets Yui in the assembly hall", by sora, free of it: sora.
+   Her afternoon at 17:10: Lower Linden (draw). In the hall then: nobody.
+   What holds her from 17:00 to 17:30: nothing.
+3. For comparison, had she meant it (free: []): the assembly hall (held by "Sora meets Yui in the assembly hall").
+   She changes her mind again (free: ['sora']): Lower Linden (draw). The arrangement still stands: true.
+4. The program asks for 18:00. Time stops at Wed 17:00: "Sora meets Yui in the assembly hall", which holds until Wed 17:30.
+   The program's map: Yui is in the hall, Sora is not. Shown so far — came: 1, away: 1.
+5. On to Wed 18:00. Written down by the game: Yui Hara came; Sora Minami was not there: Sora meets Yui in the assembly hall.
+   It was arranged: Sora meets Yui in the assembly hall (D2 17:00). Yui Hara was at the assembly hall for it within its time; Sora Minami was not at the assembly hall: within its time Sora Minami was elsewhere. They did not meet.
+6. After a save, and an hour on. Written down: 1 time. Yui knows what happened: true. Sora knows what Yui found: false.
+   Nothing of what Sora meant is in it: true. Still standing: false.
+   Asked of a model since the game started: 0.

@@ -5,7 +5,7 @@ import type { CanonPack } from '../game/types';
 export const STORAGE_VERSION = 1;
 /** Release version: shown to users, and written into campaigns and backups as the version that made them (kept equal
  *  to package.json/manifest.json by a unit test). */
-export const ENGINE_RELEASE = '1.87.0';
+export const ENGINE_RELEASE = '1.88.0';
 
 export type RecordDraft = Omit<LedgerRecord, 'sequence' | 'branchId' | 'commitId'>;
 
@@ -21,7 +21,8 @@ export type HostEntry = AtOrNow<Entry>;
 /** Where the player character is and who is with them, as the host has it when a player message is written (a
  *  program with a map of its own tells it; a conversation does not). place: an entity of kind place. with: the people
  *  with the player character (an empty list: nobody). Either may be left out: not told. */
-export interface Scene { place?: Id; with?: Id[] }
+export interface Scene { place?: Id; with?: Id[]; /** Who of those there says yes to what is asked of them for a later time in this reply, whether or not they are free
+   *  then: the program's decision for them. What they agree to stands, and does not take their time. */ assents?: Id[] }
 
 export interface SourceEntry {
   index: number;

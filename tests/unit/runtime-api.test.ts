@@ -253,5 +253,8 @@ describe('a game driven by a program', () => {
     execFileSync(process.execPath, ['scripts/build-core.mjs'], { cwd: ROOT });
     const out = execFileSync(process.execPath, ['examples/runtime-host/host.mjs'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, MODEL_URL: '' } });
     expect(out.replace(/\r\n/g, '\n')).toBe(readFileSync(join(ROOT, 'examples/runtime-host/expected.txt'), 'utf8').replace(/\r\n/g, '\n'));
+    // (and the smaller one: someone says yes and does not mean to come)
+    const promise = execFileSync(process.execPath, ['examples/runtime-host/promise.mjs'], { cwd: ROOT, encoding: 'utf8' });
+    expect(promise.replace(/\r\n/g, '\n')).toBe(readFileSync(join(ROOT, 'examples/runtime-host/promise.expected.txt'), 'utf8').replace(/\r\n/g, '\n'));
   }, 120000);
 });

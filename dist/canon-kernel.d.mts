@@ -369,7 +369,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.20.0";
+export declare const API_VERSION = "0.21.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -544,8 +544,10 @@ export type Entry = {
  *  id): it is settled — it happened (write the event down, with what it came of among its causes), or it was
  *  averted. met: its people have come together for it (an arrangement being kept: it stands until it lapses or
  *  is over, and is no longer something anyone failed to come to). came: who of its people has been where it is
- *  for within its time, as far as that was shown — what it is settled by when its time runs out without their
- *  having come together (nobody is taken to have stayed away for not being named). */
+ *  for within its time; away: who of them was shown not to be there within its time. In neither: nothing was
+ *  shown of them. What was shown adds up: an entry that names one person takes nothing back of what an earlier
+ *  one said (of the same arrangement at the same time). free: those of `by` whose time it does not take — what
+ *  was said stands, and it is not where they will be (left out: as it was; []: it takes everyone's time again). */
  | {
 	type: "consequence";
 	at: Time;
@@ -560,6 +562,8 @@ export type Entry = {
 	hostile?: boolean;
 	met?: boolean;
 	came?: Id[];
+	away?: Id[];
+	free?: Id[];
 	over?: boolean;
 }
 /** A grudge: the consequence in which one person holds something against one other and means to act on it (the
@@ -709,7 +713,9 @@ export interface ConsequenceView {
 	lapses?: number;
 	hostile: boolean; /** Its people have come together for it. */
 	met?: boolean; /** Who of them has been shown where it is for within its time. */
-	came?: Id[];
+	came?: Id[]; /** Who of them was shown not to be there within its time. */
+	away?: Id[]; /** Those of `by` whose time it does not take. */
+	free?: Id[];
 	unaware: Id[];
 }
 export interface KnowledgeView {

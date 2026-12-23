@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.88.0 — 2026-12-23
+
+Interface 0.21.0. What was said, where someone will be, and what happened are three things of an arrangement. The user's decisions on the proposal 1.87.0 began, after an independent review of 1.87.0 through the public runtime. For a program building on the runtime: `docs/ARRANGEMENTS_FOR_HOSTS_ZH.md`, and `examples/runtime-host/promise.mjs` (runs with no network).
+
+- **There, away, or nothing known** (kernel; <https://taihoukai.github.io/CanonEngine/api/#entry-consequence>). Beside `came`, a consequence takes `away`: who of its people was shown not to be there within its time. Named in neither, nothing is known of them. A program that watched says so of both sides, and the game no longer has anyone wait who did not.
+- **What is taken for granted never goes against what was shown.** Sora talking with the player character in town at 17:29 was written down as having "kept to it at the assembly hall until 17:30". A scene elsewhere within an arrangement's time now shows its people in that scene away. When the time runs out, what was shown is written down in the same words whichever side it is of — who was there, who was elsewhere, who was not found — and not who waited the time out, who sent no word, or whose fault it was. Who was there knows it; with nobody there, nobody learns what the other did. Reference: <https://taihoukai.github.io/CanonEngine/api/#game-arranged>.
+- **Kept as it was:** with nothing shown of anyone, the people of the world are taken to have kept their word and a player character not to have come. A game that says nothing of where anyone is (a chat) is told that: a promise not kept is remembered.
+- **What was shown adds up** (kernel). `met`, `came` and `away` of one arrangement at one time are kept over later entries: a program that reports one person and then another has reported both. In 0.20 the later entry replaced the earlier.
+- **An arrangement that takes none of someone's time** (kernel): `free` names those of `by` it does not hold. What was said stands, comes due and is settled; their day goes on as it would (`whereabouts`, `present`, `held`, `arrange.at`, and what else they may undertake then). Said when it is made or later, and taken back with `free: []`. For someone who says yes and does not mean to come, or who changes their mind: how that is decided is the program's. It is the program's knowledge alone; a reply with them in the scene is told privately.
+- **Saying yes knowing better** (runtime): `scene.assents` with a message names who says yes to what is asked of them whether or not they are free then. Without it, as before, someone who knows of a clash cannot agree. What they agree to stands with them `free` of it: nobody is in two places, and what they had stays theirs.
+- `advance`: `stopped.lapses`, until when what has come holds — what a program knows of who came is said before time is moved past it.
+- **Behaviour changes for a program:** titles and accounts of `missed:<id>:<comes>` events where something was shown; evidence adds up instead of being replaced. Saves load as they are.
+
 ## 1.87.0 — 2026-12-23
 
 Interface 0.20.0. Who came to an arrangement, and what is written down when its time runs out. From a proposal by the agent building a game on the runtime, with a probe on the example pack; the first part of it (the rest is in TODO.md, with what was decided against and why).

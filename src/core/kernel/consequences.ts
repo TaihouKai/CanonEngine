@@ -11,6 +11,17 @@ export interface Coming extends ConsequenceChange { since: number; recordId: str
 /** A grudge's id: one per holder and target, or with a key one of several of that pair. */
 export const grudgeId = (holder: Id, target?: Id | null, key?: string) => `${holder}|${target ?? ''}${key === undefined ? '' : `|${key}`}`;
 
+/** A change of something that stood before, with what was shown of it so far: who came, who was away and that its
+ *  people met are things that happened, and a later change that does not repeat them takes nothing back (a program
+ *  that reports one person and then another has reported both). Only for the same thing at the same time: one moved
+ *  to another time starts anew. free: as it was, unless the change says. */
+export function carried<C extends ConsequenceChange>(prev: ConsequenceChange, c: C): C {
+  if (prev.over || c.over || prev.comes !== c.comes) return c;
+  const both = (a?: Id[], b?: Id[]) => { const u = [...new Set([...(a || []), ...(b || [])])]; return u.length ? u : undefined; };
+  const came = both(prev.came, c.came), away = both(prev.away, c.away), free = c.free ?? prev.free;
+  return { ...c, ...(prev.met || c.met ? { met: true } : {}), ...(came ? { came } : {}), ...(away ? { away } : {}), ...(free ? { free } : {}) };
+}
+
 /** What is to come, in force at `tick`, in the order each first came up: the latest change of each (not over, not
  *  lapsed, not one whose doers are all dead). */
 export function comingAt(state: KernelState, tick: number = state.clock.lo): Coming[] {
@@ -19,7 +30,7 @@ export function comingAt(state: KernelState, tick: number = state.clock.lo): Com
     if (c.tick > tick) continue;
     const k = `${c.kind ?? ''}|${c.id}`;
     const prev = last.get(k);
-    last.set(k, { c, since: prev && !prev.c.over ? prev.since : c.tick });
+    last.set(k, { c: prev ? carried(prev.c, c) : c, since: prev && !prev.c.over ? prev.since : c.tick });
   }
   const dead = (id: Id) => { const a = factAt(state, id, 'alive', { tick }); return a.known && a.value === false; };
   const out: Coming[] = [];

@@ -54,18 +54,21 @@ const placeOf = (s: State, ids: readonly Id[]): string | null => ids.find((i) =>
 
 /** What the ledger has someone committed to: each thing that is coming by them (not a grudge, which is a standing
  *  with someone and no errand), from the time it comes until it lapses or was settled; one with no end holds until
- *  `until(comes)` (the end of the stretch it comes in, or a scene long). One settled before its time never held. */
+ *  `until(comes)` (the end of the stretch it comes in, or a scene long). One settled before its time never held; one
+ *  that does not take their time (its `free`) does not hold them, though it stands. */
 export function committed(s: State, who: Id, until: (comes: number) => number): Commitment[] {
-  const seen = new Map<string, { made: number; comes: number; lapses?: number; what: string; to: Id[]; by: Id[]; over?: number }>();
+  const seen = new Map<string, { made: number; comes: number; lapses?: number; what: string; to: Id[]; by: Id[]; over?: number; free?: Id[] }>();
   for (const c of s._state.consequences) {
     if (c.kind === 'grudge') continue;
     const had = seen.get(c.id);
     if (c.over) { if (had && had.over === undefined) had.over = c.tick; continue; }
-    seen.set(c.id, { made: had && had.over === undefined ? had.made : c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by });
+    // (free: those whose time it does not take; as it was while it stands at the same time, unless the change says)
+    seen.set(c.id, { made: had && had.over === undefined ? had.made : c.tick, comes: c.comes, lapses: c.lapses, what: c.what, to: c.to, by: c.by, free: c.free ?? (had && had.over === undefined && had.comes === c.comes ? had.free : undefined) });
   }
   const out: Commitment[] = [];
   for (const [id, c] of seen) {
-    if (!c.by.includes(who)) continue;
+    // (it stands as what was said and is not where they will be: nothing of their day is taken by it)
+    if (!c.by.includes(who) || c.free?.includes(who)) continue;
     const to = Math.min(c.lapses ?? Infinity, c.over ?? Infinity, c.lapses === undefined ? Math.max(until(c.comes), c.comes) : Infinity);
     if (!(to > c.comes)) continue;
     out.push({ id, from: c.comes, to, what: c.what, place: placeOf(s, c.to), made: c.made });

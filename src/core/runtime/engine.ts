@@ -929,11 +929,12 @@ export class CanonEngine {
     if (at < 0) {
       const sc = input.scene, index = this.current?.index;
       if (sc !== undefined) {
-        if (!sc || typeof sc !== 'object' || (sc.with !== undefined && !Array.isArray(sc.with)) || (sc.place !== undefined && typeof sc.place !== 'string')) throw new EngineError('invalid_input', 'say: "scene" is { place?, with? }: the id of a place, and the ids of the people with the player character');
+        if (!sc || typeof sc !== 'object' || (sc.with !== undefined && !Array.isArray(sc.with)) || (sc.place !== undefined && typeof sc.place !== 'string') || (sc.assents !== undefined && !Array.isArray(sc.assents))) throw new EngineError('invalid_input', 'say: "scene" is { place?, with?, assents? }: the id of a place, the ids of the people with the player character, and who of them says yes to what is asked of them whether or not they are free');
+        for (const p of sc.assents || []) if (!(index?.entityExists(p) && index.entityKind(p) === 'person') || index.playerIds.includes(p)) throw new EngineError('invalid_input', `say: scene.assents names "${p}", who is not a person of this world (a player character answers for themselves)`);
         if (sc.place !== undefined && !(index?.entityExists(sc.place) && index.entityKind(sc.place) === 'place')) throw new EngineError('invalid_input', `say: scene.place "${sc.place}" is not a place of this world`);
         for (const w of sc.with || []) if (!(typeof w === 'string' && index?.entityExists(w) && index.entityKind(w) === 'person')) throw new EngineError('invalid_input', `say: scene.with "${String(w)}" is not a person of this world`);
       }
-      await this.appendEntry({ role: 'user', id: input.id, text: input.text, ...(input.speaksFor ? { speaksFor: input.speaksFor } : {}), ...(sc ? { scene: { ...(sc.place !== undefined ? { place: sc.place } : {}), ...(sc.with ? { with: uniq(sc.with) } : {}) } } : {}) });
+      await this.appendEntry({ role: 'user', id: input.id, text: input.text, ...(input.speaksFor ? { speaksFor: input.speaksFor } : {}), ...(sc ? { scene: { ...(sc.place !== undefined ? { place: sc.place } : {}), ...(sc.with ? { with: uniq(sc.with) } : {}), ...(sc.assents?.length ? { assents: uniq(sc.assents) } : {}) } } : {}) });
     }
     else if (record[at + 1]?.role === 'gm') { await this.exclusive(() => this.reconcileInner('say', { allowModel: false })); return kept(record[at + 1].messageId, record[at + 1].text); }
     else if (at !== record.length - 1) throw new EngineError('invalid_input', `say: "${input.id}" was left without a reply and the record has moved on; write it under a new id`);
@@ -1474,11 +1475,12 @@ export class CanonEngine {
     if (todo.length) await this.judgeForeknowledge(todo, signal ?? new AbortController().signal, operationId);
   }
 
-  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined, at: number = index.state.clock.lo): Pick<GateInput, 'toldWith' | 'toldPlace' | 'held' | 'unsure' | 'away' | 'absent' | 'when' | 'proposedBefore'> {
+  private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined, at: number = index.state.clock.lo): Pick<GateInput, 'toldWith' | 'toldPlace' | 'assents' | 'held' | 'unsure' | 'away' | 'absent' | 'when' | 'proposedBefore'> {
     const origin = this.campaign()?.binding.originDate || null;
     return {
       toldWith: userEntry?.scene?.with || [],
       toldPlace: userEntry?.scene?.place ?? null,
+      assents: userEntry?.scene?.assents || [],
       proposedBefore: proposedBefore || [],
       // (only what they know of beforehand: someone a fight will come on at that hour agrees in good faith, and when
       // the hour comes the event has them — missedRecords then says who did not come, and why)
@@ -2443,7 +2445,9 @@ export class CanonEngine {
         const chance: GateInput['chanceCompanions'] = companions.filter((x) => !privateScene && !x.declined && this.foreknown(index, x.event.id, x.personId)?.knows === false)
           .map((x) => ({ eventId: x.event.id, personId: x.personId, lo: companionDue(x).at, loose: companionDue(x).loose, title: x.event.title, who: index.entityName(x.personId) }));
         const opps = legacy ? this.opportunities(index, clock).filter((o) => !eng.blockedBy({ eventId: o.id }, clock)) : [];
-        const toldScene = scene.told ? `As the program running this game has it: ${[scene.told.place && scene.places.length ? `the scene is at ${rIndex.entityName(scene.places[0])}${rIndex.placesAround(scene.places[0]).map((p) => `, in ${rIndex.entityName(p)}`).join('')}` : '', scene.told.with ? (scene.present?.length ? `with the player character: ${scene.present.map((id) => rIndex.entityName(id)).join(', ')}, and nobody else` : 'nobody is with the player character') : ''].filter(Boolean).join('; ')}.` : '';
+        const toldScene = (scene.told ? `As the program running this game has it: ${[scene.told.place && scene.places.length ? `the scene is at ${rIndex.entityName(scene.places[0])}${rIndex.placesAround(scene.places[0]).map((p) => `, in ${rIndex.entityName(p)}`).join('')}` : '', scene.told.with ? (scene.present?.length ? `with the player character: ${scene.present.map((id) => rIndex.entityName(id)).join(', ')}, and nobody else` : 'nobody is with the player character') : ''].filter(Boolean).join('; ')}.` : '')
+          // (the program's decision for someone: they say yes to what is asked of them, and what else they have stays theirs)
+          + (scene.told?.assents?.length ? ` As the program running this game has decided: asked in this reply to meet, come or do something at a later time, ${scene.told.assents.map((id) => rIndex.entityName(id)).join(', ')} says yes in so many words, whether or not they are free then. They do not say what else they have on, give no sign of not meaning it, and do not offer another time.` : '');
         const sceneLabel = [toldScene, horaeScene?.location ? `Location (${this.host.sceneTracker!.name}, supporting): ${horaeScene.location}.` : '', horaeScene?.characters?.length ? `Present: ${horaeScene.characters.join(', ')}.` : '', horaeNote].filter(Boolean).join(' ');
         const packetArgs = {
           pack, index: rIndex, retrieval, checkpointTick: cp, origin: c.binding.originDate, sceneLabel,

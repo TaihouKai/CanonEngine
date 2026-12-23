@@ -344,12 +344,16 @@ export interface NameBinding { words: string; id: Id; quote: string; source: 'pl
  *  to know of its causes when it happens; comes: the earliest story time; lapses: from then on it no longer comes;
  *  over: settled (ended: how, when that is said); met: those it is by and those it is with have come together for it
  *  (it is taking place, and holds until it lapses or is over). came: who of them has been where it is for within
- *  its time, as far as that was shown (someone not named was not shown there: that is not their having stayed away).
+ *  its time; away: who of them has been shown not to be there within its time (never, or at some moment of it).
+ *  Someone in neither: nothing was shown of them. met, came and away are what was shown: they add up over the changes
+ *  of one arrangement at one time (a change that leaves them out takes nothing back; a new time starts anew). free:
+ *  those of `by` whose time it does not take — it stands as what was said, and is not where they will be (left out:
+ *  as it was).
  *  kind grudge: one holds it against one other (by: the holder, to: the
  *  target, or nobody for a record made before targets were written: that game's one player character; key: one of
  *  several of the pair). quote: the words it was read from; source: play, or the panel / the caller (ui). */
 export interface ConsequenceChange { id: string; kind?: 'grudge'; key?: string; what: string; because?: string[]; by: Id[]; to: Id[]; informs?: Id[]; comes: number; lapses?: number; hostile?: boolean;
-  over?: boolean; met?: boolean; came?: Id[]; ended?: 'avenged' | 'reconciled' | 'ui'; quote?: string; source?: 'play' | 'ui' }
+  over?: boolean; met?: boolean; came?: Id[]; away?: Id[]; free?: Id[]; ended?: 'avenged' | 'reconciled' | 'ui'; quote?: string; source?: 'play' | 'ui' }
 export interface RuntimeEntity {
   id: Id; // rt.<...>
   name: string;

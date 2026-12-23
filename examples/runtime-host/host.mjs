@@ -292,7 +292,7 @@ say(`   Mr. Tobe is alive: ${query.fact(game.world(), 'tobe', 'alive').value !==
 
 // ---- 12. who came --------------------------------------------------------------------------------------------------
 // Coming is each person's own; meeting is theirs together. On a map of its own the program says who was at an
-// arrangement's place within its time (`came`: evidence, the whole list each time), and when they stood together
+// arrangement's place within its time (`came`; `away`: shown not there; what was shown adds up), and when they stood together
 // (`met`). When the time runs out without the meeting, the game writes down what was shown and no more.
 const noon = { id: 'meet-noon', what: 'Sora meets Yui in the assembly hall at noon', by: ['sora'], to: [meYui, 'hall'], comes: t(4, 12, 0), lapses: t(4, 12, 30) };
 await game.establish({ id: 'noon', entries: [{ type: 'consequence', ...noon }] });

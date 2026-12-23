@@ -9,7 +9,7 @@ import type { GameIndex } from '../game/game-index';
  *  the time has come of something a player character undertook themselves. */
 export type Stop =
   | { why: 'event'; at: number; event: Id; title: string }
-  | { why: 'coming'; at: number; id: string; what: string; by: Id[]; to: Id[]; hostile: boolean };
+  | { why: 'coming'; at: number; id: string; what: string; by: Id[]; to: Id[]; hostile: boolean; /** from when it no longer comes: what is to be said of it (who came) is said before time is moved past this */ lapses?: number };
 
 /** A clock entry as it was read: the time asked for, the time reached, and what stopped it there. */
 export interface Advance { asked: number; reached: number; stopped?: Stop }
@@ -31,7 +31,7 @@ export function firstStop(index: GameIndex, from: number, to: number): Stop | nu
   // (what is in force now: one that comes within the stretch has not lapsed by the time it comes)
   for (const c of comingAt(state, from)) {
     if (c.comes <= from || c.comes > to || ![...c.to, ...c.by].some((x) => players.has(x))) continue;
-    stops.push({ why: 'coming', at: c.comes, id: c.kind === 'grudge' ? c.key ?? c.id : c.id, what: c.what, by: c.by, to: c.to, hostile: !!c.hostile });
+    stops.push({ why: 'coming', at: c.comes, id: c.kind === 'grudge' ? c.key ?? c.id : c.id, what: c.what, by: c.by, to: c.to, hostile: !!c.hostile, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}) });
   }
   stops.sort((a, b) => a.at - b.at || (a.why < b.why ? -1 : a.why > b.why ? 1 : 0));
   return stops[0] ?? null;

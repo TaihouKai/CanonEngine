@@ -37,12 +37,16 @@ export function arrangedSection(index: GameIndex, here: readonly Id[], tick: num
     // what a player character undertook themselves: theirs to keep
     if (a.by.every((x) => players.has(x))) return `- ${a.met ? 'UNDER WAY' : a.comes <= tick ? 'NOW' : when(a.comes)}${a.lapses !== undefined ? ` (until ${when(a.lapses)})` : ''}: ${a.what} — ${a.by.map(name).join(', ')} gave ${others.length ? others.map(name).join(', ') : 'their word'}${others.length ? ' their word for it' : ''}${a.place ? `, at ${name(a.place)}` : ''}. It is the player's to keep: nobody does it for ${a.by.map(name).join(', ')}.`;
     const due = a.comes <= tick;
+    // whose time it does not take (they said yes and do not mean to come): theirs alone to know. With them in the
+    // scene before its time, the narrator plays them so; at its time they are not there, unless the scene has them
+    const hollow = (a.free || []).filter((p) => !players.has(p) && !a.met).map((p) => (due ? (here.includes(p) ? '' : ` ${name(p)} has not come and is not there. No word of it was sent.`)
+      : here.includes(p) ? ` Privately, ${name(p)} does not mean to come, and keeps that to themselves: they do not call it off, and nothing they say or do gives it away.` : '')).join('');
     const out = notComing(a, tick, cal.scene, elsewhere).map((x) => {
       const at = `from ${when(x.from)} to ${when(x.to)} ${name(x.who)} is at "${x.what}", which takes place whatever is arranged`;
       return x.due ? ` ${name(x.who)} DOES NOT COME and is not there: ${at}. No word of it was sent, unless the story so far tells of one.`
         : ` ${name(x.who)} knows by now that this cannot be kept (${at}), and says so at the first chance.`;
     }).join('');
-    return `- ${a.met ? 'UNDER WAY' : due ? 'NOW' : when(a.comes)}${a.lapses !== undefined ? ` (until ${when(a.lapses)})` : ''}: ${a.what} — undertaken by ${a.by.map(name).join(', ')}${others.length ? `, with ${others.map(name).join(', ')}` : ''}${a.place ? `, at ${name(a.place)}` : ''}.${out}`;
+    return `- ${a.met ? 'UNDER WAY' : due ? 'NOW' : when(a.comes)}${a.lapses !== undefined ? ` (until ${when(a.lapses)})` : ''}: ${a.what} — undertaken by ${a.by.map(name).join(', ')}${others.length ? `, with ${others.map(name).join(', ')}` : ''}${a.place ? `, at ${name(a.place)}` : ''}.${out}${hollow}`;
   });
   const blocks: string[] = [];
   const broken = notKept(index, here, tick, when);
