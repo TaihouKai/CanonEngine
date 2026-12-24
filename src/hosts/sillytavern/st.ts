@@ -5,7 +5,7 @@
 //   through ST's own saveReply.
 // - isolation: internal structured tasks use generateRaw; prompt hooks of other extensions are
 //   neutralized by restoring the exact task messages at CHAT_COMPLETION_PROMPT_READY.
-import { TASK_TAG, isTransient, newId, sha256, deepClone, EngineError, type HostPort, type Persona, type PublishRequest, type LoreEntry, type CampaignData, type Interpretation, type OpType, type SourceEntry, type ChatMsg, type DraftRequest, type ModelPort, type TaskName } from '../../core';
+import { TASK_TAG, isTransient, newId, sha256, deepClone, EngineError, type HostPort, type Persona, type PublishRequest, type LoreEntry, type CampaignData, type Interpretation, type OpType, type SourceEntry, type ChatMsg, type DraftRequest, type ModelPort, type TaskName, joinContinuation } from '../../core';
 import { HoraeAdapter } from './horae';
 import { polishPrompts } from './settings';
 
@@ -124,6 +124,8 @@ export class StHost implements HostPort {
   model: ModelPort;
   private saving: Promise<void> = Promise.resolve();
   pendingStamp: null | { messageId: string; variantId: string; commitId: string } = null;
+  /** What polish() was given for the reply about to be published, when it gave back another wording (see publish). */
+  private pendingUnpolished: string | null = null;
   writerCheck: (() => boolean) | null = null;
 
   isWriter(): boolean { return this.writerCheck ? this.writerCheck() : true; }
@@ -283,6 +285,7 @@ export class StHost implements HostPort {
     const s = (this.settings?.() || {}) as { polishEnabled?: boolean; polishOn?: boolean; polishProfileId?: string; polishUsePreset?: boolean; polishRounds?: unknown; polishPrompts?: unknown };
     const profile = String(s.polishProfileId || '');
     const rounds = polishPrompts(s).map((prompt, i) => ({ prompt, no: i + 1 })).filter((r) => r.prompt);
+    this.pendingUnpolished = null;
     if (!s.polishEnabled || !s.polishOn || !profile || !rounds.length || !text.trim()) return null;
     let out = text;
     for (const r of rounds) {
@@ -293,7 +296,18 @@ export class StHost implements HostPort {
         throw new Error(`round ${r.no}: ${(e as Error).message}`);
       }
     }
+    if (out.trim() && out !== text) this.pendingUnpolished = text;
     return out;
+  }
+
+  /** The last reply as it was accepted, before any round of polishing changed its wording; null when the last
+   *  message is no reply or was published as accepted. Kept with the message itself (and with each alternative of
+   *  it), so it is there after a reload and follows the alternative shown. */
+  unpolishedOfLast(): string | null {
+    const chat: any[] = ctx().chat || [];
+    const m = chat[chat.length - 1];
+    const u = m && !m.is_user && !m.is_system ? m.extra?.[NS]?.unpolished : null;
+    return typeof u === 'string' && u ? u : null;
   }
 
   async publish(req: PublishRequest, _interp: Interpretation): Promise<void> {
@@ -302,6 +316,18 @@ export class StHost implements HostPort {
     this.pendingStamp = { messageId: req.messageId, variantId: req.variantId, commitId: req.commitId };
     const reasoning = gen.lastDraftReasoning;
     gen.lastDraftReasoning = '';
+    // the reply as it was accepted, when what is published is another wording of it. A continued reply: what the
+    // message was before any polishing, then what was added before any polishing.
+    const given = this.pendingUnpolished;
+    this.pendingUnpolished = null;
+    let unpolished = given;
+    if (req.op === 'continue') {
+      const before = chat[chat.length - 1];
+      const was = String(before?.mes ?? ''), wasRaw = before?.extra?.[NS]?.unpolished;
+      const head = typeof wasRaw === 'string' && wasRaw ? wasRaw : was;
+      if (given !== null) unpolished = joinContinuation(head, given);
+      else unpolished = head !== was && req.text.startsWith(was) ? head + req.text.slice(was.length) : null;
+    }
     try {
       if (req.op === 'swipe') {
         // ST reverts its own slot after the aborted native overswipe (endSwipe clamp), so the
@@ -322,7 +348,7 @@ export class StHost implements HostPort {
       const m = chat[chat.length - 1];
       if (m && !m.is_user) {
         m.extra = m.extra || {};
-        m.extra[NS] = { mid: req.messageId, vid: req.variantId, commitId: req.commitId };
+        m.extra[NS] = { mid: req.messageId, vid: req.variantId, commitId: req.commitId, ...(unpolished && unpolished !== req.text ? { unpolished } : {}) };
         this.syncSwipeExtra(m);
       }
     } finally {

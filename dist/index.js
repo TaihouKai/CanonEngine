@@ -48727,7 +48727,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.93.0";
+var ENGINE_RELEASE = "1.94.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -59827,6 +59827,9 @@ Affects later reads only: in a started chat, use "Update this game's identity" o
   polishPromptNextPlaceholder: { zh: "\u4F8B\u5982\uFF1A\u5728\u4E0A\u4E00\u8F6E\u7684\u57FA\u7840\u4E0A\uFF0C\u5220\u6389\u91CD\u590D\u7684\u53E5\u5B50\uFF0C\u628A\u6BB5\u843D\u7406\u987A\u3002", en: "For example: taking the text as it now stands, remove repeated sentences and smooth the paragraphs." },
   polishRoundsEmpty: { zh: "\u7B2C {n} \u8F6E\u7684\u63D0\u793A\u8BCD\u662F\u7A7A\u7684\uFF1A\u8FD9\u4E00\u8F6E\u4F1A\u8DF3\u8FC7\u3002", en: "No instructions for round {n}: passed over." },
   polishOn: { zh: "\u6DA6\u8272", en: "Polish" },
+  unpolished: { zh: "\u6DA6\u8272\u524D\u539F\u6587", en: "Before polishing" },
+  unpolishedTip: { zh: "\u6700\u540E\u4E00\u6761\u56DE\u590D\u5728\u6DA6\u8272\u4E4B\u524D\u7684\u539F\u6587\uFF08\u591A\u8F6E\u6DA6\u8272\u65F6\u662F\u7B2C\u4E00\u8F6E\u4E4B\u524D\u7684\u90A3\u4E00\u4EFD\uFF09\u3002\u53EA\u5728\u8FD9\u6761\u56DE\u590D\u88AB\u6DA6\u8272\u8FC7\u65F6\u51FA\u73B0\u3002", en: "The last reply as it was before polishing (with several rounds: before the first of them). Shown only when that reply was polished." },
+  unpolishedTitle: { zh: "\u6DA6\u8272\u524D\u7684\u539F\u6587", en: "The reply before polishing" },
   polishOnTip: { zh: "\u6DA6\u8272\u7684\u5F00\u5173\u3002\u8FD9\u91CC\u548C\u8BBE\u7F6E\u91CC\u7684\u300C\u542F\u7528\u6DA6\u8272\u300D\u90FD\u52FE\u4E0A\uFF0C\u56DE\u590D\u624D\u4F1A\u6DA6\u8272\uFF1B\u4EFB\u4F55\u4E00\u4E2A\u6CA1\u52FE\u5C31\u4E0D\u6DA6\u8272\u3002\u9ED8\u8BA4\u662F\u5173\u7684\u3002", en: 'The switch for polishing. Replies are polished only with this and "Polish replies" in the settings both on; with either off they are not. Off by default.' },
   polishSwitchOff: { zh: "\u68C0\u67E5\u9762\u677F\u53F3\u4E0A\u89D2\u7684\u300C\u6DA6\u8272\u300D\u5F00\u5173\u662F\u5173\u7684\uFF1A\u73B0\u5728\u4E0D\u4F1A\u6DA6\u8272\u3002", en: 'The "Polish" switch at the top right of the inspector is off: nothing is polished.' },
   polishNeedsPrompt: { zh: "\u63D0\u793A\u8BCD\u662F\u7A7A\u7684\uFF1A\u73B0\u5728\u4E0D\u4F1A\u6DA6\u8272\u3002", en: "The instructions are empty: nothing is polished." },
@@ -62438,6 +62441,8 @@ var StHost = class {
   model;
   saving = Promise.resolve();
   pendingStamp = null;
+  /** What polish() was given for the reply about to be published, when it gave back another wording (see publish). */
+  pendingUnpolished = null;
   writerCheck = null;
   isWriter() {
     return this.writerCheck ? this.writerCheck() : true;
@@ -62604,6 +62609,7 @@ var StHost = class {
     const s = this.settings?.() || {};
     const profile2 = String(s.polishProfileId || "");
     const rounds = polishPrompts(s).map((prompt, i) => ({ prompt, no: i + 1 })).filter((r) => r.prompt);
+    this.pendingUnpolished = null;
     if (!s.polishEnabled || !s.polishOn || !profile2 || !rounds.length || !text.trim()) return null;
     let out = text;
     for (const r of rounds) {
@@ -62614,7 +62620,17 @@ var StHost = class {
         throw new Error(`round ${r.no}: ${e.message}`);
       }
     }
+    if (out.trim() && out !== text) this.pendingUnpolished = text;
     return out;
+  }
+  /** The last reply as it was accepted, before any round of polishing changed its wording; null when the last
+   *  message is no reply or was published as accepted. Kept with the message itself (and with each alternative of
+   *  it), so it is there after a reload and follows the alternative shown. */
+  unpolishedOfLast() {
+    const chat = ctx().chat || [];
+    const m = chat[chat.length - 1];
+    const u = m && !m.is_user && !m.is_system ? m.extra?.[NS]?.unpolished : null;
+    return typeof u === "string" && u ? u : null;
   }
   async publish(req, _interp) {
     const c = ctx();
@@ -62622,6 +62638,16 @@ var StHost = class {
     this.pendingStamp = { messageId: req.messageId, variantId: req.variantId, commitId: req.commitId };
     const reasoning = gen.lastDraftReasoning;
     gen.lastDraftReasoning = "";
+    const given = this.pendingUnpolished;
+    this.pendingUnpolished = null;
+    let unpolished = given;
+    if (req.op === "continue") {
+      const before = chat[chat.length - 1];
+      const was = String(before?.mes ?? ""), wasRaw = before?.extra?.[NS]?.unpolished;
+      const head = typeof wasRaw === "string" && wasRaw ? wasRaw : was;
+      if (given !== null) unpolished = joinContinuation(head, given);
+      else unpolished = head !== was && req.text.startsWith(was) ? head + req.text.slice(was.length) : null;
+    }
     try {
       if (req.op === "swipe") {
         const last2 = chat[chat.length - 1];
@@ -62646,7 +62672,7 @@ var StHost = class {
       const m = chat[chat.length - 1];
       if (m && !m.is_user) {
         m.extra = m.extra || {};
-        m.extra[NS] = { mid: req.messageId, vid: req.variantId, commitId: req.commitId };
+        m.extra[NS] = { mid: req.messageId, vid: req.variantId, commitId: req.commitId, ...unpolished && unpolished !== req.text ? { unpolished } : {} };
         this.syncSwipeExtra(m);
       }
     } finally {
@@ -63849,6 +63875,7 @@ function mountStatus() {
       const rs = E.campaign()?.recoveryState;
       showFailureReport(rs?.status === "conflict" ? conflictReport(rs) : E.settings.debug && E.lastReport ? E.lastReport : rs?.details);
     }
+    if (act === "unpolished") showFailureReport(H.unpolishedOfLast() || void 0, t("unpolishedTitle"));
     if (act === "copilot") showCopilot();
     if (act === "goto") gotoConflict();
     if (act === "branch") void branchFromConflict();
@@ -63963,6 +63990,7 @@ function renderStatus() {
       ${busy && st.canCancel !== false ? `<button class="menu_button canon-btn" data-act="cancel">${t("cancel")}</button>` : ""}
       ${!busy && (err || conflict) ? `<button class="menu_button canon-btn" data-act="retry">${t("retry")}</button>` : ""}
       ${!busy && (err && camp.recoveryState.details || conflict && camp.recoveryState.reason || E.settings.debug && E.lastReport) ? `<button class="menu_button canon-btn" data-act="details">${t("details")}</button>` : ""}
+      ${!busy && H.unpolishedOfLast() ? `<button class="menu_button canon-btn" data-act="unpolished" title="${esc7(t("unpolishedTip"))}">${t("unpolished")}</button>` : ""}
       ${!busy && !conflict && camp.enabled && lockOk && E.pendingLeap() ? `<button class="menu_button canon-btn" data-act="leap-next" title="${esc7(t("leapNextTip"))}">${t("leapNext")}</button>` : ""}
       ${!busy && !conflict && camp.enabled && lockOk ? `<button class="menu_button canon-btn" data-act="leap" title="${esc7(t("leapTip"))}">${t("leap")}</button>` : ""}
       ${conflict ? `<button class="menu_button canon-btn" data-act="goto">${t("editIt")}</button><button class="menu_button canon-btn" data-act="branch">${t("branchRegen")}</button>` : ""}
@@ -64683,13 +64711,13 @@ function conflictReport(rs) {
     ...(rs.reason || "").split("; ").map((x) => `- ${x}`)
   ].join(nl);
 }
-function showFailureReport(text) {
+function showFailureReport(text, title = t("details")) {
   if (!text) return;
   document.getElementById("canon-report")?.remove();
   const box = document.createElement("div");
   box.id = "canon-report";
   box.className = "canon-report";
-  box.innerHTML = `<div class="canon-report-card"><div class="canon-report-head"><b>${t("details")}</b>
+  box.innerHTML = `<div class="canon-report-card"><div class="canon-report-head"><b>${esc7(title)}</b>
     <span><button class="menu_button canon-btn" data-r="copy">${t("copy")}</button><button class="menu_button canon-btn" data-r="close">${t("close")}</button></span></div>
     <pre class="canon-report-text"></pre></div>`;
   box.querySelector(".canon-report-text").textContent = text;

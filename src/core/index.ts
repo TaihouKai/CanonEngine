@@ -3,7 +3,7 @@
 // own as dist/canon-core.mjs.
 
 // the engine and what a host gives it
-export { CanonEngine, DEFAULT_SETTINGS, labelForError, formatUsd, type EngineSettings, type CopilotProposal, type CopilotView } from './runtime/engine';
+export { CanonEngine, DEFAULT_SETTINGS, labelForError, formatUsd, joinContinuation, type EngineSettings, type CopilotProposal, type CopilotView } from './runtime/engine';
 export { COPILOT_GUIDE_EN, COPILOT_GUIDE_ZH } from './copilot';
 export type { HostPort, Persona, PublishRequest, LorePort, SceneTrackerPort, SceneTrackerStatus } from './runtime/host';
 export { TASK_TAG, isTransient, type ChatMsg, type DraftRequest, type ModelPort, type TaskName, type TokenUsage, type DraftInfo } from './runtime/model';

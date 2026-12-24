@@ -101,6 +101,7 @@ function mountStatus() {
       const rs = E.campaign()?.recoveryState;
       showFailureReport(rs?.status === 'conflict' ? conflictReport(rs) : E.settings.debug && E.lastReport ? E.lastReport : rs?.details);
     }
+    if (act === 'unpolished') showFailureReport(H.unpolishedOfLast() || undefined, t('unpolishedTitle'));
     if (act === 'copilot') showCopilot();
     if (act === 'goto') gotoConflict();
     if (act === 'branch') void branchFromConflict();
@@ -221,6 +222,7 @@ function renderStatus() {
       ${busy && st.canCancel !== false ? `<button class="menu_button canon-btn" data-act="cancel">${t('cancel')}</button>` : ''}
       ${!busy && (err || conflict) ? `<button class="menu_button canon-btn" data-act="retry">${t('retry')}</button>` : ''}
       ${!busy && ((err && camp.recoveryState.details) || (conflict && camp.recoveryState.reason) || (E.settings.debug && E.lastReport)) ? `<button class="menu_button canon-btn" data-act="details">${t('details')}</button>` : ''}
+      ${!busy && H.unpolishedOfLast() ? `<button class="menu_button canon-btn" data-act="unpolished" title="${esc(t('unpolishedTip'))}">${t('unpolished')}</button>` : ''}
       ${!busy && !conflict && camp.enabled && lockOk && E.pendingLeap() ? `<button class="menu_button canon-btn" data-act="leap-next" title="${esc(t('leapNextTip'))}">${t('leapNext')}</button>` : ''}
       ${!busy && !conflict && camp.enabled && lockOk ? `<button class="menu_button canon-btn" data-act="leap" title="${esc(t('leapTip'))}">${t('leap')}</button>` : ''}
       ${conflict ? `<button class="menu_button canon-btn" data-act="goto">${t('editIt')}</button><button class="menu_button canon-btn" data-act="branch">${t('branchRegen')}</button>` : ''}
@@ -895,13 +897,13 @@ function conflictReport(rs: { messageIndex?: number; reason?: string; quote?: st
 
 /** Full report of the last failed turn, readable and copyable at any time (it is saved with the chat); in debug
  *  mode the last turn's report with its drafts (in memory only). */
-function showFailureReport(text: string | undefined) {
+function showFailureReport(text: string | undefined, title = t('details')) {
   if (!text) return;
   document.getElementById('canon-report')?.remove();
   const box = document.createElement('div');
   box.id = 'canon-report';
   box.className = 'canon-report';
-  box.innerHTML = `<div class="canon-report-card"><div class="canon-report-head"><b>${t('details')}</b>
+  box.innerHTML = `<div class="canon-report-card"><div class="canon-report-head"><b>${esc(title)}</b>
     <span><button class="menu_button canon-btn" data-r="copy">${t('copy')}</button><button class="menu_button canon-btn" data-r="close">${t('close')}</button></span></div>
     <pre class="canon-report-text"></pre></div>`;
   (box.querySelector('.canon-report-text') as HTMLElement).textContent = text;

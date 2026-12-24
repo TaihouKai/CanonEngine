@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.94.0 — 2026-12-25
+
+SillyTavern only; the kernel interface is unchanged (0.22.2).
+
+- **润色 (Polish): the reply as it was before polishing can be read.** When the last reply was polished, the status bar has a button "润色前原文" beside "检查面板"; it shows the reply as it was accepted, before any rewriting, with a button to copy it. With several rounds it is what was there before the first round, not what a round in between wrote. The text is kept with the message itself and with each alternative of it, so it is there after a reload and follows the alternative shown; of a continued reply it is the whole message before any polishing. A reply published as it was (polishing off, or failed) has no button. Nothing reads this text: it is there for the player to compare.
+
 ## 1.93.0 — 2026-12-25
 
 SillyTavern only; the kernel interface is unchanged (0.22.2).

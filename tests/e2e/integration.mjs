@@ -649,18 +649,37 @@ try {
     const stored = await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.canonEngine; return [s.polishEnabled, s.polishProfileId, s.polishRounds, s.polishPrompts.join('/')]; });
     check(results, 'PL01 settings: a switch; turned on it shows the connection, the number of rounds (one) and one box of instructions, says nothing is polished until both are set, and keeps what is entered', offFields.join() === 'true,false,false' && onFields.join() === 'true,true,true,false' && noteBefore && !noteAfter && stored.join('|') === 'true|canon-e2e-polish|1|写得更细腻。POLISH_RULES', `${offFields} ${onFields} ${noteBefore} ${noteAfter} ${stored.join('|')}`);
     check(results, 'PL02 on with no connection chosen: the reply is published as it is, with one story request', mlPlain.length === 1 && shownPlain.includes('PL_PLAIN'), String(mlPlain.length));
+    // the reply as it was before polishing: a button beside the inspector's, only for a reply that was polished
+    const rawBtn = () => page.$('.canon-status [data-act="unpolished"]').then((b) => !!b);
+    const rawText = async () => { await page.click('.canon-status [data-act="unpolished"]'); const x = await page.$eval('#canon-report .canon-report-text', (e) => e.textContent); await page.click('#canon-report [data-r="close"]'); return x; };
+    const rawBefore = await rawBtn();
     await mock('/control', { mainQueue: ['浪打在礁石上。PL_DRAFT', '浪一层层碎在礁石上，带着咸味的水雾扑到脸上。PL_POLISHED'], clearLogs: true });
     await send(page, '我走近礁石。');
     const tlP = await taskLogs(), mlP = await mainLogs(), shown = (await lastAi()).mes, stPl = await engineState(page);
     const polishReq = mlP.find((m) => m.model === 'mock-polish');
     check(results, 'PL03 the reply shown is the polished one; the request went to the polishing connection with the instructions and the reply as written', shown.includes('PL_POLISHED') && !shown.includes('PL_DRAFT') && mlP.length === 2 && mlP[0].model === 'mock-main' && !!polishReq && polishReq.messages.length === 2 && polishReq.messages[0].content.includes('POLISH_RULES') && polishReq.messages[1].content.includes('PL_DRAFT'), `${shown.slice(0, 60)} | ${mlP.map((m) => m.model).join(',')}`);
     check(results, 'PL04 the review read the reply as written, never the polished text, and the turn ended in order', tlP.some((t) => t.task === 'evaluate' && JSON.stringify(t.input).includes('PL_DRAFT')) && !tlP.some((t) => JSON.stringify(t.input).includes('PL_POLISHED')) && stPl.recovery.status === 'ok', JSON.stringify(stPl.recovery));
+    const rawOne = await rawText();
     // the game is read again from the chat (a reload does the same): the polished reply is the one the record is bound to
     const reread = await page.evaluate(async () => { const E = window.CanonEngine.engine; await E.reconcile('e2e-polish'); return { issue: !!E.current?.replay.issue, phase: E.status.phase }; });
+    const rawKept = (await rawBtn()) && (await page.evaluate(() => SillyTavern.getContext().chat.slice(-1)[0].extra?.canonEngine?.unpolished));
     await mock('/control', { mainQueue: ['你在礁石边坐下。PL_NEXT_DRAFT', '你在潮湿的礁石边坐下。PL_NEXT_POLISHED'], clearLogs: true });
     await send(page, '我坐下。');
     const tlN = await taskLogs();
     check(results, 'PL05 read again from the chat nothing needs redoing, and the next turn goes on from the polished reply without reading it anew', !reread.issue && reread.phase === 'idle' && (await lastAi()).mes.includes('PL_NEXT_POLISHED') && !tlN.some((t) => t.task === 'evaluate' && JSON.stringify(t.input.candidate || '').includes('PL_POLISHED')), JSON.stringify(reread));
+    // continued, the reply before polishing is the whole message before any polishing; each alternative has its own
+    await mock('/control', { mainQueue: ['再坐一会。PC_DRAFT', '再多坐一会儿。PC_POLISHED'], clearLogs: true });
+    await page.evaluate(() => document.querySelector('#option_continue').click());
+    await sleep(800); await waitIdle(page);
+    const contMes = (await lastAi()).mes, rawCont = await rawText();
+    await mock('/control', { mainQueue: ['海鸥飞过。PV_DRAFT', '一只海鸥飞过。PV_POLISHED'], clearLogs: true });
+    await page.evaluate(async () => { await SillyTavern.getContext().swipe.right(); });
+    await sleep(800); await waitIdle(page);
+    const rawAlt = await rawText();
+    await page.evaluate(async () => { await SillyTavern.getContext().swipe.left(); });
+    await sleep(1500); await waitIdle(page);
+    const backMes = (await lastAi()).mes, rawBack = await rawText();
+    check(results, 'PL15 a continued reply: before polishing is the message as first written and the part added as written; another alternative has its own, and going back shows the first one\u2019s again', contMes.includes('PL_NEXT_POLISHED') && contMes.includes('PC_POLISHED') && rawCont.includes('PL_NEXT_DRAFT') && rawCont.includes('PC_DRAFT') && !/POLISHED/.test(rawCont) && rawAlt.includes('PV_DRAFT') && !/POLISHED|PC_DRAFT/.test(rawAlt) && backMes.includes('PC_POLISHED') && rawBack === rawCont, `${rawCont} | ${rawAlt} | ${rawBack}`);
     // ---- the preset's sampling goes with a polishing request only when asked for (a local model keeps its own)
     const presetName = await page.evaluate(() => { const c = SillyTavern.getContext(), name = c.chatCompletionSettings.preset_settings_openai; c.extensionSettings.connectionManager.profiles.find((p) => p.id === 'canon-e2e-polish').preset = name; return name; });
     const usePresetShown = await page.$eval(setting('polishUsePreset'), (e) => e.checked);
@@ -684,6 +703,7 @@ try {
     const mlR = await mainLogs(), pol = mlR.filter((m) => m.model === 'mock-polish');
     check(results, 'PL08 three rounds set: three boxes, the first keeps its instructions, and the settings say which rounds are empty', boxes3.length === 3 && boxes3[0].includes('POLISH_RULES') && boxes3[1] === '' && noteEmpty, `${boxes3.length} ${noteEmpty}`);
     check(results, 'PL09 the empty round is passed over; the last round is given what the first one wrote and its own instructions; the reply shown is the last round\u2019s', mlR.length === 3 && pol.length === 2 && pol[0].messages[0].content.includes('POLISH_RULES') && pol[0].messages[1].content.includes('PR_DRAFT') && pol[1].messages[0].content.includes('ROUND_THREE') && !pol[1].messages[0].content.includes('POLISH_RULES') && pol[1].messages[1].content.includes('PR_ONE') && !pol[1].messages[1].content.includes('PR_DRAFT') && (await lastAi()).mes.includes('PR_THREE') && (await engineState(page)).recovery.status === 'ok', mlR.map((m) => m.model).join(','));
+    const rawRounds = await rawText();
     await change('polishRounds', '1');
     const boxes1 = await page.$$eval('#canon-engine-settings [data-set^="polishPrompt:"]', (els) => els.length);
     const keptRounds = await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.canonEngine; return [s.polishRounds, s.polishPrompts.length, s.polishPrompts[2]].join('|'); });
@@ -696,6 +716,7 @@ try {
     await send(page, '我等风停。');
     const stGone = await engineState(page);
     check(results, 'PL06 polishing fails: the reply is published as it was accepted and the turn ends in order', (await lastAi()).mes.includes('PL_KEPT') && stGone.recovery.status === 'ok' && (await mainLogs()).length === 1, JSON.stringify(stGone.recovery));
+    check(results, 'PL14 the reply before polishing: no button for a reply published as it was (none chosen, polishing failed); for a polished reply the button shows the reply as written, kept with the message; of several rounds, what was there before the first', rawBefore === false && rawOne.includes('PL_DRAFT') && !rawOne.includes('PL_POLISHED') && String(rawKept).includes('PL_DRAFT') && rawRounds.includes('PR_DRAFT') && !rawRounds.includes('PR_ONE') && !rawRounds.includes('PR_THREE') && (await rawBtn()) === false, `${rawBefore} | ${rawOne} | ${rawRounds}`);
     await change('polishEnabled');
     await mock('/control', { mainQueue: [], clearLogs: true });
     await page.click('.canon-status [data-act="inspect"]');
