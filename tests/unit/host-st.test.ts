@@ -68,6 +68,16 @@ describe('SillyTavern host', () => {
     set({ polishRounds: 3, polishPrompts: ['one', '  ', 'three', 'four'] });
     expect(await host.polish('T', signal)).toBe('T+one+three');
     expect(asked).toEqual([['T', 'one', 'P'], ['T+one', 'three', 'P']]);
+    // the preset's sampling goes along only when the settings ask for it
+    const sent: unknown[] = [];
+    const plain = model.polish;
+    model.polish = async (text: string, prompt: string, profile: string, _sig?: unknown, usePreset?: unknown) => { sent.push(usePreset); return plain(text, prompt, profile); };
+    set({ polishRounds: 1, polishPrompts: ['one'] });
+    await host.polish('T', signal);
+    set({ polishRounds: 1, polishPrompts: ['one'], polishUsePreset: true });
+    await host.polish('T', signal);
+    expect(sent).toEqual([false, true]);
+    model.polish = plain;
     set({ polishRounds: 1, polishPrompts: ['one', 'two'] });
     expect(await host.polish('T', signal)).toBe('T+one');
     set({ polishRounds: 2, polishPrompts: ['', ''] });

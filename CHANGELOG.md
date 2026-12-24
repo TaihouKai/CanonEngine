@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.93.0 — 2026-12-25
+
+SillyTavern only; the kernel interface is unchanged (0.22.2).
+
+- **润色 (Polish): the preset's sampling goes along only when asked for.** A new checkbox in the card, "带上连接配置里预设的采样参数", off by default. Off, a polishing request carries the passage, the model name and a length limit only: no temperature, frequency or presence penalty, top p, nor the preset's extra body, so the server's own settings decide — a local model (llama-server and the like) keeps the sampling it was started with. On, the request takes them from the preset the connection profile names. **This changes the default**: until now the preset's values were always sent; tick the box to keep that.
+
 ## 1.92.2 — 2026-12-25
 
 SillyTavern only; the kernel interface is unchanged (0.22.2).

@@ -48727,7 +48727,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.92.2";
+var ENGINE_RELEASE = "1.93.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -59812,7 +59812,9 @@ Affects later reads only: in a started chat, use "Update this game's identity" o
   polishEnabled: { zh: "\u542F\u7528\u6DA6\u8272", en: "Polish replies" },
   polishEnabledTip: { zh: "\u52FE\u9009\u540E\uFF0C\u518D\u6253\u5F00\u68C0\u67E5\u9762\u677F\u53F3\u4E0A\u89D2\u7684\u300C\u6DA6\u8272\u300D\u5F00\u5173\uFF08\u4E24\u5904\u90FD\u5F00\u624D\u6DA6\u8272\uFF09\uFF0C\u6BCF\u6761\u56DE\u590D\u591A\u4E00\u6B65\uFF1A\u7528\u4E0B\u9762\u9009\u7684\u8FDE\u63A5\u3001\u6309\u4E0B\u9762\u7684\u63D0\u793A\u8BCD\u6539\u5199\u540E\u518D\u663E\u793A\u3002\u4F1A\u591A\u4E00\u6B21\u6A21\u578B\u8BF7\u6C42\uFF0C\u56DE\u590D\u665A\u4E00\u70B9\u51FA\u6765\u3002\u6DA6\u8272\u5931\u8D25\u65F6\u56DE\u590D\u6309\u539F\u6837\u53D1\u51FA\uFF0C\u5E76\u6709\u4E00\u6761\u63D0\u793A\u3002", en: 'When on, and with the "Polish" switch at the top right of the inspector on as well (both are needed), each reply takes one more step: it is rewritten by the connection chosen below, following the instructions below, and then shown. One more model request, and the reply appears a little later. If polishing fails the reply is published as it was, with a notice.' },
   polishProfile: { zh: "\u6DA6\u8272\u7528\u7684\u8FDE\u63A5", en: "Connection for polishing" },
-  polishProfileTip: { zh: "\u6DA6\u8272\u8BF7\u6C42\u53D1\u7ED9\u54EA\u4E2A\u8FDE\u63A5\u914D\u7F6E\uFF08\u9152\u9986\u7684\u300C\u8FDE\u63A5\u914D\u7F6E\u300D\uFF09\u3002\u5B83\u7528\u90A3\u4E2A\u914D\u7F6E\u81EA\u5DF1\u7684\u9884\u8BBE\u53C2\u6570\uFF08\u6E29\u5EA6\u7B49\uFF09\u3002", en: "Which connection profile (SillyTavern Connection Profiles) the polishing request goes to. It uses that profile's own preset parameters (temperature and so on)." },
+  polishProfileTip: { zh: "\u6DA6\u8272\u8BF7\u6C42\u53D1\u7ED9\u54EA\u4E2A\u8FDE\u63A5\u914D\u7F6E\uFF08\u9152\u9986\u7684\u300C\u8FDE\u63A5\u914D\u7F6E\u300D\uFF09\u3002\u91C7\u6837\u53C2\u6570\uFF08\u6E29\u5EA6\u7B49\uFF09\u5E26\u4E0D\u5E26\uFF0C\u7531\u4E0B\u9762\u7684\u52FE\u9009\u6846\u51B3\u5B9A\u3002", en: "Which connection profile (SillyTavern Connection Profiles) the polishing request goes to. Whether it carries sampling (temperature and so on) is the checkbox below." },
+  polishUsePreset: { zh: "\u5E26\u4E0A\u8FDE\u63A5\u914D\u7F6E\u91CC\u9884\u8BBE\u7684\u91C7\u6837\u53C2\u6570", en: "Send the sampling of the profile's preset" },
+  polishUsePresetTip: { zh: "\u4E0D\u52FE\uFF08\u9ED8\u8BA4\uFF09\uFF1A\u6DA6\u8272\u8BF7\u6C42\u53EA\u5E26\u6B63\u6587\u3001\u6A21\u578B\u540D\u548C\u957F\u5EA6\u4E0A\u9650\uFF0C\u4E0D\u5E26\u6E29\u5EA6\u3001\u9891\u7387\u60E9\u7F5A\u3001\u5B58\u5728\u60E9\u7F5A\u3001Top P \u7B49\u4EFB\u4F55\u91C7\u6837\u53C2\u6570\uFF0C\u4E5F\u4E0D\u5E26\u9884\u8BBE\u91CC\u7684\u989D\u5916\u8BF7\u6C42\u4F53\uFF1B\u6A21\u578B\u6309\u670D\u52A1\u7AEF\u81EA\u5DF1\u7684\u8BBE\u7F6E\u8FD0\u884C\u3002\u672C\u5730\u6A21\u578B\uFF08\u4F8B\u5982 llama-server\uFF09\u542F\u52A8\u65F6\u5728\u547D\u4EE4\u884C\u91CC\u8BBE\u597D\u7684\u53C2\u6570\u5C31\u4E0D\u4F1A\u88AB\u8986\u76D6\u3002\u52FE\u4E0A\uFF1A\u5E26\u4E0A\u8FD9\u4E2A\u8FDE\u63A5\u914D\u7F6E\u6240\u9009\u9884\u8BBE\u91CC\u7684\u8FD9\u4E9B\u53C2\u6570\uFF0C\u548C 1.93 \u4E4B\u524D\u4E00\u6837\u3002", en: "Off (default): a polishing request carries only the passage, the model name and a length limit \u2014 no temperature, frequency or presence penalty, top p or any other sampling, and none of the preset's extra body; the model runs with the server's own settings, so what a local model (llama-server, say) was started with on its command line is not overridden. On: the request takes these from the preset this connection profile names, as before 1.93." },
   polishProfilePick: { zh: "\u8BF7\u9009\u62E9\u4E00\u4E2A\u8FDE\u63A5\u914D\u7F6E", en: "Choose a connection profile" },
   polishPrompt: { zh: "\u6DA6\u8272\u63D0\u793A\u8BCD", en: "Instructions for polishing" },
   polishPromptTip: { zh: "\u544A\u8BC9\u6A21\u578B\u600E\u6837\u6539\u5199\u3002\u6A21\u578B\u6536\u5230\u7684\u662F\uFF1A\u4E00\u53E5\u56FA\u5B9A\u7684\u8BF4\u660E\uFF08\u300C\u6309\u4E0B\u9762\u7684\u8981\u6C42\u6539\u5199\u8FD9\u6BB5\u6587\u5B57\uFF0C\u53EA\u8F93\u51FA\u6539\u5199\u540E\u7684\u6587\u5B57\u300D\uFF09\u3001\u4F60\u5199\u7684\u8FD9\u6BB5\u63D0\u793A\u8BCD\uFF0C\u4EE5\u53CA\u8FD9\u6761\u56DE\u590D\u7684\u6B63\u6587\u3002\u7EE7\u7EED\u751F\u6210\u65F6\u53EA\u6539\u5199\u65B0\u589E\u7684\u90A3\u4E00\u6BB5\u3002", en: 'Tell the model how to rewrite. It receives one fixed line ("rewrite this passage following the instructions below; answer with the rewritten passage only"), these instructions, and the text of the reply. When a reply is continued only the added part is rewritten.' },
@@ -62240,6 +62242,7 @@ var ST_DEFAULTS = {
   polishEnabled: false,
   polishOn: false,
   polishProfileId: "",
+  polishUsePreset: false,
   polishRounds: 1,
   polishPrompts: [""]
 };
@@ -62605,7 +62608,7 @@ var StHost = class {
     let out = text;
     for (const r of rounds) {
       try {
-        out = await this.model.polish(out, r.prompt, profile2, signal);
+        out = await this.model.polish(out, r.prompt, profile2, signal, !!s.polishUsePreset);
       } catch (e) {
         if (signal.aborted || rounds.length === 1) throw e;
         throw new Error(`round ${r.no}: ${e.message}`);
@@ -63068,10 +63071,12 @@ var StModel = class {
       return `a missing ${what}`;
     }
   }
-  /** 润色: a passage rewritten by a connection profile, following the player's instructions. The profile's own preset
-   *  decides the sampling (no analysis temperature: this is prose). The answer is the passage and nothing else; a
-   *  model's thinking, where it comes back inside the text, is taken off. */
-  polish(text, instructions, profileId, signal) {
+  /** 润色: a passage rewritten by a connection profile, following the player's instructions. No analysis temperature:
+   *  this is prose. usePreset: the preset the profile names decides the sampling; without it the request carries no
+   *  sampling at all (the passage, the model and a length limit), and the server's own settings stand (live: a local
+   *  llama-server started with its own temperature and penalties had them overridden by the story preset's). The
+   *  answer is the passage and nothing else; a model's thinking, where it comes back inside the text, is taken off. */
+  polish(text, instructions, profileId, signal, usePreset = false) {
     return this.beside(async () => {
       if (signal.aborted) throw new Error("aborted");
       const svc = ctx().ConnectionManagerRequestService;
@@ -63090,7 +63095,7 @@ ${instructions}` },
       ];
       const budget = Math.min(16384, Math.max(4096, Math.ceil(text.length * 3)));
       try {
-        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal, extractData: true, includePreset: true });
+        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal, extractData: true, includePreset: usePreset });
         const out = String(res?.content ?? "").replace(/^\s*<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/i, "").trim();
         if (!out) throw new Error("the model returned nothing");
         return out;
@@ -64132,7 +64137,7 @@ function polishFields() {
     const box = `<textarea class="text_pole canon-cp-prompt" rows="5" data-set="polishPrompt:${i}" placeholder="${esc7(t(i ? "polishPromptNextPlaceholder" : "polishPromptPlaceholder"))}">${esc7(String(stored[i] ?? ""))}</textarea>`;
     return rounds === 1 ? field(t("polishPrompt"), "polishPromptTip", box) : field(t("polishPromptN").replace("{n}", String(i + 1)), i ? "polishPromptNextTip" : "polishPromptTip", box);
   });
-  return field(t("polishProfile"), "polishProfileTip", `<select class="text_pole" data-set="polishProfileId">${opts.join("")}</select>`) + `<div class="canon-frow"><span class="canon-lbl">${t("polishRounds")} ${tip("polishRoundsTip")}</span><input type="number" class="text_pole canon-small" data-set="polishRounds" min="1" max="${POLISH_ROUNDS_MAX}" step="1" value="${rounds}"></div>` + boxes.join("") + (lacking2 ? `<div class="canon-note warn">${esc7(lacking2)}</div>` : "");
+  return field(t("polishProfile"), "polishProfileTip", `<select class="text_pole" data-set="polishProfileId">${opts.join("")}</select>`) + check2("polishUsePreset", !!s.polishUsePreset, t("polishUsePreset"), "polishUsePresetTip") + `<div class="canon-frow"><span class="canon-lbl">${t("polishRounds")} ${tip("polishRoundsTip")}</span><input type="number" class="text_pole canon-small" data-set="polishRounds" min="1" max="${POLISH_ROUNDS_MAX}" step="1" value="${rounds}"></div>` + boxes.join("") + (lacking2 ? `<div class="canon-note warn">${esc7(lacking2)}</div>` : "");
 }
 function backupField(profiles, main) {
   const s = getSettings();

@@ -38,6 +38,10 @@ export interface StSettings extends EngineSettings {
    *  (the setting says it is set up and wanted; the switch turns it on and off while playing). */
   polishOn: boolean;
   polishProfileId: string;
+  /** Whether a polishing request takes the sampling of the preset the connection profile names (temperature,
+   *  penalties, top p, the preset's extra body…). Off, it carries the passage and a length limit only, and the
+   *  server's own settings decide (a local model started with its own sampling keeps it). */
+  polishUsePreset: boolean;
   polishRounds: number;
   polishPrompts: string[];
 }
@@ -60,7 +64,7 @@ export function polishPrompts(s: { polishRounds?: unknown; polishPrompts?: unkno
 export const ST_DEFAULTS: StSettings = {
   ...DEFAULT_SETTINGS, inspectorOpen: false, ignorePersonaSections: false, notifyDone: true, notifySound: true, taskTemperature: 0.2,
   taskProfileId: '', taskExtraBody: '', taskBackupProfileId: '', taskBackupExtraBody: '', ignoreFirstMessage: false, mindProfileId: '', copilotProfileId: '',
-  polishEnabled: false, polishOn: false, polishProfileId: '', polishRounds: 1, polishPrompts: [''],
+  polishEnabled: false, polishOn: false, polishProfileId: '', polishUsePreset: false, polishRounds: 1, polishPrompts: [''],
 };
 
 /** Settings saved by earlier versions under other names. */

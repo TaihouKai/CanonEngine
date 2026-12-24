@@ -188,7 +188,7 @@ const server = http.createServer(async (req, res) => {
     if (task) {
       const input = task === 'ends' ? { question: lastUser(messages) } : taskInput(messages);
       const text = JSON.stringify(input);
-      const entry = { type: 'task', task, at: Date.now(), messages, input, model: body.model, temperature: body.temperature, frequencyPenalty: body.frequency_penalty, presencePenalty: body.presence_penalty, stream: !!body.stream, includeUsage: !!body.stream_options?.include_usage, venice: body.venice_parameters };
+      const entry = { type: 'task', task, at: Date.now(), messages, input, model: body.model, temperature: body.temperature, frequencyPenalty: body.frequency_penalty, presencePenalty: body.presence_penalty, topP: body.top_p, stream: !!body.stream, includeUsage: !!body.stream_options?.include_usage, venice: body.venice_parameters };
       state.logs.push(entry);
       if (state.taskDelayMs) await sleep(state.taskDelayMs);
       const rule = findRule(state.taskRules, task, text);
@@ -213,7 +213,7 @@ const server = http.createServer(async (req, res) => {
     if (rule) content = rule.response;
     else if (state.mainQueue.length) content = state.mainQueue.shift();
     else content = `默认叙事：GM 回应了「${lu.slice(0, 30)}」。`;
-    state.logs.push({ type: 'main', at: Date.now(), messages, stream: !!body.stream, includeUsage: !!body.stream_options?.include_usage, response: content, model: body.model, temperature: body.temperature, frequencyPenalty: body.frequency_penalty, presencePenalty: body.presence_penalty, venice: body.venice_parameters });
+    state.logs.push({ type: 'main', at: Date.now(), messages, stream: !!body.stream, includeUsage: !!body.stream_options?.include_usage, response: content, model: body.model, temperature: body.temperature, frequencyPenalty: body.frequency_penalty, presencePenalty: body.presence_penalty, topP: body.top_p, venice: body.venice_parameters });
     if (state.mainDelayMs) await sleep(state.mainDelayMs);
     // a stream that starts and then goes silent without ever closing (a dead connection)
     if (state.mainStallNext > 0 && body.stream) { state.mainStallNext--; res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Access-Control-Allow-Origin': '*' }); res.write(`data: ${JSON.stringify({ id: 'mock', object: 'chat.completion.chunk', model: body.model, choices: [{ index: 0, delta: { reasoning_content: 'thinking' }, finish_reason: null }] })}

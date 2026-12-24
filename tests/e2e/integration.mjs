@@ -661,6 +661,19 @@ try {
     await send(page, '我坐下。');
     const tlN = await taskLogs();
     check(results, 'PL05 read again from the chat nothing needs redoing, and the next turn goes on from the polished reply without reading it anew', !reread.issue && reread.phase === 'idle' && (await lastAi()).mes.includes('PL_NEXT_POLISHED') && !tlN.some((t) => t.task === 'evaluate' && JSON.stringify(t.input.candidate || '').includes('PL_POLISHED')), JSON.stringify(reread));
+    // ---- the preset's sampling goes with a polishing request only when asked for (a local model keeps its own)
+    const presetName = await page.evaluate(() => { const c = SillyTavern.getContext(), name = c.chatCompletionSettings.preset_settings_openai; c.extensionSettings.connectionManager.profiles.find((p) => p.id === 'canon-e2e-polish').preset = name; return name; });
+    const usePresetShown = await page.$eval(setting('polishUsePreset'), (e) => e.checked);
+    await mock('/control', { mainQueue: ['雾起来了。PS_DRAFT', '雾慢慢起来了。PS_PLAIN'], clearLogs: true });
+    await send(page, '我看雾。');
+    const bare = (await mainLogs()).find((m) => m.model === 'mock-polish');
+    await change('polishUsePreset');
+    await mock('/control', { mainQueue: ['雾散了。PS_DRAFT2', '雾慢慢散了。PS_PRESET'], clearLogs: true });
+    await send(page, '我等雾散。');
+    const withPreset = (await mainLogs()).find((m) => m.model === 'mock-polish');
+    const sampling = (m) => [m?.temperature, m?.frequencyPenalty, m?.presencePenalty, m?.topP].map((x) => (x === undefined ? '-' : 'set')).join('');
+    check(results, 'PL13 a polishing request carries no sampling unless the settings ask for the preset\u2019s (off to begin with): without, none of temperature, penalties, top p; with, the preset\u2019s', usePresetShown === false && !!bare && sampling(bare) === '----' && !!withPreset && sampling(withPreset) === 'setsetsetset' && (await lastAi()).mes.includes('PS_PRESET'), `${presetName} | ${sampling(bare)} | ${sampling(withPreset)}`);
+    await change('polishUsePreset');
     // ---- several rounds: one more box of instructions per round; each round rewrites what the one before it wrote
     await change('polishRounds', '3');
     const boxes3 = await page.$$eval('#canon-engine-settings [data-set^="polishPrompt:"]', (els) => els.map((e) => e.value));
@@ -693,7 +706,7 @@ try {
     await page.click('#canon-inspector [data-act="close"]');
     check(results, 'PL07 turned off, the connection and the instructions are hidden and kept', !(await page.$(setting('polishPrompt:0'))) && (await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.canonEngine; return s.polishEnabled === false && s.polishPrompts[0].includes('POLISH_RULES'); })), '');
     // left as it was found, and stored now (not on the settings' own delay)
-    await page.evaluate(async () => { const s = SillyTavern.getContext().extensionSettings.canonEngine; s.polishProfileId = ''; s.polishOn = false; s.polishRounds = 1; s.polishPrompts = ['']; const m = await import('/script.js'); await m.saveSettings(); });
+    await page.evaluate(async () => { const s = SillyTavern.getContext().extensionSettings.canonEngine; s.polishProfileId = ''; s.polishUsePreset = false; s.polishOn = false; s.polishRounds = 1; s.polishPrompts = ['']; const m = await import('/script.js'); await m.saveSettings(); });
   }
 
   // ---------------------------------------------------------------------------------------------

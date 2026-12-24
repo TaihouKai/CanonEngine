@@ -280,14 +280,14 @@ export class StHost implements HostPort {
    *  over. It is all the rounds or none: one failing fails the whole, and the reply is published as it was accepted
    *  (a passage left between two rounds is what nobody asked for). Otherwise replies are published as they are. */
   async polish(text: string, signal: AbortSignal): Promise<string | null> {
-    const s = (this.settings?.() || {}) as { polishEnabled?: boolean; polishOn?: boolean; polishProfileId?: string; polishRounds?: unknown; polishPrompts?: unknown };
+    const s = (this.settings?.() || {}) as { polishEnabled?: boolean; polishOn?: boolean; polishProfileId?: string; polishUsePreset?: boolean; polishRounds?: unknown; polishPrompts?: unknown };
     const profile = String(s.polishProfileId || '');
     const rounds = polishPrompts(s).map((prompt, i) => ({ prompt, no: i + 1 })).filter((r) => r.prompt);
     if (!s.polishEnabled || !s.polishOn || !profile || !rounds.length || !text.trim()) return null;
     let out = text;
     for (const r of rounds) {
       try {
-        out = await (this.model as StModel).polish(out, r.prompt, profile, signal);
+        out = await (this.model as StModel).polish(out, r.prompt, profile, signal, !!s.polishUsePreset);
       } catch (e) {
         if (signal.aborted || rounds.length === 1) throw e;
         throw new Error(`round ${r.no}: ${(e as Error).message}`);
@@ -724,10 +724,12 @@ export class StModel implements ModelPort {
     try { const p = (ctx() as any).ConnectionManagerRequestService.getProfile(id); return `${what} "${p.name}" (${p.model || 'model not set'})`; } catch { return `a missing ${what}`; }
   }
 
-  /** 润色: a passage rewritten by a connection profile, following the player's instructions. The profile's own preset
-   *  decides the sampling (no analysis temperature: this is prose). The answer is the passage and nothing else; a
-   *  model's thinking, where it comes back inside the text, is taken off. */
-  polish(text: string, instructions: string, profileId: string, signal: AbortSignal): Promise<string> {
+  /** 润色: a passage rewritten by a connection profile, following the player's instructions. No analysis temperature:
+   *  this is prose. usePreset: the preset the profile names decides the sampling; without it the request carries no
+   *  sampling at all (the passage, the model and a length limit), and the server's own settings stand (live: a local
+   *  llama-server started with its own temperature and penalties had them overridden by the story preset's). The
+   *  answer is the passage and nothing else; a model's thinking, where it comes back inside the text, is taken off. */
+  polish(text: string, instructions: string, profileId: string, signal: AbortSignal, usePreset = false): Promise<string> {
     return this.beside(async () => {
       if (signal.aborted) throw new Error('aborted');
       const svc = (ctx() as any).ConnectionManagerRequestService;
@@ -741,7 +743,7 @@ export class StModel implements ModelPort {
       // room for the whole passage again, longer, and for a model that thinks first
       const budget = Math.min(16384, Math.max(4096, Math.ceil(text.length * 3)));
       try {
-        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal, extractData: true, includePreset: true });
+        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal, extractData: true, includePreset: usePreset });
         const out = String((res as { content?: string })?.content ?? '').replace(/^\s*<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/i, '').trim();
         if (!out) throw new Error('the model returned nothing');
         return out;

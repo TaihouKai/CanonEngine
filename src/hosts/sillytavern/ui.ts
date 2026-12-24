@@ -416,6 +416,7 @@ function polishFields(): string {
     return rounds === 1 ? field(t('polishPrompt'), 'polishPromptTip', box) : field(t('polishPromptN').replace('{n}', String(i + 1)), i ? 'polishPromptNextTip' : 'polishPromptTip', box);
   });
   return field(t('polishProfile'), 'polishProfileTip', `<select class="text_pole" data-set="polishProfileId">${opts.join('')}</select>`) +
+    check('polishUsePreset', !!s.polishUsePreset, t('polishUsePreset'), 'polishUsePresetTip') +
     `<div class="canon-frow"><span class="canon-lbl">${t('polishRounds')} ${tip('polishRoundsTip')}</span><input type="number" class="text_pole canon-small" data-set="polishRounds" min="1" max="${POLISH_ROUNDS_MAX}" step="1" value="${rounds}"></div>` +
     boxes.join('') +
     (lacking ? `<div class="canon-note warn">${esc(lacking)}</div>` : '');
