@@ -302,6 +302,9 @@ function renderSettings() {
     check('notifyDone', s.notifyDone !== false, t('notifyDone'), 'notifyDoneTip') +
     (s.notifyDone !== false ? check('notifySound', s.notifySound !== false, t('notifySound'), 'notifySoundTip') + notifyNote() : '')));
 
+  // ---- 润色: the wording of a reply, rewritten before it is shown
+  out.push(card(t('secPolish'), 'secPolishTip', check('polishEnabled', !!s.polishEnabled, t('polishEnabled'), 'polishEnabledTip') + (s.polishEnabled ? polishFields() : '')));
+
   // ---- the Persona as Canon reads it
   out.push(card(t('secPersona'), '', check('ignorePersonaSections', !!s.ignorePersonaSections, t('ignorePersonaSections'), 'ignorePersonaSectionsTip') + check('quietDayJobs', s.quietDayJobs !== false, t('quietDayJobs'), 'quietDayJobsTip') + check('dangers', (s as any).dangers !== false, t('hoDangers'), 'hoDangersTip')));
 
@@ -390,6 +393,22 @@ function mindField(): string {
     .concat(profiles.map((p) => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}${p.model ? ` · ${esc(p.model)}` : ''}</option>`))
     .concat(missing ? [`<option value="${esc(cur)}" selected>⚠ ${esc(cur)}</option>`] : []);
   return field(t('mindProfile'), 'mindProfileTip', `<select class="text_pole" data-set="mindProfileId">${opts.join('')}</select>`, t('mindProfileShort'));
+}
+
+/** 润色: which connection rewrites the reply, and the player's instructions for it. */
+function polishFields(): string {
+  const s = getSettings();
+  const cur = String(s.polishProfileId || ''), prompt = String(s.polishPrompt || '');
+  let profiles: { id: string; name: string; model?: string }[] = [];
+  try { profiles = (ctx() as any).ConnectionManagerRequestService?.getSupportedProfiles?.() || []; } catch { profiles = []; }
+  const missing = cur && !profiles.some((p) => p.id === cur);
+  const opts = [`<option value="" ${cur ? '' : 'selected'} disabled>${t('polishProfilePick')}</option>`]
+    .concat(profiles.map((p) => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}${p.model ? ` · ${esc(p.model)}` : ''}</option>`))
+    .concat(missing ? [`<option value="${esc(cur)}" selected>⚠ ${esc(cur)}</option>`] : []);
+  const lacking = !cur || missing ? t('polishNeedsProfile') : !prompt.trim() ? t('polishNeedsPrompt') : '';
+  return field(t('polishProfile'), 'polishProfileTip', `<select class="text_pole" data-set="polishProfileId">${opts.join('')}</select>`) +
+    field(t('polishPrompt'), 'polishPromptTip', `<textarea class="text_pole canon-cp-prompt" rows="5" data-set="polishPrompt" placeholder="${esc(t('polishPromptPlaceholder'))}">${esc(prompt)}</textarea>`) +
+    (lacking ? `<div class="canon-note warn">${esc(lacking)}</div>` : '');
 }
 
 /** Backup analysis connection: answers a task the main connection blocks, refuses or leaves empty. */

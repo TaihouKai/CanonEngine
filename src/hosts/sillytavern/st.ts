@@ -272,6 +272,15 @@ export class StHost implements HostPort {
     }
   }
 
+  /** 润色 (settings: polishEnabled, polishProfileId, polishPrompt): on, with a connection and instructions chosen,
+   *  the accepted reply is rewritten by that connection. Otherwise replies are published as they are. */
+  async polish(text: string, signal: AbortSignal): Promise<string | null> {
+    const s = (this.settings?.() || {}) as { polishEnabled?: boolean; polishProfileId?: string; polishPrompt?: string };
+    const profile = String(s.polishProfileId || ''), prompt = String(s.polishPrompt || '').trim();
+    if (!s.polishEnabled || !profile || !prompt || !text.trim()) return null;
+    return (this.model as StModel).polish(text, prompt, profile, signal);
+  }
+
   async publish(req: PublishRequest, _interp: Interpretation): Promise<void> {
     const c = ctx();
     const chat: any[] = c.chat;
@@ -648,6 +657,9 @@ export const looksRefused = (out: string) => !/[{[]/.test(out);
  *  (every request goes through the tavern's own), and the tavern needs some for itself (saving the chat). */
 export const BESIDE = 4;
 
+/** What every polishing request says before the player's own instructions: what the passage is and what to answer. */
+const POLISH_FRAME = 'You are given one passage of a story. Rewrite it following the instructions below. Answer with the rewritten passage only: no preface, no notes, no explanation. Keep its language and any markup or tags in it as they are, unless the instructions say otherwise.\n\nInstructions:';
+
 export class StModel implements ModelPort {
   constructor() { tapUsage(); }
   lastDraftInfo() { return gen.lastDraftInfo; }
@@ -683,6 +695,34 @@ export class StModel implements ModelPort {
 
   private profileLabel(id: string, what: string): string {
     try { const p = (ctx() as any).ConnectionManagerRequestService.getProfile(id); return `${what} "${p.name}" (${p.model || 'model not set'})`; } catch { return `a missing ${what}`; }
+  }
+
+  /** 润色: a passage rewritten by a connection profile, following the player's instructions. The profile's own preset
+   *  decides the sampling (no analysis temperature: this is prose). The answer is the passage and nothing else; a
+   *  model's thinking, where it comes back inside the text, is taken off. */
+  polish(text: string, instructions: string, profileId: string, signal: AbortSignal): Promise<string> {
+    return this.beside(async () => {
+      if (signal.aborted) throw new Error('aborted');
+      const svc = (ctx() as any).ConnectionManagerRequestService;
+      if (!svc) throw new Error('polishing needs the SillyTavern Connection Manager (Connection Profiles), which is not available');
+      let profile: any;
+      try { profile = svc.getProfile(profileId); } catch { throw new Error('the connection profile chosen for polishing no longer exists; pick another one in the CanonEngine settings'); }
+      const msgs: ChatMsg[] = [
+        { role: 'system', content: `${POLISH_FRAME}\n\n${instructions}` },
+        { role: 'user', content: text },
+      ];
+      // room for the whole passage again, longer, and for a model that thinks first
+      const budget = Math.min(16384, Math.max(4096, Math.ceil(text.length * 3)));
+      try {
+        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal, extractData: true, includePreset: true });
+        const out = String((res as { content?: string })?.content ?? '').replace(/^\s*<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/i, '').trim();
+        if (!out) throw new Error('the model returned nothing');
+        return out;
+      } catch (e) {
+        const err = e as Error & { cause?: Error };
+        throw new Error(`polish profile "${profile?.name || profileId}": ${err.cause?.message || err.message}`);
+      }
+    });
   }
 
   /** One internal-task completion, through the task profile when one is configured. */

@@ -59,6 +59,8 @@ export async function connect(page) {
     // the analysis connection must be chosen before enabling; the tests use the chat's own (mock) connection
     const es = SillyTavern.getContext().extensionSettings.canonEngine;
     if (es && !es.taskProfileId) es.taskProfileId = '__chat__';
+    // 润色 is off unless a test turns it on (a run that was cut short must not leave it on for the next)
+    if (es) es.polishEnabled = false;
     $('#main_api').val('openai').trigger('change');
     await new Promise((r) => setTimeout(r, 200));
     $('#chat_completion_source').val('custom').trigger('change');

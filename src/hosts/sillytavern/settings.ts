@@ -28,11 +28,18 @@ export interface StSettings extends EngineSettings {
   mindProfileId: string;
   /** Connection profile for the copilot ('' = the analysis connection). */
   copilotProfileId: string;
+  /** 润色: the accepted reply is rewritten before it is shown, by the connection profile chosen, following the
+   *  player's own instructions. Wording only: nothing is read from the rewritten text and it is not checked. Runs
+   *  only when all three are set. */
+  polishEnabled: boolean;
+  polishProfileId: string;
+  polishPrompt: string;
 }
 
 export const ST_DEFAULTS: StSettings = {
   ...DEFAULT_SETTINGS, inspectorOpen: false, ignorePersonaSections: false, notifyDone: true, notifySound: true, taskTemperature: 0.2,
   taskProfileId: '', taskExtraBody: '', taskBackupProfileId: '', taskBackupExtraBody: '', ignoreFirstMessage: false, mindProfileId: '', copilotProfileId: '',
+  polishEnabled: false, polishProfileId: '', polishPrompt: '',
 };
 
 /** Settings saved by earlier versions under other names. */

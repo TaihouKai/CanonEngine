@@ -146,6 +146,15 @@ export function candidateId(index: GameIndex, x: string): Id | null {
 
 const TASK_LABEL: Record<string, string> = { extract_user: 'reading the player message', discover: 'finding references', evaluate: 'checking consistency', plan: 'planning', adjudicate: 'offscreen events', impact: 'impact check', profile: 'reading the Persona', integrate: 'how the world reacts to the player', foreknow: 'what the people with you have planned', leap: 'planning the time leap', world_check: 'checking the lorebook against this game', mind: 'what the people here think and plan', relate: 'how the relations change', combat: 'judging the fight', combat_fill: 'what the fighters are', combat_who: 'who the fighters are', setting_touch: 'what of the setting the message means', setting_holder: 'whose an ability is', setting_meant: 'whether a name is meant', address_uses: 'what people call each other', address_said: 'who says a form of address', proposal_answer: 'reading an answer', persona_abilities: 'reading what your character can do', world_changes: 'reading this game world changes', world_confirm: 'a second look at a rewrite of this game world' };
 
+/** A reply's interpretation, bound to the reply as it is in the conversation: the text the host published may differ
+ *  from the one that was read (its own text rules; a rewording of the player's choosing). What was read stays. */
+function rebind(interp: Interpretation, messageId: string, contentHash: string): void {
+  for (const r of interp.records) for (const ref of r.sourceRefs) if (ref.messageId === interp.messageId && ref.variantId === interp.variantId) { ref.messageId = messageId; ref.contentHash = contentHash; }
+  interp.contentHash = contentHash;
+  interp.messageId = messageId;
+  interp.key = baseKey({ messageId, variantId: interp.variantId, contentHash });
+}
+
 /** Length and provider stats of the published reply, shown after the turn timings. */
 export interface ReplyStats { chars: number; finish?: string; outputTokens?: number; reasoningTokens?: number; maxTokens?: number }
 /** Characters as a reader counts them: everything except whitespace. */
@@ -185,7 +194,7 @@ export const DEFAULT_SETTINGS: EngineSettings = {
   settingNamedMax: 8,
 };
 
-export type OpPhase = 'idle' | 'reconciling' | 'planning' | 'generating' | 'validating' | 'committing' | 'awaiting' | 'error' | 'conflict' | 'disabled';
+export type OpPhase = 'idle' | 'reconciling' | 'planning' | 'generating' | 'validating' | 'polishing' | 'committing' | 'awaiting' | 'error' | 'conflict' | 'disabled';
 
 export interface StatusInfo {
   phase: OpPhase;
@@ -2758,7 +2767,25 @@ export class CanonEngine {
           for (const m of c.manualRecords || []) if (m.provisional === turn.id) delete m.provisional;
           this.setStatus('committing', 'Saving…');
         }
-        const done = await this.commit(c, { op, interp, fences, candidate, commitId, messageId, variantId, contentHash });
+        // The host's own wording of what was accepted (a rewrite of the player's choosing), last of all: everything
+        // above stands on the reply as written and reviewed, and is only bound to the text that is published. It
+        // failing is no reason to lose the reply: it is published as it was accepted.
+        let published = candidate;
+        if (this.host.polish) {
+          this.setStatus('polishing', 'Polishing the wording…', { canCancel: true });
+          try {
+            const out = await this.timeStep('polish', this.host.polish(continuing ? draft : candidate, abort.signal));
+            if (out && out.trim() && out !== (continuing ? draft : candidate)) published = continuing ? joinContinuation(continuedEntry!.text, out) : out;
+          } catch (e) {
+            if (abort.signal.aborted) throw new EngineError('cancelled', 'cancelled');
+            this.notice('warn', this.tr(`润色没有成功，回复按原样发出：${(e as Error).message}`, `Polishing failed; the reply is published as it was: ${(e as Error).message}`));
+          }
+          if (abort.signal.aborted) throw new EngineError('cancelled', 'cancelled');
+          this.checkFences(fences, excludeLast);
+          if (published !== candidate) rebind(interp, messageId, this.host.hashAssistant(published));
+          this.setStatus('committing', 'Saving…');
+        }
+        const done = await this.commit(c, { op, interp, fences, candidate: published, commitId, messageId, variantId, contentHash: interp.contentHash });
         // from here the reply is in the conversation and the world state includes it
         committed = true;
         if (!done.saved) {
@@ -2888,12 +2915,7 @@ export class CanonEngine {
   private applyLanded(c: CampaignData, interp: Interpretation, commitId: string): boolean {
     const landed = this.host.readTranscript().find((e) => e.role === 'gm' && e.variantId === interp.variantId);
     if (!landed) return false;
-    if (landed.contentHash !== interp.contentHash || landed.messageId !== interp.messageId) {
-      for (const r of interp.records) for (const ref of r.sourceRefs) if (ref.messageId === interp.messageId && ref.variantId === interp.variantId) { ref.messageId = landed.messageId; ref.contentHash = landed.contentHash; }
-      interp.contentHash = landed.contentHash;
-      interp.messageId = landed.messageId;
-      interp.key = baseKey(landed);
-    }
+    if (landed.contentHash !== interp.contentHash || landed.messageId !== interp.messageId) rebind(interp, landed.messageId, landed.contentHash);
     const list = interpretationsFor(c.interpretations, interp.key);
     if (!list.some((x) => x.commitId === commitId)) list.push(interp);
     c.interpretations[interp.key] = list;

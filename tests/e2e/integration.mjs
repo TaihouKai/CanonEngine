@@ -602,6 +602,52 @@ try {
     await waitIdle(page);
     await mock('/control', { mainDelayMs: 0 });
     check(results, 'P06 while the next turn runs, the status shows its progress, not the error of the previous turn', !!during && !/no longer exists|Provider failure/.test(during), during.replace(/\s+/g, ' ').slice(0, 200));
+
+    // ---- 润色: the accepted reply is rewritten by a connection and instructions of the player's choosing
+    await page.evaluate((url) => {
+      const c = SillyTavern.getContext(), cm = c.extensionSettings.connectionManager;
+      cm.profiles = (cm.profiles || []).filter((p) => p.id !== 'canon-e2e-polish');
+      cm.profiles.push({ id: 'canon-e2e-polish', name: 'Canon E2E polish', mode: 'cc', api: 'custom', 'api-url': url + '/v1', model: 'mock-polish' });
+    }, 'http://127.0.0.1:5555');
+    const setting = (sel) => `#canon-engine-settings [data-set="${sel}"]`;
+    const change = (sel, value) => page.evaluate(([q, v]) => { const el = document.querySelector(q); if (el.type === 'checkbox') el.click(); else { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); } }, [setting(sel), value]);
+    const offFields = [await page.$(setting('polishEnabled')), await page.$(setting('polishProfileId')), await page.$(setting('polishPrompt'))].map((x) => !!x);
+    await change('polishEnabled');
+    const onFields = [await page.$(setting('polishProfileId')), await page.$(setting('polishPrompt'))].map((x) => !!x);
+    const noteBefore = await page.$eval('#canon-engine-settings', (e) => /不会润色|nothing is polished/.test(e.innerText));
+    // on, with nothing chosen yet: replies go out as they are, and nothing is asked of any model for it
+    await mock('/control', { mainQueue: ['海面很平。PL_PLAIN'], clearLogs: true });
+    await send(page, '我看海。');
+    const mlPlain = await mainLogs();
+    await change('polishProfileId', 'canon-e2e-polish');
+    await change('polishPrompt', '写得更细腻。POLISH_RULES');
+    const noteAfter = await page.$eval('#canon-engine-settings', (e) => /不会润色|nothing is polished/.test(e.innerText));
+    const stored = await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.canonEngine; return [s.polishEnabled, s.polishProfileId, s.polishPrompt]; });
+    check(results, 'PL01 settings: a switch; turned on it shows the connection and the instructions, says nothing is polished until both are set, and keeps what is entered', offFields.join() === 'true,false,false' && onFields.join() === 'true,true' && noteBefore && !noteAfter && stored.join('|') === 'true|canon-e2e-polish|写得更细腻。POLISH_RULES', `${offFields} ${onFields} ${noteBefore} ${noteAfter} ${stored.join('|')}`);
+    check(results, 'PL02 on with no connection chosen: the reply is published as it is, with one story request', mlPlain.length === 1 && (await page.evaluate(() => SillyTavern.getContext().chat.at(-1).mes)).includes('PL_PLAIN'), String(mlPlain.length));
+    await mock('/control', { mainQueue: ['浪打在礁石上。PL_DRAFT', '浪一层层碎在礁石上，带着咸味的水雾扑到脸上。PL_POLISHED'], clearLogs: true });
+    await send(page, '我走近礁石。');
+    const tlP = await taskLogs(), mlP = await mainLogs(), shown = (await lastAi()).mes, stPl = await engineState(page);
+    const polishReq = mlP.find((m) => m.model === 'mock-polish');
+    check(results, 'PL03 the reply shown is the polished one; the request went to the polishing connection with the instructions and the reply as written', shown.includes('PL_POLISHED') && !shown.includes('PL_DRAFT') && mlP.length === 2 && mlP[0].model === 'mock-main' && !!polishReq && polishReq.messages.length === 2 && polishReq.messages[0].content.includes('POLISH_RULES') && polishReq.messages[1].content.includes('PL_DRAFT'), `${shown.slice(0, 60)} | ${mlP.map((m) => m.model).join(',')}`);
+    check(results, 'PL04 the review read the reply as written, never the polished text, and the turn ended in order', tlP.some((t) => t.task === 'evaluate' && JSON.stringify(t.input).includes('PL_DRAFT')) && !tlP.some((t) => JSON.stringify(t.input).includes('PL_POLISHED')) && stPl.recovery.status === 'ok', JSON.stringify(stPl.recovery));
+    // the game is read again from the chat (a reload does the same): the polished reply is the one the record is bound to
+    const reread = await page.evaluate(async () => { const E = window.CanonEngine.engine; await E.reconcile('e2e-polish'); return { issue: !!E.current?.replay.issue, phase: E.status.phase }; });
+    await mock('/control', { mainQueue: ['你在礁石边坐下。PL_NEXT_DRAFT', '你在潮湿的礁石边坐下。PL_NEXT_POLISHED'], clearLogs: true });
+    await send(page, '我坐下。');
+    const tlN = await taskLogs();
+    check(results, 'PL05 read again from the chat nothing needs redoing, and the next turn goes on from the polished reply without reading it anew', !reread.issue && reread.phase === 'idle' && (await lastAi()).mes.includes('PL_NEXT_POLISHED') && !tlN.some((t) => t.task === 'evaluate' && JSON.stringify(t.input.candidate || '').includes('PL_POLISHED')), JSON.stringify(reread));
+    // the polishing connection is gone: the reply is published as it was accepted, and the turn is no failure
+    await page.evaluate(() => { const c = SillyTavern.getContext(); c.extensionSettings.connectionManager.profiles = c.extensionSettings.connectionManager.profiles.filter((p) => p.id !== 'canon-e2e-polish'); });
+    await mock('/control', { mainQueue: ['风停了。PL_KEPT', 'NEVER_SHOWN_PL'], clearLogs: true });
+    await send(page, '我等风停。');
+    const stGone = await engineState(page);
+    check(results, 'PL06 polishing fails: the reply is published as it was accepted and the turn ends in order', (await lastAi()).mes.includes('PL_KEPT') && stGone.recovery.status === 'ok' && (await mainLogs()).length === 1, JSON.stringify(stGone.recovery));
+    await change('polishEnabled');
+    await mock('/control', { mainQueue: [], clearLogs: true });
+    check(results, 'PL07 turned off, the connection and the instructions are hidden and kept', !(await page.$(setting('polishPrompt'))) && (await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.canonEngine; return s.polishEnabled === false && s.polishPrompt.includes('POLISH_RULES'); })), '');
+    // left as it was found, and stored now (not on the settings' own delay)
+    await page.evaluate(async () => { const s = SillyTavern.getContext().extensionSettings.canonEngine; s.polishProfileId = ''; s.polishPrompt = ''; const m = await import('/script.js'); await m.saveSettings(); });
   }
 
   // ---------------------------------------------------------------------------------------------

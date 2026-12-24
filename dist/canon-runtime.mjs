@@ -50667,7 +50667,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.89.2";
+var ENGINE_RELEASE = "1.90.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -56098,6 +56098,15 @@ function candidateId(index, x) {
   return index.whoOne(x.replace(/[-_.]+/g, " ").trim());
 }
 var TASK_LABEL = { extract_user: "reading the player message", discover: "finding references", evaluate: "checking consistency", plan: "planning", adjudicate: "offscreen events", impact: "impact check", profile: "reading the Persona", integrate: "how the world reacts to the player", foreknow: "what the people with you have planned", leap: "planning the time leap", world_check: "checking the lorebook against this game", mind: "what the people here think and plan", relate: "how the relations change", combat: "judging the fight", combat_fill: "what the fighters are", combat_who: "who the fighters are", setting_touch: "what of the setting the message means", setting_holder: "whose an ability is", setting_meant: "whether a name is meant", address_uses: "what people call each other", address_said: "who says a form of address", proposal_answer: "reading an answer", persona_abilities: "reading what your character can do", world_changes: "reading this game world changes", world_confirm: "a second look at a rewrite of this game world" };
+function rebind(interp, messageId, contentHash) {
+  for (const r of interp.records) for (const ref of r.sourceRefs) if (ref.messageId === interp.messageId && ref.variantId === interp.variantId) {
+    ref.messageId = messageId;
+    ref.contentHash = contentHash;
+  }
+  interp.contentHash = contentHash;
+  interp.messageId = messageId;
+  interp.key = baseKey({ messageId, variantId: interp.variantId, contentHash });
+}
 var formatUsd = (v) => `$${v < 0.1 ? v.toFixed(4) : v < 10 ? v.toFixed(3) : v.toFixed(2)}`;
 var replyChars = (text) => String(text || "").replace(/\s+/g, "").length;
 var DEFAULT_SETTINGS = {
@@ -58812,7 +58821,22 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
           for (const m of c.manualRecords || []) if (m.provisional === turn.id) delete m.provisional;
           this.setStatus("committing", "Saving\u2026");
         }
-        const done = await this.commit(c, { op, interp, fences, candidate, commitId, messageId, variantId, contentHash });
+        let published = candidate;
+        if (this.host.polish) {
+          this.setStatus("polishing", "Polishing the wording\u2026", { canCancel: true });
+          try {
+            const out = await this.timeStep("polish", this.host.polish(continuing ? draft : candidate, abort.signal));
+            if (out && out.trim() && out !== (continuing ? draft : candidate)) published = continuing ? joinContinuation(continuedEntry.text, out) : out;
+          } catch (e) {
+            if (abort.signal.aborted) throw new EngineError("cancelled", "cancelled");
+            this.notice("warn", this.tr(`\u6DA6\u8272\u6CA1\u6709\u6210\u529F\uFF0C\u56DE\u590D\u6309\u539F\u6837\u53D1\u51FA\uFF1A${e.message}`, `Polishing failed; the reply is published as it was: ${e.message}`));
+          }
+          if (abort.signal.aborted) throw new EngineError("cancelled", "cancelled");
+          this.checkFences(fences, excludeLast);
+          if (published !== candidate) rebind(interp, messageId, this.host.hashAssistant(published));
+          this.setStatus("committing", "Saving\u2026");
+        }
+        const done = await this.commit(c, { op, interp, fences, candidate: published, commitId, messageId, variantId, contentHash: interp.contentHash });
         committed2 = true;
         if (!done.saved) {
           const msg = `The reply is in the chat, but saving it failed (${c.recoveryState.reason || "unknown error"}). Use Retry to save again.`;
@@ -58962,15 +58986,7 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
   applyLanded(c, interp, commitId) {
     const landed = this.host.readTranscript().find((e) => e.role === "gm" && e.variantId === interp.variantId);
     if (!landed) return false;
-    if (landed.contentHash !== interp.contentHash || landed.messageId !== interp.messageId) {
-      for (const r of interp.records) for (const ref of r.sourceRefs) if (ref.messageId === interp.messageId && ref.variantId === interp.variantId) {
-        ref.messageId = landed.messageId;
-        ref.contentHash = landed.contentHash;
-      }
-      interp.contentHash = landed.contentHash;
-      interp.messageId = landed.messageId;
-      interp.key = baseKey(landed);
-    }
+    if (landed.contentHash !== interp.contentHash || landed.messageId !== interp.messageId) rebind(interp, landed.messageId, landed.contentHash);
     const list = interpretationsFor(c.interpretations, interp.key);
     if (!list.some((x) => x.commitId === commitId)) list.push(interp);
     c.interpretations[interp.key] = list;

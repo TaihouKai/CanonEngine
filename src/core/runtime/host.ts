@@ -89,6 +89,12 @@ export interface HostPort {
   /** Publish an accepted reply through the host's own reply lifecycle (a new reply, an alternative to the last one
    *  — SillyTavern: a swipe — or a continuation); returns after the host's own events ran. */
   publish(req: PublishRequest, interp: Interpretation): Promise<void>;
+  /** The wording of an accepted reply, changed by the host before it is published (SillyTavern: 润色, a rewrite by a
+   *  model and instructions of the player's choosing). text: what was written for this reply (of a continuation, the
+   *  part added). Returns the text to publish in its place; null or nothing: as it is. The engine keeps what it read
+   *  from the reply as written and reviewed — nothing is read again from the new wording, and it is not checked.
+   *  A host without it publishes replies as they were accepted. */
+  polish?(text: string, signal: AbortSignal): Promise<string | null>;
   /** Restore the host's prior reply captured before a failed/cancelled regenerate/alternative. */
   restorePrior(op: OpType, prior: unknown): Promise<void>;
   /** Take the last reply out of the conversation so that it can be written anew (Retry after a failed regeneration);

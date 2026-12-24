@@ -48625,7 +48625,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.89.2";
+var ENGINE_RELEASE = "1.90.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -53981,6 +53981,15 @@ function candidateId(index, x) {
   return index.whoOne(x.replace(/[-_.]+/g, " ").trim());
 }
 var TASK_LABEL = { extract_user: "reading the player message", discover: "finding references", evaluate: "checking consistency", plan: "planning", adjudicate: "offscreen events", impact: "impact check", profile: "reading the Persona", integrate: "how the world reacts to the player", foreknow: "what the people with you have planned", leap: "planning the time leap", world_check: "checking the lorebook against this game", mind: "what the people here think and plan", relate: "how the relations change", combat: "judging the fight", combat_fill: "what the fighters are", combat_who: "who the fighters are", setting_touch: "what of the setting the message means", setting_holder: "whose an ability is", setting_meant: "whether a name is meant", address_uses: "what people call each other", address_said: "who says a form of address", proposal_answer: "reading an answer", persona_abilities: "reading what your character can do", world_changes: "reading this game world changes", world_confirm: "a second look at a rewrite of this game world" };
+function rebind(interp, messageId, contentHash) {
+  for (const r of interp.records) for (const ref of r.sourceRefs) if (ref.messageId === interp.messageId && ref.variantId === interp.variantId) {
+    ref.messageId = messageId;
+    ref.contentHash = contentHash;
+  }
+  interp.contentHash = contentHash;
+  interp.messageId = messageId;
+  interp.key = baseKey({ messageId, variantId: interp.variantId, contentHash });
+}
 var formatUsd = (v) => `$${v < 0.1 ? v.toFixed(4) : v < 10 ? v.toFixed(3) : v.toFixed(2)}`;
 var replyChars = (text) => String(text || "").replace(/\s+/g, "").length;
 var DEFAULT_SETTINGS = {
@@ -56695,7 +56704,22 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
           for (const m of c.manualRecords || []) if (m.provisional === turn.id) delete m.provisional;
           this.setStatus("committing", "Saving\u2026");
         }
-        const done = await this.commit(c, { op, interp, fences, candidate, commitId, messageId, variantId, contentHash });
+        let published = candidate;
+        if (this.host.polish) {
+          this.setStatus("polishing", "Polishing the wording\u2026", { canCancel: true });
+          try {
+            const out = await this.timeStep("polish", this.host.polish(continuing ? draft : candidate, abort.signal));
+            if (out && out.trim() && out !== (continuing ? draft : candidate)) published = continuing ? joinContinuation(continuedEntry.text, out) : out;
+          } catch (e) {
+            if (abort.signal.aborted) throw new EngineError("cancelled", "cancelled");
+            this.notice("warn", this.tr(`\u6DA6\u8272\u6CA1\u6709\u6210\u529F\uFF0C\u56DE\u590D\u6309\u539F\u6837\u53D1\u51FA\uFF1A${e.message}`, `Polishing failed; the reply is published as it was: ${e.message}`));
+          }
+          if (abort.signal.aborted) throw new EngineError("cancelled", "cancelled");
+          this.checkFences(fences, excludeLast);
+          if (published !== candidate) rebind(interp, messageId, this.host.hashAssistant(published));
+          this.setStatus("committing", "Saving\u2026");
+        }
+        const done = await this.commit(c, { op, interp, fences, candidate: published, commitId, messageId, variantId, contentHash: interp.contentHash });
         committed2 = true;
         if (!done.saved) {
           const msg = `The reply is in the chat, but saving it failed (${c.recoveryState.reason || "unknown error"}). Use Retry to save again.`;
@@ -56845,15 +56869,7 @@ ${continuedEntry.text}` : ""), excludeLastAssistant: excludeLast, signal: abort.
   applyLanded(c, interp, commitId) {
     const landed = this.host.readTranscript().find((e) => e.role === "gm" && e.variantId === interp.variantId);
     if (!landed) return false;
-    if (landed.contentHash !== interp.contentHash || landed.messageId !== interp.messageId) {
-      for (const r of interp.records) for (const ref of r.sourceRefs) if (ref.messageId === interp.messageId && ref.variantId === interp.variantId) {
-        ref.messageId = landed.messageId;
-        ref.contentHash = landed.contentHash;
-      }
-      interp.contentHash = landed.contentHash;
-      interp.messageId = landed.messageId;
-      interp.key = baseKey(landed);
-    }
+    if (landed.contentHash !== interp.contentHash || landed.messageId !== interp.messageId) rebind(interp, landed.messageId, landed.contentHash);
     const list = interpretationsFor(c.interpretations, interp.key);
     if (!list.some((x) => x.commitId === commitId)) list.push(interp);
     c.interpretations[interp.key] = list;
@@ -59054,6 +59070,7 @@ var D = {
   phase_planning: { zh: "\u89C4\u5212\u4E2D", en: "Planning" },
   phase_generating: { zh: "\u751F\u6210\u4E2D", en: "Generating" },
   phase_validating: { zh: "\u68C0\u67E5\u4E2D", en: "Validating" },
+  phase_polishing: { zh: "\u6DA6\u8272\u4E2D", en: "Polishing" },
   phase_committing: { zh: "\u4FDD\u5B58\u4E2D", en: "Saving" },
   phase_awaiting: { zh: "\u7B49\u5F85\u4F60\u6279\u51C6\u66F4\u6B63", en: "Waiting for your approval" },
   phase_error: { zh: "\u51FA\u9519", en: "Error" },
@@ -59688,6 +59705,18 @@ Affects later reads only: in a started chat, use "Update this game's identity" o
   niKinds: { zh: "\u8BBE\u5B9A\u5F52\u5C5E\uFF08\u4F60\u5728\u8FD9\u4E2A\u4E16\u754C\u8BBE\u5B9A\u91CC\u662F\u4EC0\u4E48\uFF09", en: "In the setting (what you are in this world)" },
   niSecret: { zh: "\u79D8\u5BC6", en: "secret" },
   niDefenses: { zh: "\u9632\u62A4\uFF08Persona \u5199\u7684\u3001\u80FD\u6321\u4F4F\u522B\u4EBA\u80FD\u529B\u7684\u4E1C\u897F\uFF09", en: "Shields (what the Persona says protects you from others' powers)" },
+  secPolish: { zh: "\u6DA6\u8272", en: "Polish" },
+  secPolishTip: { zh: "\u56DE\u590D\u901A\u8FC7\u68C0\u67E5\u4E4B\u540E\u3001\u663E\u793A\u51FA\u6765\u4E4B\u524D\uFF0C\u518D\u4EA4\u7ED9\u4F60\u9009\u7684\u6A21\u578B\u6309\u4F60\u7684\u63D0\u793A\u8BCD\u6539\u5199\u4E00\u904D\u3002\u53EA\u6539\u6587\u5B57\uFF1ACanonEngine \u8BB0\u4E0B\u7684\u4E16\u754C\u72B6\u6001\u6765\u81EA\u6539\u5199\u4E4B\u524D\u7684\u90A3\u4E00\u7A3F\uFF0C\u6539\u5199\u540E\u7684\u6587\u5B57\u4E0D\u518D\u68C0\u67E5\uFF0C\u4E5F\u4E0D\u518D\u8BFB\u53D6\u3002", en: "After a reply has passed its checks and before it is shown, a model of your choice rewrites it following your instructions. Wording only: what CanonEngine records of the world comes from the reply as it was before the rewrite; the rewritten text is neither checked nor read again." },
+  polishEnabled: { zh: "\u542F\u7528\u6DA6\u8272", en: "Polish replies" },
+  polishEnabledTip: { zh: "\u52FE\u9009\u540E\uFF0C\u6BCF\u6761\u56DE\u590D\u591A\u4E00\u6B65\uFF1A\u7528\u4E0B\u9762\u9009\u7684\u8FDE\u63A5\u3001\u6309\u4E0B\u9762\u7684\u63D0\u793A\u8BCD\u6539\u5199\u540E\u518D\u663E\u793A\u3002\u4F1A\u591A\u4E00\u6B21\u6A21\u578B\u8BF7\u6C42\uFF0C\u56DE\u590D\u665A\u4E00\u70B9\u51FA\u6765\u3002\u6DA6\u8272\u5931\u8D25\u65F6\u56DE\u590D\u6309\u539F\u6837\u53D1\u51FA\uFF0C\u5E76\u6709\u4E00\u6761\u63D0\u793A\u3002", en: "When on, each reply takes one more step: it is rewritten by the connection chosen below, following the instructions below, and then shown. One more model request, and the reply appears a little later. If polishing fails the reply is published as it was, with a notice." },
+  polishProfile: { zh: "\u6DA6\u8272\u7528\u7684\u8FDE\u63A5", en: "Connection for polishing" },
+  polishProfileTip: { zh: "\u6DA6\u8272\u8BF7\u6C42\u53D1\u7ED9\u54EA\u4E2A\u8FDE\u63A5\u914D\u7F6E\uFF08\u9152\u9986\u7684\u300C\u8FDE\u63A5\u914D\u7F6E\u300D\uFF09\u3002\u5B83\u7528\u90A3\u4E2A\u914D\u7F6E\u81EA\u5DF1\u7684\u9884\u8BBE\u53C2\u6570\uFF08\u6E29\u5EA6\u7B49\uFF09\u3002", en: "Which connection profile (SillyTavern Connection Profiles) the polishing request goes to. It uses that profile's own preset parameters (temperature and so on)." },
+  polishProfilePick: { zh: "\u8BF7\u9009\u62E9\u4E00\u4E2A\u8FDE\u63A5\u914D\u7F6E", en: "Choose a connection profile" },
+  polishPrompt: { zh: "\u6DA6\u8272\u63D0\u793A\u8BCD", en: "Instructions for polishing" },
+  polishPromptTip: { zh: "\u544A\u8BC9\u6A21\u578B\u600E\u6837\u6539\u5199\u3002\u6A21\u578B\u6536\u5230\u7684\u662F\uFF1A\u4E00\u53E5\u56FA\u5B9A\u7684\u8BF4\u660E\uFF08\u300C\u6309\u4E0B\u9762\u7684\u8981\u6C42\u6539\u5199\u8FD9\u6BB5\u6587\u5B57\uFF0C\u53EA\u8F93\u51FA\u6539\u5199\u540E\u7684\u6587\u5B57\u300D\uFF09\u3001\u4F60\u5199\u7684\u8FD9\u6BB5\u63D0\u793A\u8BCD\uFF0C\u4EE5\u53CA\u8FD9\u6761\u56DE\u590D\u7684\u6B63\u6587\u3002\u7EE7\u7EED\u751F\u6210\u65F6\u53EA\u6539\u5199\u65B0\u589E\u7684\u90A3\u4E00\u6BB5\u3002", en: 'Tell the model how to rewrite. It receives one fixed line ("rewrite this passage following the instructions below; answer with the rewritten passage only"), these instructions, and the text of the reply. When a reply is continued only the added part is rewritten.' },
+  polishPromptPlaceholder: { zh: "\u4F8B\u5982\uFF1A\u4FDD\u6301\u60C5\u8282\u3001\u5BF9\u8BDD\u5185\u5BB9\u548C\u4EBA\u7269\u4E0D\u53D8\uFF0C\u628A\u6587\u5B57\u6539\u5F97\u66F4\u7EC6\u817B\uFF0C\u591A\u5199\u611F\u5B98\u7EC6\u8282\u3002", en: "For example: keep the plot, what is said and who is there; make the prose richer, with more sensory detail." },
+  polishNeedsProfile: { zh: "\u8FD8\u6CA1\u6709\u9009\u8FDE\u63A5\u914D\u7F6E\uFF1A\u73B0\u5728\u4E0D\u4F1A\u6DA6\u8272\u3002", en: "No connection profile chosen yet: nothing is polished." },
+  polishNeedsPrompt: { zh: "\u63D0\u793A\u8BCD\u662F\u7A7A\u7684\uFF1A\u73B0\u5728\u4E0D\u4F1A\u6DA6\u8272\u3002", en: "The instructions are empty: nothing is polished." },
   mindPlans: { zh: "\u89D2\u8272\u76D8\u7B97", en: "Character plans" },
   mindPlansTip: { zh: "\u52FE\u9009\u65F6\uFF08\u9ED8\u8BA4\uFF09\uFF0C\u6BCF\u56DE\u5408\u5199\u6B63\u6587\u4E4B\u524D\uFF0C\u5148\u66FF\u5728\u573A\u7684\u3001\u9047\u4E8B\u4F1A\u5148\u60F3\u518D\u505A\u7684\u4EBA\uFF08history pack \u91CC\u300C\u601D\u8003\u65B9\u5F0F\u300D\u662F\u300C\u770B\u60C5\u51B5\u300D\u6216\u300C\u603B\u5728\u60F3\u300D\u7684\u4EBA\uFF0C\u6700\u591A 3 \u4E2A\uFF09\u5355\u72EC\u60F3\u4E00\u904D\uFF1A\u4ED6\u4EEC\u4ECE\u773C\u4E0B\u770B\u51FA\u4E86\u4EC0\u4E48\u3001\u8FD9\u4E00\u573A\u8981\u4EC0\u4E48\u3001\u6253\u7B97\u600E\u4E48\u505A\u3001\u4EC0\u4E48\u8BF4\u51FA\u6765\u3001\u4EC0\u4E48\u53EA\u9732\u51FA\u4E00\u70B9\u3001\u4EC0\u4E48\u85CF\u7740\u3002GM \u7167\u8FD9\u4E2A\u5199\u4ED6\u4EEC\u7684\u8A00\u884C\u3002\u8FD9\u6837\u806A\u660E\u4EBA\u4E0D\u53EA\u662F\u8BED\u6C14\u50CF\u806A\u660E\u4EBA\u3002\u6BCF\u56DE\u5408\u591A\u4E00\u6B21\u8C03\u7528\uFF08\u6709\u8FD9\u6837\u7684\u4EBA\u5728\u573A\u65F6\uFF09\u3002", en: 'When ticked (default), before each reply the people in the scene who think before they act (those whose way of thinking in the history pack is "situational" or "habitual", at most 3) get a call of their own: what they make of the moment, what they want, their move, what they say, show or keep to themselves. The GM writes them by it, so a clever person is not clever in tone only. One more call per turn when such a person is there.' },
   mindProfile: { zh: "\u76D8\u7B97\u7528\u7684\u6A21\u578B", en: "Model for character plans" },
@@ -62082,7 +62111,10 @@ var ST_DEFAULTS = {
   taskBackupExtraBody: "",
   ignoreFirstMessage: false,
   mindProfileId: "",
-  copilotProfileId: ""
+  copilotProfileId: "",
+  polishEnabled: false,
+  polishProfileId: "",
+  polishPrompt: ""
 };
 function migrateSettings(s) {
   if ("followHoraeTime" in s) {
@@ -62427,6 +62459,14 @@ var StHost = class {
     } catch (e) {
       return { ok: false, detail: `read-back failed: ${e.message}` };
     }
+  }
+  /** 润色 (settings: polishEnabled, polishProfileId, polishPrompt): on, with a connection and instructions chosen,
+   *  the accepted reply is rewritten by that connection. Otherwise replies are published as they are. */
+  async polish(text, signal) {
+    const s = this.settings?.() || {};
+    const profile2 = String(s.polishProfileId || ""), prompt = String(s.polishPrompt || "").trim();
+    if (!s.polishEnabled || !profile2 || !prompt || !text.trim()) return null;
+    return this.model.polish(text, prompt, profile2, signal);
   }
   async publish(req, _interp) {
     const c = ctx();
@@ -62830,6 +62870,7 @@ function tapUsage() {
 }
 var looksRefused = (out) => !/[{[]/.test(out);
 var BESIDE2 = 4;
+var POLISH_FRAME = "You are given one passage of a story. Rewrite it following the instructions below. Answer with the rewritten passage only: no preface, no notes, no explanation. Keep its language and any markup or tags in it as they are, unless the instructions say otherwise.\n\nInstructions:";
 var StModel = class {
   constructor() {
     tapUsage();
@@ -62877,6 +62918,38 @@ var StModel = class {
     } catch {
       return `a missing ${what}`;
     }
+  }
+  /** 润色: a passage rewritten by a connection profile, following the player's instructions. The profile's own preset
+   *  decides the sampling (no analysis temperature: this is prose). The answer is the passage and nothing else; a
+   *  model's thinking, where it comes back inside the text, is taken off. */
+  polish(text, instructions, profileId, signal) {
+    return this.beside(async () => {
+      if (signal.aborted) throw new Error("aborted");
+      const svc = ctx().ConnectionManagerRequestService;
+      if (!svc) throw new Error("polishing needs the SillyTavern Connection Manager (Connection Profiles), which is not available");
+      let profile2;
+      try {
+        profile2 = svc.getProfile(profileId);
+      } catch {
+        throw new Error("the connection profile chosen for polishing no longer exists; pick another one in the CanonEngine settings");
+      }
+      const msgs = [
+        { role: "system", content: `${POLISH_FRAME}
+
+${instructions}` },
+        { role: "user", content: text }
+      ];
+      const budget = Math.min(16384, Math.max(4096, Math.ceil(text.length * 3)));
+      try {
+        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal, extractData: true, includePreset: true });
+        const out = String(res?.content ?? "").replace(/^\s*<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/i, "").trim();
+        if (!out) throw new Error("the model returned nothing");
+        return out;
+      } catch (e) {
+        const err = e;
+        throw new Error(`polish profile "${profile2?.name || profileId}": ${err.cause?.message || err.message}`);
+      }
+    });
   }
   /** One internal-task completion, through the task profile when one is configured. */
   async complete(msgs, budget, signal, profileId = this.taskProfileId(), extraBody = this.taskExtraBody()) {
@@ -63794,6 +63867,7 @@ function renderSettings() {
   out.push(card(t("secChat"), "secChatTip", chat.join("")));
   out.push(card(t("cpTitle"), "cpCardTip", copilotFields()));
   out.push(card(t("secModel"), "", profileField(s.taskProfileId || "") + check2("mindPlans", s.mindPlans !== false, t("mindPlans"), "mindPlansTip") + (s.mindPlans !== false ? mindField() : "") + field(t("replyLength"), "replyLengthTip", `<input type="text" class="text_pole" data-set="replyLength" value="${esc7(String(s.replyLength || ""))}" placeholder="${esc7(t("replyLengthPlaceholder"))}">`, t("replyLengthShort")) + field(t("oocKeyword"), "oocKeywordTip", `<input type="text" class="text_pole" data-set="oocKeyword" value="${esc7(String(s.oocKeyword ?? "OOC"))}" placeholder="OOC">`, t("oocKeywordShort")) + check2("notifyDone", s.notifyDone !== false, t("notifyDone"), "notifyDoneTip") + (s.notifyDone !== false ? check2("notifySound", s.notifySound !== false, t("notifySound"), "notifySoundTip") + notifyNote() : "")));
+  out.push(card(t("secPolish"), "secPolishTip", check2("polishEnabled", !!s.polishEnabled, t("polishEnabled"), "polishEnabledTip") + (s.polishEnabled ? polishFields() : "")));
   out.push(card(t("secPersona"), "", check2("ignorePersonaSections", !!s.ignorePersonaSections, t("ignorePersonaSections"), "ignorePersonaSectionsTip") + check2("quietDayJobs", s.quietDayJobs !== false, t("quietDayJobs"), "quietDayJobsTip") + check2("dangers", s.dangers !== false, t("hoDangers"), "hoDangersTip")));
   const pv = playerVoice(s.playerVoice);
   out.push(`<details class="canon-card canon-voice"${s.voiceOpen ? " open" : ""}><summary class="canon-card-title">${t("secVoice")} ${tip("secVoiceTip")} <span class="canon-sub">${esc7(VOICE_KINDS.filter((k) => pv[k]).map((k) => t("voice_" + k)).join("\u3001") || t("voiceNone"))}</span></summary>` + VOICE_KINDS.map((k) => check2("voice:" + k, pv[k], t("voice_" + k), "voice_" + k + "Tip")).join("") + `<div class="canon-hint">${t("voiceHint")}</div>` + check2("secretsReadable", s.secretsReadable !== false, t("secretsReadable"), "secretsReadableTip") + `</details>`);
@@ -63875,6 +63949,20 @@ function mindField() {
   const missing = cur && !profiles.some((p) => p.id === cur);
   const opts = [`<option value="" ${cur ? "" : "selected"}>${t("mindProfileSame")}</option>`].concat(profiles.map((p) => `<option value="${esc7(p.id)}" ${p.id === cur ? "selected" : ""}>${esc7(p.name)}${p.model ? ` \xB7 ${esc7(p.model)}` : ""}</option>`)).concat(missing ? [`<option value="${esc7(cur)}" selected>\u26A0 ${esc7(cur)}</option>`] : []);
   return field(t("mindProfile"), "mindProfileTip", `<select class="text_pole" data-set="mindProfileId">${opts.join("")}</select>`, t("mindProfileShort"));
+}
+function polishFields() {
+  const s = getSettings();
+  const cur = String(s.polishProfileId || ""), prompt = String(s.polishPrompt || "");
+  let profiles = [];
+  try {
+    profiles = ctx().ConnectionManagerRequestService?.getSupportedProfiles?.() || [];
+  } catch {
+    profiles = [];
+  }
+  const missing = cur && !profiles.some((p) => p.id === cur);
+  const opts = [`<option value="" ${cur ? "" : "selected"} disabled>${t("polishProfilePick")}</option>`].concat(profiles.map((p) => `<option value="${esc7(p.id)}" ${p.id === cur ? "selected" : ""}>${esc7(p.name)}${p.model ? ` \xB7 ${esc7(p.model)}` : ""}</option>`)).concat(missing ? [`<option value="${esc7(cur)}" selected>\u26A0 ${esc7(cur)}</option>`] : []);
+  const lacking2 = !cur || missing ? t("polishNeedsProfile") : !prompt.trim() ? t("polishNeedsPrompt") : "";
+  return field(t("polishProfile"), "polishProfileTip", `<select class="text_pole" data-set="polishProfileId">${opts.join("")}</select>`) + field(t("polishPrompt"), "polishPromptTip", `<textarea class="text_pole canon-cp-prompt" rows="5" data-set="polishPrompt" placeholder="${esc7(t("polishPromptPlaceholder"))}">${esc7(prompt)}</textarea>`) + (lacking2 ? `<div class="canon-note warn">${esc7(lacking2)}</div>` : "");
 }
 function backupField(profiles, main) {
   const s = getSettings();
