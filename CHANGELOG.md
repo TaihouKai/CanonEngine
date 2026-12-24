@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.90.0 — 2026-12-24
+
+SillyTavern extension. The open interface is unchanged (0.22.2).
+
+- **润色 (Polish)**: a new card in the settings, off by default — a switch, a connection profile and your own instructions. With all three set, each reply that has passed its checks is rewritten by that connection following your instructions, and the rewritten text is what is shown. Wording only: what the engine records of the world comes from the reply as it was before the rewrite; the rewritten text is neither checked nor read again. A continued reply has only its added part rewritten. One more model request per reply; if it fails the reply is shown as it was, with a notice.
+
 ## 1.89.2 — 2026-12-24
 
 Interface 0.22.2. Two things left over from the review of 1.89.1; no call changes.
