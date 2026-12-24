@@ -209,3 +209,26 @@ describe('temporary provider errors', () => {
     expect(q.seen.length).toBe(2);
   });
 });
+
+describe('an item of a list that is not JSON', () => {
+  const st = { kind: 'attempted_action', quote: '我去便利店', summary: 'goes to the store', entities: [], facts: [], event_id: null, time: null, ambiguous: false };
+  const raw = (tail: string) => ({ seen: 0, async runTask(this: { seen: number }) { this.seen++; return `{\n  "statements": [\n    ${JSON.stringify(st)},\n    ${tail}\n  ],\n  "references": [],\n  "scene_entities": []\n}`; }, async generateDraft() { return ''; } }) as unknown as ModelPort & { seen: number };
+
+  it('live 2026-12-25: `{ "kind": "", "" }` as the last statement is left out and the rest is kept, with no resend', async () => {
+    const { withoutBrokenItems, taskDefaults } = await import('../../src/core/runtime/model');
+    const notes: string[] = [];
+    taskDefaults.onReject = (_t, n) => notes.push(n);
+    const p = raw('{\n      "kind": "",\n      "",\n      ""\n    }');
+    const out = await callStructured<any>(p, 'extract_user', 'sys', {}).finally(() => { taskDefaults.onReject = null; });
+    expect(out.statements).toHaveLength(1);
+    expect(out.statements[0].quote).toBe('我去便利店');
+    expect(p.seen).toBe(1);
+    expect(notes.some((n) => /kept after a fix: dropped statements\/1: not JSON/.test(n))).toBe(true);
+    // not what is wrong: whole JSON, an object not closed, a broken field that is no item of such a list
+    expect(withoutBrokenItems('{"statements": [], "references": []}')).toBeNull();
+    expect(withoutBrokenItems('{"statements": [{"kind": "x"}, {"kind": "", ""}')).toBeNull();
+    expect(withoutBrokenItems('{"statements": [], "ambiguous": tru, "references": []}')).toBeNull();
+    expect(withoutBrokenItems('{"verdict": [{"a": 1}, {"b", ""}]}')).toBeNull();
+    expect(withoutBrokenItems('{"statements": [{"a": 1}, {"b", ""}, {"c": 3}]}')).toEqual({ data: { statements: [{ a: 1 }, { c: 3 }] }, dropped: ['dropped statements/1: not JSON: {"b", ""}'] });
+  });
+});

@@ -223,6 +223,73 @@ function repairItems(root: unknown, errors: { keyword: string; instancePath: str
  *  Lists that are checks (player_actions, state_claims, claim_checks, violations, hard_checks) stay strict. */
 /** What the automatic repairs of the current call changed (reported to the user). */
 let repairNotes: string[] = [];
+/** An answer that is one object, whole, in which some items of record-only lists are not JSON (live 2026-12-25:
+ *  `{ "kind": "", "" }` as the last statement of a reading of the player's message, the same on every resend, and
+ *  the turn failed on it): the object without those items, and the items left out. An item that is not JSON says
+ *  nothing, so it is dropped like one that fails its shape (dropBadItems), not sent back. null when that is not
+ *  what is wrong: no object, an object not closed, something else in it broken, or nothing to leave out. */
+export function withoutBrokenItems(text: string): { data: Record<string, unknown>; dropped: string[] } | null {
+  const s = String(text ?? '');
+  /** The end (exclusive) of the value that starts at p, or -1 when the text ends inside it. */
+  const end = (p: number): number => {
+    const c = s[p];
+    if (c === '"') { for (let k = p + 1; k < s.length; k++) { if (s[k] === '\\') k++; else if (s[k] === '"') return k + 1; } return -1; }
+    if (c === '{' || c === '[') {
+      let depth = 0, inStr = false;
+      for (let k = p; k < s.length; k++) {
+        const ch = s[k];
+        if (inStr) { if (ch === '\\') k++; else if (ch === '"') inStr = false; continue; }
+        if (ch === '"') inStr = true;
+        else if (ch === '{' || ch === '[') depth++;
+        else if ((ch === '}' || ch === ']') && --depth === 0) return k + 1;
+      }
+      return -1;
+    }
+    let k = p;
+    while (k < s.length && !/[,}\] \t\n\r]/.test(s[k])) k++;
+    return k < s.length ? k : -1;
+  };
+  let i = s.indexOf('{');
+  if (i < 0 || end(i) < 0) return null;
+  const ws = () => { while (i < s.length && /[ \t\n\r]/.test(s[i])) i++; };
+  const parsed = (from: number, to: number): { v: unknown } | null => { try { return { v: JSON.parse(s.slice(from, to)) as unknown }; } catch { return null; } };
+  const data: Record<string, unknown> = {}, dropped: string[] = [];
+  i++;
+  for (;;) {
+    ws();
+    if (s[i] === ',') { i++; continue; }
+    if (s[i] === '}') break;
+    if (s[i] !== '"') return null;
+    const ke = end(i), key = ke < 0 ? null : parsed(i, ke);
+    if (!key || typeof key.v !== 'string') return null;
+    i = ke; ws();
+    if (s[i] !== ':') return null;
+    i++; ws();
+    if (s[i] === '[' && DROPPABLE_ITEMS.has(key.v)) {
+      const items: unknown[] = [];
+      i++;
+      for (;;) {
+        ws();
+        if (s[i] === ',') { i++; continue; }
+        if (s[i] === ']') { i++; break; }
+        const e = end(i);
+        if (e < 0) return null;
+        const item = parsed(i, e);
+        if (item) items.push(item.v);
+        else dropped.push(`dropped ${key.v}/${items.length + dropped.length}: not JSON: ${s.slice(i, e).replace(/\s+/g, ' ').slice(0, 120)}`);
+        i = e;
+      }
+      data[key.v] = items;
+    } else {
+      const e = end(i), v = e < 0 ? null : parsed(i, e);
+      if (!v) return null;
+      data[key.v] = v.v;
+      i = e;
+    }
+  }
+  return dropped.length ? { data, dropped } : null;
+}
+
 const DROPPABLE_ITEMS = new Set(['step_enactments', 'new_entities', 'transitions', 'occurrences', 'references', 'claims', 'statements']);
 /** Last resort for items of record-only lists that still fail validation. The offending FIELD is
  *  neutralized first (nullable -> null, optional -> removed, a bad list element -> removed); the whole
@@ -457,7 +524,15 @@ async function runStructured<T>(port: ModelPort, task: TaskName, messages: ChatM
       try { taskDefaults.onDone?.(task, Date.now() - callStart, attempt); } catch { /* UI only */ }
     }
     try {
-      let data = extractJson(raw);
+      let data: unknown;
+      const broken: string[] = [];
+      try { data = extractJson(raw); } catch (e) {
+        const mended = withoutBrokenItems(String(raw));
+        if (!mended) throw e;
+        data = mended.data;
+        broken.push(...mended.dropped);
+      }
+      for (const n of broken) try { taskDefaults.onReject?.(task, `kept after a fix: ${n}`); } catch { /* UI only */ }
       // Schema-driven normalization first (see normalize.ts); only what decides a check is sent back.
       repairItems(data, 'all');
       const normNotes: string[] = [];

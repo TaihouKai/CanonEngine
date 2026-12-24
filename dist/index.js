@@ -47641,6 +47641,95 @@ function repairItems(root, errors) {
   return changed;
 }
 var repairNotes = [];
+function withoutBrokenItems(text) {
+  const s = String(text ?? "");
+  const end = (p) => {
+    const c = s[p];
+    if (c === '"') {
+      for (let k2 = p + 1; k2 < s.length; k2++) {
+        if (s[k2] === "\\") k2++;
+        else if (s[k2] === '"') return k2 + 1;
+      }
+      return -1;
+    }
+    if (c === "{" || c === "[") {
+      let depth = 0, inStr = false;
+      for (let k2 = p; k2 < s.length; k2++) {
+        const ch = s[k2];
+        if (inStr) {
+          if (ch === "\\") k2++;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') inStr = true;
+        else if (ch === "{" || ch === "[") depth++;
+        else if ((ch === "}" || ch === "]") && --depth === 0) return k2 + 1;
+      }
+      return -1;
+    }
+    let k = p;
+    while (k < s.length && !/[,}\] \t\n\r]/.test(s[k])) k++;
+    return k < s.length ? k : -1;
+  };
+  let i = s.indexOf("{");
+  if (i < 0 || end(i) < 0) return null;
+  const ws = () => {
+    while (i < s.length && /[ \t\n\r]/.test(s[i])) i++;
+  };
+  const parsed = (from, to) => {
+    try {
+      return { v: JSON.parse(s.slice(from, to)) };
+    } catch {
+      return null;
+    }
+  };
+  const data = {}, dropped = [];
+  i++;
+  for (; ; ) {
+    ws();
+    if (s[i] === ",") {
+      i++;
+      continue;
+    }
+    if (s[i] === "}") break;
+    if (s[i] !== '"') return null;
+    const ke = end(i), key2 = ke < 0 ? null : parsed(i, ke);
+    if (!key2 || typeof key2.v !== "string") return null;
+    i = ke;
+    ws();
+    if (s[i] !== ":") return null;
+    i++;
+    ws();
+    if (s[i] === "[" && DROPPABLE_ITEMS.has(key2.v)) {
+      const items4 = [];
+      i++;
+      for (; ; ) {
+        ws();
+        if (s[i] === ",") {
+          i++;
+          continue;
+        }
+        if (s[i] === "]") {
+          i++;
+          break;
+        }
+        const e = end(i);
+        if (e < 0) return null;
+        const item2 = parsed(i, e);
+        if (item2) items4.push(item2.v);
+        else dropped.push(`dropped ${key2.v}/${items4.length + dropped.length}: not JSON: ${s.slice(i, e).replace(/\s+/g, " ").slice(0, 120)}`);
+        i = e;
+      }
+      data[key2.v] = items4;
+    } else {
+      const e = end(i), v = e < 0 ? null : parsed(i, e);
+      if (!v) return null;
+      data[key2.v] = v.v;
+      i = e;
+    }
+  }
+  return dropped.length ? { data, dropped } : null;
+}
 var DROPPABLE_ITEMS = /* @__PURE__ */ new Set(["step_enactments", "new_entities", "transitions", "occurrences", "references", "claims", "statements"]);
 function dropBadItems(root, errors, schema) {
   let changed = false;
@@ -47949,7 +48038,20 @@ async function runStructured(port, task, messages, opts, inputKeys = []) {
       }
     }
     try {
-      let data = extractJson(raw2);
+      let data;
+      const broken = [];
+      try {
+        data = extractJson(raw2);
+      } catch (e) {
+        const mended = withoutBrokenItems(String(raw2));
+        if (!mended) throw e;
+        data = mended.data;
+        broken.push(...mended.dropped);
+      }
+      for (const n of broken) try {
+        taskDefaults.onReject?.(task, `kept after a fix: ${n}`);
+      } catch {
+      }
       repairItems(data, "all");
       const normNotes = [];
       data = wrapBareItem(data, TASK_SCHEMAS[task], normNotes);
@@ -48625,7 +48727,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.92.0";
+var ENGINE_RELEASE = "1.92.1";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;

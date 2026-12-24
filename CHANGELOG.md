@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.92.1 — 2026-12-25
+
+The kernel interface is unchanged (0.22.2).
+
+- **Fixed: a turn failed with "no parseable JSON object" when one item of a list in the model's answer was not JSON** (live: `{ "kind": "", "" }` as the last item of a reading of the player's message, written the same way on each of three sends). Such an item says nothing: it is now left out and the rest of the answer is used, with no resend, as is already done for an item that is JSON but does not fit its shape. Only for lists of records (statements, references, claims, new entities, transitions, occurrences, step enactments); anything else broken in an answer is still sent back. The turn report lists what was left out.
+
 ## 1.92.0 — 2026-12-25
 
 SillyTavern only; the kernel interface is unchanged (0.22.2).
