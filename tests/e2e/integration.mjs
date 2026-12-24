@@ -618,13 +618,26 @@ try {
     // on, with nothing chosen yet: replies go out as they are, and nothing is asked of any model for it
     await mock('/control', { mainQueue: ['海面很平。PL_PLAIN'], clearLogs: true });
     await send(page, '我看海。');
-    const mlPlain = await mainLogs();
+    const mlPlain = await mainLogs(), shownPlain = (await lastAi()).mes;
     await change('polishProfileId', 'canon-e2e-polish');
     await change('polishPrompt:0', '写得更细腻。POLISH_RULES');
+    // all is set, and the switch in the inspector's header is still off: the settings say so, and nothing is polished
+    const noteSwitch = await page.$eval('#canon-engine-settings', (e) => /开关是关的|switch at the top right of the inspector is off/.test(e.innerText));
+    await mock('/control', { mainQueue: ['云很低。PL_SWITCH_OFF', 'NEVER_SHOWN_SW'], clearLogs: true });
+    await send(page, '我看云。');
+    const mlSw = await mainLogs(), shownSw = (await lastAi()).mes;
+    if (!(await page.$('#canon-inspector'))) await page.click('.canon-status [data-act="inspect"]');
+    await page.waitForSelector('#canon-inspector [data-act="switch"][data-switch="polish"]', { timeout: 15000 });
+    const swOff = await page.$eval('#canon-inspector [data-switch="polish"]', (e) => e.checked);
+    await page.click('#canon-inspector [data-switch="polish"]');
+    await sleep(300);
+    const swOn = await page.evaluate(() => [document.querySelector('#canon-inspector [data-switch="polish"]').checked, SillyTavern.getContext().extensionSettings.canonEngine.polishOn].join());
+    await page.click('#canon-inspector [data-act="close"]'); // it lies over the send button at this window size
+    check(results, 'PL11 the switch in the inspector\u2019s header is off to begin with: with the setting on and all chosen the reply is published as it is and the settings say why; clicked, it is on and kept', noteSwitch && mlSw.length === 1 && shownSw.includes('PL_SWITCH_OFF') && swOff === false && swOn === 'true,true', `${noteSwitch} ${mlSw.length} ${swOff} ${swOn}`);
     const noteAfter = await page.$eval('#canon-engine-settings', (e) => /不会润色|nothing is polished/.test(e.innerText));
     const stored = await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.canonEngine; return [s.polishEnabled, s.polishProfileId, s.polishRounds, s.polishPrompts.join('/')]; });
     check(results, 'PL01 settings: a switch; turned on it shows the connection, the number of rounds (one) and one box of instructions, says nothing is polished until both are set, and keeps what is entered', offFields.join() === 'true,false,false' && onFields.join() === 'true,true,true,false' && noteBefore && !noteAfter && stored.join('|') === 'true|canon-e2e-polish|1|写得更细腻。POLISH_RULES', `${offFields} ${onFields} ${noteBefore} ${noteAfter} ${stored.join('|')}`);
-    check(results, 'PL02 on with no connection chosen: the reply is published as it is, with one story request', mlPlain.length === 1 && (await page.evaluate(() => SillyTavern.getContext().chat.at(-1).mes)).includes('PL_PLAIN'), String(mlPlain.length));
+    check(results, 'PL02 on with no connection chosen: the reply is published as it is, with one story request', mlPlain.length === 1 && shownPlain.includes('PL_PLAIN'), String(mlPlain.length));
     await mock('/control', { mainQueue: ['浪打在礁石上。PL_DRAFT', '浪一层层碎在礁石上，带着咸味的水雾扑到脸上。PL_POLISHED'], clearLogs: true });
     await send(page, '我走近礁石。');
     const tlP = await taskLogs(), mlP = await mainLogs(), shown = (await lastAi()).mes, stPl = await engineState(page);
@@ -661,9 +674,15 @@ try {
     check(results, 'PL06 polishing fails: the reply is published as it was accepted and the turn ends in order', (await lastAi()).mes.includes('PL_KEPT') && stGone.recovery.status === 'ok' && (await mainLogs()).length === 1, JSON.stringify(stGone.recovery));
     await change('polishEnabled');
     await mock('/control', { mainQueue: [], clearLogs: true });
+    await page.click('.canon-status [data-act="inspect"]');
+    await page.waitForSelector('#canon-inspector [data-switch="polish"]', { timeout: 15000 });
+    await page.click('#canon-inspector [data-switch="polish"]');
+    await sleep(300);
+    check(results, 'PL12 the switch turned off again is off in the settings kept', (await page.evaluate(() => SillyTavern.getContext().extensionSettings.canonEngine.polishOn)) === false, '');
+    await page.click('#canon-inspector [data-act="close"]');
     check(results, 'PL07 turned off, the connection and the instructions are hidden and kept', !(await page.$(setting('polishPrompt:0'))) && (await page.evaluate(() => { const s = SillyTavern.getContext().extensionSettings.canonEngine; return s.polishEnabled === false && s.polishPrompts[0].includes('POLISH_RULES'); })), '');
     // left as it was found, and stored now (not on the settings' own delay)
-    await page.evaluate(async () => { const s = SillyTavern.getContext().extensionSettings.canonEngine; s.polishProfileId = ''; s.polishRounds = 1; s.polishPrompts = ['']; const m = await import('/script.js'); await m.saveSettings(); });
+    await page.evaluate(async () => { const s = SillyTavern.getContext().extensionSettings.canonEngine; s.polishProfileId = ''; s.polishOn = false; s.polishRounds = 1; s.polishPrompts = ['']; const m = await import('/script.js'); await m.saveSettings(); });
   }
 
   // ---------------------------------------------------------------------------------------------

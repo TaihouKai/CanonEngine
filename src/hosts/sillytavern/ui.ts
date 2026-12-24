@@ -35,6 +35,10 @@ export function mountUi(engine: CanonEngine, host: StHost, settings: typeof getS
   inspector = createInspector({
     engine: () => E, settings: () => getSettings(), saveSettings: () => ctx().saveSettingsDebounced?.(), refreshUi, toast, tip,
     lastDraftPrompt: () => gen.lastDraftPrompt,
+    switches: () => [{
+      id: 'polish', label: t('polishOn'), tip: t('polishOnTip'), on: !!getSettings().polishOn,
+      set: (on) => { const s = getSettings(); s.polishOn = on; Object.assign(E.settings, s); ctx().saveSettingsDebounced?.(); refreshUi(); },
+    }],
   });
   refreshUi();
 }
@@ -406,7 +410,7 @@ function polishFields(): string {
   const opts = [`<option value="" ${cur ? '' : 'selected'} disabled>${t('polishProfilePick')}</option>`]
     .concat(profiles.map((p) => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}${p.model ? ` · ${esc(p.model)}` : ''}</option>`))
     .concat(missing ? [`<option value="${esc(cur)}" selected>⚠ ${esc(cur)}</option>`] : []);
-  const lacking = !cur || missing ? t('polishNeedsProfile') : empty.length === rounds ? t('polishNeedsPrompt') : empty.length ? t('polishRoundsEmpty').replace('{n}', empty.join(getLang() === 'en' ? ', ' : '、')) : '';
+  const lacking = !cur || missing ? t('polishNeedsProfile') : !s.polishOn && empty.length < rounds ? t('polishSwitchOff') : empty.length === rounds ? t('polishNeedsPrompt') : empty.length ? t('polishRoundsEmpty').replace('{n}', empty.join(getLang() === 'en' ? ', ' : '、')) : '';
   const boxes = Array.from({ length: rounds }, (_, i) => {
     const box = `<textarea class="text_pole canon-cp-prompt" rows="5" data-set="polishPrompt:${i}" placeholder="${esc(t(i ? 'polishPromptNextPlaceholder' : 'polishPromptPlaceholder'))}">${esc(String(stored[i] ?? ''))}</textarea>`;
     return rounds === 1 ? field(t('polishPrompt'), 'polishPromptTip', box) : field(t('polishPromptN').replace('{n}', String(i + 1)), i ? 'polishPromptNextTip' : 'polishPromptTip', box);

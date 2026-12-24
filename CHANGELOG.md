@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.92.0 — 2026-12-25
+
+SillyTavern only; the kernel interface is unchanged (0.22.2).
+
+- **润色 (Polish) switch in the inspector**: a "润色" checkbox at the top right of the inspector turns polishing on and off while you play. It is off by default, and replies are polished only when it and "启用润色" in the settings are both on. **After updating, polishing is off until you tick it.** The settings card says so while the switch is off.
+
 ## 1.91.0 — 2026-12-24
 
 SillyTavern only; the kernel interface is unchanged (0.22.2).

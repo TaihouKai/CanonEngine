@@ -64,7 +64,7 @@ describe('SillyTavern host', () => {
     const model = { polish: async (text: string, prompt: string, profile: string) => { asked.push([text, prompt, profile]); if (prompt === 'FAIL') throw new Error('502'); return `${text}+${prompt}`; } };
     const host = new StHost(model as any);
     const signal = new AbortController().signal;
-    const set = (more: Record<string, unknown>) => { host.settings = () => ({ polishEnabled: true, polishProfileId: 'P', ...more }) as any; asked.length = 0; };
+    const set = (more: Record<string, unknown>) => { host.settings = () => ({ polishEnabled: true, polishOn: true, polishProfileId: 'P', ...more }) as any; asked.length = 0; };
     set({ polishRounds: 3, polishPrompts: ['one', '  ', 'three', 'four'] });
     expect(await host.polish('T', signal)).toBe('T+one+three');
     expect(asked).toEqual([['T', 'one', 'P'], ['T+one', 'three', 'P']]);
@@ -76,7 +76,11 @@ describe('SillyTavern host', () => {
     set({ polishRounds: 3, polishPrompts: ['one', 'FAIL', 'three'] });
     await expect(host.polish('T', signal)).rejects.toThrow(/round 2: 502/);
     expect(asked).toHaveLength(2);
-    set({ polishRounds: 2, polishPrompts: ['one', 'two'], polishEnabled: false });
-    expect(await host.polish('T', signal)).toBeNull();
+    // the setting and the inspector's switch: both, or nothing is polished
+    for (const off of [{ polishEnabled: false }, { polishOn: false }, { polishEnabled: false, polishOn: false }]) {
+      set({ polishRounds: 2, polishPrompts: ['one', 'two'], ...off });
+      expect(await host.polish('T', signal)).toBeNull();
+      expect(asked).toEqual([]);
+    }
   });
 });

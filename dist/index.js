@@ -48625,7 +48625,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.91.0";
+var ENGINE_RELEASE = "1.92.0";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -59708,7 +59708,7 @@ Affects later reads only: in a started chat, use "Update this game's identity" o
   secPolish: { zh: "\u6DA6\u8272", en: "Polish" },
   secPolishTip: { zh: "\u56DE\u590D\u901A\u8FC7\u68C0\u67E5\u4E4B\u540E\u3001\u663E\u793A\u51FA\u6765\u4E4B\u524D\uFF0C\u518D\u4EA4\u7ED9\u4F60\u9009\u7684\u6A21\u578B\u6309\u4F60\u7684\u63D0\u793A\u8BCD\u6539\u5199\u4E00\u904D\u3002\u53EA\u6539\u6587\u5B57\uFF1ACanonEngine \u8BB0\u4E0B\u7684\u4E16\u754C\u72B6\u6001\u6765\u81EA\u6539\u5199\u4E4B\u524D\u7684\u90A3\u4E00\u7A3F\uFF0C\u6539\u5199\u540E\u7684\u6587\u5B57\u4E0D\u518D\u68C0\u67E5\uFF0C\u4E5F\u4E0D\u518D\u8BFB\u53D6\u3002", en: "After a reply has passed its checks and before it is shown, a model of your choice rewrites it following your instructions. Wording only: what CanonEngine records of the world comes from the reply as it was before the rewrite; the rewritten text is neither checked nor read again." },
   polishEnabled: { zh: "\u542F\u7528\u6DA6\u8272", en: "Polish replies" },
-  polishEnabledTip: { zh: "\u52FE\u9009\u540E\uFF0C\u6BCF\u6761\u56DE\u590D\u591A\u4E00\u6B65\uFF1A\u7528\u4E0B\u9762\u9009\u7684\u8FDE\u63A5\u3001\u6309\u4E0B\u9762\u7684\u63D0\u793A\u8BCD\u6539\u5199\u540E\u518D\u663E\u793A\u3002\u4F1A\u591A\u4E00\u6B21\u6A21\u578B\u8BF7\u6C42\uFF0C\u56DE\u590D\u665A\u4E00\u70B9\u51FA\u6765\u3002\u6DA6\u8272\u5931\u8D25\u65F6\u56DE\u590D\u6309\u539F\u6837\u53D1\u51FA\uFF0C\u5E76\u6709\u4E00\u6761\u63D0\u793A\u3002", en: "When on, each reply takes one more step: it is rewritten by the connection chosen below, following the instructions below, and then shown. One more model request, and the reply appears a little later. If polishing fails the reply is published as it was, with a notice." },
+  polishEnabledTip: { zh: "\u52FE\u9009\u540E\uFF0C\u518D\u6253\u5F00\u68C0\u67E5\u9762\u677F\u53F3\u4E0A\u89D2\u7684\u300C\u6DA6\u8272\u300D\u5F00\u5173\uFF08\u4E24\u5904\u90FD\u5F00\u624D\u6DA6\u8272\uFF09\uFF0C\u6BCF\u6761\u56DE\u590D\u591A\u4E00\u6B65\uFF1A\u7528\u4E0B\u9762\u9009\u7684\u8FDE\u63A5\u3001\u6309\u4E0B\u9762\u7684\u63D0\u793A\u8BCD\u6539\u5199\u540E\u518D\u663E\u793A\u3002\u4F1A\u591A\u4E00\u6B21\u6A21\u578B\u8BF7\u6C42\uFF0C\u56DE\u590D\u665A\u4E00\u70B9\u51FA\u6765\u3002\u6DA6\u8272\u5931\u8D25\u65F6\u56DE\u590D\u6309\u539F\u6837\u53D1\u51FA\uFF0C\u5E76\u6709\u4E00\u6761\u63D0\u793A\u3002", en: 'When on, and with the "Polish" switch at the top right of the inspector on as well (both are needed), each reply takes one more step: it is rewritten by the connection chosen below, following the instructions below, and then shown. One more model request, and the reply appears a little later. If polishing fails the reply is published as it was, with a notice.' },
   polishProfile: { zh: "\u6DA6\u8272\u7528\u7684\u8FDE\u63A5", en: "Connection for polishing" },
   polishProfileTip: { zh: "\u6DA6\u8272\u8BF7\u6C42\u53D1\u7ED9\u54EA\u4E2A\u8FDE\u63A5\u914D\u7F6E\uFF08\u9152\u9986\u7684\u300C\u8FDE\u63A5\u914D\u7F6E\u300D\uFF09\u3002\u5B83\u7528\u90A3\u4E2A\u914D\u7F6E\u81EA\u5DF1\u7684\u9884\u8BBE\u53C2\u6570\uFF08\u6E29\u5EA6\u7B49\uFF09\u3002", en: "Which connection profile (SillyTavern Connection Profiles) the polishing request goes to. It uses that profile's own preset parameters (temperature and so on)." },
   polishProfilePick: { zh: "\u8BF7\u9009\u62E9\u4E00\u4E2A\u8FDE\u63A5\u914D\u7F6E", en: "Choose a connection profile" },
@@ -59722,6 +59722,9 @@ Affects later reads only: in a started chat, use "Update this game's identity" o
   polishPromptNextTip: { zh: "\u8FD9\u4E00\u8F6E\u600E\u6837\u6539\u5199\u3002\u6A21\u578B\u6536\u5230\u7684\u662F\uFF1A\u540C\u4E00\u53E5\u56FA\u5B9A\u8BF4\u660E\u3001\u8FD9\u4E00\u8F6E\u7684\u63D0\u793A\u8BCD\uFF0C\u4EE5\u53CA\u4E0A\u4E00\u8F6E\u5199\u51FA\u7684\u6587\u5B57\uFF08\u4E0D\u662F\u6700\u521D\u7684\u56DE\u590D\uFF0C\u4E5F\u770B\u4E0D\u5230\u524D\u51E0\u8F6E\u7684\u63D0\u793A\u8BCD\uFF09\u3002", en: "How this round rewrites. The model receives the same fixed line, this round's instructions, and the text the round before it wrote (not the reply as first written, nor the earlier rounds' instructions)." },
   polishPromptNextPlaceholder: { zh: "\u4F8B\u5982\uFF1A\u5728\u4E0A\u4E00\u8F6E\u7684\u57FA\u7840\u4E0A\uFF0C\u5220\u6389\u91CD\u590D\u7684\u53E5\u5B50\uFF0C\u628A\u6BB5\u843D\u7406\u987A\u3002", en: "For example: taking the text as it now stands, remove repeated sentences and smooth the paragraphs." },
   polishRoundsEmpty: { zh: "\u7B2C {n} \u8F6E\u7684\u63D0\u793A\u8BCD\u662F\u7A7A\u7684\uFF1A\u8FD9\u4E00\u8F6E\u4F1A\u8DF3\u8FC7\u3002", en: "No instructions for round {n}: passed over." },
+  polishOn: { zh: "\u6DA6\u8272", en: "Polish" },
+  polishOnTip: { zh: "\u6DA6\u8272\u7684\u5F00\u5173\u3002\u8FD9\u91CC\u548C\u8BBE\u7F6E\u91CC\u7684\u300C\u542F\u7528\u6DA6\u8272\u300D\u90FD\u52FE\u4E0A\uFF0C\u56DE\u590D\u624D\u4F1A\u6DA6\u8272\uFF1B\u4EFB\u4F55\u4E00\u4E2A\u6CA1\u52FE\u5C31\u4E0D\u6DA6\u8272\u3002\u9ED8\u8BA4\u662F\u5173\u7684\u3002", en: 'The switch for polishing. Replies are polished only with this and "Polish replies" in the settings both on; with either off they are not. Off by default.' },
+  polishSwitchOff: { zh: "\u68C0\u67E5\u9762\u677F\u53F3\u4E0A\u89D2\u7684\u300C\u6DA6\u8272\u300D\u5F00\u5173\u662F\u5173\u7684\uFF1A\u73B0\u5728\u4E0D\u4F1A\u6DA6\u8272\u3002", en: 'The "Polish" switch at the top right of the inspector is off: nothing is polished.' },
   polishNeedsPrompt: { zh: "\u63D0\u793A\u8BCD\u662F\u7A7A\u7684\uFF1A\u73B0\u5728\u4E0D\u4F1A\u6DA6\u8272\u3002", en: "The instructions are empty: nothing is polished." },
   mindPlans: { zh: "\u89D2\u8272\u76D8\u7B97", en: "Character plans" },
   mindPlansTip: { zh: "\u52FE\u9009\u65F6\uFF08\u9ED8\u8BA4\uFF09\uFF0C\u6BCF\u56DE\u5408\u5199\u6B63\u6587\u4E4B\u524D\uFF0C\u5148\u66FF\u5728\u573A\u7684\u3001\u9047\u4E8B\u4F1A\u5148\u60F3\u518D\u505A\u7684\u4EBA\uFF08history pack \u91CC\u300C\u601D\u8003\u65B9\u5F0F\u300D\u662F\u300C\u770B\u60C5\u51B5\u300D\u6216\u300C\u603B\u5728\u60F3\u300D\u7684\u4EBA\uFF0C\u6700\u591A 3 \u4E2A\uFF09\u5355\u72EC\u60F3\u4E00\u904D\uFF1A\u4ED6\u4EEC\u4ECE\u773C\u4E0B\u770B\u51FA\u4E86\u4EC0\u4E48\u3001\u8FD9\u4E00\u573A\u8981\u4EC0\u4E48\u3001\u6253\u7B97\u600E\u4E48\u505A\u3001\u4EC0\u4E48\u8BF4\u51FA\u6765\u3001\u4EC0\u4E48\u53EA\u9732\u51FA\u4E00\u70B9\u3001\u4EC0\u4E48\u85CF\u7740\u3002GM \u7167\u8FD9\u4E2A\u5199\u4ED6\u4EEC\u7684\u8A00\u884C\u3002\u8FD9\u6837\u806A\u660E\u4EBA\u4E0D\u53EA\u662F\u8BED\u6C14\u50CF\u806A\u660E\u4EBA\u3002\u6BCF\u56DE\u5408\u591A\u4E00\u6B21\u8C03\u7528\uFF08\u6709\u8FD9\u6837\u7684\u4EBA\u5728\u573A\u65F6\uFF09\u3002", en: 'When ticked (default), before each reply the people in the scene who think before they act (those whose way of thinking in the history pack is "situational" or "habitual", at most 3) get a call of their own: what they make of the moment, what they want, their move, what they say, show or keep to themselves. The GM writes them by it, so a clever person is not clever in tone only. One more call per turn when such a person is there.' },
@@ -61774,6 +61777,7 @@ function createInspector(d) {
     const head = `<div class="ci-headbar"><div class="ci-heading"><b>${esc6(t("inspect"))}</b>${v ? `<span class="ci-clock">\u23F1 ${esc6(v.time)}</span>` : ""}</div>
       ${v ? `<button class="menu_button ci-btn ci-nsfw${E2().nsfwMode() ? " ci-nsfw-on" : ""}" data-act="nsfw" title="${esc6(t("nsfwTip"))}">${esc6(t(E2().nsfwMode() ? "nsfwOn" : "nsfwOff"))}</button>` : ""}
       ${v ? `<label class="ci-spoil ci-god" title="${esc6(t("godTip"))}"><input type="checkbox" data-act="god" ${E2().godMode() ? "checked" : ""}><span>${esc6(t("ciGod"))}</span></label>` : ""}
+      ${(d.switches?.() || []).map((w) => `<label class="ci-spoil" title="${esc6(w.tip)}"><input type="checkbox" data-act="switch" data-switch="${esc6(w.id)}" ${w.on ? "checked" : ""}><span>${esc6(w.label)}</span></label>`).join("")}
       <label class="ci-spoil" title="${esc6(t("spoilers"))}"><input type="checkbox" data-act="spoilers" ${spoilers ? "checked" : ""}><span>${esc6(t("ciSpoilers"))}</span></label>
       <button class="menu_button ci-x" data-act="close" title="${esc6(t("ciClose"))}">\u2715</button></div>`;
     const tools = `<div class="ci-tools"><div class="ci-search"><input class="text_pole ci-filter" type="search" placeholder="${esc6(t("ciFilter"))}" value="${esc6(filters.get(tab) || "")}"><span class="ci-count"></span></div>${pg.secs.length > 1 ? `<div class="ci-jumps">${pg.secs.map((x) => `<button class="ci-jump" data-jump="${x.id}">${esc6(x.label)}</button>`).join("")}</div>` : ""}</div>`;
@@ -61934,7 +61938,7 @@ function createInspector(d) {
         b.closest(".ci-addr-row")?.remove();
         return;
       }
-      if (act === "spoilers" || act === "god" || act === "ni-jobs") return;
+      if (act === "spoilers" || act === "god" || act === "switch" || act === "ni-jobs") return;
       if (act === "cb-big") {
         cbBig = true;
         render(true);
@@ -62071,6 +62075,10 @@ function createInspector(d) {
         else cbPicked.delete(tg.dataset.entity);
         return;
       }
+      if (tg.dataset.act === "switch") {
+        d.switches?.().find((w) => w.id === tg.dataset.switch)?.set(tg.checked);
+        render(true);
+      }
       if (tg.dataset.act === "spoilers" && c) {
         c.uiPreferences.spoilers = tg.checked;
         render(true);
@@ -62128,6 +62136,7 @@ var ST_DEFAULTS = {
   mindProfileId: "",
   copilotProfileId: "",
   polishEnabled: false,
+  polishOn: false,
   polishProfileId: "",
   polishRounds: 1,
   polishPrompts: [""]
@@ -62480,7 +62489,8 @@ var StHost = class {
       return { ok: false, detail: `read-back failed: ${e.message}` };
     }
   }
-  /** 润色 (settings: polishEnabled, polishProfileId, polishRounds, polishPrompts): on, with a connection and
+  /** 润色 (settings: polishEnabled, polishOn, polishProfileId, polishRounds, polishPrompts): on in the settings and
+   *  by the switch in the inspector's header, with a connection and
    *  instructions chosen, the accepted reply is rewritten by that connection, one round after another: each round
    *  has its own instructions and rewrites what the round before it wrote. A round with no instructions is passed
    *  over. It is all the rounds or none: one failing fails the whole, and the reply is published as it was accepted
@@ -62489,7 +62499,7 @@ var StHost = class {
     const s = this.settings?.() || {};
     const profile2 = String(s.polishProfileId || "");
     const rounds = polishPrompts(s).map((prompt, i) => ({ prompt, no: i + 1 })).filter((r) => r.prompt);
-    if (!s.polishEnabled || !profile2 || !rounds.length || !text.trim()) return null;
+    if (!s.polishEnabled || !s.polishOn || !profile2 || !rounds.length || !text.trim()) return null;
     let out = text;
     for (const r of rounds) {
       try {
@@ -63603,7 +63613,20 @@ function mountUi(engine2, host2, settings, lock2) {
     refreshUi,
     toast,
     tip,
-    lastDraftPrompt: () => gen.lastDraftPrompt
+    lastDraftPrompt: () => gen.lastDraftPrompt,
+    switches: () => [{
+      id: "polish",
+      label: t("polishOn"),
+      tip: t("polishOnTip"),
+      on: !!getSettings().polishOn,
+      set: (on) => {
+        const s2 = getSettings();
+        s2.polishOn = on;
+        Object.assign(E.settings, s2);
+        ctx().saveSettingsDebounced?.();
+        refreshUi();
+      }
+    }]
   });
   refreshUi();
 }
@@ -63995,7 +64018,7 @@ function polishFields() {
   }
   const missing = cur && !profiles.some((p) => p.id === cur);
   const opts = [`<option value="" ${cur ? "" : "selected"} disabled>${t("polishProfilePick")}</option>`].concat(profiles.map((p) => `<option value="${esc7(p.id)}" ${p.id === cur ? "selected" : ""}>${esc7(p.name)}${p.model ? ` \xB7 ${esc7(p.model)}` : ""}</option>`)).concat(missing ? [`<option value="${esc7(cur)}" selected>\u26A0 ${esc7(cur)}</option>`] : []);
-  const lacking2 = !cur || missing ? t("polishNeedsProfile") : empty3.length === rounds ? t("polishNeedsPrompt") : empty3.length ? t("polishRoundsEmpty").replace("{n}", empty3.join(getLang() === "en" ? ", " : "\u3001")) : "";
+  const lacking2 = !cur || missing ? t("polishNeedsProfile") : !s.polishOn && empty3.length < rounds ? t("polishSwitchOff") : empty3.length === rounds ? t("polishNeedsPrompt") : empty3.length ? t("polishRoundsEmpty").replace("{n}", empty3.join(getLang() === "en" ? ", " : "\u3001")) : "";
   const boxes = Array.from({ length: rounds }, (_, i) => {
     const box = `<textarea class="text_pole canon-cp-prompt" rows="5" data-set="polishPrompt:${i}" placeholder="${esc7(t(i ? "polishPromptNextPlaceholder" : "polishPromptPlaceholder"))}">${esc7(String(stored[i] ?? ""))}</textarea>`;
     return rounds === 1 ? field(t("polishPrompt"), "polishPromptTip", box) : field(t("polishPromptN").replace("{n}", String(i + 1)), i ? "polishPromptNextTip" : "polishPromptTip", box);

@@ -273,16 +273,17 @@ export class StHost implements HostPort {
     }
   }
 
-  /** 润色 (settings: polishEnabled, polishProfileId, polishRounds, polishPrompts): on, with a connection and
+  /** 润色 (settings: polishEnabled, polishOn, polishProfileId, polishRounds, polishPrompts): on in the settings and
+   *  by the switch in the inspector's header, with a connection and
    *  instructions chosen, the accepted reply is rewritten by that connection, one round after another: each round
    *  has its own instructions and rewrites what the round before it wrote. A round with no instructions is passed
    *  over. It is all the rounds or none: one failing fails the whole, and the reply is published as it was accepted
    *  (a passage left between two rounds is what nobody asked for). Otherwise replies are published as they are. */
   async polish(text: string, signal: AbortSignal): Promise<string | null> {
-    const s = (this.settings?.() || {}) as { polishEnabled?: boolean; polishProfileId?: string; polishRounds?: unknown; polishPrompts?: unknown };
+    const s = (this.settings?.() || {}) as { polishEnabled?: boolean; polishOn?: boolean; polishProfileId?: string; polishRounds?: unknown; polishPrompts?: unknown };
     const profile = String(s.polishProfileId || '');
     const rounds = polishPrompts(s).map((prompt, i) => ({ prompt, no: i + 1 })).filter((r) => r.prompt);
-    if (!s.polishEnabled || !profile || !rounds.length || !text.trim()) return null;
+    if (!s.polishEnabled || !s.polishOn || !profile || !rounds.length || !text.trim()) return null;
     let out = text;
     for (const r of rounds) {
       try {

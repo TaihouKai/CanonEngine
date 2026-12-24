@@ -34,6 +34,9 @@ export interface StSettings extends EngineSettings {
    *  `polishRounds` says how many, `polishPrompts` holds their instructions in order (what was written for a round
    *  beyond the count is kept, for when the count goes up again). */
   polishEnabled: boolean;
+  /** The switch in the inspector's header, off until turned on: 润色 runs only with this and `polishEnabled` both on
+   *  (the setting says it is set up and wanted; the switch turns it on and off while playing). */
+  polishOn: boolean;
   polishProfileId: string;
   polishRounds: number;
   polishPrompts: string[];
@@ -57,7 +60,7 @@ export function polishPrompts(s: { polishRounds?: unknown; polishPrompts?: unkno
 export const ST_DEFAULTS: StSettings = {
   ...DEFAULT_SETTINGS, inspectorOpen: false, ignorePersonaSections: false, notifyDone: true, notifySound: true, taskTemperature: 0.2,
   taskProfileId: '', taskExtraBody: '', taskBackupProfileId: '', taskBackupExtraBody: '', ignoreFirstMessage: false, mindProfileId: '', copilotProfileId: '',
-  polishEnabled: false, polishProfileId: '', polishRounds: 1, polishPrompts: [''],
+  polishEnabled: false, polishOn: false, polishProfileId: '', polishRounds: 1, polishPrompts: [''],
 };
 
 /** Settings saved by earlier versions under other names. */
