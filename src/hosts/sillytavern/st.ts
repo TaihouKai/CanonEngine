@@ -7,6 +7,7 @@
 //   neutralized by restoring the exact task messages at CHAT_COMPLETION_PROMPT_READY.
 import { TASK_TAG, isTransient, newId, sha256, deepClone, EngineError, type HostPort, type Persona, type PublishRequest, type LoreEntry, type CampaignData, type Interpretation, type OpType, type SourceEntry, type ChatMsg, type DraftRequest, type ModelPort, type TaskName } from '../../core';
 import { HoraeAdapter } from './horae';
+import { polishPrompts } from './settings';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare const SillyTavern: { getContext(): any };
@@ -272,13 +273,26 @@ export class StHost implements HostPort {
     }
   }
 
-  /** 润色 (settings: polishEnabled, polishProfileId, polishPrompt): on, with a connection and instructions chosen,
-   *  the accepted reply is rewritten by that connection. Otherwise replies are published as they are. */
+  /** 润色 (settings: polishEnabled, polishProfileId, polishRounds, polishPrompts): on, with a connection and
+   *  instructions chosen, the accepted reply is rewritten by that connection, one round after another: each round
+   *  has its own instructions and rewrites what the round before it wrote. A round with no instructions is passed
+   *  over. It is all the rounds or none: one failing fails the whole, and the reply is published as it was accepted
+   *  (a passage left between two rounds is what nobody asked for). Otherwise replies are published as they are. */
   async polish(text: string, signal: AbortSignal): Promise<string | null> {
-    const s = (this.settings?.() || {}) as { polishEnabled?: boolean; polishProfileId?: string; polishPrompt?: string };
-    const profile = String(s.polishProfileId || ''), prompt = String(s.polishPrompt || '').trim();
-    if (!s.polishEnabled || !profile || !prompt || !text.trim()) return null;
-    return (this.model as StModel).polish(text, prompt, profile, signal);
+    const s = (this.settings?.() || {}) as { polishEnabled?: boolean; polishProfileId?: string; polishRounds?: unknown; polishPrompts?: unknown };
+    const profile = String(s.polishProfileId || '');
+    const rounds = polishPrompts(s).map((prompt, i) => ({ prompt, no: i + 1 })).filter((r) => r.prompt);
+    if (!s.polishEnabled || !profile || !rounds.length || !text.trim()) return null;
+    let out = text;
+    for (const r of rounds) {
+      try {
+        out = await (this.model as StModel).polish(out, r.prompt, profile, signal);
+      } catch (e) {
+        if (signal.aborted || rounds.length === 1) throw e;
+        throw new Error(`round ${r.no}: ${(e as Error).message}`);
+      }
+    }
+    return out;
   }
 
   async publish(req: PublishRequest, _interp: Interpretation): Promise<void> {

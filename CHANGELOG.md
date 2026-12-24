@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.91.0 — 2026-12-24
+
+SillyTavern only; the kernel interface is unchanged (0.22.2).
+
+- **润色 (Polish) in several rounds**: the card has a number of rounds (1–10, 1 by default) and one box of instructions per round. Round 1 rewrites the reply; each later round rewrites what the round before it wrote, with its own instructions (it is given neither the reply as first written nor the earlier instructions). One model request per round. A round with empty instructions is passed over. It is all the rounds or none: if any round fails the reply is shown as it was before polishing, with a notice naming the round. Lowering the number keeps the instructions of the rounds dropped. The instructions set in 1.90.0 become round 1's.
+
 ## 1.90.0 — 2026-12-24
 
 SillyTavern extension. The open interface is unchanged (0.22.2).

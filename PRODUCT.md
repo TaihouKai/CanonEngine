@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Source of this record: the owner's rebranding brief (2026-12-17) and the repository as it stands at engine 1.90.0 /
+Source of this record: the owner's rebranding brief (2026-12-17) and the repository as it stands at engine 1.91.0 /
 kernel interface 0.22.2. Where the two differ, the code is what is true today and the brief is where the product is
 going. Open decisions are listed at the end of "Capabilities and Constraints".
 

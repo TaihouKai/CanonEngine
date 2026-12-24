@@ -1,8 +1,8 @@
 // HS: what the SillyTavern host translates for the engine — World Info's secondary-key logic into the engine's lore
 // entries, and settings saved under earlier names.
 import { describe, expect, it } from 'vitest';
-import { stLogic } from '../../src/hosts/sillytavern/st';
-import { migrateSettings } from '../../src/hosts/sillytavern/settings';
+import { StHost, stLogic } from '../../src/hosts/sillytavern/st';
+import { migrateSettings, polishPrompts, polishRounds, POLISH_ROUNDS_MAX } from '../../src/hosts/sillytavern/settings';
 import { keyMatches, type LoreEntry } from '../../src/core/runtime/lore';
 import { termsFor } from '../../src/core/runtime/worldset';
 
@@ -43,5 +43,40 @@ describe('SillyTavern host', () => {
     const t: Record<string, unknown> = { followHoraeTime: true, followTrackerTime: false };
     migrateSettings(t);
     expect(t).toEqual({ followTrackerTime: false });
+  });
+
+  it('HS4 润色 of 1.90 had one set of instructions: it is the first round\u2019s', () => {
+    const s: Record<string, unknown> = { polishEnabled: true, polishPrompt: 'finer' };
+    migrateSettings(s);
+    expect(s).toEqual({ polishEnabled: true, polishPrompts: ['finer'] });
+    expect(polishRounds(s)).toBe(1);
+  });
+
+  it('HS5 rounds of 润色: a whole number from 1 to the most offered; each round its own instructions, those beyond the count kept and not run', () => {
+    expect([undefined, 0, -3, 'x', 2.9, '3', 99].map((n) => polishRounds({ polishRounds: n }))).toEqual([1, 1, 1, 1, 2, 3, POLISH_ROUNDS_MAX]);
+    expect(polishPrompts({ polishRounds: 2, polishPrompts: [' a ', 'b', 'c'] })).toEqual(['a', 'b']);
+    expect(polishPrompts({ polishRounds: 3, polishPrompts: ['a'] })).toEqual(['a', '', '']);
+    expect(polishPrompts({})).toEqual(['']);
+  });
+
+  it('HS6 several rounds: each rewrites what the round before it wrote, with its own instructions; an empty round is passed over; one failing fails the whole', async () => {
+    const asked: [string, string, string][] = [];
+    const model = { polish: async (text: string, prompt: string, profile: string) => { asked.push([text, prompt, profile]); if (prompt === 'FAIL') throw new Error('502'); return `${text}+${prompt}`; } };
+    const host = new StHost(model as any);
+    const signal = new AbortController().signal;
+    const set = (more: Record<string, unknown>) => { host.settings = () => ({ polishEnabled: true, polishProfileId: 'P', ...more }) as any; asked.length = 0; };
+    set({ polishRounds: 3, polishPrompts: ['one', '  ', 'three', 'four'] });
+    expect(await host.polish('T', signal)).toBe('T+one+three');
+    expect(asked).toEqual([['T', 'one', 'P'], ['T+one', 'three', 'P']]);
+    set({ polishRounds: 1, polishPrompts: ['one', 'two'] });
+    expect(await host.polish('T', signal)).toBe('T+one');
+    set({ polishRounds: 2, polishPrompts: ['', ''] });
+    expect(await host.polish('T', signal)).toBeNull();
+    expect(asked).toEqual([]);
+    set({ polishRounds: 3, polishPrompts: ['one', 'FAIL', 'three'] });
+    await expect(host.polish('T', signal)).rejects.toThrow(/round 2: 502/);
+    expect(asked).toHaveLength(2);
+    set({ polishRounds: 2, polishPrompts: ['one', 'two'], polishEnabled: false });
+    expect(await host.polish('T', signal)).toBeNull();
   });
 });

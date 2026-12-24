@@ -4,7 +4,7 @@ import { VOICE_KINDS, playerVoice, labelForError, formatUsd, interpretationsFor,
 import type { StHost } from './st';
 import { ctx, NS, gen } from './st';
 import { HoraeAdapter } from './horae';
-import type { StSettings } from './settings';
+import { POLISH_ROUNDS_MAX, polishPrompts, polishRounds, type StSettings } from './settings';
 import type { WriterLock } from '../browser/lock';
 import { primeNotifications, systemNotificationsAvailable } from './notify';
 import { listLibrary, saveToLibrary, loadFromLibrary, removeFromLibrary, type LibraryEntry } from './library';
@@ -395,19 +395,25 @@ function mindField(): string {
   return field(t('mindProfile'), 'mindProfileTip', `<select class="text_pole" data-set="mindProfileId">${opts.join('')}</select>`, t('mindProfileShort'));
 }
 
-/** 润色: which connection rewrites the reply, and the player's instructions for it. */
+/** 润色: which connection rewrites the reply, in how many rounds, and the player's instructions for each. */
 function polishFields(): string {
   const s = getSettings();
-  const cur = String(s.polishProfileId || ''), prompt = String(s.polishPrompt || '');
+  const cur = String(s.polishProfileId || ''), rounds = polishRounds(s), stored = Array.isArray(s.polishPrompts) ? s.polishPrompts : [];
+  const set = polishPrompts(s), empty = set.map((p, i) => (p ? 0 : i + 1)).filter(Boolean);
   let profiles: { id: string; name: string; model?: string }[] = [];
   try { profiles = (ctx() as any).ConnectionManagerRequestService?.getSupportedProfiles?.() || []; } catch { profiles = []; }
   const missing = cur && !profiles.some((p) => p.id === cur);
   const opts = [`<option value="" ${cur ? '' : 'selected'} disabled>${t('polishProfilePick')}</option>`]
     .concat(profiles.map((p) => `<option value="${esc(p.id)}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}${p.model ? ` · ${esc(p.model)}` : ''}</option>`))
     .concat(missing ? [`<option value="${esc(cur)}" selected>⚠ ${esc(cur)}</option>`] : []);
-  const lacking = !cur || missing ? t('polishNeedsProfile') : !prompt.trim() ? t('polishNeedsPrompt') : '';
+  const lacking = !cur || missing ? t('polishNeedsProfile') : empty.length === rounds ? t('polishNeedsPrompt') : empty.length ? t('polishRoundsEmpty').replace('{n}', empty.join(getLang() === 'en' ? ', ' : '、')) : '';
+  const boxes = Array.from({ length: rounds }, (_, i) => {
+    const box = `<textarea class="text_pole canon-cp-prompt" rows="5" data-set="polishPrompt:${i}" placeholder="${esc(t(i ? 'polishPromptNextPlaceholder' : 'polishPromptPlaceholder'))}">${esc(String(stored[i] ?? ''))}</textarea>`;
+    return rounds === 1 ? field(t('polishPrompt'), 'polishPromptTip', box) : field(t('polishPromptN').replace('{n}', String(i + 1)), i ? 'polishPromptNextTip' : 'polishPromptTip', box);
+  });
   return field(t('polishProfile'), 'polishProfileTip', `<select class="text_pole" data-set="polishProfileId">${opts.join('')}</select>`) +
-    field(t('polishPrompt'), 'polishPromptTip', `<textarea class="text_pole canon-cp-prompt" rows="5" data-set="polishPrompt" placeholder="${esc(t('polishPromptPlaceholder'))}">${esc(prompt)}</textarea>`) +
+    `<div class="canon-frow"><span class="canon-lbl">${t('polishRounds')} ${tip('polishRoundsTip')}</span><input type="number" class="text_pole canon-small" data-set="polishRounds" min="1" max="${POLISH_ROUNDS_MAX}" step="1" value="${rounds}"></div>` +
+    boxes.join('') +
     (lacking ? `<div class="canon-note warn">${esc(lacking)}</div>` : '');
 }
 
@@ -519,7 +525,18 @@ async function onSettingsChange(ev: Event) {
     refreshUi();
     return;
   }
-  s[key] = tgt.type === 'checkbox' ? tgt.checked : tgt.tagName === 'SELECT' || tgt.tagName === 'TEXTAREA' || tgt.type === 'text' ? tgt.value : Number(tgt.value);
+  if (key.startsWith('polishPrompt:')) {
+    // one round's instructions: the others stay as they are, also those beyond the rounds now set
+    const at = Number(key.slice(13)), all = Array.isArray(s.polishPrompts) ? s.polishPrompts.map((x: unknown) => String(x ?? '')) : [];
+    while (all.length <= at) all.push('');
+    all[at] = tgt.value;
+    s.polishPrompts = all;
+    Object.assign(E.settings, s);
+    ctx().saveSettingsDebounced?.();
+    refreshUi();
+    return;
+  }
+  s[key] = key === 'polishRounds' ? polishRounds({ polishRounds: tgt.value }) : tgt.type === 'checkbox' ? tgt.checked : tgt.tagName === 'SELECT' || tgt.tagName === 'TEXTAREA' || tgt.type === 'text' ? tgt.value : Number(tgt.value);
   if (key === 'uiLang') setLang(tgt.value === 'en' ? 'en' : 'zh');
   if (key === 'notifyDone' && tgt.checked) primeNotifications(); // the click is the user gesture permission prompts want
   Object.assign(E.settings, s);

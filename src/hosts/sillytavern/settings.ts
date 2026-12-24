@@ -29,17 +29,35 @@ export interface StSettings extends EngineSettings {
   /** Connection profile for the copilot ('' = the analysis connection). */
   copilotProfileId: string;
   /** 润色: the accepted reply is rewritten before it is shown, by the connection profile chosen, following the
-   *  player's own instructions. Wording only: nothing is read from the rewritten text and it is not checked. Runs
-   *  only when all three are set. */
+   *  player's own instructions. Wording only: nothing is read from the rewritten text and it is not checked. It
+   *  may take several rounds, each with its own instructions and each rewriting what the round before it wrote:
+   *  `polishRounds` says how many, `polishPrompts` holds their instructions in order (what was written for a round
+   *  beyond the count is kept, for when the count goes up again). */
   polishEnabled: boolean;
   polishProfileId: string;
-  polishPrompt: string;
+  polishRounds: number;
+  polishPrompts: string[];
+}
+
+/** The most rounds of 润色 the settings offer. */
+export const POLISH_ROUNDS_MAX = 10;
+
+/** How many rounds of 润色 are set: a whole number from 1 to the most offered. */
+export function polishRounds(s: { polishRounds?: unknown }): number {
+  const n = Math.floor(Number(s.polishRounds));
+  return Number.isFinite(n) ? Math.min(POLISH_ROUNDS_MAX, Math.max(1, n)) : 1;
+}
+
+/** The instructions of each round set, in order ('' = that round has none and is passed over). */
+export function polishPrompts(s: { polishRounds?: unknown; polishPrompts?: unknown }): string[] {
+  const all = Array.isArray(s.polishPrompts) ? s.polishPrompts : [];
+  return Array.from({ length: polishRounds(s) }, (_, i) => String(all[i] ?? '').trim());
 }
 
 export const ST_DEFAULTS: StSettings = {
   ...DEFAULT_SETTINGS, inspectorOpen: false, ignorePersonaSections: false, notifyDone: true, notifySound: true, taskTemperature: 0.2,
   taskProfileId: '', taskExtraBody: '', taskBackupProfileId: '', taskBackupExtraBody: '', ignoreFirstMessage: false, mindProfileId: '', copilotProfileId: '',
-  polishEnabled: false, polishProfileId: '', polishPrompt: '',
+  polishEnabled: false, polishProfileId: '', polishRounds: 1, polishPrompts: [''],
 };
 
 /** Settings saved by earlier versions under other names. */
@@ -47,4 +65,6 @@ export function migrateSettings(s: Record<string, unknown>): void {
   // 1.30: the scene tracker (Horae) settings are the engine's generic tracker settings
   if ('followHoraeTime' in s) { if (!('followTrackerTime' in s)) s.followTrackerTime = s.followHoraeTime; delete s.followHoraeTime; }
   if ('horaeWaitMs' in s) { if (!('trackerWaitMs' in s)) s.trackerWaitMs = s.horaeWaitMs; delete s.horaeWaitMs; }
+  // 1.91: 润色 has rounds, each with its own instructions; the one set of instructions of 1.90 is the first round's
+  if ('polishPrompt' in s) { if (!Array.isArray(s.polishPrompts) || !s.polishPrompts.some((x) => String(x || '').trim())) s.polishPrompts = [String(s.polishPrompt || '')]; delete s.polishPrompt; }
 }
