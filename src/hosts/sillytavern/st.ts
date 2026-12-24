@@ -672,6 +672,18 @@ export const looksRefused = (out: string) => !/[{[]/.test(out);
  *  (every request goes through the tavern's own), and the tavern needs some for itself (saving the chat). */
 export const BESIDE = 4;
 
+/** An analysis request is answered in JSON, where the same field names and marks come again and again: penalties on
+ *  repeating, which a story preset has for prose, make the model avoid them, and the answer falls apart part of the way
+ *  through (live 2026-12-25, frequency 0.3 / presence 0.2 from the story preset on the analysis profile: field names
+ *  became `candidates_note_removed_placeholder_removed…`, five answers of six were no JSON, each resent, and turns
+ *  failed in 「reading the player message」; with none, six of six were whole and sooner). So analysis requests carry
+ *  none, whatever the preset says: `payload` for a request through a connection profile, `settings` for the tavern's
+ *  own chat-completion settings during a request on the chat's connection. */
+export const TASK_SAMPLING: { payload: Record<string, number>; settings: Record<string, number> } = {
+  payload: { frequency_penalty: 0, presence_penalty: 0, repetition_penalty: 1 },
+  settings: { freq_pen_openai: 0, pres_pen_openai: 0, repetition_penalty_openai: 1 },
+};
+
 /** What every polishing request says before the player's own instructions: what the passage is and what to answer. */
 const POLISH_FRAME = 'You are given one passage of a story. Rewrite it following the instructions below. Answer with the rewritten passage only: no preface, no notes, no explanation. Keep its language and any markup or tags in it as they are, unless the instructions say otherwise.\n\nInstructions:';
 
@@ -753,7 +765,7 @@ export class StModel implements ModelPort {
         // preset, so "Include Body Parameters" (e.g. Venice's disable_thinking) would otherwise come
         // from the story connection. taskExtraBody pins them for analysis requests.
         const extra = extraBody.trim();
-        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal: signal || null, extractData: true, includePreset: true }, { temperature: this.taskTemperature(), ...(extra ? { custom_include_body: extra } : {}) });
+        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal: signal || null, extractData: true, includePreset: true }, { temperature: this.taskTemperature(), ...TASK_SAMPLING.payload, ...(extra ? { custom_include_body: extra } : {}) });
         const out = String((res as { content?: string })?.content ?? '').trim();
         if (!out) throw new Error('No message generated');
         return out;
@@ -766,11 +778,14 @@ export class StModel implements ModelPort {
     // Same connection as the chat: ST's generateRaw, at a temporarily lowered temperature.
     const cs = c.chatCompletionSettings as Record<string, unknown> | undefined;
     const savedTemp = cs?.temp_openai;
+    const savedPen = cs ? Object.keys(TASK_SAMPLING.settings).filter((k) => cs[k] !== undefined).map((k) => [k, cs[k]] as const) : [];
     if (cs && savedTemp !== undefined) cs.temp_openai = Math.min(Number(savedTemp), this.taskTemperature());
+    if (cs) for (const [k] of savedPen) cs[k] = TASK_SAMPLING.settings[k];
     try {
       return String((await c.generateRaw({ prompt: msgs, responseLength: budget, trimNames: false })) ?? '');
     } finally {
       if (cs && savedTemp !== undefined) cs.temp_openai = savedTemp;
+      if (cs) for (const [k, v] of savedPen) cs[k] = v;
     }
   }
 

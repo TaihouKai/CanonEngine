@@ -48727,7 +48727,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.92.1";
+var ENGINE_RELEASE = "1.92.2";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -63015,6 +63015,10 @@ function tapUsage() {
 }
 var looksRefused = (out) => !/[{[]/.test(out);
 var BESIDE2 = 4;
+var TASK_SAMPLING = {
+  payload: { frequency_penalty: 0, presence_penalty: 0, repetition_penalty: 1 },
+  settings: { freq_pen_openai: 0, pres_pen_openai: 0, repetition_penalty_openai: 1 }
+};
 var POLISH_FRAME = "You are given one passage of a story. Rewrite it following the instructions below. Answer with the rewritten passage only: no preface, no notes, no explanation. Keep its language and any markup or tags in it as they are, unless the instructions say otherwise.\n\nInstructions:";
 var StModel = class {
   constructor() {
@@ -63110,7 +63114,7 @@ ${instructions}` },
       }
       try {
         const extra = extraBody.trim();
-        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal: signal || null, extractData: true, includePreset: true }, { temperature: this.taskTemperature(), ...extra ? { custom_include_body: extra } : {} });
+        const res = await svc.sendRequest(profileId, msgs, budget, { stream: false, signal: signal || null, extractData: true, includePreset: true }, { temperature: this.taskTemperature(), ...TASK_SAMPLING.payload, ...extra ? { custom_include_body: extra } : {} });
         const out = String(res?.content ?? "").trim();
         if (!out) throw new Error("No message generated");
         return out;
@@ -63122,11 +63126,14 @@ ${instructions}` },
     }
     const cs = c.chatCompletionSettings;
     const savedTemp = cs?.temp_openai;
+    const savedPen = cs ? Object.keys(TASK_SAMPLING.settings).filter((k) => cs[k] !== void 0).map((k) => [k, cs[k]]) : [];
     if (cs && savedTemp !== void 0) cs.temp_openai = Math.min(Number(savedTemp), this.taskTemperature());
+    if (cs) for (const [k] of savedPen) cs[k] = TASK_SAMPLING.settings[k];
     try {
       return String(await c.generateRaw({ prompt: msgs, responseLength: budget, trimNames: false }) ?? "");
     } finally {
       if (cs && savedTemp !== void 0) cs.temp_openai = savedTemp;
+      if (cs) for (const [k, v] of savedPen) cs[k] = v;
     }
   }
   // Two kinds of request. One that goes through the tavern's own generation (generateRaw for an analysis task on

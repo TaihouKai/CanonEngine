@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.92.2 — 2026-12-25
+
+SillyTavern only; the kernel interface is unchanged (0.22.2).
+
+- **Fixed: "reading the player message" slow, or failing after three tries, when the story preset has a frequency or presence penalty.** Analysis requests took the preset's penalties along with the rest of it. Their answers are JSON, where the same field names come again and again; penalized for repeating, the model drifted into made-up names part of the way through, the answer was no JSON, and it was sent again (measured on the reported setup, frequency 0.3 / presence 0.2: five answers of six broken; without the penalties six of six whole, and sooner). Analysis requests now carry no penalty on repeating, whatever the preset says — through a connection profile and on the chat's own connection alike. The story draft and polishing keep the preset's values.
+
 ## 1.92.1 — 2026-12-25
 
 The kernel interface is unchanged (0.22.2).

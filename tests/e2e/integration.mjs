@@ -569,7 +569,8 @@ try {
       c.extensionSettings.canonEngine.taskProfileId = 'canon-e2e-analysis';
     }, 'http://127.0.0.1:5555');
     await freshChat();
-    await page.evaluate(() => { SillyTavern.getContext().chatCompletionSettings.temp_openai = 1; });
+    // the story preset penalizes repeating, as presets for prose do
+    const pensBefore = await page.evaluate(() => { const cs = SillyTavern.getContext().chatCompletionSettings; const was = [cs.freq_pen_openai, cs.pres_pen_openai]; cs.temp_openai = 1; cs.freq_pen_openai = 0.3; cs.pres_pen_openai = 0.2; return was; });
     await mock('/control', { mainQueue: ['海风吹过港口。PROFILE_OK'], clearLogs: true });
     await send(page, '我看向港口。');
     const tl = await taskLogs();
@@ -577,6 +578,16 @@ try {
     const opts = await page.$$eval('#canon-engine-settings [data-set="taskProfileId"] option', (o) => o.map((x) => x.textContent));
     check(results, 'P01 internal analysis tasks go to the analysis profile (model mock-task, temperature 0.2)', tl.length >= 2 && tl.every((t) => t.model === 'mock-task' && Number(t.temperature) === 0.2), tl.map((t) => `${t.task}:${t.model}:${t.temperature}`).join(' '));
     check(results, 'P02 the story draft stays on the chat connection (model mock-main, story temperature)', ml.length === 1 && ml[0].model === 'mock-main' && Number(ml[0].temperature) === 1 && (await lastAi()).mes.includes('PROFILE_OK'), ml.map((m) => `${m.model}:${m.temperature}`).join(' '));
+    const pens = (l) => l.map((t) => `${Number(t.frequencyPenalty)}/${Number(t.presencePenalty)}`);
+    check(results, 'P01b analysis requests carry no penalty on repeating, whatever the story preset has (their answers are JSON); the story draft keeps the preset\u2019s', pens(tl).every((x) => x === '0/0') && pens(ml).join() === '0.3/0.2', `${[...new Set(pens(tl))].join(' ')} | ${pens(ml).join(' ')}`);
+    // the same with analysis on the chat's own connection: none during the request, and the settings as they were after it
+    await page.evaluate(() => { SillyTavern.getContext().extensionSettings.canonEngine.taskProfileId = '__chat__'; });
+    await mock('/control', { mainQueue: ['船靠了岸。CHAT_CONN_OK'], clearLogs: true });
+    await send(page, '我看船。');
+    const tlC = await taskLogs(), mlC = await mainLogs();
+    const pensAfter = await page.evaluate(() => { const c = SillyTavern.getContext(), cs = c.chatCompletionSettings; c.extensionSettings.canonEngine.taskProfileId = 'canon-e2e-analysis'; return [cs.freq_pen_openai, cs.pres_pen_openai].join('/'); });
+    check(results, 'P01c on the chat\u2019s own connection too: analysis without the penalties, the draft with them, the tavern\u2019s settings unchanged afterwards', tlC.length >= 2 && pens(tlC).every((x) => x === '0/0') && pens(mlC).join() === '0.3/0.2' && pensAfter === '0.3/0.2', `${[...new Set(pens(tlC))].join(' ')} | ${pens(mlC).join(' ')} | ${pensAfter}`);
+    await page.evaluate(([f, p]) => { const cs = SillyTavern.getContext().chatCompletionSettings; cs.freq_pen_openai = f; cs.pres_pen_openai = p; }, pensBefore);
     check(results, 'P03 the drawer lists the saved profile as an analysis connection', opts.some((o) => /Canon E2E analysis/.test(o)), opts.join(' | '));
     // extra body parameters (e.g. Venice disable_thinking) reach analysis requests only
     await page.evaluate(() => { SillyTavern.getContext().extensionSettings.canonEngine.taskExtraBody = 'venice_parameters:\n  disable_thinking: true'; });
