@@ -418,7 +418,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.22.4";
+export declare const API_VERSION = "0.23.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -454,7 +454,9 @@ export type Change = {
 	lasts?: Lasts;
 };
 /** Who knows of something that happened: everyone, or only those named and the ones who did it. Someone it was done
- *  to knows only when named (a theft is done to its victim, who need not know of it). */
+ *  to knows only when named (a theft is done to its victim, who need not know of it). Written on an event, it is who
+ *  knows from the start; read from one (EventView.knownTo), it is who has grounds to know by then: those who did it,
+ *  those named, those who came to know since (learn) — or everyone, once it was made public. */
 export type KnownTo = "public" | Id[];
 /** One entry of the ledger. Entries are applied in the order given; `at` never moves the clock back. */
 export type Entry = {
@@ -662,11 +664,12 @@ export type Entry = {
 	together?: string;
 	ended?: boolean;
 }
-/** People come to know of an event that happened earlier (told of it, found it out). */
+/** People come to know of an event that happened earlier (told of it, found it out). who 'public': it is public
+ *  from then on — everyone has grounds to know of it (before that time it stays known to those it was known to). */
  | {
 	type: "learn";
 	at: Time;
-	who: Id[];
+	who: Id[] | "public";
 	event: string;
 }
 /** What someone knows about someone else that is not an event (a secret, an identity), and the earlier events it
@@ -785,6 +788,35 @@ export interface Recalled extends EventView {
 	 *  cause or an effect of one that did. */
 	why: ("about" | "text" | "event" | "cause" | "effect")[];
 }
+/** The world as some people have grounds to know it: the same kind of state, for the same queries, holding only
+ *  what they have grounds for — so that whatever reads it (a line a character says, a page of the player's
+ *  handbook, a prompt written for the people of a scene) needs no rule of its own about who knows what.
+ *
+ *  as: one person, or several together (what any one of them has grounds to know; each event still says who of
+ *  them does); left out: everyone, and only `at` bounds it. at: as of that time (default: everything recorded) —
+ *  what happened later is not there, and neither is what was learned later. It looks back with the entries as they
+ *  are now; it is not the state as it was computed then.
+ *
+ *  What someone has grounds to know (knowing.ts): an event that is public, that they did, that they were named as
+ *  knowing, or that they came to know of (learn) — with the events it came of that they know of too; what they
+ *  know about someone (knows); what is to come that they are to do or, where nobody means harm by it, that is with
+ *  them, and of it what is theirs (whose time it does not take is that one's alone; who was there, those who were
+ *  there). Being asked about, being named in a text, being the one something was done to are none of these.
+ *
+ *  facts 'known' (default): each fact as they last had grounds to know it — a change made by an event they do not
+ *  know of is not there, so a value may be out of date, which is what they have. A change no event made (a `facts`
+ *  entry, the world's definition) has no knowers of its own and is so for everyone. facts 'world': each fact as it
+ *  is, with what made a change left unsaid where they do not know of it — for whoever tells a scene to these
+ *  people: a door someone locked in secret is locked.
+ *
+ *  Who and what there is, how they are called, which markers are settled, how two people stand, the confrontation
+ *  and the states people are in are world state and are as they are. Nothing is stored: the same entries, people and
+ *  time give the same state. */
+export declare function project(s: State, o?: {
+	as?: Id | Id[];
+	at?: number;
+	facts?: "known" | "world";
+}): State;
 export declare const query: {
 	/** The clock: the latest time the entries reached. */
 	now(s: State): number;

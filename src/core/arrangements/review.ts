@@ -93,13 +93,17 @@ export function notComing(a: Arrangement, tick: number, scene: number, elsewhere
 }
 
 /** The standing arrangements that concern these people, as the reviewer gets them (to call one off or move it, and
- *  not to make one twice); not_coming: who of those it is by the world has elsewhere then (at `tick`: see notComing). */
-export function arrangementsForReview(index: GameIndex, people: readonly Id[], label: (tick: number) => string, tick: number = index.state.clock.lo, elsewhere?: Elsewhere): { id: string; who: string[]; what: string; at: string; time: { day: number; minute: number }; until?: string; not_coming?: string[] }[] {
+ *  not to make one twice); not_coming: who of those it is by the world has elsewhere then (at `tick`: see notComing).
+ *  The index is the one the scene is told from (runtime/told.ts): what none of its people is party to is not in it. */
+export function arrangementsForReview(index: GameIndex, people: readonly Id[], label: (tick: number) => string, tick: number = index.state.clock.lo, elsewhere?: Elsewhere, here?: readonly Id[]): { id: string; who: string[]; what: string; at: string; time: { day: number; minute: number }; until?: string; not_coming?: string[] }[] {
   const set = new Set(people);
   return arrangementsNow(index).filter((a) => [...a.by, ...a.to].some((x) => set.has(x)))
     // (time: its time as the reviewer writes times, so that one moved by an hour is moved on its own day)
     .map((a) => {
-      const out = notComing(a, tick, index.pack.calendar.scene, elsewhere).map((x) => `${index.entityName(x.who)}: from ${label(x.from)} to ${label(x.to)} at "${x.what}", a fixed event of the story`);
+      // (here: the scene's people as the program told them — where the world has someone who is not among them is
+      // nothing the scene knows: only that they do not come)
+      const out = notComing(a, tick, index.pack.calendar.scene, elsewhere).flatMap((x) => (here && !here.includes(x.who) ? (x.due ? [`${index.entityName(x.who)}: does not come; why is not known in this scene`] : [])
+        : [`${index.entityName(x.who)}: from ${label(x.from)} to ${label(x.to)} at "${x.what}", a fixed event of the story`]));
       return { id: a.id, who: a.by.map((x) => `${x} | ${index.entityName(x)}`), what: a.what, at: label(a.comes), time: fromTick(a.comes, index.pack.calendar), ...(a.lapses !== undefined ? { until: label(a.lapses) } : {}), ...(out.length ? { not_coming: out } : {}) };
     });
 }

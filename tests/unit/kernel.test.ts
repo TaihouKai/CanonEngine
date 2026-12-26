@@ -123,7 +123,8 @@ describe('kernel: grudges and who knows what', () => {
     const ids = (at?: number) => query.recall(s, { about: ['stall'], viewer: 'bela', at }).map((x) => x.id);
     expect(ids()).toEqual(['smash', 'debt']);
     expect(ids(3 * DAY)).toEqual([]);   // not before she was told
-    expect(query.event(s, 'smash')!.knownTo).toEqual(['bela']);
+    // (who has grounds to know of it now: the one who did it, and the one told since)
+    expect(query.event(s, 'smash')!.knownTo).toEqual(['anna', 'bela']);
     expect(() => s0([{ type: 'learn', at: 9, who: ['bela'], event: 'nothing' }])).toThrow(/not an earlier event/);
   });
 

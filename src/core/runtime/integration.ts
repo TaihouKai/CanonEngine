@@ -334,8 +334,11 @@ export function personaRelations(p: PlayerProfile): RelationChange[] {
  *  people are the player's relations in the world, read like anyone's (GameIndex.relationNow: the Persona's start, then
  *  every relation change of play or the panel); the Persona's other ties (a group, an organization) stay as it gave
  *  them. Who knows about the player: the Persona gives the start, every player_tie record changes it from there, in
- *  record order — a knower knows more (only the user can make it less), one the user removed is gone. Decided by the
- *  code, so the GM and the analysis see one current list, not the Persona's words next to a story that has moved on. */
+ *  record order — a knower knows more (only the user can make it less), one the user removed is gone. What someone
+ *  knows is kept thing by thing where the record says which thing it is (its key): a second thing the same one knows
+ *  stands beside the first, and forgetting one leaves the other — a person's line in a prompt is put together from
+ *  these, it is not where they are kept. Decided by the code, so the GM and the analysis see one current list, not
+ *  the Persona's words next to a story that has moved on. */
 export function playedProfile(index: GameIndex, profile: PlayerProfile): PlayerProfile {
   const me = profile.playerId;
   const latest = new Map<string, RelationEntry>();
@@ -358,13 +361,20 @@ export function playedProfile(index: GameIndex, profile: PlayerProfile): PlayerP
   for (const t of index.state.ties) {
     // several player characters: a tie is about one of them (one recorded without a subject: the lead)
     if ((t.subject ?? index.playerId ?? me) !== me) continue;
-    const i = knowers.findIndex((k) => same(k.entityId, k.who, t));
-    if (t.removed) { if (i >= 0) knowers.splice(i, 1); continue; }
+    const theirs = (k: (typeof knowers)[number]) => same(k.entityId, k.who, t);
+    const i = knowers.findIndex((k) => theirs(k) && (k.key ?? null) === (t.key ?? null));
+    // (taken away: that one thing, or — no thing named — the knower altogether)
+    if (t.removed) { if (t.key != null) { if (i >= 0) knowers.splice(i, 1); } else knowers = knowers.filter((k) => !theirs(k)); continue; }
     const change = (startText: string | null, prev?: TieChange): TieChange => ({ since: t.tick, by: t.source, start: prev ? prev.start : startText, quote: t.quote });
-    if (i < 0) { knowers.push({ who: t.name, entityId: t.who, level: t.level, about: t.about, basis: t.source, changed: change(null) }); continue; }
+    // (a record that names them by their id only: shown by their name)
+    if (i < 0) { knowers.push({ who: t.who && t.name === t.who && index.entityExists(t.who) ? index.entityName(t.who) : t.name, entityId: t.who, level: t.level, about: t.about, basis: t.source, changed: change(null), ...(t.key != null ? { key: t.key } : {}) }); continue; }
     const k = knowers[i];
     knowers[i] = { ...k, entityId: k.entityId || t.who, level: t.source === 'ui' || rank[t.level] > rank[k.level] ? t.level : k.level, about: t.about || k.about, changed: change(k.basis === 'play' || k.basis === 'ui' ? null : `${k.level}: ${k.about}`, k.changed) };
   }
+  // (told for the people of a scene — the index is a projection, runtime/told.ts: what a person who is not among
+  // them knows about the player is theirs, and not this scene's to be told; a group's standing knowledge stays)
+  const as = index.state.view?.as;
+  if (as) knowers = knowers.filter((k) => !k.entityId || !index.entityExists(k.entityId) || index.entityKind(k.entityId) !== 'person' || as.includes(k.entityId));
   knowers = knowers.slice(-40);
   return { ...profile, relationships, knowers };
 }
@@ -1147,6 +1157,9 @@ export function recognitionGroups(index: GameIndex, profile: PlayerProfile): Rec
   for (const r of profile.recognizedBy || []) out.push({ key: r.who, who: r.who, level: 'public', about: r.as, personId: null, orgId: r.orgId, places: r.places, everywhere: r.everywhere });
   for (const k of profile.knowers) {
     if (k.level === 'exists') continue;
+    // (several things the same one knows: one group, with all of them)
+    const had = out.find((g) => g.level !== 'public' && g.key === k.who);
+    if (had) { had.about = [had.about, k.about].filter(Boolean).join('; '); if (k.level === 'secrets') had.level = 'secrets'; continue; }
     const kind = k.entityId ? index.entityKind(k.entityId) : null;
     out.push({
       key: k.who, who: k.who, level: k.level, about: k.about, personId: kind === 'person' ? k.entityId : null,

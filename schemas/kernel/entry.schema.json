@@ -1038,10 +1038,18 @@
               "type": "string"
             },
             "who": {
-              "items": {
-                "$ref": "#/definitions/Id"
-              },
-              "type": "array"
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/definitions/Id"
+                  },
+                  "type": "array"
+                },
+                {
+                  "const": "public",
+                  "type": "string"
+                }
+              ]
             }
           },
           "required": [
@@ -1154,7 +1162,7 @@
           "type": "array"
         }
       ],
-      "description": "Who knows of something that happened: everyone, or only those named and the ones who did it. Someone it was done to knows only when named (a theft is done to its victim, who need not know of it)."
+      "description": "Who knows of something that happened: everyone, or only those named and the ones who did it. Someone it was done to knows only when named (a theft is done to its victim, who need not know of it). Written on an event, it is who knows from the start; read from one (EventView.knownTo), it is who has grounds to know by then: those who did it, those named, those who came to know since (learn) — or everyone, once it was made public."
     },
     "Lasts": {
       "anyOf": [

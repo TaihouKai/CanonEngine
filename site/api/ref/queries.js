@@ -32,7 +32,8 @@ return { error, notThere: K.query.entity(s, 'nobody'), neverSet: K.query.fact(s,
     `<p>一段说法指的是哪些实体：名字、别名、<code>name</code> 条目绑定过的说法。明确时是一个 id，说法有歧义时是多个，谁也不指时为空。</p>`,
     `return { byAlias: K.query.who(s, 'the dockmaster'), byName: K.query.who(s, 'Old Wen'), unknown: K.query.who(s, 'the harbourmaster') };`),
   q('event', 'query.event(s, id) → { id, title, account, at: { from, to }, actors, affected, places, causes, knownTo } | null',
-    `<p>One event. <code>null</code> when there is none of that id.</p>`, `<p>一个事件。没有这个 id 的事件时为 <code>null</code>。</p>`,
+    `<p>One event. <code>null</code> when there is none of that id. <code>knownTo</code>: <code>'public'</code>, or everyone who has grounds to know of it now: those named, those who did it, and those who came to know of it since. On a <a href="#project">projection</a>: those of the people it was made for; and <code>causes</code> are the ones they know of.</p>`,
+    `<p>一个事件。没有这个 id 的事件时为 <code>null</code>。<code>knownTo</code>：<code>'public'</code>，或者此刻有理由知道它的所有人：被指名的、做这件事的、后来得知的。在<a href="#project">投影</a>上：投影所针对的那些人当中知道的；<code>causes</code> 也只有他们知道的那些。</p>`,
     `return K.query.event(s, 'theft');`),
   q('recall', 'query.recall(s, { about?, text?, events?, viewer?, at?, limit? }) → Recalled[]',
     `<p>The events worth bringing up for a scene, most relevant first, each with the reasons it came up (<code>why</code>). It first finds the events that are directly relevant, then follows causes both ways, two steps each:</p>
@@ -40,13 +41,13 @@ return { error, notThere: K.query.entity(s, 'nobody'), neverSet: K.query.fact(s,
 <li><code>text</code>: <b>by the words, not by the meaning.</b> The text is compared with each event's title, account and <code>phrases</code> and with the names of those in it; shared words count (for Chinese: pairs of adjacent characters), rarer words more. For meaning, put who and what is in the scene into <code>about</code>, or give events the <code>phrases</code> they may later be spoken of by. <code>'text'</code>.</li>
 <li><code>events</code>: events you ask for by id, such as a grudge's <code>because</code>. <code>'event'</code>.</li>
 <li>Their causes (<code>'cause'</code>) and what came of them (<code>'effect'</code>).</li></ul>
-<p>With a <code>viewer</code>, each is given only if that one has reason to know of it at the time asked.</p>`,
+<p>With a <code>viewer</code>, the search itself runs on the ledger as that one has grounds to know it at the time asked (<a href="#project"><code>project</code></a>): an event they do not know of is not found, cannot take the place of one they do know among the best matches, and no cause or effect is reached through it. With an <code>at</code> in the past, likewise only what had happened by then.</p>`,
     `<p>与眼前这一幕有关、值得提起的事件，最相关的在前，每个都带着它被想起的理由（<code>why</code>）。先找出直接相关的事件，再沿因果往前往后各走两步：</p>
 <ul><li><code>about</code>：该实体是事件的行动者、承受者或地点，或者事件改变了它的某项事实。<code>why</code> 含 <code>'about'</code>。</li>
 <li><code>text</code>：<b>按字面，不按意思。</b>把这段文字与每个事件的标题、经过、<code>phrases</code> 以及其中人物的名字比较；共有的词算数（中文按相邻两字），越少见的词分量越重。要按意思找，就把场景里有谁有什么放进 <code>about</code>，或者给事件写上以后可能用来指代它的 <code>phrases</code>。<code>'text'</code>。</li>
 <li><code>events</code>：按 id 指定的事件，例如某桩怨恨的 <code>because</code>。<code>'event'</code>。</li>
 <li>它们的起因（<code>'cause'</code>）和由它们引出的事（<code>'effect'</code>）。</li></ul>
-<p>带 <code>viewer</code> 时，每个事件只有在这个人于所问时刻有理由知道它的情况下才给出。</p>`,
+<p>带 <code>viewer</code> 时，搜索本身就在这个人于所问时刻有理由知道的账本上进行（<a href="#project"><code>project</code></a>）：他不知道的事件不会被找到，不会在最匹配的结果里挤掉他知道的事件，也不会经由它去找起因或后果。<code>at</code> 是过去的时刻时同理，只看那时已经发生的事。</p>`,
     `const brief = (list) => list.map((e) => e.id + ' (' + e.why.join() + ')');
 return {
   byWords: brief(K.query.recall(s, { text: 'Who was in the office after midnight?' })),
@@ -54,8 +55,8 @@ return {
   whatWenCanSpeakOf: brief(K.query.recall(s, { about: ['mara'], viewer: 'wen' })),
 };`),
   q('knowsOf', 'query.knowsOf(s, who, event, at?) → boolean',
-    `<p>Whether someone has reason to know of an event (at a time): it is public, they did it, they were named in <code>knownTo</code>, or they learned of it.</p>`,
-    `<p>某人（在某个时刻）是否有理由知道一个事件：它是公开的、是此人做的、此人在 <code>knownTo</code> 里、或者此人后来得知了。</p>`,
+    `<p>Whether someone has grounds to know of an event (at a time): it is public or was made public by then, they did it, they were named in <code>knownTo</code>, or they came to know of it by then. This is <a href="#knowing">the one rule</a> every other answer follows.</p>`,
+    `<p>某人（在某个时刻）是否有理由知道一个事件：它是公开的或那时已被公开、是此人做的、此人在 <code>knownTo</code> 里、或者此人那时已经得知。这就是其他所有回答都遵循的<a href="#knowing">那一条规则</a>。</p>`,
     `return { mara: K.query.knowsOf(s, 'mara', 'theft'), harlOnDay2: K.query.knowsOf(s, 'harl', 'theft', 2880), harlNow: K.query.knowsOf(s, 'harl', 'theft') };`),
   q('check', 'query.check(s, condition, at?) → { ok, parts: { test, holds, wanted, ok, entry?, event?, note?, why? }[] }',
     `<p>Whether a condition holds now (or at a time), and why, part by part. <b>A condition is data</b>, so a host writes once what must be so for a line to be said, a choice to be offered, a door to open, a scene to start, and asks it here; every answer is computed from the ledger, no model.</p>

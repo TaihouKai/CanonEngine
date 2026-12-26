@@ -44,6 +44,7 @@ Written while the engine was built, and kept as they are. They say what was deci
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, modules, the foreground operation, retrieval, the names table, caching, the gate, planning, recovery. |
 | [GENERAL_ENGINE_DESIGN_ZH.md](GENERAL_ENGINE_DESIGN_ZH.md) | 通用引擎的设计: how the kernel was separated from the game and the hosts. |
+| [KNOWLEDGE_PROJECTION_ZH.md](KNOWLEDGE_PROJECTION_ZH.md) | 知情投影: who has grounds to know what as one rule, the world as someone knows it as a projection of the ledger; what is connected, upgrade notes for hosts, and what is kept open for subjective beliefs. |
 | [SETTING_GRAPH_PLAN_ZH.md](SETTING_GRAPH_PLAN_ZH.md) | 设定图的规划与记录. |
 | [WORLD_STATE_CONTEXT_CONTRACT.md](WORLD_STATE_CONTEXT_CONTRACT.md) | What the context packet must contain, and what may never be cut. |
 | [RUNTIME_SCHEMAS.md](RUNTIME_SCHEMAS.md) | The runtime's data and task schemas. |

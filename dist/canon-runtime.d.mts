@@ -418,7 +418,7 @@ export declare class EngineError extends Error {
 	constructor(kind: EngineErrorKind, message: string, details?: unknown);
 }
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export declare const API_VERSION = "0.22.4";
+export declare const API_VERSION = "0.23.0";
 /** A story time in ticks (whole numbers; what a tick is — a minute, a turn — is the caller's): a moment, or a span. */
 export type Time = number | {
 	from: number;
@@ -454,7 +454,9 @@ export type Change = {
 	lasts?: Lasts;
 };
 /** Who knows of something that happened: everyone, or only those named and the ones who did it. Someone it was done
- *  to knows only when named (a theft is done to its victim, who need not know of it). */
+ *  to knows only when named (a theft is done to its victim, who need not know of it). Written on an event, it is who
+ *  knows from the start; read from one (EventView.knownTo), it is who has grounds to know by then: those who did it,
+ *  those named, those who came to know since (learn) — or everyone, once it was made public. */
 export type KnownTo = "public" | Id[];
 /** One entry of the ledger. Entries are applied in the order given; `at` never moves the clock back. */
 export type Entry = {
@@ -662,11 +664,12 @@ export type Entry = {
 	together?: string;
 	ended?: boolean;
 }
-/** People come to know of an event that happened earlier (told of it, found it out). */
+/** People come to know of an event that happened earlier (told of it, found it out). who 'public': it is public
+ *  from then on — everyone has grounds to know of it (before that time it stays known to those it was known to). */
  | {
 	type: "learn";
 	at: Time;
-	who: Id[];
+	who: Id[] | "public";
 	event: string;
 }
 /** What someone knows about someone else that is not an event (a secret, an identity), and the earlier events it
@@ -785,6 +788,35 @@ export interface Recalled extends EventView {
 	 *  cause or an effect of one that did. */
 	why: ("about" | "text" | "event" | "cause" | "effect")[];
 }
+/** The world as some people have grounds to know it: the same kind of state, for the same queries, holding only
+ *  what they have grounds for — so that whatever reads it (a line a character says, a page of the player's
+ *  handbook, a prompt written for the people of a scene) needs no rule of its own about who knows what.
+ *
+ *  as: one person, or several together (what any one of them has grounds to know; each event still says who of
+ *  them does); left out: everyone, and only `at` bounds it. at: as of that time (default: everything recorded) —
+ *  what happened later is not there, and neither is what was learned later. It looks back with the entries as they
+ *  are now; it is not the state as it was computed then.
+ *
+ *  What someone has grounds to know (knowing.ts): an event that is public, that they did, that they were named as
+ *  knowing, or that they came to know of (learn) — with the events it came of that they know of too; what they
+ *  know about someone (knows); what is to come that they are to do or, where nobody means harm by it, that is with
+ *  them, and of it what is theirs (whose time it does not take is that one's alone; who was there, those who were
+ *  there). Being asked about, being named in a text, being the one something was done to are none of these.
+ *
+ *  facts 'known' (default): each fact as they last had grounds to know it — a change made by an event they do not
+ *  know of is not there, so a value may be out of date, which is what they have. A change no event made (a `facts`
+ *  entry, the world's definition) has no knowers of its own and is so for everyone. facts 'world': each fact as it
+ *  is, with what made a change left unsaid where they do not know of it — for whoever tells a scene to these
+ *  people: a door someone locked in secret is locked.
+ *
+ *  Who and what there is, how they are called, which markers are settled, how two people stand, the confrontation
+ *  and the states people are in are world state and are as they are. Nothing is stored: the same entries, people and
+ *  time give the same state. */
+export declare function project(s: State, o?: {
+	as?: Id | Id[];
+	at?: number;
+	facts?: "known" | "world";
+}): State;
 export declare const query: {
 	/** The clock: the latest time the entries reached. */
 	now(s: State): number;
@@ -2160,9 +2192,15 @@ export type HostEntry = AtOrNow<Entry>;
  *  with the player character (an empty list: nobody). Either may be left out: not told. */
 export interface Scene {
 	place?: Id;
-	with?: Id[]; /** Who of those there says yes to what is asked of them for a later time in this reply, whether or not they are free
-	   *  then: the program's decision for them. What they agree to stands, and does not take their time. */
-	assents?: Id[];
+	with?: Id[];
+	/** With `with`: who else has grounds to know what this reply shows, beside those in the scene and the player
+	 *  characters, by the program's own rule (someone listening at the door, a class that looks on) — or 'public':
+	 *  everyone (a broadcast). Left out: those in the scene and the player characters, and nobody else; who comes to
+	 *  know later is a `learn` the program establishes, or what a later scene shows. The review of a reply never adds
+	 *  to this: it can only find that fewer of them know (something done unseen). */
+	knownTo?: "public" | Id[];
+	/** Who of those there says yes to what is asked of them for a later time in this reply, whether or not they are free
+	 *  then: the program's decision for them. What they agree to stands, and does not take their time. */ assents?: Id[];
 }
 /** Something the host decides, as a reply shows it coming about. change: a fact (EngineSettings.hostOwns), as an
  *  entry of the kernel writes a change (the host that carries it out can establish it as it stands), with the title
@@ -2336,6 +2374,13 @@ export interface Need {
 	from: number;
 	until: number;
 }
+/** Something a reply showed, as it was recorded: an event of the world (query.event gives the rest), and who has
+ *  grounds to know of it — everyone, or these. */
+export interface Shown {
+	id: string;
+	title: string;
+	knownTo: "public" | string[];
+}
 export interface Game {
 	/** A new game on a history pack (its text), at a time of the pack's calendar (ticks: minutes), for these player
 	 *  characters: each is read into the world (with the model) and has an id in it from then on (players). */
@@ -2429,7 +2474,20 @@ export interface Game {
 	 *  itself still changing the game — a start or a resume not yet done among them — refuses an atomic one the same way. Another game (another createGame) is not
 	 *  concerned. What onSave wrote somewhere and then threw on is outside the engine: the game here is put back,
 	 *  what was written there is the program's to take back. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
-	 *  take back. Left out: as before (the message stays, and the same call again goes on from it). */
+	 *  take back. Left out: as before (the message stays, and the same call again goes on from it).
+	 *
+	 *  Who knows what. Told who is there (scene.with), the turn is written from what those people and the player
+	 *  characters have grounds to know, and from nothing else: what someone who is not there did unseen, knows, means
+	 *  or has ahead of them goes to no model that turn — not to the one that reads the player's message, plans for
+	 *  the people, writes the reply, reviews it or writes it again — and of the conversation so far the story model is
+	 *  shown the exchanges someone now there was there for (the player character alone: all of them). What is so is
+	 *  told as it is: a door someone locked unseen is locked, and nothing says by whom. What the reply shows is then
+	 *  known to those there and to the player characters, and to nobody else: the review of a reply can find that
+	 *  fewer of them know it, never more. Who else knows is the program's to say — with the scene (scene.knownTo: more
+	 *  people, or 'public'), or afterwards, for any event of `events`, by establishing a `learn` (who: people, or
+	 *  'public'). A turn whose scene.with is left out is told as a conversation is: the narrator has the world, each
+	 *  thing with who knows it, and what a reply shows is known as its review read it.
+	 *  events: what this reply was recorded as showing, each with who has grounds to know of it. */
 	say(input: {
 		id: string;
 		text: string;
@@ -2441,6 +2499,7 @@ export interface Game {
 		asks: Ask[];
 		settled: Advanced["settled"];
 		arranged: Arranged[];
+		events: Shown[];
 	}>;
 	/** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). On,
 	 *  nothing is kept for the story either: what a fixed event needs can be ended, and the event is then judged as

@@ -113,8 +113,13 @@ say(`after the reckoning: ${query.due(state, { to: 'mara' }).length} due`);
 // 2. much later, something earlier comes up when it matters, with what caused it
 ledger = [...ledger, { type: 'time', at: 35 * DAY }];
 state = reduce(world, ledger);
-say('\n== 2. a month later, a scene on the quay with Harl and Mara: what is worth recalling ==');
-for (const e of query.recall(state, { about: ['harl', 'mara'], text: 'the quay, the manifest', viewer: 'mara' }))
-  say(`minute ${String(e.at.from).padStart(5)}  ${e.title}  [${e.why.join(', ')}]${e.causes.length ? `  <- ${e.causes.join(', ')}` : ''}`);
+say('\n== 2. a month later, a scene on the quay with Harl and Mara: what each has to recall ==');
+// (each of them is given what they have grounds to know, and of what an event came of, what they know of too: Harl
+// knows who told him; Mara knows she was cornered, not why he knew)
+for (const who of ['mara', 'harl']) {
+  say(`${who}:`);
+  for (const e of query.recall(state, { about: ['harl', 'mara'], text: 'the quay, the manifest', viewer: who }))
+    say(`  minute ${String(e.at.from).padStart(5)}  ${e.title}  [${e.why.join(', ')}]${e.causes.length ? `  <- ${e.causes.join(', ')}` : ''}`);
+}
 
 say(`\n${ledger.length} entries in the ledger, ${calls} model calls${process.env.MODEL_URL ? '' : ' (written answers)'}.`);

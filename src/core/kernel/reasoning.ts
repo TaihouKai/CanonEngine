@@ -9,6 +9,7 @@ import type { FactValue, Id } from './types';
 import { claimMatches, coerceClaimValue, normalizeName, valuesEqual } from './values';
 import { factAt, setDifference } from './reducer';
 import { grudgesNow } from './consequences';
+import { isPublic, knowersOf } from './knowing';
 import { byLines, makePrompt, type Prompt, type PromptDef, type PromptOptions, type PromptPart } from './prompting';
 import { EngineError, extractJson, joinParts, quoteInText, sha256, uniq, wholeParts } from './util';
 import * as V from '../generated/kernel-validators.js';
@@ -595,7 +596,7 @@ export const foresee = {
     const earlier = idx.causalClosure([...focalIds], { maxDepth: 2 }).filter((id) => !focalIds.has(id)).map((id) => st.occurrences.get(id)!).filter(Boolean).slice(0, 12);
     const all = [...s.world.entities.values(), ...st.runtimeEntities.values()];
     const ids = new Set<Id>(all.length <= 60 ? all.map((e) => e.id) : []);
-    for (const o of [...focal, ...earlier]) [...o.actors, ...o.affected, ...o.locations, ...o.visibility.knower_ids, ...(o.learned || []).map((l) => l.who)].forEach((x) => ids.add(x));
+    for (const o of [...focal, ...earlier]) [...o.actors, ...o.affected, ...o.locations, ...((k) => (k === 'public' ? [] : k))(knowersOf(o, Infinity))].forEach((x) => ids.add(x));
     const shown = all.filter((e) => ids.has(e.id));
     const line = (id: string) => { const v = query.event(s, id)!; return `${v.id} | ${v.at.from} | ${v.title} — ${v.account} | by: ${v.actors.join(', ') || '-'} | to: ${v.affected.join(', ') || '-'} | at: ${v.places.join(', ') || '-'} | known to: ${v.knownTo === 'public' ? 'everyone' : [...new Set([...v.actors, ...v.knownTo])].join(', ') || 'nobody else'}`; };
     const limit = Number.isInteger(input.limit) && input.limit! > 0 ? input.limit! : 5;
@@ -653,13 +654,13 @@ export const foresee = {
       for (const x of c.to || []) { const id = who(x); if (!id) notes.push(`"${what.slice(0, 60)}": "${String(x)}" is nobody known, left out of those it reaches`); else if (!to.includes(id)) to.push(id); }
       // nobody acts on what they do not know
       // (one who is new to the story knows what everyone knows)
-      const blind = by.flatMap((b) => because.filter((e) => (isNew.has(b) ? s._state.occurrences.get(e)!.visibility.mode !== 'public' : !query.knowsOf(s, b, e)))
+      const blind = by.flatMap((b) => because.filter((e) => (isNew.has(b) ? !isPublic(s._state.occurrences.get(e)!, s._state.clock.hi) : !query.knowsOf(s, b, e)))
         .map((e) => (isNew.has(b) ? `${b} is new to the story and ${e} is not known to everyone (someone who knows must tell them first)` : `${b} has no reason to know of ${e}`)));
       if (blind.length) { left(blind.join('; ')); continue; }
       // knowledge of an event passes only through one who knows of it: with nobody doing it, it informs nobody
       const informs: Id[] = [];
       for (const x of c.informs || []) { const id = who(x); if (!id) notes.push(`"${what.slice(0, 60)}": "${String(x)}" is nobody known, left out of those it informs`); else if (!informs.includes(id) && !by.includes(id)) informs.push(id); }
-      const news = informs.flatMap((p) => because.filter((e) => (isNew.has(p) ? s._state.occurrences.get(e)!.visibility.mode !== 'public' : !query.knowsOf(s, p, e))).map((e) => `${p} know of ${e}`));
+      const news = informs.flatMap((p) => because.filter((e) => (isNew.has(p) ? !isPublic(s._state.occurrences.get(e)!, s._state.clock.hi) : !query.knowsOf(s, p, e))).map((e) => `${p} know of ${e}`));
       if (news.length && !by.length) { left(`nobody does it, yet it would make ${news.join(', ')}: knowledge of an event passes only through someone who knows of it`); continue; }
       const inTicks = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
       const comes = ctx.now + inTicks(c.comes_in), lapses = ctx.now + inTicks(c.lapses_in);

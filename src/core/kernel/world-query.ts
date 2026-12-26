@@ -4,7 +4,8 @@ import type { AddressChange, FactValue, Id, LedgerRecord, Occurrence, RelationCh
 import type { World } from './world';
 import { normalizeName, pairKey } from './values';
 import type { Checkpoint, KernelState, OccurrenceEntry } from './reducer';
-import { factAt, factKey, factHistory } from './reducer';
+import { applyKernel, emptyKernelState, factAt, factKey, factHistory } from './reducer';
+import { isPublic, knowersOf, projectRecords, type Viewing } from './knowing';
 import { formatStoryTime, formatTick, occurrenceTime } from './time';
 import { deltaText } from './delta';
 import { mergeAddress } from './address';
@@ -55,7 +56,8 @@ export interface HistoryRecordView {
   affected: string[];
   locations: string[];
   outcome: string[];
-  causes: { occurrenceId: string; title: string }[];
+  /** restricted: not public — that it is why is known only to those who know of it. */
+  causes: { occurrenceId: string; title: string; restricted?: true }[];
   consequences: { occurrenceId: string; title: string }[];
   laterChanges: string[];
   visibility: string;
@@ -66,7 +68,8 @@ export interface EntityStateView {
   entityId: Id;
   name: string;
   kind: string;
-  facts: { predicate: Id; value: FactValue; display: string; since: string; supportRecordId?: string; support: string }[];
+  /** restricted: what made it so is an event that is not public (its own record says who knows of it). */
+  facts: { predicate: Id; value: FactValue; display: string; since: string; supportRecordId?: string; support: string; restricted?: true }[];
   unknown: Id[];
   uncertain: string[];
   /** The places it is part of, the nearest first (a place's `within`), each with what is so of it. */
@@ -119,6 +122,23 @@ export class WorldIndex {
       }
     }
     this.names = namesAt(this.namedOnly(), state.clock.lo, world.calendar.scene);
+  }
+
+  /** The same world as some people have grounds to know it (knowing.ts): the ledger projected for them and reduced
+   *  like any ledger, so that everything this index answers is answered from what they have grounds for. A layer
+   *  above that keeps more in its state folds its own (GameIndex). */
+  viewed(v: Viewing): WorldIndex {
+    const s = emptyKernelState(this.world);
+    for (const r of projectRecords(this.state, v)) applyKernel(s, r);
+    s.view = v;
+    return new WorldIndex(this.world, s);
+  }
+
+  /** Those with grounds to know of an event now, as this index has them: everyone, or these (in a projection, those
+   *  of the people it is for). */
+  knowersNow(o: OccurrenceEntry): 'public' | Id[] {
+    const k = knowersOf(o, this.state.clock.hi), as = this.state.view?.as;
+    return k === 'public' || !as ? k : k.filter((x) => as.includes(x));
   }
 
   /** The 称呼 entries of the kinds the table holds (names.ts NAMED_KINDS). */
@@ -428,7 +448,9 @@ export class WorldIndex {
       if (!t) continue;
       const r = this.state.recordById.get(t.recordId);
       const earlier = after.length > 1 ? ` [after ${after.length - 1} earlier change${after.length > 2 ? 's' : ''}]` : '';
-      later.push(`${this.entityName(d.entity_id)}.${d.predicate} -> ${t.op === 'set' ? JSON.stringify(t.value) : 'UNKNOWN'} at ${formatTick(t.tick, origin, this.world.calendar)} (${r?.summary || t.recordId})${earlier}`);
+      // (what made it: by its words; an event that is not public is said to be so — its own record says who knows)
+      const made = (r?.eventOccurrenceIds || []).map((e) => this.state.occurrences.get(e)).find(Boolean);
+      later.push(`${this.entityName(d.entity_id)}.${d.predicate} -> ${t.op === 'set' ? JSON.stringify(t.value) : 'UNKNOWN'} at ${formatTick(t.tick, origin, this.world.calendar)} (${r?.summary || t.recordId}${made && !isPublic(made, this.state.clock.hi) ? '; not public' : ''})${earlier}`);
     }
     return {
       occurrenceId: o.occurrenceId,
@@ -442,10 +464,11 @@ export class WorldIndex {
       affected: o.affected.map((x) => this.entityName(x)),
       locations: o.locations.map((x) => this.entityName(x)),
       outcome: o.outcome.map((d) => deltaText(d, (x) => (this.entityExists(x) ? this.entityName(x) : x))),
-      causes: o.causes.map((c) => ({ occurrenceId: c, title: this.state.occurrences.get(c)?.title || c })),
+      causes: o.causes.map((c) => { const co = this.state.occurrences.get(c); return { occurrenceId: c, title: co?.title || c, ...(co && !isPublic(co, this.state.clock.hi) ? { restricted: true as const } : {}) }; }),
       consequences: [...(this.reverseCauses.get(id) || [])].map((c) => ({ occurrenceId: c, title: this.state.occurrences.get(c)?.title || c })),
       laterChanges: later,
-      visibility: o.visibility.mode + (o.visibility.knower_ids.length ? ` (known to: ${o.visibility.knower_ids.map((x) => this.entityName(x)).join(', ')})` : ''),
+      // who has grounds to know of it now (knowing.ts): not the list it was written with
+      visibility: ((k) => (k === 'public' ? 'public' : (o.visibility.mode === 'public' ? 'restricted' : o.visibility.mode) + (k.length ? ` (known to: ${k.map((x) => this.entityName(x)).join(', ')})` : '')))(this.knowersNow(o)),
       evidence: (rec?.sourceRefs || []).flatMap((s) => s.spans.map((sp) => ({ messageId: s.messageId, quote: sp.quote }))),
     };
   }
@@ -469,6 +492,7 @@ export class WorldIndex {
         since: formatTick(f.validFrom!, this.world.calendar.origin, this.world.calendar),
         supportRecordId: f.supportRecordId,
         support: rec ? rec.summary : '',
+        ...((rec?.eventOccurrenceIds || []).some((e) => { const o = this.state.occurrences.get(e); return !!o && !isPublic(o, this.state.clock.hi); }) ? { restricted: true as const } : {}),
       });
     }
     // Relevant predicates with no established value stay explicit UNKNOWN.

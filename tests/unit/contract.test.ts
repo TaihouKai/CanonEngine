@@ -9,7 +9,7 @@ import { ROOT } from './helpers';
 import * as api from '../../src/core/kernel/api';
 import * as runtime from '../../src/core/runtime/api';
 
-const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.22.json'), 'utf8'));
+const golden = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/kernel/contract-0.23.json'), 'utf8'));
 
 describe('the public interface holds', () => {
   beforeAll(() => { execFileSync(process.execPath, ['scripts/build-cli.mjs'], { cwd: ROOT }); }, 120000);
@@ -21,7 +21,7 @@ describe('the public interface holds', () => {
   });
 
   it('CT2 the exported names are these', () => {
-    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'arrange', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'prompts', 'query', 'read', 'reduce', 'speak', 'touch']);
+    expect(Object.keys(api).sort()).toEqual(['API_VERSION', 'EngineError', 'arrange', 'choose', 'createWorld', 'deliberate', 'fill', 'foresee', 'identify', 'judge', 'project', 'prompts', 'query', 'read', 'reduce', 'speak', 'touch']);
     expect(Object.keys(api.prompts).sort()).toEqual(['choose', 'deliberate', 'fill', 'foresee', 'holder', 'identify', 'judge', 'meant', 'read', 'speak', 'touch']);
     expect(Object.keys(api.query).sort()).toEqual(['check', 'confrontation', 'consequences', 'due', 'entity', 'event', 'fact', 'frames', 'grudges', 'history', 'inPlay', 'inPlayAfter', 'knowledge', 'knowsOf', 'links', 'marker', 'named', 'now', 'outcomes', 'place', 'reach', 'recall', 'relation', 'relations', 'setting', 'states', 'ties', 'time', 'who', 'written']);
     expect(Object.keys(api.read).sort()).toEqual(['accept', 'prepare']);
@@ -34,7 +34,7 @@ describe('the public interface holds', () => {
     expect(Object.keys(api.fill).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.identify).sort()).toEqual(['accept', 'prepare']);
     expect(Object.keys(api.touch).sort()).toEqual(['accept', 'acceptAll', 'prepare', 'prepareAll', 'settle']);
-    expect(api.API_VERSION).toMatch(/^0[.]22[.]\d+$/);   // the fixture is contract-0.22: a new minor (0.x) or major brings a new fixture
+    expect(api.API_VERSION).toMatch(/^0[.]23[.]\d+$/);   // the fixture is contract-0.23: a new minor (0.x) or major brings a new fixture
   });
 
   it('CT2b every reasoning step is reachable through the command line', () => {
@@ -46,6 +46,20 @@ describe('the public interface holds', () => {
     expect(out.answers.map((x: any) => x && x.task)).toEqual(['read', 'foresee', 'deliberate', 'choose', 'speak', 'judge', 'fill', null, 'touch']);
     const back = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask: [{ op: 'fill.accept', args: [out.answers[6], JSON.stringify({ people: [{ who: 'a', links: [{ node: 'c', label: 'is' }], style: null }] })] }] }), encoding: 'utf8' }));
     expect(back.answers[0]).toMatchObject({ ok: true, entries: [{ type: 'link', who: 'a', node: 'c', filled: true }] });
+  });
+
+  it('CT2c an ask can be answered on the ledger as someone has grounds to know it (project), with nothing kept between asks', () => {
+    const world = { predicates: [{ id: 'holder', value_type: 'entity_ref' }], entities: [{ id: 'a', name: 'Anna', kind: 'person' }, { id: 'b', name: 'Bo', kind: 'person' }, { id: 'k', name: 'the key', kind: 'object' }] };
+    const entries = [{ type: 'facts', at: 0, changes: [{ entity: 'k', predicate: 'holder', set: 'a' }] }, { type: 'event', at: 4, id: 'e1', title: 'Bo takes the key', actors: ['b'], knownTo: [], changes: [{ entity: 'k', predicate: 'holder', set: 'b' }] }];
+    const ask = [{ op: 'fact', args: ['k', 'holder'] }, { op: 'fact', args: ['k', 'holder'], project: { as: 'a' } }, { op: 'fact', args: ['k', 'holder'], project: { as: ['a'], facts: 'world' } }, { op: 'event', args: ['e1'], project: { as: 'a' } }, { op: 'event', args: ['e1'] }];
+    const out = JSON.parse(execFileSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask }), encoding: 'utf8' }));
+    expect(out.ok).toBe(true);
+    expect(out.answers.slice(0, 3).map((x: any) => x.value)).toEqual(['b', 'a', 'b']);
+    expect(out.answers[2].event).toBeUndefined();
+    expect(out.answers[3]).toBeNull();
+    expect(out.answers[4].knownTo).toEqual(['b']);
+    const bad = spawnSync(process.execPath, ['dist/canon-kernel-cli.mjs'], { cwd: ROOT, input: JSON.stringify({ world, entries, ask: [{ op: 'now', project: { as: 'nobody' } }] }), encoding: 'utf8' });
+    expect(JSON.parse(bad.stdout)).toMatchObject({ ok: false, error: { code: 'invalid_input' } });
   });
 
   it('CT3 a request that cannot be answered says why, as JSON, with a failing exit code', () => {
@@ -70,7 +84,7 @@ describe('the kernel runs in a bare engine', () => {
     const out = runInContext(`(function (req) { var K = CanonKernel, s = K.reduce(K.createWorld(req.world), req.entries);
       var step = K.read.prepare(s, { text: 'Old Wen sat down on 石头.', idPrefix: 'm' });
       var r = K.read.accept(s, step, JSON.stringify({ events: [{ title: 'Wen sits', quote: 'Old Wen sat down', actors: ['wen'] }], new_entities: [{ ref: 'n1', name: '石头', kind: 'object' }] }));
-      return JSON.stringify({ api: K.API_VERSION, answers: req.ask.map(function (q) { var at = q.op.split('.'); return at[0] === 'prompts' ? K.prompts[at[1]].apply(null, q.args) : (at[1] ? K[at[0]][at[1]] : K.query[q.op]).apply(null, [s].concat(q.args)); }), read: r.ok && r.entries.length });
+      return JSON.stringify({ api: K.API_VERSION, answers: req.ask.map(function (q) { var at = q.op.split('.'), on = q.project ? K.project(s, q.project) : s; return at[0] === 'prompts' ? K.prompts[at[1]].apply(null, q.args) : (at[1] ? K[at[0]][at[1]] : K.query[q.op]).apply(null, [on].concat(q.args || [])); }), read: r.ok && r.entries.length });
     })(${JSON.stringify(golden.request)})`, ctx);
     expect(JSON.parse(out)).toEqual({ api: api.API_VERSION, answers: golden.answer.answers, read: 2 });
   }, 120000);

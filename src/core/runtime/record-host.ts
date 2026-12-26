@@ -141,7 +141,11 @@ export class RecordHost implements HostPort {
     return {
       runTask: async (task, messages, opts) => { opts.onStart?.(); return text(await complete(messages, { maxTokens: opts.maxTokens || 4096, story: false, task, signal: opts.signal })); },
       generateDraft: async (req: DraftRequest) => {
-        const history = this.record.filter((m) => m.role === 'user' || m.role === 'gm').slice(-(this.o.recent ?? 40)).map((m): ChatMsg => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text ?? '' }));
+        // (told who is with the player character: the messages someone now there was there for, with a line where the
+        // company changes — DraftRequest.history; the latest of them fill the window)
+        const unseen = new Set(req.history?.unseen || []), notes = new Map((req.history?.notes || []).map((n) => [n.before, n.text]));
+        const history = this.record.filter((m) => (m.role === 'user' || m.role === 'gm') && !unseen.has(m.id)).slice(-(this.o.recent ?? 40))
+          .flatMap((m): ChatMsg[] => [...(notes.has(m.id) ? [{ role: 'system' as const, content: notes.get(m.id)! }] : []), { role: m.role === 'user' ? 'user' : 'assistant', content: m.text ?? '' }]);
         const maxTokens = this.o.draftTokens ?? 4096;
         const r = await complete(draftMessages({ gm: this.o.gm ?? GM_PROMPT_EN, players: this.players, notes: this.o.notes, history, req }), { maxTokens, story: true, signal: req.signal });
         info = typeof r === 'string' ? { maxTokens } : { maxTokens, finish: r.finish, outputTokens: r.outputTokens, reasoningTokens: r.reasoningTokens };

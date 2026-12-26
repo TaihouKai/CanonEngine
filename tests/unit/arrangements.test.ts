@@ -595,12 +595,13 @@ describe('约定: what people undertake for a later time', () => {
       x.model.calls.length = 0;
       x.model.draft('[alone] The hall of the boarding house is empty. Nobody comes.');
       await x.g.say({ id: 'm3', text: 'I wait for Rei in the hall of the boarding house.', scene: { place: 'dorm', with: [] } });
-      const until = days ? 'D4 19:00' : 'D4 21:00';
       // (the program said who is in the scene, and it is not her: that she does not come is told; where the world has her is not — nobody there knows it)
       expect(drafts(x)[0]).toContain('Rei Kanzaki DOES NOT COME and is not there; why is not told here, and nobody in this scene knows it. No word of it was sent, unless the story so far tells of one.');
       expect(drafts(x)[0]).not.toContain('Rei Kanzaki is at');
       const seen = x.model.calls.find((c) => c.task === 'evaluate')!.input.arrangements_now;
-      expect(seen).toMatchObject([{ what: 'Rei meets Yui in the boarding house', not_coming: [`Rei Kanzaki: from D4 18:00 to ${until} at "The Lantern Night", a fixed event of the story`] }]);
+      // (and the review is given the same: what it writes of a problem goes back to whoever writes the reply)
+      expect(seen).toMatchObject([{ what: 'Rei meets Yui in the boarding house', not_coming: ['Rei Kanzaki: does not come; why is not known in this scene'] }]);
+      expect(JSON.stringify(seen)).not.toContain('Lantern Night');
     }
     // the player writes that nobody came: that is the world's own doing here, not what the message made so (live: a
     // reply that showed Mikoto kept away by the fight was sent back three times). The reviewer says which arrangement

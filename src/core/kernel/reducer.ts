@@ -27,6 +27,8 @@ export interface Transition {
 export interface OccurrenceEntry extends Occurrence {
   /** Who came to know of it later, and when (records' `learned`). */
   learned?: { who: Id; tick: number }[];
+  /** Public from this time on (a record made it so): before it, known to those it was known to. */
+  published?: number;
   recordId: string;
   seq: number;
   commitId: string;
@@ -92,6 +94,8 @@ export interface KernelState {
   records: LedgerRecord[];
   recordById: Map<string, LedgerRecord>;
   lastSeq: number;
+  /** This state is a projection of a ledger (knowing.ts): whose grounds it holds, as of when. Absent: the world. */
+  view?: import('./knowing').Viewing;
 }
 
 export const factKey = (entity: Id, predicate: Id) => `${entity}|${predicate}`;
@@ -152,7 +156,7 @@ export function applyKernel(state: KernelState, rec: LedgerRecord): void {
   applyNames(state.names, rec, tick);
   for (const l of rec.learned || []) {
     const o = state.occurrences.get(l.occurrenceId);
-    if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...(o.learned || []), ...l.who.map((who) => ({ who, tick }))] });
+    if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...(o.learned || []), ...l.who.map((who) => ({ who, tick }))], ...(l.public && o.published === undefined ? { published: tick } : {}) });
   }
   // The committed clock moves only through time-advance/bootstrap records and never backwards;
   // flashbacks change scene framing, not the world clock.

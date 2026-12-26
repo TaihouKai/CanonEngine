@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { makeEngine, tick, at, occ, deferred, D } from './fake';
 import { factAt } from '../../src/core/kernel/reducer';
 import { retrieve, buildPacket } from '../../src/core/runtime/context';
+import { toldIndex } from '../../src/core/runtime/told';
 import { GameIndex } from '../../src/core/game/game-index';
 import { ROOT } from './helpers';
 
@@ -350,7 +351,7 @@ describe('W: actual history and world state', () => {
     const index = x.engine.current!.index;
     const r = retrieve(index, { refs: [], claims: [], sceneEntityIds: ['old-market', 'archive-key', 'east-bridge', 'mira'], causalSeedEntityIds: [], freeText: [], checkpointTick: tick(2, 8) });
     const ids = [...r.occurrences.keys()];
-    const args = { pack: x.engine.pack(), index, retrieval: r, checkpointTick: tick(2, 8), origin: null, sceneLabel: '', playerScope: ['x'], plan: null, forced: false, stagedNotes: [], opportunities: ['opt '.repeat(3000)], budgetChars: 9000, horizon: 4320 };
+    const args = { pack: x.engine.pack(), index: toldIndex(index, undefined), retrieval: r, checkpointTick: tick(2, 8), origin: null, sceneLabel: '', playerScope: ['x'], plan: null, forced: false, stagedNotes: [], opportunities: ['opt '.repeat(3000)], budgetChars: 9000, horizon: 4320 };
     const p = buildPacket(args);
     for (const id of ids) expect(p.text).toContain(id);
     expect(p.truncatedOptional).toBe(true); // optional material is reduced first

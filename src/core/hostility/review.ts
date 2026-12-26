@@ -6,7 +6,7 @@ import type { GameIndex } from '../game/game-index';
 import { fightNow } from '../combat';
 import type { RecordDraft } from '../runtime/types';
 import { hostilityRecord } from './record';
-import { grudgeChange, grudgesNow, type GrudgeChange } from './state';
+import { grudgeChange, grudgesOnPlayers, type GrudgeChange } from './state';
 import type { HostileDue } from './turn';
 
 /** The review's part (evaluate): grudges taken up and settled in this reply. */
@@ -26,7 +26,7 @@ export interface HostilityReview { due: HostileDue | null; playerId: Id | null; 
 /** The grudges in force, as the reviewer gets them (to end one the reply settles, or not take one up twice). */
 export function grudgesForReview(index: GameIndex): { who: string; why: string }[] {
   const many = index.playerIds.length > 1;
-  return grudgesNow(index.state).map((g) => ({ who: `${g.holder} | ${index.entityName(g.holder)}`, why: g.why, ...(many ? { target: index.entityName(g.target ?? index.playerId!) } : {}) }));
+  return grudgesOnPlayers(index).map((g) => ({ who: `${g.holder} | ${index.entityName(g.holder)}`, why: g.why, ...(many ? { target: index.entityName(g.target ?? index.playerId!) } : {}) }));
 }
 
 /** When someone comes who gave no time: the next evening (18:00) at least six hours away. */
@@ -60,7 +60,7 @@ export function gateHostility(h: HostilityReview, ev: HostilityEvalOut, a: {
   };
   const to = (target?: Id | null) => (many ? { target: target ?? h.playerId! } : {});
   const pc = (target?: Id | null) => (many ? `${name(target ?? h.playerId!)} (a player character)` : 'the player character');
-  const open = new Map(grudgesNow(st, tick).map((g) => [key(g.holder, g.target), g]));
+  const open = new Map(grudgesOnPlayers(a.index, tick).map((g) => [key(g.holder, g.target), g]));
   const shown = (q: string) => !!q && (quoteInText(q, a.text) || quoteInText(q, a.userText));
   const changes: GrudgeChange[] = [];
   const name = (id: Id) => a.index.entityName(id);

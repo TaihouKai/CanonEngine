@@ -207,8 +207,10 @@ export function toRecords(entries: readonly Entry[], world: World, basis?: Entry
           ...(e.together ? { together: e.together } : {}), ...(e.ended ? { ended: true } : {}), quote: '', source: 'play' }] });
     } else if (e.type === 'learn') {
       if (!events.has(e.event)) bad(`${where}: "${e.event}" is not an earlier event`);
-      all(e.who, 'who', where);
-      push(i, '', { kind: 'world_event', storyTime: st, summary: `Learned of ${e.event}: ${(e.who || []).join(', ')}`, learned: [{ occurrenceId: e.event, who: [...(e.who || [])] }] });
+      // (everyone: it is public from now on; what it was known to before stays as it was)
+      const everyone = (e.who as unknown) === 'public';
+      if (!everyone) all(e.who, 'who', where);
+      push(i, '', { kind: 'world_event', storyTime: st, summary: everyone ? `Made public: ${e.event}` : `Learned of ${e.event}: ${(e.who as Id[] || []).join(', ')}`, learned: [{ occurrenceId: e.event, who: everyone ? [] : [...(e.who as Id[] || [])], ...(everyone ? { public: true } : {}) }] });
     } else if (e.type === 'knows') {
       if (!known(e.knower) || !known(e.subject)) bad(`${where}: knowledge has a knower and a subject that are known entities`);
       const from = earlier(e.events, 'events', where);

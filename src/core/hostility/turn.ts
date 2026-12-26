@@ -5,7 +5,7 @@
 import { type SettingNode, type DangerFrequency, type Id, sha256 } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import { fightNow } from '../combat';
-import { dangersAt, grudgesNow, type Grudge } from './state';
+import { dangersAt, grudgesOnPlayers, type Grudge } from './state';
 
 export type DangerLevel = 'low' | 'medium' | 'high';
 export const DANGER_LEVELS: DangerLevel[] = ['low', 'medium', 'high'];
@@ -39,7 +39,7 @@ export function hostileDue(a: {
   const st = a.index.state;
   if (a.index.pack.setting.none !== null) return null;
   if (fightNow(st).ongoing) return null;
-  const grudge = grudgesNow(st, a.tick).find((g) => g.comes <= a.tick);
+  const grudge = grudgesOnPlayers(a.index, a.tick).find((g) => g.comes <= a.tick);
   if (grudge) return { kind: 'grudge', grudge };
   if (!a.dangers.on) return null;
   const day = Math.floor(a.tick / 1440);

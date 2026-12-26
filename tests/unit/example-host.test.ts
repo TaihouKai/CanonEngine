@@ -25,7 +25,9 @@ describe('the minimal example host', () => {
     expect(out).toMatch(/day 5, mara: harl comes for mara \(she stole his manifest\)/);
     expect(out).toMatch(/day 5, tobin: nobody/);
     expect(out).toMatch(/after the reckoning: 0 due/);
-    expect(out).toMatch(/Harl corners Mara on the quay {2}\[about, text\] {2}<- t3\.1/);
+    // (what it came of is told to the one who knows of that too: Harl was told who did it, Mara was not there for it)
+    expect(out).toMatch(/mara:\r?\n {2}minute {2}7290 {2}Harl corners Mara on the quay {2}\[about, text\]\r?\n/);
+    expect(out).toMatch(/harl:\r?\n {2}minute {2}7290 {2}Harl corners Mara on the quay {2}\[about, text\] {2}<- t3\.1/);
     expect(out).toMatch(/Mara steals the manifest {2}\[about\]/);
   });
 });

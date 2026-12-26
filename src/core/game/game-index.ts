@@ -1,9 +1,10 @@
 // The index of a game on an original story's timeline: the kernel's index (world-query.ts) with what reads the history
 // pack beside the world (its events and their windows, the stages of relations at events) and who the player
 // characters are (the Persona reads among the records).
-import { type AddressChange, type HistoryRecordView, type Id, type LedgerRecord, type Occurrence, type RelationBody, type RelationStage, normalizeName, WorldIndex } from '../kernel';
+import { type AddressChange, type HistoryRecordView, type Id, type LedgerRecord, type Occurrence, type RelationBody, type RelationStage, type Viewing, normalizeName, projectRecords, WorldIndex } from '../kernel';
+import { GAME_POLICY, gameEvent } from './knowing';
 import type { LoadedPack } from './pack';
-import type { WorldState } from './ledger';
+import { reduce, type WorldState } from './ledger';
 
 /** A pair whose relation a settled event of the pack changes and the game has to work out (the original story's
  *  stage does not simply follow): the event went differently, or this game had already changed the pair, or an
@@ -63,6 +64,14 @@ export class GameIndex extends WorldIndex {
     this.pack = pack;
     this.playerIds = played(state);
     this.playerId = this.playerIds[0] ?? null;
+  }
+
+  /** The same game as some people have grounds to know it (kernel/knowing.ts): its ledger projected for them and
+   *  reduced as a game's. What the original story fixes, and how its events were settled, is as it is. */
+  override viewed(v: Viewing): GameIndex {
+    const s = reduce(this.pack, projectRecords(this.state, v, GAME_POLICY, gameEvent));
+    s.view = v;
+    return new GameIndex(this.pack, s);
   }
 
   private views?: Map<Id, GameIndex>;

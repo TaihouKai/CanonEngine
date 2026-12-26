@@ -1,6 +1,6 @@
 // 约定 for the GM: what the people of this scene have undertaken (with each other, with a player character), so that
 // they keep to it, and so that one whose time has come is played when its people are together.
-import { type Id, formatTick, outcomesAt } from '../kernel';
+import { type Id, formatTick, knowsEvent, outcomesAt } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import { arrangementsNow, notComing, type Elsewhere } from './review';
 
@@ -21,7 +21,9 @@ function notKept(index: GameIndex, here: readonly Id[], tick: number, when: (t: 
     // Who knows what was written down: those it was restricted to (who was there for it), and whoever learned of it
     // since. Being named in it is not knowing it: someone who was not there knows what they did themselves, and
     // that there was such an arrangement — not where anyone else was, nor what anyone found.
-    const knows = (p: Id) => o.visibility.mode === 'public' || o.visibility.knower_ids.includes(p) || (o.learned || []).some((l) => l.who === p && l.tick <= tick);
+    // (the one rule of who has grounds to know of an event: kernel/knowing.ts. What is written down of a missed
+    // arrangement has for its doers those who were there for it)
+    const knows = (p: Id) => knowsEvent(o, p, tick);
     const all = [...o.actors, ...o.affected], aware = people.filter(knows), unaware = people.filter((p) => !knows(p));
     const others = all.filter((p) => !aware.includes(p) && !unaware.includes(p)), notKnown = others.filter((p) => !knows(p));
     const lines: string[] = [];

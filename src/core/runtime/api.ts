@@ -85,6 +85,10 @@ export type Advanced = Advance & { now: number; settled: { event: Id; title: str
 export type Hold = Commitment & { known: boolean };
 export interface Need { id: Id; as: 'alive' | 'being'; event: Id; title: string; from: number; until: number }
 
+/** Something a reply showed, as it was recorded: an event of the world (query.event gives the rest), and who has
+ *  grounds to know of it — everyone, or these. */
+export interface Shown { id: string; title: string; knownTo: 'public' | string[] }
+
 export interface Game {
   /** A new game on a history pack (its text), at a time of the pack's calendar (ticks: minutes), for these player
    *  characters: each is read into the world (with the model) and has an id in it from then on (players). */
@@ -149,8 +153,21 @@ export interface Game {
    *  itself still changing the game — a start or a resume not yet done among them — refuses an atomic one the same way. Another game (another createGame) is not
    *  concerned. What onSave wrote somewhere and then threw on is outside the engine: the game here is put back,
    *  what was written there is the program's to take back. What the program did itself in `rule`, `complete` or `onChange` during the turn is its own to
-   *  take back. Left out: as before (the message stays, and the same call again goes on from it). */
-  say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene; atomic?: boolean }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled']; arranged: Arranged[] }>;
+   *  take back. Left out: as before (the message stays, and the same call again goes on from it).
+   *
+   *  Who knows what. Told who is there (scene.with), the turn is written from what those people and the player
+   *  characters have grounds to know, and from nothing else: what someone who is not there did unseen, knows, means
+   *  or has ahead of them goes to no model that turn — not to the one that reads the player's message, plans for
+   *  the people, writes the reply, reviews it or writes it again — and of the conversation so far the story model is
+   *  shown the exchanges someone now there was there for (the player character alone: all of them). What is so is
+   *  told as it is: a door someone locked unseen is locked, and nothing says by whom. What the reply shows is then
+   *  known to those there and to the player characters, and to nobody else: the review of a reply can find that
+   *  fewer of them know it, never more. Who else knows is the program's to say — with the scene (scene.knownTo: more
+   *  people, or 'public'), or afterwards, for any event of `events`, by establishing a `learn` (who: people, or
+   *  'public'). A turn whose scene.with is left out is told as a conversation is: the narrator has the world, each
+   *  thing with who knows it, and what a reply shows is known as its review read it.
+   *  events: what this reply was recorded as showing, each with who has grounds to know of it. */
+  say(input: { id: string; text: string; speaksFor?: string[]; scene?: Scene; atomic?: boolean }): Promise<{ reply: string; asks: Ask[]; settled: Advanced['settled']; arranged: Arranged[]; events: Shown[] }>;
   /** Whether the player's words are facts (on) or attempts whose outcome the world decides (off, the default). On,
    *  nothing is kept for the story either: what a fixed event needs can be ended, and the event is then judged as
    *  the game stands when its time comes. */

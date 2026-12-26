@@ -328,7 +328,9 @@ export interface LedgerRecord {
   names?: NameBinding[];
   /** People who came to know of something that happened earlier (told of it, found it out): from this record on
    *  they are among those the occurrence is known to. */
-  learned?: { occurrenceId: string; who: Id[] }[];
+  learned?: { occurrenceId: string; who: Id[];
+    /** It is public from this record on: everyone has grounds to know of it. */
+    public?: boolean }[];
 }
 /** 称呼: whom some words of the story mean — a description (「金发混混」, "the woman with the hook") or another name —
  *  as the step that read them found it. source: player (the reading of the player's message), fight (who the fight's

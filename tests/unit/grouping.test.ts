@@ -6,6 +6,7 @@ import { makeEngine, tick, at, occ } from './fake';
 import { ROOT } from './helpers';
 import { currentGraph } from '../../src/core/ui/graph';
 import { buildPacket, retrieve } from '../../src/core/runtime/context';
+import { toldIndex } from '../../src/core/runtime/told';
 import { GameIndex } from '../../src/core/game/game-index';
 
 const demo = readFileSync(join(ROOT, 'examples', 'demo', 'demo.canon.json'), 'utf8');
@@ -52,7 +53,7 @@ describe('scene grouping', () => {
     const r = retrieve(index, { refs: [], claims: [], sceneEntityIds: [], causalSeedEntityIds: [], freeText: [], checkpointTick: st(x).clock.lo });
     r.occurrences.set(first.occurrenceId, new Set(['scene']));
     r.occurrences.set(second.occurrenceId, new Set(['mentioned']));
-    const p = buildPacket({ pack: x.engine.current!.index.pack, index, retrieval: r, checkpointTick: st(x).clock.lo, origin: null, sceneLabel: '', playerScope: [], plan: null, forced: false, stagedNotes: [], opportunities: [], budgetChars: 60000, horizon: 1440 });
+    const p = buildPacket({ pack: x.engine.current!.index.pack, index: toldIndex(index, undefined), retrieval: r, checkpointTick: st(x).clock.lo, origin: null, sceneLabel: '', playerScope: [], plan: null, forced: false, stagedNotes: [], opportunities: [], budgetChars: 60000, horizon: 1440 });
     expect(p.text).toMatch(/one scene, .* — Harbor stroll:\n  · .*Harbor stroll: .*\n  · .*Grilled fish by the water:/);
   });
 

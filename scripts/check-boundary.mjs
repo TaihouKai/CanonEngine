@@ -45,6 +45,36 @@ for (const f of walk('src/core')) {
   if (ASPECTS_RAW.includes(rel(f)) || rel(f).startsWith('src/core/generated/')) continue;
   if (/\.aspects\b/.test(code(readFileSync(f, 'utf8')))) problems.push(`${rel(f)}: reads an entity's aspects directly; use a reader (aspectReader / aspectWritten in src/core/kernel/aspects.ts) naming the kinds it reads`);
 }
+// 知情 (who has grounds to know what): decided in src/core/kernel/knowing.ts, and nowhere else. Whom an event was
+// written as known to (visibility.knower_ids), who came to know of it since (learned) and when it was made public
+// (published) are read there; everything else asks it (knowsEvent, knowersOf, isPublic) or reads a state projected
+// for the people concerned (the kernel's project; for a scene, src/core/runtime/told.ts). Writing a record's
+// visibility is not reading it. The files listed read these fields for something else, each as said.
+const KNOWING_RAW = {
+  'src/core/kernel/knowing.ts': 'the rule itself',
+  'src/core/kernel/reducer.ts': 'folds the records that say who came to know',
+  'src/core/kernel/aspects.ts': "the lint: a written visibility names entities that exist",
+  'src/core/kernel/setting-graph.ts': "the lint: a setting node's visibility names entities that exist",
+  'src/core/game/pack.ts': "the lint: a pack event's visibility names entities that exist",
+  'src/core/game/compose.ts': 'puts a story part\'s knowers into the composed pack',
+  // the setting's nodes and a person's abilities have a knowledge of their own (who has seen one used): not a part
+  // of the ledger's projection yet (TODO.md)
+  'src/core/kernel/confrontation.ts': 'who knows a setting node or an ability',
+  'src/core/combat/panel.ts': 'who knows a setting node or an ability, for the panel',
+  'src/core/setting/read.ts': 'who knows a setting node, for the narrator',
+};
+for (const f of walk('src/core')) {
+  if (KNOWING_RAW[rel(f)] || rel(f).startsWith('src/core/generated/')) continue;
+  const body = code(readFileSync(f, 'utf8'));
+  // (`out.learned` is a reading step's answer, not an event's field)
+  if (/\.knower_ids\b/.test(body) || /(?<!\bout)\.learned\b/.test(body) || /\.published\b/.test(body)) problems.push(`${rel(f)}: reads who an event is known to (knower_ids, learned, published) itself; ask src/core/kernel/knowing.ts (knowsEvent, knowersOf, isPublic), or read a state projected for those concerned (project; runtime/told.ts)`);
+}
+// What a scene is written from: the one index src/core/runtime/told.ts makes (toldIndex). A prompt takes no other
+// (context.ts PacketInput.index), and nothing else may call an index one.
+for (const f of walk('src/core')) {
+  if (rel(f) === 'src/core/runtime/told.ts') continue;
+  if (/\bas\s+(?:unknown\s+as\s+)?ToldIndex\b/.test(code(readFileSync(f, 'utf8')))) problems.push(`${rel(f)}: calls an index a ToldIndex by a cast; a scene's index is made by toldIndex (src/core/runtime/told.ts)`);
+}
 // Feature modules: 战斗 (src/core/combat), 主动敌对 (src/core/hostility) and NSFW 场景 (src/core/nsfw). The rest of the core uses each through its
 // index.ts. Only the game layer reaches their pure parts directly (the ledger
 // replays the changes), and the prompt registry their prompt text. A module does not reach into the engine, the gate

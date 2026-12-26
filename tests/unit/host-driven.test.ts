@@ -36,7 +36,8 @@ describe('a game driven by its host', () => {
     expect(query.fact(w, 'ledger', 'holder')).toMatchObject({ known: true, value: 'mira', event: 'theft' });
     expect(query.recall(w, { about: ['mira'] }).map((e) => e.id)).toContain('theft');
     // nobody was told: the one who did it knows, the harbor's people do not
-    expect(query.event(w, 'theft')).toMatchObject({ knownTo: [], actors: ['mira'] });
+    // (who has grounds to know of it: the one who did it, and nobody else)
+    expect(query.event(w, 'theft')).toMatchObject({ knownTo: ['mira'], actors: ['mira'] });
     expect(query.knowsOf(w, 'mira', 'theft')).toBe(true);
     expect(query.ties(w, 'mira').holds).toEqual(['ledger']);
   });

@@ -21,9 +21,10 @@ import type { FactValue, Id, LedgerRecord } from './types';
 import { EngineError } from './util';
 import { bad, toRecords } from './entries';
 import { agoLabel, formatTick, fromTick, weekdayOf } from './time';
+import { knowersOf, knowsEvent, type Viewing } from './knowing';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.22.4';
+export const API_VERSION = '0.23.0';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -43,7 +44,9 @@ export type Change =
   | { entity: Id; predicate: Id; drop: Id[]; lasts?: Lasts };
 
 /** Who knows of something that happened: everyone, or only those named and the ones who did it. Someone it was done
- *  to knows only when named (a theft is done to its victim, who need not know of it). */
+ *  to knows only when named (a theft is done to its victim, who need not know of it). Written on an event, it is who
+ *  knows from the start; read from one (EventView.knownTo), it is who has grounds to know by then: those who did it,
+ *  those named, those who came to know since (learn) — or everyone, once it was made public. */
 export type KnownTo = 'public' | Id[];
 
 /** One entry of the ledger. Entries are applied in the order given; `at` never moves the clock back. */
@@ -122,8 +125,9 @@ export type Entry = {
    *  the other, and the forms of address each uses for the other: a form given replaces that form, use "dropped"
    *  ends it), together (what they do when together). ended: the relation is over. */
   | { type: 'relation'; at: Time; people: [Id, Id]; bond?: string; views?: { who: Id; sees?: string; address?: { term: string; use: 'always' | 'usually' | 'sometimes' | 'dropped'; when?: string }[] }[]; together?: string; ended?: boolean }
-  /** People come to know of an event that happened earlier (told of it, found it out). */
-  | { type: 'learn'; at: Time; who: Id[]; event: string }
+  /** People come to know of an event that happened earlier (told of it, found it out). who 'public': it is public
+   *  from then on — everyone has grounds to know of it (before that time it stays known to those it was known to). */
+  | { type: 'learn'; at: Time; who: Id[] | 'public'; event: string }
   /** What someone knows about someone else that is not an event (a secret, an identity), and the earlier events it
    *  comes from (events). Each entry is one thing known (id; default "k<position>"): a second one of the same pair
    *  stands beside the first. An entry with the id of an earlier one replaces that one. forgotten: they no longer
@@ -170,15 +174,18 @@ export interface Recalled extends EventView {
   why: ('about' | 'text' | 'event' | 'cause' | 'effect')[];
 }
 
-const view = (o: OccurrenceEntry, at = Infinity): EventView => ({ id: o.occurrenceId, title: o.title, account: o.account, at: { from: o.time.lo, to: o.time.hi }, actors: [...o.actors], affected: [...o.affected], places: [...o.locations],
-  causes: [...o.causes], knownTo: o.visibility.mode === 'public' ? 'public' : [...new Set([...o.visibility.knower_ids, ...(o.learned || []).filter((l) => l.tick <= at).map((l) => l.who)])] });
-/** Whether someone has reason to know of an event: it is public, they did it, or they are among those it is known
- *  to (told at the time or later). */
-const knows = (o: OccurrenceEntry, viewer: Id, at: number) => o.visibility.mode === 'public' || o.actors.includes(viewer) || o.visibility.knower_ids.includes(viewer)
-  || (o.learned || []).some((l) => l.who === viewer && l.tick <= at);
+/** Those with grounds to know of an event by a time (knowing.ts), as this state has them: in a projection, those of
+ *  the people it is for. */
+const knowers = (s: State, o: OccurrenceEntry, at: number): KnownTo => {
+  const k = knowersOf(o, at), as = s._state.view?.as;
+  return k === 'public' || !as ? k : k.filter((x) => as.includes(x));
+};
+const view = (s: State, o: OccurrenceEntry, at = Infinity): EventView => ({ id: o.occurrenceId, title: o.title, account: o.account, at: { from: o.time.lo, to: o.time.hi }, actors: [...o.actors], affected: [...o.affected], places: [...o.locations],
+  causes: [...o.causes], knownTo: knowers(s, o, at) });
 
 // (entry: the position the record's id carries; a record a layer above wrote in its own way has none)
-const why = (rec: LedgerRecord | undefined): Source => (!rec ? {} : { ...(/^r\d+/.test(rec.recordId) ? { entry: Number(/\d+/.exec(rec.recordId)![0]) } : {}),
+// (in a projection no position is given: where an entry stands among the others says how many there are)
+const why = (s: State, rec: LedgerRecord | undefined): Source => (!rec ? {} : { ...(/^r\d+/.test(rec.recordId) && !s._state.view ? { entry: Number(/\d+/.exec(rec.recordId)![0]) } : {}),
   ...(rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : rec.kind === 'authored_intervention' && rec.summary ? { note: rec.summary } : {}) });
 /** When a change that lasts only so long is over by itself (never, or not yet known: nothing). */
 const over = (s: State, t: Transition): number | undefined => {
@@ -197,7 +204,7 @@ const when = (at: unknown, what: string): void => { if (at !== undefined && !Num
 /** What is to come, in force at a time: consequences (the latest change of each, not over, not lapsed, not one whose
  *  doers are all dead) and grudges, earliest first. */
 function coming(s: State, at: number): ConsequenceView[] {
-  const unaware = (by: Id[], because: string[]) => by.filter((who) => because.some((e) => { const o = s._state.occurrences.get(e); return !!o && !knows(o, who, at); }));
+  const unaware = (by: Id[], because: string[]) => by.filter((who) => because.some((e) => { const o = s._state.occurrences.get(e); return !!o && !knowsEvent(o, who, at); }));
   const out: ConsequenceView[] = [];
   // (the lists given out are the caller's own: an answer that is changed changes nothing of the ledger)
   for (const c of comingAt(s._state, at)) {
@@ -206,6 +213,48 @@ function coming(s: State, at: number): ConsequenceView[] {
     else out.push({ id: c.id, kind: 'consequence', what: c.what, by, to, informs: [...(c.informs || [])], because, since: c.since, comes: c.comes, ...(c.lapses !== undefined ? { lapses: c.lapses } : {}), hostile: !!c.hostile, ...(c.met ? { met: true } : {}), ...(c.came?.length ? { came: [...c.came] } : {}), ...(c.away?.length ? { away: [...c.away] } : {}), ...(c.free?.length ? { free: [...c.free] } : {}), ...(c.yields ? { yields: true as const } : {}), unaware: unaware(c.by, because) });
   }
   return out.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
+}
+
+const projections = new WeakMap<KernelState, Map<string, State>>();
+/** The world as some people have grounds to know it: the same kind of state, for the same queries, holding only
+ *  what they have grounds for — so that whatever reads it (a line a character says, a page of the player's
+ *  handbook, a prompt written for the people of a scene) needs no rule of its own about who knows what.
+ *
+ *  as: one person, or several together (what any one of them has grounds to know; each event still says who of
+ *  them does); left out: everyone, and only `at` bounds it. at: as of that time (default: everything recorded) —
+ *  what happened later is not there, and neither is what was learned later. It looks back with the entries as they
+ *  are now; it is not the state as it was computed then.
+ *
+ *  What someone has grounds to know (knowing.ts): an event that is public, that they did, that they were named as
+ *  knowing, or that they came to know of (learn) — with the events it came of that they know of too; what they
+ *  know about someone (knows); what is to come that they are to do or, where nobody means harm by it, that is with
+ *  them, and of it what is theirs (whose time it does not take is that one's alone; who was there, those who were
+ *  there). Being asked about, being named in a text, being the one something was done to are none of these.
+ *
+ *  facts 'known' (default): each fact as they last had grounds to know it — a change made by an event they do not
+ *  know of is not there, so a value may be out of date, which is what they have. A change no event made (a `facts`
+ *  entry, the world's definition) has no knowers of its own and is so for everyone. facts 'world': each fact as it
+ *  is, with what made a change left unsaid where they do not know of it — for whoever tells a scene to these
+ *  people: a door someone locked in secret is locked.
+ *
+ *  Who and what there is, how they are called, which markers are settled, how two people stand, the confrontation
+ *  and the states people are in are world state and are as they are. Nothing is stored: the same entries, people and
+ *  time give the same state. */
+export function project(s: State, o: { as?: Id | Id[]; at?: number; facts?: 'known' | 'world' } = {}): State {
+  if (!o || typeof o !== 'object') bad('project: an object ({ as, at, facts })');
+  const as = o.as === undefined ? null : [...new Set(Array.isArray(o.as) ? o.as : [o.as])];
+  for (const p of as || []) there(s, p, 'project (as)');
+  when(o.at, 'project');
+  if (o.facts !== undefined && o.facts !== 'known' && o.facts !== 'world') bad('project: "facts" is "known" or "world"');
+  const v: Viewing = { as, at: o.at ?? Infinity, facts: o.facts ?? 'known' };
+  // (kept with the state it was made from: the same entries, people and time are worked out once)
+  const made = projections.get(s._state) || new Map<string, State>();
+  projections.set(s._state, made);
+  // (a state that was added to since — one being worked on — is another ledger)
+  const key = JSON.stringify([as, v.at === Infinity ? null : v.at, v.facts, s._state.records.length]);
+  let p = made.get(key);
+  if (!p) { const index = s._index.viewed(v); p = { world: s.world, _state: index.state, _index: index }; made.set(key, p); }
+  return p;
 }
 
 const WRITTEN = aspectReader(['nature', 'mind', 'combat_style', 'abilities', 'fighting'] as const);
@@ -396,12 +445,12 @@ export const query = {
     const f = factAt(s._state, entity, predicate, at === undefined ? undefined : { tick: at });
     if (!f.known) return { known: false };
     const rec = f.supportRecordId ? s._state.recordById.get(f.supportRecordId) : undefined;
-    return { known: true, value: f.value, since: f.validFrom, ...(f.endsAt !== undefined ? { until: f.endsAt } : {}), ...why(rec) };
+    return { known: true, value: f.value, since: f.validFrom, ...(f.endsAt !== undefined ? { until: f.endsAt } : {}), ...why(s, rec) };
   },
   /** Every change a fact went through, in order. until: that change was over by itself then. */
   history(s: State, entity: Id, predicate: Id): (Change_ & Source)[] {
     there(s, entity, 'history');
-    return factHistory(s._state, entity, predicate).map((t) => { const u = over(s, t); return { at: t.tick, ...(t.op === 'set' ? { value: t.value } : {}), cleared: t.op === 'unset', ...(u !== undefined ? { until: u } : {}), ...why(s._state.recordById.get(t.recordId)) }; });
+    return factHistory(s._state, entity, predicate).map((t) => { const u = over(s, t); return { at: t.tick, ...(t.op === 'set' ? { value: t.value } : {}), cleared: t.op === 'unset', ...(u !== undefined ? { until: u } : {}), ...why(s, s._state.recordById.get(t.recordId)) }; });
   },
   /** An entity as it stands: its name, kind and every fact known of it now (or at a time). */
   entity(s: State, id: Id, at?: number): { id: Id; name: string; kind: string; facts: { predicate: Id; value: FactValue; since: number }[] } | null {
@@ -466,7 +515,7 @@ export const query = {
     const o = s._state.occurrences.get(event);
     if (!o) bad(`knowsOf: unknown event "${String(event)}"`);
     const t = at ?? s._state.clock.hi;
-    return o!.time.lo <= t && knows(o!, who, t);
+    return o!.time.lo <= t && knowsEvent(o!, who, t);
   },
   /** What people know about each other that is not an event: all, or by knower, or by subject. */
   knowledge(s: State, q: { knower?: Id; subject?: Id; at?: number } = {}): KnowledgeView[] {
@@ -487,7 +536,7 @@ export const query = {
   /** Whom words of the story mean (a name, an alias, or words an entry bound): the ids, one when it is clear. */
   who(s: State, words: string): Id[] { return s._index.whoIs(words); },
   /** One event. */
-  event(s: State, id: string): EventView | null { const o = s._state.occurrences.get(id); return o ? view(o) : null; },
+  event(s: State, id: string): EventView | null { const o = s._state.occurrences.get(id); return o ? view(s, o) : null; },
   /** (What a viewer knows is as of `at`: someone told of an event later did not know of it before.)
    *  What is worth recalling now: the events that involve those asked about or changed a fact of theirs, those whose
    *  words match the text (words shared with an event's title, account, phrases or the names of those in it: by the
@@ -500,16 +549,22 @@ export const query = {
     if (q.viewer !== undefined) there(s, q.viewer, 'recall (viewer)');
     for (const e of q.events || []) if (!s._state.occurrences.has(e)) bad(`recall (events): unknown event "${String(e)}"`);
     when(q.at, 'recall');
+    if (q.limit !== undefined && !(Number.isInteger(q.limit) && q.limit >= 1)) bad('recall: "limit" is a whole number, 1 or more');
     const at = q.at ?? s._state.clock.hi;
+    // What a viewer has grounds to know, and what had happened by an earlier time, is the ledger projected so
+    // (project): everything below — what matches, how it ranks, what it came of — is then worked out among what is
+    // there, and what is not there can neither be found nor crowd anything out.
+    const all = s;
+    if (q.viewer !== undefined || at < s._state.clock.hi) s = project(s, { ...(q.viewer !== undefined ? { as: q.viewer } : {}), at });
     const why = new Map<string, Set<Recalled['why'][number]>>();
     const mark = (id: string, w: Recalled['why'][number]) => { if (!why.has(id)) why.set(id, new Set()); why.get(id)!.add(w); };
     for (const e of q.about || []) for (const id of s._index.occurrencesForEntity(e)) mark(id, 'about');
     // an event is about what it changed as well (the stall an event wrecked took no part in it)
     const about = new Set(q.about || []);
     if (about.size) for (const o of s._state.occurrences.values()) if (o.outcome.some((d) => about.has(d.entity_id))) mark(o.occurrenceId, 'about');
-    if (q.text) for (const h of s._index.semanticSearch(q.text, 8)) mark(h.occurrenceId, 'text');
+    if (q.text) for (const h of s._index.semanticSearch(q.text, Math.max(8, q.limit ?? 0))) mark(h.occurrenceId, 'text');
     for (const e of q.events || []) mark(e, 'event');
-    const ok = (id: string) => { const o = s._state.occurrences.get(id); return !!o && o.time.lo <= at && (!q.viewer || knows(o, q.viewer, at)); };
+    const ok = (id: string) => { const o = s._state.occurrences.get(id); return !!o && o.time.lo <= at; };
     const direct = [...why.keys()].filter(ok);
     for (const id of s._index.causalClosure(direct, { maxDepth: 2 })) if (!why.has(id) || !direct.includes(id)) { if (ok(id)) mark(id, 'cause'); }
     // and what came of them (two steps on): the events that name them among their causes
@@ -521,7 +576,8 @@ export const query = {
       for (const id of level) for (const e of from.get(id) || []) if (!direct.includes(e) && ok(e) && !why.get(e)?.has('effect')) { mark(e, 'effect'); next.push(e); }
       level = next;
     }
-    const out = [...why.keys()].filter(ok).map((id) => ({ ...view(s._state.occurrences.get(id)!, at), why: [...why.get(id)!] }));
+    // (who knows of each: as the whole ledger has it when nobody in particular asks, else those asked for)
+    const out = [...why.keys()].filter(ok).map((id) => ({ ...view(q.viewer !== undefined ? s : all, (q.viewer !== undefined ? s : all)._state.occurrences.get(id)!, at), why: [...why.get(id)!] }));
     const rank = (r: Recalled) => (r.why.some((w) => w === 'about' || w === 'text' || w === 'event') ? 0 : 1);
     out.sort((a, b) => rank(a) - rank(b) || b.at.to - a.at.to || (a.id < b.id ? -1 : 1));
     return out.slice(0, q.limit ?? 12);

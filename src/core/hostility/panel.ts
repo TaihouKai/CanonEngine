@@ -5,7 +5,7 @@ import { type Id, type StoryTime, formatTick } from '../kernel';
 import type { GameIndex } from '../game/game-index';
 import type { RecordDraft } from '../runtime/types';
 import { hostilityRecord } from './record';
-import { dangersAt, grudgeChange, grudgesNow } from './state';
+import { dangersAt, grudgeChange, grudgesOnPlayers } from './state';
 import { defaultComes } from './review';
 
 export interface HostilityViewData {
@@ -22,7 +22,7 @@ export function hostilityView(idx: GameIndex, origin: { y: number; m: number; d:
   const anyHour = dangersAt(idx.pack, st, where, -1, true);
   const nowIds = new Set(dangersAt(idx.pack, st, where, tick).map((d) => d.node.id));
   return {
-    grudges: grudgesNow(st, tick).map((g) => ({ holder: g.holder, name: idx.entityName(g.holder), why: g.why, quote: g.quote, since: formatTick(g.since, origin), comes: formatTick(g.comes, origin), due: g.comes <= tick, source: g.source })),
+    grudges: grudgesOnPlayers(idx, tick).map((g) => ({ holder: g.holder, name: idx.entityName(g.holder), why: g.why, quote: g.quote, since: formatTick(g.since, origin), comes: formatTick(g.comes, origin), due: g.comes <= tick, source: g.source })),
     here: anyHour.map((d) => ({ node: d.node.id, name: d.node.name, gist: d.node.gist, frequency: d.node.frequency || 'rare', hours: d.node.hours ? `${d.node.hours.from}–${d.node.hours.to}` : '', now: nowIds.has(d.node.id), from: idx.entityName(d.from) })),
     came: st.hostility.dangers.slice().reverse().slice(0, 10).map((d) => ({ name: idx.pack.setting.nodes.get(d.node)?.name || d.node, when: formatTick(d.tick, origin), place: d.place ? idx.entityName(d.place) : '' })),
   };
@@ -34,7 +34,7 @@ export type HostilityChange = { end: Id } | { add: { name: string; why: string }
 export function hostilityPanelRecord(idx: GameIndex, change: HostilityChange, tick: number, player: Id | null): RecordDraft | null {
   const st: StoryTime = { lo: tick, hi: tick, precision: 'minute' };
   if ('end' in change) {
-    const g = grudgesNow(idx.state, tick).find((x) => x.holder === change.end);
+    const g = grudgesOnPlayers(idx, tick).find((x) => x.holder === change.end);
     if (!g) return null;
     return hostilityRecord(st, [], `${idx.entityName(g.holder)}: grudge taken away (CanonEngine panel)`, { consequences: [grudgeChange({ holder: g.holder, ...(g.target !== null ? { target: g.target } : {}), why: g.why, quote: g.quote, comes: g.comes, ended: 'ui', source: 'ui' })] });
   }

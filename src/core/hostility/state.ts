@@ -2,7 +2,7 @@
 // ledger, kind grudge) and the dangers of
 // the setting that came to the player, replayed in record order; and the dangers that belong where the player is.
 // Pure: pack + replayed state in, answers out.
-import { type SettingNode, type ConsequenceChange, type Id, type LedgerRecord, grudgeId, factAt, aspectReader, aspectWritten } from '../kernel';
+import { type SettingNode, type ConsequenceChange, type Grudge, type Id, type KernelState, type LedgerRecord, grudgeId, grudgesNow, factAt, aspectReader, aspectWritten } from '../kernel';
 import type { LoadedPack } from '../game/pack';
 import { type WorldState } from '../game/ledger';
 
@@ -24,6 +24,12 @@ export function applyHostility(hs: HostilityState, rec: LedgerRecord, tick: numb
 }
 
 export { grudgesNow, type Grudge } from '../kernel';
+/** The grudges in force that are held against a player character (one recorded with no target is the lead's). This
+ *  module is the world coming for the player: a grudge one person of the world holds against another is the world's
+ *  own — the kernel keeps it and a program reads it (query.grudges) — and nothing here comes of it. */
+export function grudgesOnPlayers(index: { state: KernelState; playerIds: readonly Id[] }, tick: number = index.state.clock.lo): Grudge[] {
+  return grudgesNow(index.state, tick).filter((g) => g.target === null || index.playerIds.includes(g.target));
+}
 
 /** A grudge against a player character as this module changes it: taken up, given a new time, or over. */
 export interface GrudgeChange { holder: Id; /** with several player characters, the one it is held against */ target?: Id; why: string; quote: string; comes: number; ended?: 'avenged' | 'reconciled' | 'ui'; source: 'play' | 'ui' }

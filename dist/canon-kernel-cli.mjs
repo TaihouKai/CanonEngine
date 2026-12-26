@@ -738,7 +738,7 @@ function applyKernel(state, rec) {
   applyNames(state.names, rec, tick);
   for (const l of rec.learned || []) {
     const o = state.occurrences.get(l.occurrenceId);
-    if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...o.learned || [], ...l.who.map((who) => ({ who, tick }))] });
+    if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...o.learned || [], ...l.who.map((who) => ({ who, tick }))], ...l.public && o.published === void 0 ? { published: tick } : {} });
   }
   if ((rec.kind === "time_advance" || rec.kind === "initial_bootstrap") && rec.storyTime.lo >= state.clock.lo) {
     state.clock = { ...rec.storyTime };
@@ -992,11 +992,11 @@ var PRECEDENTS_EACH = 3;
 function walkSetting(L, state, starts, opts) {
   const tick = opts.tick ?? state.clock.lo;
   const N = settingNodes(L, state);
-  const seen = /* @__PURE__ */ new Map();
+  const seen2 = /* @__PURE__ */ new Map();
   const reach = (node, depth, from, viaFrom, viaLabel, inward) => {
-    const s = seen.get(node);
+    const s = seen2.get(node);
     if (!s) {
-      seen.set(node, { depth, from: /* @__PURE__ */ new Set([from]), viaFrom, viaLabel, order: seen.size, ...inward ? { inward } : {} });
+      seen2.set(node, { depth, from: /* @__PURE__ */ new Set([from]), viaFrom, viaLabel, order: seen2.size, ...inward ? { inward } : {} });
       return true;
     }
     s.from.add(from);
@@ -1028,7 +1028,7 @@ function walkSetting(L, state, starts, opts) {
       const next = [];
       for (const n of frontier) for (const l of L.setting.linksFrom.get(n) || []) {
         if (!N.has(l.to) || opts.follow && !opts.follow(e, N.get(l.to))) continue;
-        const before = seen.get(l.to)?.from.has(e);
+        const before = seen2.get(l.to)?.from.has(e);
         reach(l.to, d, e, n, l.label);
         if (!before) next.push(l.to);
       }
@@ -1037,16 +1037,16 @@ function walkSetting(L, state, starts, opts) {
     for (const k of near) for (const p of L.setting.casesOf.get(k) || []) {
       const node = N.get(p);
       if (!node || starts.includes(p) || opts.follow && !opts.follow(e, node, true)) continue;
-      const s0 = seen.get(p);
+      const s0 = seen2.get(p);
       if (s0 && !s0.caseOf) continue;
-      if (!s0) seen.set(p, { depth: 2, from: /* @__PURE__ */ new Set([e]), viaFrom: k, viaLabel: (L.setting.linksFrom.get(p) || []).find((l) => l.to === k)?.label ?? null, order: seen.size, caseOf: /* @__PURE__ */ new Set([k]) });
+      if (!s0) seen2.set(p, { depth: 2, from: /* @__PURE__ */ new Set([e]), viaFrom: k, viaLabel: (L.setting.linksFrom.get(p) || []).find((l) => l.to === k)?.label ?? null, order: seen2.size, caseOf: /* @__PURE__ */ new Set([k]) });
       else {
         s0.from.add(e);
         s0.caseOf.add(k);
       }
     }
     if ((opts.inward === true || Array.isArray(opts.inward) && opts.inward.includes(e)) && N.has(e) && opts.maxDepth >= 2) {
-      for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from).owner && N.get(l.from).kind !== "precedent" && !seen.get(l.from)?.from.has(e) && (!opts.follow || opts.follow(e, N.get(l.from), true))) reach(l.from, 2, e, e, l.label, true);
+      for (const l of L.setting.linksTo.get(e) || []) if (N.has(l.from) && !N.get(l.from).owner && N.get(l.from).kind !== "precedent" && !seen2.get(l.from)?.from.has(e) && (!opts.follow || opts.follow(e, N.get(l.from), true))) reach(l.from, 2, e, e, l.label, true);
     }
   }
   const startSet = new Set(starts);
@@ -1055,10 +1055,10 @@ function walkSetting(L, state, starts, opts) {
   const cover = (id, of) => of.size / Math.max(1, (L.setting.caseOf.get(id) || []).length);
   const telling = (of) => [...of].reduce((n, k) => n + 1 / (L.setting.casesOf.get(k)?.length || 1), 0);
   const fit = (id, of) => cover(id, of) * 1e3 + telling(of);
-  for (const [p, s0] of seen) {
+  for (const [p, s0] of seen2) {
     if (!s0.caseOf) continue;
     for (const k of L.setting.caseOf.get(p) || []) {
-      const at = seen.get(k);
+      const at = seen2.get(k);
       if (!at || at.caseOf || at.depth > 2 || s0.caseOf.has(k)) continue;
       s0.caseOf.add(k);
       for (const e of at.from) s0.from.add(e);
@@ -1067,12 +1067,12 @@ function walkSetting(L, state, starts, opts) {
   const taken = /* @__PURE__ */ new Set();
   {
     const byThing = /* @__PURE__ */ new Map();
-    for (const [p, s0] of seen) for (const k of s0.caseOf || []) byThing.set(k, [...byThing.get(k) || [], p]);
-    for (const ps of byThing.values()) ps.sort((x, y) => fit(y, seen.get(y).caseOf) - fit(x, seen.get(x).caseOf) || seen.get(x).order - seen.get(y).order).slice(0, PRECEDENTS_EACH).forEach((p) => taken.add(p));
-    for (const [p, s0] of [...seen]) if (s0.caseOf && !taken.has(p)) seen.delete(p);
+    for (const [p, s0] of seen2) for (const k of s0.caseOf || []) byThing.set(k, [...byThing.get(k) || [], p]);
+    for (const ps of byThing.values()) ps.sort((x, y) => fit(y, seen2.get(y).caseOf) - fit(x, seen2.get(x).caseOf) || seen2.get(x).order - seen2.get(y).order).slice(0, PRECEDENTS_EACH).forEach((p) => taken.add(p));
+    for (const [p, s0] of [...seen2]) if (s0.caseOf && !taken.has(p)) seen2.delete(p);
   }
   const tierOf = (n, depth, from, inward, of) => of ? cover(n.id, of) >= 1 || from >= 2 ? 1 : 2 : n.kind === "fight" ? (n.who || []).filter((x) => startSet.has(x)).length >= 2 ? 1 : 4 : inward ? 3 : depth <= 1 ? 0 : depth === 2 ? 2 : 3;
-  const all = [...seen.entries()].map(([id, s]) => {
+  const all = [...seen2.entries()].map(([id, s]) => {
     const node = N.get(id);
     const from = [...s.from].sort((a, b) => startAt.get(a) - startAt.get(b));
     const t = when2(node);
@@ -1362,10 +1362,10 @@ function createWorld(def = {}) {
     if (e.within === void 0) continue;
     if ((e.kind || "other") !== "place") bad3(`entity "${e.id}": "within" is for places (the place a place is part of)`);
     if (kinds.get(e.within) !== "place") bad3(`entity "${e.id}": "within" names "${String(e.within)}", which is not a place of this world`);
-    const seen = /* @__PURE__ */ new Set([e.id]);
+    const seen2 = /* @__PURE__ */ new Set([e.id]);
     for (let p = e.within; p; p = (def.entities || []).find((x) => x.id === p)?.within) {
-      if (seen.has(p)) bad3(`entity "${e.id}": "within" goes round in a circle (${[...seen, p].join(" in ")})`);
-      seen.add(p);
+      if (seen2.has(p)) bad3(`entity "${e.id}": "within" goes round in a circle (${[...seen2, p].join(" in ")})`);
+      seen2.add(p);
     }
   }
   if (!isStandard(calendar) && (def.frames || []).some((f) => f.clock?.kind === "linked")) bad3("a frame whose clock is linked to the main one needs the standard day (its local time is a calendar date)");
@@ -1435,6 +1435,126 @@ function indexWorld(pack) {
     setting: indexSetting(pack),
     calendar: pack.calendar.week?.length ? { ...STANDARD_CALENDAR, week: pack.calendar.week } : STANDARD_CALENDAR
   };
+}
+
+// src/core/kernel/knowing.ts
+var UNTOLD = "something nobody here has grounds to know of";
+var isPublic = (o, at) => o.visibility.mode === "public" || o.published !== void 0 && o.published <= at;
+function knowsEvent(o, who, at) {
+  return isPublic(o, at) || o.actors.includes(who) || o.visibility.knower_ids.includes(who) || (o.learned || []).some((l) => l.who === who && l.tick <= at);
+}
+function knowersOf(o, at) {
+  if (isPublic(o, at)) return "public";
+  return [.../* @__PURE__ */ new Set([...o.visibility.knower_ids, ...o.actors, ...(o.learned || []).filter((l) => l.tick <= at).map((l) => l.who)])];
+}
+var partiesOf = (c) => c.kind === "grudge" || c.hostile ? [...c.by] : [.../* @__PURE__ */ new Set([...c.by, ...c.to])];
+var asIs = (x) => x;
+var among = (ids, c) => c.who ? ids.filter((p) => c.who.has(p)) : [...ids];
+var seen = (vis, c) => c.who && vis.mode !== "public" ? { ...vis, knower_ids: among(vis.knower_ids, c) } : vis;
+function eventFor(o, c) {
+  const { continues, ...rest } = o;
+  return { ...rest, causes: o.causes.filter(c.kept), visibility: seen(o.visibility, c), ...continues && c.kept(continues) ? { continues } : {} };
+}
+function comingFor(x, c) {
+  if (!c.who) return x;
+  const there2 = (x.came || []).some((p) => c.who.has(p));
+  return {
+    ...x,
+    ...x.because ? { because: x.because.filter(c.kept) } : {},
+    ...x.free ? { free: among(x.free, c) } : {},
+    ...x.came && !there2 ? { came: among(x.came, c) } : {},
+    ...x.away && !there2 ? { away: among(x.away, c) } : {},
+    ...x.informs && !x.by.some((p) => c.who.has(p)) ? { informs: [] } : {}
+  };
+}
+var KERNEL_POLICY = {
+  // what the record is
+  recordId: asIs,
+  commitId: asIs,
+  branchId: asIs,
+  sequence: asIs,
+  kind: asIs,
+  storyTime: asIs,
+  evidenceKind: asIs,
+  // world state: who and what there is, how they are called, which markers are settled, how two people stand, the
+  // confrontation and the states people are in — what is so, whoever knows of it
+  runtimeEntities: asIs,
+  renames: asIs,
+  names: asIs,
+  settles: asIs,
+  relations: asIs,
+  combatLinks: asIs,
+  statuses: asIs,
+  styles: asIs,
+  fight: asIs,
+  // an event: there for those with grounds to know of it (knowsEvent)
+  occurrences: (list, c) => list.filter((o) => c.kept(o.occurrenceId)).map((o) => eventFor(o, c)),
+  eventOccurrenceIds: (ids, c) => ids.filter(c.kept),
+  visibility: (vis, c) => c.dark ? { mode: "restricted", knower_ids: [] } : seen(vis, c),
+  // (its words and its evidence are the event's own)
+  summary: (text, c) => c.dark ? UNTOLD : text,
+  sourceRefs: (refs, c) => c.dark ? [] : refs,
+  // a change of facts: known with the event that made it; one no event made (a setup, a correction) has no knowers
+  // of its own and is so for everyone
+  factsSetOrUnset: (list, c) => c.dark && c.v.facts === "known" ? [] : list,
+  // what someone knows about someone: theirs
+  tie: (t, c) => !c.who || t.who !== null && c.who.has(t.who) ? { ...t, ...t.events ? { events: t.events.filter(c.kept) } : {} } : void 0,
+  // something to come: its parties', as it stands and as it stood before this change
+  consequences: (list, c) => list.flatMap((x) => {
+    const k = `${x.kind ?? ""}|${x.id}`, before = c.parties.get(k), now = new Set(partiesOf(x));
+    c.parties.set(k, now.size ? now : before || now);
+    return !c.who || [...c.who].some((p) => now.has(p) || before?.has(p)) ? [comingFor(x, c)] : [];
+  }),
+  // coming to know of an event: each of their own; made public: everyone's
+  learned: (list, c) => list.filter((l) => c.kept(l.occurrenceId)).map((l) => ({ ...l, who: among(l.who, c) })).filter((l) => l.who.length || l.public),
+  // having seen an ability used: each of their own
+  witnessed: (list, c) => list.map((w) => ({ ...w, who: among(w.who, c) })).filter((w) => w.who.length)
+};
+var CONTENT = ["occurrences", "factsSetOrUnset", "runtimeEntities", "tie", "relations", "combatLinks", "statuses", "styles", "fight", "witnessed", "consequences", "settles", "renames", "names", "learned"];
+var filled = (v) => Array.isArray(v) ? v.length > 0 : v !== void 0 && v !== null;
+function projectRecords(state, v, more = {}, event) {
+  const who = v.as ? new Set(v.as) : null;
+  const known = /* @__PURE__ */ new Set();
+  for (const o of state.occurrences.values()) if (o.time.lo <= v.at && (!who || isPublic(o, v.at) || [...who].some((p) => knowsEvent(o, p, v.at)))) known.add(o.occurrenceId);
+  const policies = { ...more, ...KERNEL_POLICY };
+  const c = { v, who, kept: (id) => known.has(id), dark: false, parties: /* @__PURE__ */ new Map() };
+  const out2 = [];
+  for (const rec of state.records) {
+    if (rec.storyTime.lo > v.at) continue;
+    const told = [.../* @__PURE__ */ new Set([...rec.eventOccurrenceIds, ...(rec.occurrences || []).map((o) => o.occurrenceId)])];
+    c.dark = told.length > 0 && !told.some(c.kept);
+    const next = {};
+    let changed = false;
+    for (const [k, value] of Object.entries(rec)) {
+      if (value === void 0 || value === null) continue;
+      const policy = policies[k];
+      if (!policy) throw new EngineError("invalid_input", `a record field with no knowledge policy: "${k}" (kernel/knowing.ts KERNEL_POLICY, or the policies of the layer that writes it)`);
+      let as = policy(value, c, rec);
+      if (k === "occurrences" && event && Array.isArray(as)) as = as.map((o) => event(o, c));
+      if (as !== value) changed = true;
+      if (as !== void 0) next[k] = as;
+    }
+    if (changed && rec.kind !== "time_advance" && rec.kind !== "initial_bootstrap" && !Object.keys(next).some((k) => CONTENT.includes(k) ? filled(next[k]) : !(k in KERNEL_POLICY) && filled(next[k]))) continue;
+    out2.push(changed ? next : rec);
+  }
+  if (v.at < state.clock.hi && v.at > (out2.length ? Math.max(...out2.filter((r) => r.kind === "time_advance" || r.kind === "initial_bootstrap").map((r) => r.storyTime.lo), -Infinity) : -Infinity)) {
+    const last = state.records[state.records.length - 1];
+    out2.push({
+      recordId: "view:clock",
+      commitId: last?.commitId ?? "view",
+      branchId: last?.branchId ?? "view",
+      sequence: state.lastSeq + 1,
+      kind: "time_advance",
+      storyTime: { lo: v.at, hi: v.at, precision: "minute" },
+      sourceRefs: [],
+      factsSetOrUnset: [],
+      eventOccurrenceIds: [],
+      visibility: { mode: "public", knower_ids: [] },
+      summary: `Time: ${v.at}`,
+      evidenceKind: "direct"
+    });
+  }
+  return out2;
 }
 
 // src/core/kernel/address.ts
@@ -1547,7 +1667,7 @@ function tokens(text) {
 }
 var STOP = /* @__PURE__ */ new Set(["the", "a", "an", "of", "to", "and", "or", "in", "on", "at", "by", "for", "with", "is", "was", "were", "be", "it", "that", "this", "as", "from", "his", "her", "their", "you", "your", "i", "my", "me", "we", "our"]);
 var ENTITY_NOTE_CHARS = 160;
-var WorldIndex = class {
+var WorldIndex = class _WorldIndex {
   /** The world the state is about. */
   world;
   state;
@@ -1576,6 +1696,21 @@ var WorldIndex = class {
       }
     }
     this.names = namesAt(this.namedOnly(), state.clock.lo, world.calendar.scene);
+  }
+  /** The same world as some people have grounds to know it (knowing.ts): the ledger projected for them and reduced
+   *  like any ledger, so that everything this index answers is answered from what they have grounds for. A layer
+   *  above that keeps more in its state folds its own (GameIndex). */
+  viewed(v) {
+    const s = emptyKernelState(this.world);
+    for (const r of projectRecords(this.state, v)) applyKernel(s, r);
+    s.view = v;
+    return new _WorldIndex(this.world, s);
+  }
+  /** Those with grounds to know of an event now, as this index has them: everyone, or these (in a projection, those
+   *  of the people it is for). */
+  knowersNow(o) {
+    const k = knowersOf(o, this.state.clock.hi), as = this.state.view?.as;
+    return k === "public" || !as ? k : k.filter((x) => as.includes(x));
   }
   /** The 称呼 entries of the kinds the table holds (names.ts NAMED_KINDS). */
   namedOnly() {
@@ -1833,23 +1968,23 @@ var WorldIndex = class {
   }
   /** Transitive supported causes (and optionally consequences) of the given occurrences. */
   causalClosure(ids, { consequences = false, maxNodes = 200, maxDepth = Infinity } = {}) {
-    const seen = /* @__PURE__ */ new Set();
+    const seen2 = /* @__PURE__ */ new Set();
     let level = [...ids];
-    for (let depth = 0; level.length && seen.size < maxNodes && depth <= maxDepth; depth++) {
+    for (let depth = 0; level.length && seen2.size < maxNodes && depth <= maxDepth; depth++) {
       const next = [];
       for (const id of level) {
-        if (seen.has(id) || seen.size >= maxNodes) continue;
-        seen.add(id);
+        if (seen2.has(id) || seen2.size >= maxNodes) continue;
+        seen2.add(id);
         const o = this.state.occurrences.get(id);
         if (!o) continue;
-        for (const c of o.causes) if (!seen.has(c)) next.push(c);
+        for (const c of o.causes) if (!seen2.has(c)) next.push(c);
         if (consequences) {
-          for (const c of this.reverseCauses.get(id) || []) if (!seen.has(c)) next.push(c);
+          for (const c of this.reverseCauses.get(id) || []) if (!seen2.has(c)) next.push(c);
         }
       }
       level = next;
     }
-    return [...seen];
+    return [...seen2];
   }
   /** Records that established the current values of an entity's facts (state-support causal history). */
   supportingOccurrences(entityId, cp) {
@@ -1875,7 +2010,8 @@ var WorldIndex = class {
       if (!t) continue;
       const r = this.state.recordById.get(t.recordId);
       const earlier = after.length > 1 ? ` [after ${after.length - 1} earlier change${after.length > 2 ? "s" : ""}]` : "";
-      later.push(`${this.entityName(d.entity_id)}.${d.predicate} -> ${t.op === "set" ? JSON.stringify(t.value) : "UNKNOWN"} at ${formatTick(t.tick, origin, this.world.calendar)} (${r?.summary || t.recordId})${earlier}`);
+      const made = (r?.eventOccurrenceIds || []).map((e) => this.state.occurrences.get(e)).find(Boolean);
+      later.push(`${this.entityName(d.entity_id)}.${d.predicate} -> ${t.op === "set" ? JSON.stringify(t.value) : "UNKNOWN"} at ${formatTick(t.tick, origin, this.world.calendar)} (${r?.summary || t.recordId}${made && !isPublic(made, this.state.clock.hi) ? "; not public" : ""})${earlier}`);
     }
     return {
       occurrenceId: o.occurrenceId,
@@ -1889,10 +2025,14 @@ var WorldIndex = class {
       affected: o.affected.map((x) => this.entityName(x)),
       locations: o.locations.map((x) => this.entityName(x)),
       outcome: o.outcome.map((d) => deltaText(d, (x) => this.entityExists(x) ? this.entityName(x) : x)),
-      causes: o.causes.map((c) => ({ occurrenceId: c, title: this.state.occurrences.get(c)?.title || c })),
+      causes: o.causes.map((c) => {
+        const co = this.state.occurrences.get(c);
+        return { occurrenceId: c, title: co?.title || c, ...co && !isPublic(co, this.state.clock.hi) ? { restricted: true } : {} };
+      }),
       consequences: [...this.reverseCauses.get(id) || []].map((c) => ({ occurrenceId: c, title: this.state.occurrences.get(c)?.title || c })),
       laterChanges: later,
-      visibility: o.visibility.mode + (o.visibility.knower_ids.length ? ` (known to: ${o.visibility.knower_ids.map((x) => this.entityName(x)).join(", ")})` : ""),
+      // who has grounds to know of it now (knowing.ts): not the list it was written with
+      visibility: ((k) => k === "public" ? "public" : (o.visibility.mode === "public" ? "restricted" : o.visibility.mode) + (k.length ? ` (known to: ${k.map((x) => this.entityName(x)).join(", ")})` : ""))(this.knowersNow(o)),
       evidence: (rec?.sourceRefs || []).flatMap((s) => s.spans.map((sp) => ({ messageId: s.messageId, quote: sp.quote })))
     };
   }
@@ -1914,7 +2054,11 @@ var WorldIndex = class {
         display: Array.isArray(f.value) ? f.value.map((x) => this.entityName(x)).join(", ") : this.world.predicates.get(pred)?.value_type === "entity_ref" ? this.entityName(String(f.value)) : String(f.value),
         since: formatTick(f.validFrom, this.world.calendar.origin, this.world.calendar),
         supportRecordId: f.supportRecordId,
-        support: rec ? rec.summary : ""
+        support: rec ? rec.summary : "",
+        ...(rec?.eventOccurrenceIds || []).some((e) => {
+          const o = this.state.occurrences.get(e);
+          return !!o && !isPublic(o, this.state.clock.hi);
+        }) ? { restricted: true } : {}
       });
     }
     const unknown = [];
@@ -2312,8 +2456,9 @@ function toRecords(entries, world, basis) {
       });
     } else if (e.type === "learn") {
       if (!events.has(e.event)) bad(`${where}: "${e.event}" is not an earlier event`);
-      all(e.who, "who", where);
-      push(i, "", { kind: "world_event", storyTime: st, summary: `Learned of ${e.event}: ${(e.who || []).join(", ")}`, learned: [{ occurrenceId: e.event, who: [...e.who || []] }] });
+      const everyone = e.who === "public";
+      if (!everyone) all(e.who, "who", where);
+      push(i, "", { kind: "world_event", storyTime: st, summary: everyone ? `Made public: ${e.event}` : `Learned of ${e.event}: ${(e.who || []).join(", ")}`, learned: [{ occurrenceId: e.event, who: everyone ? [] : [...e.who || []], ...everyone ? { public: true } : {} }] });
     } else if (e.type === "knows") {
       if (!known(e.knower) || !known(e.subject)) bad(`${where}: knowledge has a knower and a subject that are known entities`);
       const from = earlier(e.events, "events", where);
@@ -2357,13 +2502,17 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.22.4";
+var API_VERSION = "0.23.0";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);
   return { world, _state: s, _index: new WorldIndex(world, s) };
 }
-var view = (o, at = Infinity) => ({
+var knowers = (s, o, at) => {
+  const k = knowersOf(o, at), as = s._state.view?.as;
+  return k === "public" || !as ? k : k.filter((x) => as.includes(x));
+};
+var view = (s, o, at = Infinity) => ({
   id: o.occurrenceId,
   title: o.title,
   account: o.account,
@@ -2372,11 +2521,10 @@ var view = (o, at = Infinity) => ({
   affected: [...o.affected],
   places: [...o.locations],
   causes: [...o.causes],
-  knownTo: o.visibility.mode === "public" ? "public" : [.../* @__PURE__ */ new Set([...o.visibility.knower_ids, ...(o.learned || []).filter((l) => l.tick <= at).map((l) => l.who)])]
+  knownTo: knowers(s, o, at)
 });
-var knows = (o, viewer, at) => o.visibility.mode === "public" || o.actors.includes(viewer) || o.visibility.knower_ids.includes(viewer) || (o.learned || []).some((l) => l.who === viewer && l.tick <= at);
-var why = (rec) => !rec ? {} : {
-  .../^r\d+/.test(rec.recordId) ? { entry: Number(/\d+/.exec(rec.recordId)[0]) } : {},
+var why = (s, rec) => !rec ? {} : {
+  .../^r\d+/.test(rec.recordId) && !s._state.view ? { entry: Number(/\d+/.exec(rec.recordId)[0]) } : {},
   ...rec.eventOccurrenceIds[0] ? { event: rec.eventOccurrenceIds[0] } : rec.kind === "authored_intervention" && rec.summary ? { note: rec.summary } : {}
 };
 var over = (s, t) => {
@@ -2395,7 +2543,7 @@ var when = (at, what) => {
 function coming(s, at) {
   const unaware = (by, because) => by.filter((who) => because.some((e) => {
     const o = s._state.occurrences.get(e);
-    return !!o && !knows(o, who, at);
+    return !!o && !knowsEvent(o, who, at);
   }));
   const out2 = [];
   for (const c of comingAt(s._state, at)) {
@@ -2405,6 +2553,25 @@ function coming(s, at) {
     } else out2.push({ id: c.id, kind: "consequence", what: c.what, by, to, informs: [...c.informs || []], because, since: c.since, comes: c.comes, ...c.lapses !== void 0 ? { lapses: c.lapses } : {}, hostile: !!c.hostile, ...c.met ? { met: true } : {}, ...c.came?.length ? { came: [...c.came] } : {}, ...c.away?.length ? { away: [...c.away] } : {}, ...c.free?.length ? { free: [...c.free] } : {}, ...c.yields ? { yields: true } : {}, unaware: unaware(c.by, because) });
   }
   return out2.sort((a, b) => a.comes - b.comes || a.since - b.since || (a.id < b.id ? -1 : a.id > b.id ? 1 : a.kind < b.kind ? -1 : 1));
+}
+var projections = /* @__PURE__ */ new WeakMap();
+function project(s, o = {}) {
+  if (!o || typeof o !== "object") bad("project: an object ({ as, at, facts })");
+  const as = o.as === void 0 ? null : [...new Set(Array.isArray(o.as) ? o.as : [o.as])];
+  for (const p2 of as || []) there(s, p2, "project (as)");
+  when(o.at, "project");
+  if (o.facts !== void 0 && o.facts !== "known" && o.facts !== "world") bad('project: "facts" is "known" or "world"');
+  const v = { as, at: o.at ?? Infinity, facts: o.facts ?? "known" };
+  const made = projections.get(s._state) || /* @__PURE__ */ new Map();
+  projections.set(s._state, made);
+  const key2 = JSON.stringify([as, v.at === Infinity ? null : v.at, v.facts, s._state.records.length]);
+  let p = made.get(key2);
+  if (!p) {
+    const index = s._index.viewed(v);
+    p = { world: s.world, _state: index.state, _index: index };
+    made.set(key2, p);
+  }
+  return p;
 }
 var WRITTEN = aspectReader(["nature", "mind", "combat_style", "abilities", "fighting"]);
 var query = {
@@ -2624,14 +2791,14 @@ var query = {
     const f = factAt(s._state, entity, predicate, at === void 0 ? void 0 : { tick: at });
     if (!f.known) return { known: false };
     const rec = f.supportRecordId ? s._state.recordById.get(f.supportRecordId) : void 0;
-    return { known: true, value: f.value, since: f.validFrom, ...f.endsAt !== void 0 ? { until: f.endsAt } : {}, ...why(rec) };
+    return { known: true, value: f.value, since: f.validFrom, ...f.endsAt !== void 0 ? { until: f.endsAt } : {}, ...why(s, rec) };
   },
   /** Every change a fact went through, in order. until: that change was over by itself then. */
   history(s, entity, predicate) {
     there(s, entity, "history");
     return factHistory(s._state, entity, predicate).map((t) => {
       const u = over(s, t);
-      return { at: t.tick, ...t.op === "set" ? { value: t.value } : {}, cleared: t.op === "unset", ...u !== void 0 ? { until: u } : {}, ...why(s._state.recordById.get(t.recordId)) };
+      return { at: t.tick, ...t.op === "set" ? { value: t.value } : {}, cleared: t.op === "unset", ...u !== void 0 ? { until: u } : {}, ...why(s, s._state.recordById.get(t.recordId)) };
     });
   },
   /** An entity as it stands: its name, kind and every fact known of it now (or at a time). */
@@ -2697,7 +2864,7 @@ var query = {
     const o = s._state.occurrences.get(event);
     if (!o) bad(`knowsOf: unknown event "${String(event)}"`);
     const t = at ?? s._state.clock.hi;
-    return o.time.lo <= t && knows(o, who, t);
+    return o.time.lo <= t && knowsEvent(o, who, t);
   },
   /** What people know about each other that is not an event: all, or by knower, or by subject. */
   knowledge(s, q = {}) {
@@ -2722,7 +2889,7 @@ var query = {
   /** One event. */
   event(s, id) {
     const o = s._state.occurrences.get(id);
-    return o ? view(o) : null;
+    return o ? view(s, o) : null;
   },
   /** (What a viewer knows is as of `at`: someone told of an event later did not know of it before.)
    *  What is worth recalling now: the events that involve those asked about or changed a fact of theirs, those whose
@@ -2736,7 +2903,10 @@ var query = {
     if (q.viewer !== void 0) there(s, q.viewer, "recall (viewer)");
     for (const e of q.events || []) if (!s._state.occurrences.has(e)) bad(`recall (events): unknown event "${String(e)}"`);
     when(q.at, "recall");
+    if (q.limit !== void 0 && !(Number.isInteger(q.limit) && q.limit >= 1)) bad('recall: "limit" is a whole number, 1 or more');
     const at = q.at ?? s._state.clock.hi;
+    const all = s;
+    if (q.viewer !== void 0 || at < s._state.clock.hi) s = project(s, { ...q.viewer !== void 0 ? { as: q.viewer } : {}, at });
     const why2 = /* @__PURE__ */ new Map();
     const mark = (id, w) => {
       if (!why2.has(id)) why2.set(id, /* @__PURE__ */ new Set());
@@ -2747,11 +2917,11 @@ var query = {
     if (about.size) {
       for (const o of s._state.occurrences.values()) if (o.outcome.some((d) => about.has(d.entity_id))) mark(o.occurrenceId, "about");
     }
-    if (q.text) for (const h of s._index.semanticSearch(q.text, 8)) mark(h.occurrenceId, "text");
+    if (q.text) for (const h of s._index.semanticSearch(q.text, Math.max(8, q.limit ?? 0))) mark(h.occurrenceId, "text");
     for (const e of q.events || []) mark(e, "event");
     const ok = (id) => {
       const o = s._state.occurrences.get(id);
-      return !!o && o.time.lo <= at && (!q.viewer || knows(o, q.viewer, at));
+      return !!o && o.time.lo <= at;
     };
     const direct = [...why2.keys()].filter(ok);
     for (const id of s._index.causalClosure(direct, { maxDepth: 2 })) if (!why2.has(id) || !direct.includes(id)) {
@@ -2768,7 +2938,7 @@ var query = {
       }
       level = next;
     }
-    const out2 = [...why2.keys()].filter(ok).map((id) => ({ ...view(s._state.occurrences.get(id), at), why: [...why2.get(id)] }));
+    const out2 = [...why2.keys()].filter(ok).map((id) => ({ ...view(q.viewer !== void 0 ? s : all, (q.viewer !== void 0 ? s : all)._state.occurrences.get(id), at), why: [...why2.get(id)] }));
     const rank = (r) => r.why.some((w) => w === "about" || w === "text" || w === "event") ? 0 : 1;
     out2.sort((a, b) => rank(a) - rank(b) || b.at.to - a.at.to || (a.id < b.id ? -1 : 1));
     return out2.slice(0, q.limit ?? 12);
@@ -9960,7 +10130,7 @@ function judgeTurn(a) {
     const r = index.relationNow(fighters[i], fighters[j]);
     if (r) relations.push({ people: [fighters[i], fighters[j]], bond: r.bond, views: r.views.map((v) => ({ who: v.who, sees: v.sees })) });
   }
-  const knows2 = fighters.map((who) => ({
+  const knows = fighters.map((who) => ({
     who,
     of: walk.nodes.filter((w) => w.node.kind === "ability" && !w.from.includes(who)).flatMap((w) => (w.node.parts || [{ part: "effect", text: "" }]).filter((p) => knowsNode(L, index.state, who, w.node.id, p.part)).map((p) => `${w.node.id}:${p.part}`))
   }));
@@ -9997,7 +10167,7 @@ function judgeTurn(a) {
     })),
     sources: [...sourceText].map(([ref, text]) => ({ ref, text: text.slice(0, 3e3) })),
     relations,
-    knows: knows2,
+    knows,
     ...fixed2.length ? { [K2.fixed]: fixed2.map((f) => ({ ref: f.ref, who: `${f.who} | ${name(f.who)}`, what: `${f.outcome.predicate}${f.outcome.op === "add" ? " gains" : f.outcome.op === "remove" ? " loses" : " becomes"} ${valueText(f.outcome.value)}`, only_by: f.onlyBy })) } : {},
     present: bystanders.map((id) => ({ id, name: name(id), ...called(id), description: describe(id), style: styleOf(L, index.state, id)?.style || null, linked: linksOf(L, index.state, id).map(linkLine), relations: fighters.map((f) => index.relationNow(id, f)).filter(Boolean).map((r) => r.bond) })),
     [K2.message]: a.message,
@@ -10120,13 +10290,13 @@ function judgeTurn(a) {
     const handovers = [];
     const heldHere = new Set([...fighters, ...bystanders].flatMap((id) => heldBy(L, index.state, id, a.coming)));
     for (const x of out2.handovers || []) {
-      const among = (v, ids) => {
+      const among2 = (v, ids) => {
         const s = new Set(ids), w = v.split("|")[0].trim();
         if (s.has(w)) return w;
         const hit = index.whoIs(v.split("|").pop().trim()).filter((id) => s.has(id));
         return hit.length === 1 ? hit[0] : w;
       };
-      const obj = among(String(x.object || ""), heldHere), to = x.to ? among(String(x.to), [...fighters, ...bystanders]) : null;
+      const obj = among2(String(x.object || ""), heldHere), to = x.to ? among2(String(x.to), [...fighters, ...bystanders]) : null;
       if (!heldHere.has(obj)) {
         notes.push(`ruling: "${obj}" changes hands, but nobody here holds it (left out)`);
         continue;
@@ -10944,13 +11114,13 @@ var read2 = {
   }
 };
 function relationLines(s, ids) {
-  const seen = /* @__PURE__ */ new Set(), out2 = [];
+  const seen2 = /* @__PURE__ */ new Set(), out2 = [];
   for (const id of ids) {
     if (s._index.entityKind(id) !== "person") continue;
     for (const r of query.relations(s, id)) {
       const [a, b] = r.people;
-      if (!ids.has(a) || !ids.has(b) || seen.has(`${a}|${b}`) || seen.has(`${b}|${a}`)) continue;
-      seen.add(`${a}|${b}`);
+      if (!ids.has(a) || !ids.has(b) || seen2.has(`${a}|${b}`) || seen2.has(`${b}|${a}`)) continue;
+      seen2.add(`${a}|${b}`);
       const side = (who) => {
         const v = r.views.find((x) => x.who === who);
         const forms2 = (v?.address || []).map((f) => `${f.term} (${f.use}${f.when ? `: ${f.when}` : ""})`).join(", ");
@@ -10971,7 +11141,7 @@ function newcomer(s, name) {
 function cutOff(answer) {
   const t = String(answer ?? "").trim();
   if (!t) return true;
-  let depth = 0, inStr = false, esc = false, seen = false;
+  let depth = 0, inStr = false, esc = false, seen2 = false;
   for (const ch of t.slice(Math.max(0, t.indexOf("{")))) {
     if (inStr) {
       if (esc) esc = false;
@@ -10982,10 +11152,10 @@ function cutOff(answer) {
     if (ch === '"') inStr = true;
     else if (ch === "{") {
       depth++;
-      seen = true;
+      seen2 = true;
     } else if (ch === "}" && --depth === 0) return false;
   }
-  return seen;
+  return seen2;
 }
 var REST = "Your answer was cut off at the limit of tokens. The message before this one is what arrived whole of it (an item that was not finished is not in it). Do not write any of that again. Answer with ONE JSON object of the same shape that holds only what is still missing: in each list only the items not given yet (leave a list out, or give it empty, when nothing of it is missing), and the other fields only when they are not there yet.";
 function parse(step, answer, how, valid) {
@@ -11071,7 +11241,7 @@ var foresee2 = {
     const earlier = idx.causalClosure([...focalIds], { maxDepth: 2 }).filter((id) => !focalIds.has(id)).map((id) => st.occurrences.get(id)).filter(Boolean).slice(0, 12);
     const all = [...s.world.entities.values(), ...st.runtimeEntities.values()];
     const ids = new Set(all.length <= 60 ? all.map((e) => e.id) : []);
-    for (const o of [...focal, ...earlier]) [...o.actors, ...o.affected, ...o.locations, ...o.visibility.knower_ids, ...(o.learned || []).map((l) => l.who)].forEach((x) => ids.add(x));
+    for (const o of [...focal, ...earlier]) [...o.actors, ...o.affected, ...o.locations, .../* @__PURE__ */ ((k) => k === "public" ? [] : k)(knowersOf(o, Infinity))].forEach((x) => ids.add(x));
     const shown = all.filter((e) => ids.has(e.id));
     const line2 = (id) => {
       const v = query.event(s, id);
@@ -11182,7 +11352,7 @@ var foresee2 = {
         if (!id) notes.push(`"${what.slice(0, 60)}": "${String(x)}" is nobody known, left out of those it reaches`);
         else if (!to.includes(id)) to.push(id);
       }
-      const blind = by.flatMap((b) => because.filter((e) => isNew.has(b) ? s._state.occurrences.get(e).visibility.mode !== "public" : !query.knowsOf(s, b, e)).map((e) => isNew.has(b) ? `${b} is new to the story and ${e} is not known to everyone (someone who knows must tell them first)` : `${b} has no reason to know of ${e}`));
+      const blind = by.flatMap((b) => because.filter((e) => isNew.has(b) ? !isPublic(s._state.occurrences.get(e), s._state.clock.hi) : !query.knowsOf(s, b, e)).map((e) => isNew.has(b) ? `${b} is new to the story and ${e} is not known to everyone (someone who knows must tell them first)` : `${b} has no reason to know of ${e}`));
       if (blind.length) {
         left(blind.join("; "));
         continue;
@@ -11193,7 +11363,7 @@ var foresee2 = {
         if (!id) notes.push(`"${what.slice(0, 60)}": "${String(x)}" is nobody known, left out of those it informs`);
         else if (!informs.includes(id) && !by.includes(id)) informs.push(id);
       }
-      const news = informs.flatMap((p) => because.filter((e) => isNew.has(p) ? s._state.occurrences.get(e).visibility.mode !== "public" : !query.knowsOf(s, p, e)).map((e) => `${p} know of ${e}`));
+      const news = informs.flatMap((p) => because.filter((e) => isNew.has(p) ? !isPublic(s._state.occurrences.get(e), s._state.clock.hi) : !query.knowsOf(s, p, e)).map((e) => `${p} know of ${e}`));
       if (news.length && !by.length) {
         left(`nobody does it, yet it would make ${news.join(", ")}: knowledge of an event passes only through someone who knows of it`);
         continue;
@@ -12011,8 +12181,9 @@ function placeIn(doing) {
 var STEPS = { read: read2, foresee: foresee2, deliberate, choose: choose2, speak: speak2, judge: judge2, fill, identify, touch };
 function run(text) {
   const req = JSON.parse(text);
-  const state = reduce(createWorld(req.world || {}), req.entries || []);
+  const whole = reduce(createWorld(req.world || {}), req.entries || []);
   const answers = (req.ask || []).map((a) => {
+    const state = a.project === void 0 ? whole : project(whole, a.project);
     const args = Array.isArray(a.args) ? a.args : [];
     const [name, half] = a.op.split(".");
     const step = half && Object.prototype.hasOwnProperty.call(STEPS, name) ? STEPS[name] : null;
@@ -12028,7 +12199,7 @@ function run(text) {
     if (typeof f !== "function" || !Object.prototype.hasOwnProperty.call(query, a.op)) throw Object.assign(new Error(`unknown op "${a.op}"`), { code: "invalid_input" });
     return f(state, ...args) ?? null;
   });
-  return { api: API_VERSION, ok: true, now: query.now(state), answers };
+  return { api: API_VERSION, ok: true, now: query.now(whole), answers };
 }
 var file = process.argv[2];
 var out;

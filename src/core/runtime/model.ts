@@ -53,6 +53,12 @@ export interface DraftRequest {
   loreNames?: string[];
   /** Operation projection: remove the replaced reply from the prompt (swipe). */
   excludeLastAssistant: boolean;
+  /** The program told who is with the player character (Scene.with): what of the record so far the people of this
+   *  scene were there for. unseen: the ids of the messages (the player's, and the replies) nobody now there was
+   *  there for — they are not shown to the story model. notes: a line to show before a message: who was with the
+   *  player character from it on. A host that keeps the record itself shows its history by this (RecordHost does);
+   *  absent: all of it, as it is. */
+  history?: { unseen: string[]; notes: { before: string; text: string }[] };
   signal?: AbortSignal;
 }
 

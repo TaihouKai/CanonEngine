@@ -1,6 +1,6 @@
 # 约定：给在 Runtime 上做游戏的程序
 
-适用版本：引擎 1.89.2，接口 0.22.2。英文版：`ARRANGEMENTS_FOR_HOSTS.md`。完整参考见接口说明网页的「约定」「consequence 条目」两节（<https://taihoukai.github.io/CanonEngine/api/#game-arranged>，<https://taihoukai.github.io/CanonEngine/api/#entry-consequence>）。
+适用版本：引擎 1.89.2 起（接口 0.22.2；之后各版本的变化见文末「兼容性」）。英文版：`ARRANGEMENTS_FOR_HOSTS.md`。完整参考见接口说明网页的「约定」「consequence 条目」两节（<https://taihoukai.github.io/CanonEngine/api/#game-arranged>，<https://taihoukai.github.io/CanonEngine/api/#entry-consequence>）。
 
 可运行的例子（不联网，不花钱）：
 
@@ -306,6 +306,7 @@ try {
   - 在约定时间内于别处进行的 `say` 会写下 `away`。
 - 不使用 `free`、`away`、`assents` 的宿主，行为与 1.87.0 相同，除了上面第三条和「默认认定不再与已知事实矛盾」。
 
+- 0.22.4 → 0.23.0（新增；三处回答有变化）：带 `scene.with` 的回合，向模型提出的每个问题都按「在场者 + 玩家角色」有理由知道的世界来写（事实照实，起因不说），叙事模型只看到在场者经历过的对话；回应里的事件默认记为在场者和玩家角色知道，用 `scene.knownTo` 指名更多人或写 `'public'`，事后用 `learn`（`say` 的结果多了 `events`）。约定一节的规则没有变。回答有变化的三处：事件的 `knownTo` 现在包括做这件事的人和后来得知的人；带 `viewer` 的 `recall` 只在此人所知范围里搜索；`recall` 的 `limit` 必须是大于 0 的整数。旧存档原样可读。详见 `KNOWLEDGE_PROJECTION_ZH.md` 第五节。
 - 0.22.3 → 0.22.4（更正，调用方式没有变化）：给了 `scene.with` 时，这些人就是场景。文字里只是被提到的人不算在场：他独自答应的事、私下不打算去、被原作事件占住的原因，都不再写进叙事请求；在场的人替他答应时间，不记成约定，也不会因为他那时另有安排而退回重写。没有给 `scene.with` 的宿主没有变化。
 - 0.22.2 → 0.22.3（更正，调用方式没有变化）：给了 `days` 时，玩家提到的不在场的人，叙事请求里只写「不在场」，不再写在哪儿、在做什么、到几点。场景里的人知道什么，来自约定和带 `knownTo` 的记录。`whereabouts` / `present` 不变。
 - 0.22.1 → 0.22.2（更正，调用方式没有变化）：`start` / `resume` 还没完成时，`atomic` 调用抛 `busy`；一个地点在另一个里面不再算两个地点，`whereabouts` 在两件事都生效时给出更具体的那个地点，与写入顺序无关。

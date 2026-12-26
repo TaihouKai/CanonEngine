@@ -11,6 +11,37 @@ export const LEDGER = [
 try { K.reduce(world, [...ledger, { type: 'learn', at: 6000, who: ['nobody'], event: 'theft' }]); } catch (e) { error = e.message; }
 return { now: K.query.now(s), error };` },
 
+  { id: 'project', group: 'ledger', name: 'project', sig: "project(s: State, { as?: Id | Id[], at?: number, facts?: 'known' | 'world' }) → State",
+    en: `<p>The ledger as some people have grounds to know it, given as a state like any other: every query and every reasoning step takes it. This is how anything written for particular people — a line someone speaks, what a character can plan from, a letter, a scene for those in it — gets what they know and nothing else, with no rule of its own.</p>
+<p><b>What is in it.</b> The events they have grounds to know of (<a href="#knowing">the one rule</a>): public, done by them, known to them by name, or come to know of — each with the earlier events it came of that they know of too, and with who of them knows it. What they know about someone (<code>knows</code>). Of what is to come: what they are to do, and, where nobody means harm by it, what is with them (a grudge is its holder's alone); and of that only what is theirs — whose time it does not take is that person's own to know, who was there is known to those who were. Being asked about, being named in a text, being the one something was done to are none of these.</p>
+<p><b>Facts.</b> With <code>facts: 'known'</code> (default) each fact is as they last had grounds to know it: a change made by an event they do not know of is not there, so a value may be out of date, which is what they have. With <code>facts: 'world'</code> each fact is as it is, and what made a change is left unsaid where they do not know of it: for whoever tells a scene to these people (a gate someone shut unseen is shut).</p>
+<p><b>As it is for everyone.</b> Who and what there is and how they are called, which markers are settled, how two people stand to each other, a confrontation going on and the states people are in are world state and are given as they are; so is a fact that no event changed.</p>
+<p><b>Decide on a projection, check on the world.</b> What someone says, plans or chooses is asked on their projection (<code>deliberate</code>, <code>choose</code>, <code>speak</code>). What is so is the world's: a text that tells what happened is read, and checked for contradictions, with the state itself.</p>
+<p>Nothing is stored and nothing is to be kept in step: the same state, people and time give the same projection (worked out once). Entries a step gives back on a projection are appended to the ledger like any others. <code>invalid_input</code> when a person named is not of this world.</p>`,
+    zh: `<p>某些人有理由知道的账本，以一个普通状态的形式给出：所有查询和推理步骤都可以直接用它。任何写给特定的人的东西——某人说的一句话、一个角色据以盘算的内容、一封信、给在场者看的一幕——都这样拿到他们所知的内容，不多也不少，不需要各自再写规则。</p>
+<p><b>里面有什么。</b>他们有理由知道的事件（<a href="#knowing">唯一的那条规则</a>）：公开的、自己做的、被指名知道的、后来得知的——每个事件带着他们同样知道的起因，以及他们当中谁知道它。他们对某人的所知（<code>knows</code>）。将要发生的事里：该由他们去做的，以及没有人怀着恶意时与他们有关的（怨恨只属于怀恨的人）；其中也只有属于他们的部分——约定不占谁的时间只有此人自己知道，谁到过场只有到场的人知道。被问起、在文字里被提到、是某件事的承受者，都不构成知情的理由。</p>
+<p><b>事实。</b><code>facts: 'known'</code>（默认）时，每条事实是他们最后一次有理由知道的样子：由他们不知道的事件造成的改变不在其中，所以取值可能已经过时——他们手里有的就是这个。<code>facts: 'world'</code> 时，每条事实是它实际的样子，而造成改变的那件事在他们不知道时不说出来：用于向这些人讲述一幕场景（有人悄悄关上的门，就是关着的）。</p>
+<p><b>对所有人都一样的。</b>有哪些人和物、怎么称呼、哪些转折点已有结果、两个人之间的关系、正在进行的对峙、人物所处的状态，属于世界状态，原样给出；不是由事件造成的事实改变也一样。</p>
+<p><b>在投影上做决定，在世界上做检查。</b>某人说什么、打算什么、选什么，在此人的投影上问（<code>deliberate</code>、<code>choose</code>、<code>speak</code>）。实际如何属于世界：讲述「发生了什么」的文字，要用状态本身来读、来检查矛盾。</p>
+<p>不保存任何东西，也没有需要同步的数据：同样的状态、人和时间给出同一个投影（只算一次）。推理步骤在投影上给回的条目，和别的条目一样追加到账本里。点名的人不属于这个世界时抛出 <code>invalid_input</code>。</p>`,
+    rows: [
+      ['as', 'Id | Id[]', 'One person, or several together: what any one of them has grounds to know. Left out: everyone, and only <code>at</code> bounds it.', '一个人，或者几个人一起：其中任何一个人有理由知道的内容。不给：所有人，只受 <code>at</code> 限制。'],
+      ['at', 'number', 'As of that time (default: everything recorded): what happened later is not there, and neither is what was learned later; the clock of the projection is this time. It looks back with the entries as they are now.', '截至那个时刻（默认：记录下的全部）：之后发生的事不在其中，之后才得知的也不在；投影的时钟就是这个时刻。它是用现在的条目往回看。'],
+      ['facts', "'known' | 'world'", "Facts as these people last had grounds to know them (default), or as they are with their cause left unsaid.", '事实按这些人最后有理由知道的样子给出（默认），或者按实际的样子给出、但不说明起因。'],
+    ],
+    sample: true,
+    example: `const wen = K.project(s, { as: 'wen' });
+const scene = K.project(s, { as: ['wen', 'harl'], at: 2880, facts: 'world' });   // day 2, told to the two of them
+return {
+  theftAsWenHasIt: K.query.event(wen, 'theft'),                                        // null: he has no grounds
+  holderAsWenHasIt: K.query.fact(wen, 'manifest', 'holder').value,                     // 'harl': out of date
+  holderAsHarlHadItOnDay2: K.query.fact(K.project(s, { as: 'harl', at: 2880 }), 'manifest', 'holder').value,
+  holderAsHarlHasItNow: K.query.fact(K.project(s, { as: 'harl' }), 'manifest', 'holder'),   // 'mara', by the theft
+  holderToldToTheScene: K.query.fact(scene, 'manifest', 'holder'),                     // 'mara', with nothing said of how
+  grudgesWenKnowsOf: K.query.grudges(wen, {}).length,
+  whoKnowsTheTheft: K.query.event(s, 'theft').knownTo,
+};` },
+
   { id: 'entries', group: 'ledger', title: { en: 'Entries', zh: '条目' },
     en: `<p>Every entry has <code>type</code> and <code>at</code>. Any entry may carry <code>quote</code>: the words of a text it rests on (the entries <code>read</code> gives all do). The ledger does not use it; it is kept with the entry by you.</p>
 <p>A <b>change</b> of a fact, used by <code>event</code> and <code>facts</code>, is one of:</p>`,
@@ -84,8 +115,9 @@ return {
   takenAway: K.query.who(K.reduce(world, [...later, { type: 'name', at: 6000, words: 'the Red Widow', entity: 'mara', removed: true }]), 'the Red Widow'),
 };` },
 
-  { id: 'entry-learn', group: 'ledger', name: 'learn', sig: "{ type: 'learn', at, who: Id[], event }",
-    en: `<p>People come to know of an earlier event, from this time on.</p>`, zh: `<p>某些人从这一刻起得知了之前的一个事件。</p>`,
+  { id: 'entry-learn', group: 'ledger', name: 'learn', sig: "{ type: 'learn', at, who: Id[] | 'public', event }",
+    en: `<p>People come to know of an earlier event, from this time on. <code>who: 'public'</code>: from this time on the event is public, and everyone has grounds to know of it. What it came of stays with those who know of that.</p>`,
+    zh: `<p>某些人从这一刻起得知了之前的一个事件。<code>who: 'public'</code>：从这一刻起这个事件是公开的，所有人都有理由知道它。它的起因仍然只属于知道起因的人。</p>`,
     sample: true,
     example: `return {
   harlOnDay2: K.query.knowsOf(s, 'harl', 'theft', 2880),

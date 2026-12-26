@@ -1,7 +1,7 @@
 // Deterministic gate over evaluator output: evidence, references, time, Hard invariants,
 // player agency, plan transitions, state contradictions, containment and coverage.
 // The evaluator's own verdicts never bypass these checks.
-import { relationChanges, whoIsNew, setDifference, checkClaim as claimFinding, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
+import { relationChanges, whoIsNew, setDifference, widest, checkClaim as claimFinding, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
 import { deltaMeets, outcomeDelta, withPackEnd } from '../game/effects';
 import { breaksSceneBox, sceneRoot } from './scenes';
 import type { ContactInfo, ScopeKind } from '../game/types';
@@ -135,6 +135,12 @@ export interface GateInput {
    *  host did not say); and what cannot be otherwise that has someone within a time (a game whose people have days:
    *  the cast of a fixed event). */
   toldWith?: readonly Id[];
+  /** With toldWith: who else has grounds to know what the reply shows, by the program's own rule, or 'public'
+   *  (Scene.knownTo). */
+  toldKnown?: 'public' | readonly Id[];
+  /** The index the scene is told from (told.ts): a problem's words name what made something so as the scene's
+   *  people have it, never as the world does. Absent: the world's. */
+  told?: GameIndex;
   /** where the host told the scene is as the reply began (an arrangement takes place at its place) */
   toldPlace?: Id | null;
   /** who says yes to what is asked of them for a later time whether or not they are free then (the program's decision) */
@@ -434,6 +440,19 @@ export function runGate(g: GateInput): GateResult {
     if (hc) { hc.status = 'fulfilled'; hc.occurrence_ref = o.ref; } else ev.hard_checks.push({ event_id: hid, status: 'fulfilled', occurrence_ref: o.ref, quote: o.quote });
     warnings.push(`occurrence "${o.title}" sets the required outcome of HARD "${pendingHardMap.get(hid)!.event.title}" within its window: taken as that event occurring`);
   }
+  // Who has grounds to know what the reply shows. A conversation: as the review read it. A scene whose people the
+  // program told (toldWith): those people and the player characters, and whom the program named besides
+  // (toldKnown) — or everyone, where the program said so. The review can find that fewer of them know (something
+  // one of them does unseen); it cannot add anyone: who else comes to know is the program's to say (a `learn`), or
+  // a later scene's to show. Being there is where knowing starts, not all it can ever be.
+  const scope = g.toldWith === undefined ? null : uniq([...g.toldWith.filter((id) => index.entityExists(id)), ...(g.playerIds || (g.playerId ? [g.playerId] : [])), ...(Array.isArray(g.toldKnown) ? g.toldKnown.filter((id) => index.entityExists(id)) : [])]);
+  const shownTo = (o: EvalOutput['occurrences'][number]): Occurrence['visibility'] => {
+    const named = uniq((o.knowers || []).map(resolveId).filter(Boolean) as Id[]);
+    if (!scope) return { mode: o.visibility || 'public', knower_ids: named };
+    if (g.toldKnown === 'public') return { mode: 'public', knower_ids: [] };
+    const fewer = o.visibility && o.visibility !== 'public' ? named.filter((x) => scope.includes(x)) : [];
+    return { mode: o.visibility === 'secret' ? 'secret' : 'restricted', knower_ids: fewer.length ? fewer : scope };
+  };
   for (const o of ev.occurrences) {
     if (!hasQuote(o.quote)) { warnings.push(`occurrence "${o.title}" dropped: evidence quote not found in text`); continue; }
     const actors = uniq(o.actors.map(resolveId).filter(Boolean) as Id[]);
@@ -460,7 +479,7 @@ export function runGate(g: GateInput): GateResult {
       occurrenceId: newId('occ'), title: o.title, account: o.account, actors, affected, locations, time, outcome: deltas,
       causes: causes.map((c) => occByRef.get(c)?.occurrenceId || c), refPhrases: uniq([o.title, ...(o.ref_phrases || [])]),
       origin: o.origin === 'player' ? 'player' : o.origin === 'intervention' ? 'intervention' : 'gm',
-      visibility: { mode: o.visibility || 'public', knower_ids: uniq((o.knowers || []).map(resolveId).filter(Boolean) as Id[]) },
+      visibility: shownTo(o),
       ...(undated ? { undated: true as const } : {}),
     };
     let kind: RecordDraft['kind'] = occ.origin === 'player' ? 'enacted_action' : occ.origin === 'intervention' ? 'authored_intervention' : 'world_event';
@@ -480,6 +499,10 @@ export function runGate(g: GateInput): GateResult {
       else {
         packEventId = pe.id;
         occ.packEventId = pe.id;
+        // An event of the original story is known as the story has it, wherever it is played out: public there, it
+        // is public; known to some there, it is known to them and to those of this scene. (Who is in a scene
+        // narrows what the scene itself shows, never what the story fixes.)
+        if (scope) occ.visibility = widest(pe.visibility, occ.visibility);
         disposition = o.disposition === 'diverged' ? 'diverged' : 'occurred';
         kind = 'canon_occurrence';
         // a result that is the event's own effect holds as the pack says, whatever the analysis guessed
@@ -651,7 +674,8 @@ export function runGate(g: GateInput): GateResult {
         warnings.push(`state claim "${quote.slice(0, 60)}": ${index.entityName(eid)} was last recorded with ${JSON.stringify(f.value)} over a day ago; the reply's holder ${JSON.stringify(value)} is taken`);
         return;
       }
-      const rec = f.supportRecordId ? index.state.recordById.get(f.supportRecordId) : undefined;
+      // (what made it so, as the scene is told it: these words go back to whoever writes the reply)
+      const rec = f.supportRecordId ? (g.told || index).state.recordById.get(f.supportRecordId) : undefined;
       // taken as it stands by the player: the text's version becomes the record (else the next reply meets the same wall)
       if (g.accept && atTick === undefined && !preempted({ op: 'set', entity_id: eid, predicate: pred, value }, sceneEnd.hi)) {
         looseDeltas.push({ d: { op: 'set', entity_id: eid, predicate: pred, value, until: 'lasting' }, quote });

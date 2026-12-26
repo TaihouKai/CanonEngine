@@ -13,17 +13,20 @@
 // the options open now, with no model; "choose.draw" (args: [{ options, key, time?, at? }]) draws one of them by weight.
 // "arrange.at" and "arrange.present" (args: [the input]) give where someone is by their day, and who is at a place.
 // "prompts.<step>" (args: [options]) gives a step's prompt in parts.
+// An ask may carry "project": { "as"?, "at"?, "facts"? } — its op is then answered on the ledger as those people have
+// grounds to know it (the kernel's project), queries and steps alike.
 import { readFileSync } from 'node:fs';
-import { API_VERSION, createWorld, reduce, query, prompts, read, foresee, deliberate, choose, speak, judge, fill, identify, touch, arrange, type Entry, type WorldDef } from '../core/kernel/api';
+import { API_VERSION, createWorld, reduce, project, query, prompts, read, foresee, deliberate, choose, speak, judge, fill, identify, touch, arrange, type Entry, type WorldDef } from '../core/kernel/api';
 
 type AnyStep = { prepare(s: unknown, input: unknown): unknown; accept(s: unknown, step: unknown, answer: string, how: unknown): unknown };
 const STEPS: Record<string, AnyStep> = { read, foresee, deliberate, choose, speak, judge, fill, identify, touch } as unknown as Record<string, AnyStep>;
 
-interface Ask { op: string; args?: unknown[] }
+interface Ask { op: string; args?: unknown[]; project?: Parameters<typeof project>[1] }
 function run(text: string): unknown {
   const req = JSON.parse(text) as { world?: WorldDef; entries?: Entry[]; ask?: Ask[] };
-  const state = reduce(createWorld(req.world || {}), req.entries || []);
+  const whole = reduce(createWorld(req.world || {}), req.entries || []);
   const answers = (req.ask || []).map((a) => {
+    const state = a.project === undefined ? whole : project(whole, a.project);
     const args = Array.isArray(a.args) ? a.args : [];
     const [name, half] = a.op.split('.');
     const step = half && Object.prototype.hasOwnProperty.call(STEPS, name) ? STEPS[name] : null;
@@ -39,7 +42,7 @@ function run(text: string): unknown {
     if (typeof f !== 'function' || !Object.prototype.hasOwnProperty.call(query, a.op)) throw Object.assign(new Error(`unknown op "${a.op}"`), { code: 'invalid_input' });
     return f(state, ...args) ?? null;
   });
-  return { api: API_VERSION, ok: true, now: query.now(state), answers };
+  return { api: API_VERSION, ok: true, now: query.now(whole), answers };
 }
 
 const file = process.argv[2];

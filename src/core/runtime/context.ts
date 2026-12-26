@@ -1,12 +1,13 @@
 // Controller-owned retrieval (causal OR mentioned, plus scene/entity constraints) and the
 // bounded GM context packet. The model receives record CONTENT, never bare ids.
-import { DELIBERATION_TEXT, MIND_FIELDS, weekdayOf, type Id, type MindProfile, type NatureVersion, type PerceiveKind, type RelationView, pairKey, addressLine, aspectReader, type HistoryRecordView, type EntityStateView, formatStoryTime, formatTick, toTick, EngineError, sha256, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
+import { DELIBERATION_TEXT, MIND_FIELDS, weekdayOf, type Id, type MindProfile, type NatureVersion, type PerceiveKind, type RelationView, pairKey, addressLine, aspectReader, type HistoryRecordView, type EntityStateView, isPublic, formatStoryTime, formatTick, toTick, EngineError, sha256, MAIN_FRAME, conversionText, frameName, localTime } from '../kernel';
 import { eventTimeText, startsText } from '../game/when';
 import { sceneRoot } from './scenes';
 import type { CanonStatusView } from '../game/game-index';
 import type { PackEvent } from '../game/types';
 import type { LoadedPack } from '../game/pack';
 import { GameIndex } from '../game/game-index';
+import type { ToldIndex } from './told';
 import { causeOf, kept as keptBy, type Kept, pendingHard, upcomingRoute } from '../game/schedule';
 import { summaryLines } from '../game/summary';
 import { evalCondition, triLabel } from '../game/ledger';
@@ -164,7 +165,9 @@ export function retrieve(index: GameIndex, spec: RetrievalSpec): Retrieval {
 
 export interface PacketInput {
   pack: LoadedPack;
-  index: GameIndex;
+  /** The index the scene is told from: there is one way to have one (told.ts toldIndex), and a prompt is written
+   *  from no other. */
+  index: ToldIndex;
   retrieval: Retrieval;
   checkpointTick: number;
   origin: { y: number; m: number; d: number } | null;
@@ -183,6 +186,8 @@ export interface PacketInput {
   /** Narrative integration (required context, also for the reviewer): the player's presence in the world and their
    *  binding decisions; and the one optional WORLD REACTION chosen for this reply (GM only). */
   presence?: string;
+  /** What those in the scene know about others that is no event (told.ts knowledgeSection). */
+  knowledge?: string;
   /** The player character's secrets and other people's powers: open (the player allows it; default) and what the
    *  Persona says shields them; player: the player character's id (their own 常态 comes in HOW THEY ARE). Absent
    *  without a player profile. */
@@ -233,12 +238,15 @@ const clip = (s: string) => (s.length > 160 ? s.slice(0, 157) + '…' : s);
 export const START_SOON_MINUTES = 120;
 const minutesAway = (m: number) => (m >= 1440 ? `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
 
+/** An event something came of, by its words: one that is not public is said to be so (its own record says who knows
+ *  of it, and that it is why is theirs to know as well). */
+const causeText = (c: HistoryRecordView['causes'][number]) => `${c.title} [${c.occurrenceId}]${c.restricted ? ' (not public)' : ''}`;
 function histLine(h: HistoryRecordView, triggers: Set<string> | undefined, compact: boolean): string {
   const acc = compact && h.account.length > 220 ? h.account.slice(0, 217) + '…' : h.account;
   const parts = [`- [${h.occurrenceId}] ${h.time} — ${h.title}: ${acc}`];
   if (h.actors.length) parts.push(`  actors: ${h.actors.join(', ')}`);
   if (h.outcome.length) parts.push(`  actual outcome: ${h.outcome.join('; ')}`);
-  if (h.causes.length) parts.push(`  caused by: ${h.causes.map((c) => `${c.title} [${c.occurrenceId}]`).join('; ')}`);
+  if (h.causes.length) parts.push(`  caused by: ${h.causes.map(causeText).join('; ')}`);
   if (h.laterChanges.length) parts.push(`  later changes: ${(compact ? h.laterChanges.map(clip) : h.laterChanges).join('; ')}`);
   parts.push(`  origin: ${h.origin}; visibility: ${h.visibility}`);
   if (!compact && h.evidence.length) parts.push(`  evidence: ${h.evidence.slice(0, 2).map((e) => `"${e.quote.slice(0, 120)}"`).join(' ')}`);
@@ -252,7 +260,7 @@ function sceneHistLine(hs: HistoryRecordView[], triggers: (Set<string> | undefin
   const parts = [`- [${hs.map((h) => h.occurrenceId).join(', ')}] one scene, ${hs[0].time} → ${hs[hs.length - 1].time} — ${hs[0].title}:`];
   for (const h of hs) parts.push(`  · ${h.time} ${h.title}: ${compact && h.account.length > 220 ? h.account.slice(0, 217) + '…' : h.account}`);
   const actors = all((h) => h.actors), outcome = all((h) => h.outcome), later = all((h) => h.laterChanges);
-  const causes = all((h) => h.causes.filter((c) => !ids.has(c.occurrenceId)).map((c) => `${c.title} [${c.occurrenceId}]`));
+  const causes = all((h) => h.causes.filter((c) => !ids.has(c.occurrenceId)).map(causeText));
   if (actors.length) parts.push(`  actors: ${actors.join(', ')}`);
   if (outcome.length) parts.push(`  actual outcome: ${outcome.join('; ')}`);
   if (causes.length) parts.push(`  caused by: ${causes.join('; ')}`);
@@ -264,7 +272,7 @@ function sceneHistLine(hs: HistoryRecordView[], triggers: (Set<string> | undefin
 function stateLine(s: EntityStateView, compact: boolean, listed: Set<string>): string {
   // "since" labels are produced by entityState in pack-day form; keep them compact. The support note is
   // left out when the supporting record is already in ACTUAL HISTORY (it always is when it has an occurrence).
-  const f = s.facts.length ? s.facts.map((x) => `${x.predicate}=${x.display} (since ${x.since}${!compact && x.support && !listed.has(x.supportRecordId || '') ? `; ${x.support}` : ''})`).join('; ') : 'no established facts';
+  const f = s.facts.length ? s.facts.map((x) => `${x.predicate}=${x.display} (since ${x.since}${!compact && x.support && !listed.has(x.supportRecordId || '') ? `; ${x.support}${x.restricted ? ' — not public' : ''}` : ''})`).join('; ') : 'no established facts';
   const lines = [`- ${s.name} [${s.entityId}] (${s.kind}): ${f}.`];
   if (s.uncertain.length) lines.push(`  uncertain timing: ${s.uncertain.join('; ')}`);
   for (const p of s.parents) lines.push(`  inside ${p.parentName} [${p.parentId}]: ${p.parentFacts.join('; ') || 'no facts'}`);
@@ -546,6 +554,7 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   if (inp.states) required.push(inp.states);
   // The player in the world and their decisions: required, never dropped for budget, also for the reviewer.
   if (inp.presence) required.push(inp.presence);
+  if (inp.knowledge) required.push(inp.knowledge);
   if (inp.recognition) required.push(inp.recognition);
   if (inp.days && !inp.review) required.push(inp.days);
   if (inp.arranged && !inp.review) required.push(inp.arranged);
@@ -586,7 +595,7 @@ export function buildPacket(inp: PacketInput, compact = false): Packet {
   }
   if (inp.stagedNotes.length) required.push('STAGED THIS OPERATION (validated but uncommitted):\n' + inp.stagedNotes.map((s) => '- ' + s).join('\n'));
   // Knowledge boundaries
-  const restricted = occIds.map((id) => index.state.occurrences.get(id)!).filter((o) => o.visibility.mode !== 'public');
+  const restricted = occIds.map((id) => index.state.occurrences.get(id)!).filter((o) => !isPublic(o, index.state.clock.hi));
   // Each record above already carries its visibility and knowers: state the rule once.
   if (restricted.length) required.push(`KNOWLEDGE BOUNDARIES (world truth vs who knows it): ${restricted.length} record(s) above are not public and are known only to the knowers listed with them (none listed: no established knowledge holder). Physical consequences remain visible; do not disclose the hidden cause to the player or other NPCs${inp.perception?.player && READ(index, inp.perception.player).nature?.version.perceives?.kinds.length ? ' — except as a power that perceives reaches it (HOW THEY ARE)' : ''}.`);
   if (retrieval.ambiguous.length) required.push('AMBIGUOUS REFERENCES (do not guess; keep ambiguity in narration):\n' + retrieval.ambiguous.map((a) => '- ' + a).join('\n'));
