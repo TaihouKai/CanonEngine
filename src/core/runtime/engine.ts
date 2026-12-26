@@ -1495,7 +1495,7 @@ export class CanonEngine {
   private arrangeInput(index: GameIndex, userEntry: SourceEntry | null | undefined, proposedBefore: readonly Proposal[] | undefined, at: number = index.state.clock.lo): Pick<GateInput, 'toldWith' | 'toldPlace' | 'assents' | 'decides' | 'held' | 'unsure' | 'away' | 'absent' | 'when' | 'proposedBefore'> {
     const origin = this.campaign()?.binding.originDate || null;
     return {
-      toldWith: userEntry?.scene?.with || [],
+      toldWith: userEntry?.scene?.with,
       toldPlace: userEntry?.scene?.place ?? null,
       assents: userEntry?.scene?.assents || [],
       decides: !!this.host.rule,
@@ -2476,7 +2476,9 @@ export class CanonEngine {
           presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) + this.speaksForNote(rIndex, userEntry) : undefined,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : undefined,
           present: scene.present || (horaeSceneIds.length ? horaeSceneIds : undefined),
-          arranged: !leapTo ? arrangedSection(rIndex, uniq([...(scene.present || []), ...sceneSeeds]), jumpTo ?? cp, c.binding.originDate, this.elsewhere(rIndex, jumpTo ?? cp)) || undefined : undefined,
+          // (the host said who is with the player character: they are the scene. Whom the texts merely name is not
+          // in it, and what such a person undertook on their own is nothing anyone there knows)
+          arranged: !leapTo ? arrangedSection(rIndex, scene.told?.with ? scene.present || [] : uniq([...(scene.present || []), ...sceneSeeds]), jumpTo ?? cp, c.binding.originDate, this.elsewhere(rIndex, jumpTo ?? cp), !!scene.told?.with) || undefined : undefined,
           days: this.days && !leapTo ? daysSection(this.days, { world: rIndex.pack, _state: rIndex.state, _index: rIndex }, rIndex, scene.present || [], uniq([...sceneSeeds, ...(userEntry ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : [])]), c.binding.originDate) || undefined : undefined,
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
           // (a message that moves the scene leaves the last scene's people and places behind)

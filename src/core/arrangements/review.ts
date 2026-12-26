@@ -278,6 +278,12 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
   sceneEnd: StoryTime; calendar: Calendar; playerIds: readonly Id[]; when: (tick: number) => string;
   /** who is with the player character in this reply (as it ends, and as the host told it began) */
   together: readonly Id[];
+  /** the host said who is with the player character: `together` is the scene, and nobody else is in it. Someone who
+   *  is not in it undertakes nothing in this reply — what is said there of their time is what someone there says, not
+   *  their word — and what else they have is not looked at for it: nothing of theirs is told to the reply by a
+   *  refusal, and whether one comes does not depend on it. Without it (a conversation) who is there is read from the
+   *  texts, and whoever is named as undertaking is taken to do so. */
+  exact?: boolean;
   /** who says yes to what is asked of them for a later time whether or not they are free then: the decision of the
    *  program running the game for them. What they agree to stands and does not take their time */
   assents?: readonly Id[];
@@ -306,6 +312,7 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
   const standing = new Map(arrangementsNow(a.index, from).map((x) => [x.id, x]));
   const players = new Set(a.playerIds), here = new Set(a.together);
   const assenting = new Set(a.assents || []);
+  const inScene = (p: Id) => !a.exact || here.has(p);
   const ids = (list: unknown) => uniq((Array.isArray(list) ? list : []).map((x) => a.resolve(String(x || '').trim())).filter((x): x is Id => !!x));
   const tickOf = (t: unknown) => tickAt(t, a.calendar);
   const sameSet = (x: readonly Id[], y: readonly Id[]) => x.length === y.length && x.every((p) => y.includes(p));
@@ -324,7 +331,7 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
   for (const p of openBefore) if (!answered.has(p.ref) && (p.at === null || p.at > now) && p.who.some((w) => here.has(w))) proposed.set(p.ref, p);
   for (const x of every) {
     if (x.status === 'called_off' || x.old || x.r.answer !== 'open') continue;
-    const who = (x.r.who?.length ? ids(x.r.who).filter((p) => a.isPerson(p)) : x.prop?.who || []).filter((p) => !players.has(p));
+    const who = (x.r.who?.length ? ids(x.r.who).filter((p) => a.isPerson(p)) : x.prop?.who || []).filter((p) => !players.has(p) && inScene(p));
     const what = String(x.r.what || x.prop?.what || '').trim().slice(0, 200);
     if (!who.length || !what) continue;
     const at = tickOf(x.r.at) ?? x.prop?.at ?? null;
@@ -367,7 +374,9 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     const named = worldly(r), mine = ids(r.who).filter((p) => players.has(p)), own = ownOf(x);
     // a yes to something proposed before: by its id, or — when the yes gives no time — the one thing open with them
     const prop = moved ? undefined : x.prop ?? (tickOf(r.at) === null && named.length ? (() => { const m = openBefore.filter((p) => sameSet(p.who, named)); return m.length === 1 ? m[0] : undefined; })() : undefined);
-    const who = own ? (moved ? old!.by : mine) : (named.length ? named : moved ? old!.by : prop?.who || []).filter((p) => !players.has(p));
+    const whoSaid = own ? (moved ? old!.by : mine) : (named.length ? named : moved ? old!.by : prop?.who || []).filter((p) => !players.has(p));
+    const who = own ? whoSaid : whoSaid.filter(inScene);
+    if (who.length < whoSaid.length) warnings.push(`arrangement "${label}": ${whoSaid.filter((p) => !who.includes(p)).map(name).join(', ')} is not in the scene and undertakes nothing in this reply (it is what was said there of them)`);
     if (!who.length) { warnings.push(`arrangement "${label}" ignored: nobody undertakes it`); continue; }
     const at = tickOf(r.at) ?? (moved ? old!.comes : prop?.at ?? null);
     if (at === null) { warnings.push(`arrangement "${label}" ignored: no time that can be told`); continue; }

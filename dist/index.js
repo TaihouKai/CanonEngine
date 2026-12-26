@@ -48727,7 +48727,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.94.1";
+var ENGINE_RELEASE = "1.94.2";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -51749,6 +51749,7 @@ function gateArrangements(ev, a) {
   const standing = new Map(arrangementsNow(a.index, from).map((x) => [x.id, x]));
   const players = new Set(a.playerIds), here = new Set(a.together);
   const assenting = new Set(a.assents || []);
+  const inScene = (p) => !a.exact || here.has(p);
   const ids = (list) => uniq((Array.isArray(list) ? list : []).map((x) => a.resolve(String(x || "").trim())).filter((x) => !!x));
   const tickOf2 = (t2) => tickAt(t2, a.calendar);
   const sameSet = (x, y) => x.length === y.length && x.every((p) => y.includes(p));
@@ -51764,7 +51765,7 @@ function gateArrangements(ev, a) {
   for (const p of openBefore) if (!answered.has(p.ref) && (p.at === null || p.at > now) && p.who.some((w) => here.has(w))) proposed.set(p.ref, p);
   for (const x of every) {
     if (x.status === "called_off" || x.old || x.r.answer !== "open") continue;
-    const who = (x.r.who?.length ? ids(x.r.who).filter((p) => a.isPerson(p)) : x.prop?.who || []).filter((p) => !players.has(p));
+    const who = (x.r.who?.length ? ids(x.r.who).filter((p) => a.isPerson(p)) : x.prop?.who || []).filter((p) => !players.has(p) && inScene(p));
     const what = String(x.r.what || x.prop?.what || "").trim().slice(0, 200);
     if (!who.length || !what) continue;
     const at = tickOf2(x.r.at) ?? x.prop?.at ?? null;
@@ -51808,7 +51809,9 @@ function gateArrangements(ev, a) {
       const m = openBefore.filter((p) => sameSet(p.who, named));
       return m.length === 1 ? m[0] : void 0;
     })() : void 0);
-    const who = own ? moved ? old.by : mine : (named.length ? named : moved ? old.by : prop?.who || []).filter((p) => !players.has(p));
+    const whoSaid = own ? moved ? old.by : mine : (named.length ? named : moved ? old.by : prop?.who || []).filter((p) => !players.has(p));
+    const who = own ? whoSaid : whoSaid.filter(inScene);
+    if (who.length < whoSaid.length) warnings.push(`arrangement "${label}": ${whoSaid.filter((p) => !who.includes(p)).map(name2).join(", ")} is not in the scene and undertakes nothing in this reply (it is what was said there of them)`);
     if (!who.length) {
       warnings.push(`arrangement "${label}" ignored: nobody undertakes it`);
       continue;
@@ -51952,7 +51955,7 @@ function keptOnes(index, here, tick, when3) {
   }
   return out.sort((a, b) => a.at - b.at).map((x) => x.line);
 }
-function arrangedSection(index, here, tick, origin, elsewhere) {
+function arrangedSection(index, here, tick, origin, elsewhere, exact = false) {
   const set = /* @__PURE__ */ new Set([...here, ...index.playerIds]);
   const cal = index.pack.calendar, when3 = (t2) => formatTick(t2, origin, cal);
   const name2 = (id) => index.entityExists(id) ? index.entityName(id) : id;
@@ -51966,6 +51969,7 @@ function arrangedSection(index, here, tick, origin, elsewhere) {
     const hollow = (a.free || []).filter((p) => !players.has(p) && !a.met).map((p) => absentNow(p) ? ` ${name2(p)} is not in this scene, and is not shown waiting for it anywhere: where ${name2(p)} is now is not told here.` : !due && here.includes(p) ? ` Privately, ${name2(p)} does not mean to come, and keeps that to themselves: they do not call it off, and nothing they say or do gives it away.` : "").join("") + (a.away || []).filter((p) => a.by.includes(p) && !(a.free || []).includes(p) && absentNow(p)).map((p) => ` ${name2(p)} is not in this scene, and is not shown waiting for it anywhere: where ${name2(p)} is now is not told here.`).join("");
     const out = notComing(a, tick, cal.scene, elsewhere).map((x) => {
       const at = `from ${when3(x.from)} to ${when3(x.to)} ${name2(x.who)} is at "${x.what}", which takes place whatever is arranged`;
+      if (exact && !here.includes(x.who)) return x.due ? ` ${name2(x.who)} DOES NOT COME and is not there; why is not told here, and nobody in this scene knows it. No word of it was sent, unless the story so far tells of one.` : "";
       return x.due ? ` ${name2(x.who)} DOES NOT COME and is not there: ${at}. No word of it was sent, unless the story so far tells of one.` : ` ${name2(x.who)} knows by now that this cannot be kept (${at}), and says so at the first chance.`;
     }).join("");
     const end = (x) => x.lapses ?? x.comes + cal.scene;
@@ -52796,6 +52800,7 @@ function runGate(g) {
       playerIds: g.playerIds || (g.playerId ? [g.playerId] : []),
       when: g.when || ((t2) => formatTick(t2)),
       together: uniq([...present, ...g.toldWith || [], ...acting]),
+      exact: g.toldWith !== void 0,
       at: sceneEndsAt(index, g.toldPlace, places),
       assents: g.assents,
       decides: !!g.decides && !g.accept,
@@ -55427,7 +55432,7 @@ var CanonEngine = class {
   arrangeInput(index, userEntry, proposedBefore, at = index.state.clock.lo) {
     const origin = this.campaign()?.binding.originDate || null;
     return {
-      toldWith: userEntry?.scene?.with || [],
+      toldWith: userEntry?.scene?.with,
       toldPlace: userEntry?.scene?.place ?? null,
       assents: userEntry?.scene?.assents || [],
       decides: !!this.host.rule,
@@ -56488,7 +56493,9 @@ var CanonEngine = class {
           presence: prof ? presenceSections(rIndex, this.pcProfiles(rIndex), cp) + this.speaksForNote(rIndex, userEntry) : void 0,
           perception: prof ? { open: this.settings.secretsReadable !== false, defenses: prof.profile.defenses, player: prof.profile.playerId } : void 0,
           present: scene.present || (horaeSceneIds.length ? horaeSceneIds : void 0),
-          arranged: !leapTo ? arrangedSection(rIndex, uniq([...scene.present || [], ...sceneSeeds]), jumpTo ?? cp, c.binding.originDate, this.elsewhere(rIndex, jumpTo ?? cp)) || void 0 : void 0,
+          // (the host said who is with the player character: they are the scene. Whom the texts merely name is not
+          // in it, and what such a person undertook on their own is nothing anyone there knows)
+          arranged: !leapTo ? arrangedSection(rIndex, scene.told?.with ? scene.present || [] : uniq([...scene.present || [], ...sceneSeeds]), jumpTo ?? cp, c.binding.originDate, this.elsewhere(rIndex, jumpTo ?? cp), !!scene.told?.with) || void 0 : void 0,
           days: this.days && !leapTo ? daysSection(this.days, { world: rIndex.pack, _state: rIndex.state, _index: rIndex }, rIndex, scene.present || [], uniq([...sceneSeeds, ...userEntry ? rIndex.scanEntities(this.ooc(userEntry.text).story).map((m) => m.id) : []]), c.binding.originDate) || void 0 : void 0,
           // where the scene goes: the player's message when it moves the scene, else where the last reply ended
           // (a message that moves the scene leaves the last scene's people and places behind)

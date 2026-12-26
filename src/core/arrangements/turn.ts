@@ -57,8 +57,15 @@ function keptOnes(index: GameIndex, here: readonly Id[], tick: number, when: (t:
 /** What the people here (and the player characters) have arranged, the soonest first; '' when nothing. Only those an
  *  arrangement is by or with know of it: one between two people who are not here is not told. Someone the world has
  *  elsewhere at its time (elsewhere: a fixed event of the story) does not come: said once its time has come, or once
- *  they know of it themselves. */
-export function arrangedSection(index: GameIndex, here: readonly Id[], tick: number, origin: { y: number; m: number; d: number } | null, elsewhere?: Elsewhere): string {
+ *  they know of it themselves.
+ *
+ *  here: the people of the scene. exact: they are the ones the host said are with the player character, and nobody
+ *  else is in the scene — then only what one of them (or a player character) is party to is told, and of a party who
+ *  is not in the scene nothing but that: not what they mean privately, not what they know of their own days ahead,
+ *  not where the world has them. Without it (a conversation: who is there is read from the texts) `here` is everyone
+ *  the turn's texts concern, any of whom the reply may have to show; being among them is neither being there nor
+ *  knowing, and the heading tells the narrator who knows what. */
+export function arrangedSection(index: GameIndex, here: readonly Id[], tick: number, origin: { y: number; m: number; d: number } | null, elsewhere?: Elsewhere, exact = false): string {
   const set = new Set<Id>([...here, ...index.playerIds]);
   const cal = index.pack.calendar, when = (t: number) => formatTick(t, origin, cal);
   const name = (id: Id) => (index.entityExists(id) ? index.entityName(id) : id);
@@ -81,6 +88,9 @@ export function arrangedSection(index: GameIndex, here: readonly Id[], tick: num
       + (a.away || []).filter((p) => a.by.includes(p) && !(a.free || []).includes(p) && absentNow(p)).map((p) => ` ${name(p)} is not in this scene, and is not shown waiting for it anywhere: where ${name(p)} is now is not told here.`).join('');
     const out = notComing(a, tick, cal.scene, elsewhere).map((x) => {
       const at = `from ${when(x.from)} to ${when(x.to)} ${name(x.who)} is at "${x.what}", which takes place whatever is arranged`;
+      // (told who is in the scene, and it is not them: that they do not come is what the scene shows; where the
+      // world has them, and what they know of it themselves, is nothing anyone here has)
+      if (exact && !here.includes(x.who)) return x.due ? ` ${name(x.who)} DOES NOT COME and is not there; why is not told here, and nobody in this scene knows it. No word of it was sent, unless the story so far tells of one.` : '';
       return x.due ? ` ${name(x.who)} DOES NOT COME and is not there: ${at}. No word of it was sent, unless the story so far tells of one.`
         : ` ${name(x.who)} knows by now that this cannot be kept (${at}), and says so at the first chance.`;
     }).join('');

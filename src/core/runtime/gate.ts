@@ -131,8 +131,9 @@ export interface GateInput {
   combat?: CombatReview | null;
   /** 主动敌对: what was due in this reply (hostility/review.ts). */
   hostility?: HostilityReview | null;
-  /** 约定 (arrangements/review.ts): who is with the player character as the host told the reply began; and what
-   *  cannot be otherwise that has someone within a time (a game whose people have days: the cast of a fixed event). */
+  /** 约定 (arrangements/review.ts): who is with the player character as the host told the reply began (left out: the
+   *  host did not say); and what cannot be otherwise that has someone within a time (a game whose people have days:
+   *  the cast of a fixed event). */
   toldWith?: readonly Id[];
   /** where the host told the scene is as the reply began (an arrangement takes place at its place) */
   toldPlace?: Id | null;
@@ -931,7 +932,7 @@ export function runGate(g: GateInput): GateResult {
     // must not turn a meeting that took place into one that was missed)
     const acting = records.flatMap((r) => r.occurrences || []).filter((o) => (o.origin === 'gm' || o.origin === 'player') && !o.undated && o.time.hi >= g.clockTick).flatMap((o) => o.actors);
     const ar = gateArrangements(ev, { index, text, userText: g.userText || '', resolve: (x) => relationRef(String(x)), isPerson, isPlace,
-      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), at: sceneEndsAt(index, g.toldPlace, places), assents: g.assents, decides: !!g.decides && !g.accept, held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
+      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), exact: g.toldWith !== undefined, at: sceneEndsAt(index, g.toldPlace, places), assents: g.assents, decides: !!g.decides && !g.accept, held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
     records.push(...ar.records);
     violations.push(...ar.violations);
     warnings.push(...ar.warnings);

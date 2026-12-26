@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.94.2 — 2026-12-27
+
+Engine; kernel interface 0.22.4 (a correction, no call changes). From a downstream game's review of 1.94.1.
+
+- **Fixed: someone only named in a turn was taken to be in the scene for what is ARRANGED.** A program that tells the scene (`scene.with`) has said who is in it; the section was given those people together with everyone the turn's texts concern, so asking Sora about Ms. Arai told the narrator Ms. Arai's own errand, and — of a meeting the two share — that Ms. Arai privately does not mean to come. Told who is there, only what one of them (or a player character) is party to is told; of a party who is not there, nothing that is theirs alone: not what they mean, not that they know they cannot come, not which event of the story has them (that they do not come is still said when its time is there). What was arranged and missed (NOT KEPT, KEPT) follows the same people.
+- **Fixed: a reply in which someone answers for an absent person's time was checked against that person's other undertakings, and sent back naming them.** Told who is there, someone who is not undertakes nothing in a reply: it is what was said of them, no arrangement is made by it, and nothing of theirs is looked at — so whether a reply is sent back does not depend on it either.
+- A conversation (no `scene.with`) is unchanged: who is there is read from the texts, and the narrator, who also moves the people, is told as before.
+
 ## 1.94.1 — 2026-12-27
 
 Engine; kernel interface 0.22.3 (a correction, no call changes).
