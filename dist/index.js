@@ -48727,7 +48727,7 @@ function withUntil(d, u) {
 
 // src/core/runtime/types.ts
 var STORAGE_VERSION = 1;
-var ENGINE_RELEASE = "1.94.0";
+var ENGINE_RELEASE = "1.94.1";
 
 // src/core/runtime/integration.ts
 var INTEGRATION_LEAD_MINUTES = 24 * 60;
@@ -53801,10 +53801,10 @@ function daysSection(days, world, index, here, named, origin) {
     if (here.includes(who)) {
       const next = Number.isFinite(w.to) ? days.peek(world, index, who, w.to) : null;
       lines.push(`- ${index.entityName(who)} (here): ${aboutOf(w)}${until}.${before}${next?.by === "commitment" ? ` Then: ${next.commitment.what}${next.place ? ` (${placeName(next.place)})` : ""}.` : ""}`);
-    } else if (w.place !== null) lines.push(`- ${index.entityName(who)} (not here): ${aboutOf(w)}${index.entityExists(w.place) ? `, at ${placeName(w.place)}` : ""}${until}.${before}`);
+    } else if (w.place !== null) lines.push(`- ${index.entityName(who)} (not here).`);
   }
   if (!lines.length) return "";
-  return [`PEOPLE'S DAYS (what each is about now and was before, as the world has it; not something you decide. Keep it true: someone who is not here is where their day has them, and comes into the scene only when something in it truly brings them there, in the time that takes. People know their own day; another's only as far as they would.)`, ...lines].join("\n");
+  return [`PEOPLE'S DAYS (what those here are about now and were before, as the world has it; not something you decide. Keep it true. People know their own day. Someone marked "not here" is not in this scene, and does not come into it by being spoken of, called for or looked for. Where they are and what they are about is not told here, and by this nobody in the scene knows it: someone asked about them says what they have from elsewhere in this prompt (something arranged with them, something the story so far tells), which may be out of date, or that they do not know; a guess is spoken as a guess. The narration itself places them nowhere.)`, ...lines].join("\n");
 }
 
 // src/core/runtime/ooc.ts

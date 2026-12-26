@@ -155,10 +155,12 @@ describe('the days of the world\'s people', () => {
     expect(asked).toEqual([[{ who: 'rei', here: true, by: 'reply' }]]);
     const stories = x.model.calls.filter((c) => c.task === 'draft').map((c) => JSON.stringify(c.input));
     expect(stories).toHaveLength(2);
-    // the GM is told the scene and the days: Sora here, Rei (named by the player) where her day has her
+    // the GM is told the scene and the days: Sora's; of Rei (named by the player) that she is not here, and not where she is
     expect(stories[0]).toContain('with the player character: Sora Minami, and nobody else');
     expect(stories[0]).toContain(`Sora Minami (here): ${text(sora)}, until D0 19:00. Before that, since D0 08:00: in lessons.`);
-    expect(stories[0]).toContain(`Rei Kanzaki (not here): ${text(rei)}`);
+    expect(stories[0]).toContain('- Rei Kanzaki (not here).');
+    expect(text(rei)).not.toBe(text(sora));
+    expect(stories[0]).not.toContain(text(rei));
     expect(stories[1]).toContain('The reply brings Rei Kanzaki to the player character, and it cannot: Rei is down in the town, half an hour away');
     // the reviewer is told who was there
     const review = x.model.calls.find((c) => c.task === 'evaluate')!.input;
@@ -289,6 +291,31 @@ describe('the days of the world\'s people', () => {
       expect(await ids(tick(3, 16, 0), tick(3, 17, 0))).toEqual(['event:council-inquiry']);
       expect(x.model.calls).toHaveLength(0);
     }
+  });
+
+  it('RD12 where someone who is not here is, is the world\'s and not the scene\'s to know: the narrator is told that they are not here; what someone here was told comes with who knows it, and a change since does not', async () => {
+    const x = await begun({}, tick(0, 15, 40));
+    const office = (x.g.whereabouts({ who: 'arai' }).doing.at(-1) as Opt).text!;
+    const ask = (id: string) => x.g.say({ id, text: 'Sora, have you seen Ms. Arai? Where did Ms. Arai go?', scene: { place: x.g.whereabouts({ who: 'sora' }).place!, with: ['sora'] } });
+    const story = () => JSON.stringify(x.model.calls.filter((c) => c.task === 'draft').at(-1)!.input);
+    x.model.draft('[RD12a] Sora shrugs.');
+    x.model.on('evaluate', () => true, { present: ['sora'] });
+    await ask('m1');
+    expect(story()).toContain('- Ms. Arai (not here).');
+    expect(story()).not.toContain(office);
+    // the world has her where it had her: asked by person and by place
+    const w = x.g.whereabouts({ who: 'arai' });
+    expect(x.g.present({ places: [w.place!] }).map((p) => p.who)).toContain('arai');
+    // Sora is told; then something takes Ms. Arai elsewhere
+    await x.g.establish({ id: 'told', entries: [{ type: 'event', id: 'told', title: 'Ms. Arai tells Sora she will be in her office until ten', actors: ['arai'], affected: ['sora'], knownTo: ['sora'] }] });
+    await x.g.establish({ id: 'away', entries: [{ type: 'consequence', id: 'away', what: 'Ms. Arai sits in on the council', by: ['arai'], to: ['hall'], comes: tick(0, 15, 40), lapses: tick(0, 17, 0) }] });
+    expect(x.g.whereabouts({ who: 'arai' })).toMatchObject({ by: 'commitment', place: 'hall' });
+    x.model.draft('[RD12b] Sora thinks.');
+    await ask('m2');
+    expect(story()).toContain('Ms. Arai tells Sora she will be in her office until ten');
+    expect(story()).toContain('known to: Sora Minami');
+    expect(story()).toContain('- Ms. Arai (not here).');
+    expect(story()).not.toContain('sits in on the council');
   });
 
   it('RD11 the narrator is told where a fixed event has someone whose day the program does not tell', async () => {

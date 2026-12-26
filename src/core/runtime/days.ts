@@ -159,7 +159,11 @@ export function aboutOf(w: Whereabouts): string {
   return texts.length ? texts[texts.length - 1] : w.path.join(' / ');
 }
 
-/** For the GM: what the people of the scene are about by their day, and where those named who are not here are. */
+/** For the GM: what the people of the scene are about by their day; of those named who are not here, that they are
+ *  not here and nothing else. Where someone is, is the world's (whereabouts, present; what brings them into a scene is
+ *  asked of the program). Who knows it is another thing: what someone here has of an absent person's day comes with
+ *  its knowers from what they share (ARRANGED) and from what the story records — never from the day itself, which
+ *  nobody but its person is given to know. A narrator told the day writes it into the mouth of whoever is asked. */
 export function daysSection(days: GameDays, world: State, index: GameIndex, here: readonly Id[], named: readonly Id[], origin: { y: number; m: number; d: number } | null): string {
   const cal = world.world.calendar, when = (t: number) => formatTick(t, origin, cal);
   const placeName = (p: string | null) => (p === null ? '' : index.entityExists(p) ? index.entityName(p) : p);
@@ -178,8 +182,8 @@ export function daysSection(days: GameDays, world: State, index: GameIndex, here
     if (here.includes(who)) {
       const next = Number.isFinite(w.to) ? days.peek(world, index, who, w.to) : null;
       lines.push(`- ${index.entityName(who)} (here): ${aboutOf(w)}${until}.${before}${next?.by === 'commitment' ? ` Then: ${next.commitment!.what}${next.place ? ` (${placeName(next.place)})` : ''}.` : ''}`);
-    } else if (w.place !== null) lines.push(`- ${index.entityName(who)} (not here): ${aboutOf(w)}${index.entityExists(w.place) ? `, at ${placeName(w.place)}` : ''}${until}.${before}`);
+    } else if (w.place !== null) lines.push(`- ${index.entityName(who)} (not here).`);
   }
   if (!lines.length) return '';
-  return [`PEOPLE'S DAYS (what each is about now and was before, as the world has it; not something you decide. Keep it true: someone who is not here is where their day has them, and comes into the scene only when something in it truly brings them there, in the time that takes. People know their own day; another's only as far as they would.)`, ...lines].join('\n');
+  return [`PEOPLE'S DAYS (what those here are about now and were before, as the world has it; not something you decide. Keep it true. People know their own day. Someone marked "not here" is not in this scene, and does not come into it by being spoken of, called for or looked for. Where they are and what they are about is not told here, and by this nobody in the scene knows it: someone asked about them says what they have from elsewhere in this prompt (something arranged with them, something the story so far tells), which may be out of date, or that they do not know; a guess is spoken as a guess. The narration itself places them nowhere.)`, ...lines].join('\n');
 }

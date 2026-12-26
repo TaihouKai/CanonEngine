@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.94.1 — 2026-12-27
+
+Engine; kernel interface 0.22.3 (a correction, no call changes).
+
+- **Fixed: someone who is not in the scene had their day told to the narrator, and whoever was asked could say it.** With `days`, a player asking Sora where Ms. Arai went put Ms. Arai's activity, its place and its end into the story request, though nothing in the world has Sora know any of it; a line asking the model to keep to what people "would" know was all that stood between. Someone named who is not here is now told as not here and nothing else, and as not coming by being spoken of, called for or looked for. What someone in the scene knows of them comes, with its knowers, from what the engine already tells: an arrangement they share, and what the record has them know (`knownTo`) — so what they were told can be said, and a change since is not known. Where everyone is stays the world's: `whereabouts`, `present` and the ruling on who a reply brings in are unchanged; no day is dropped and no request is added. From a downstream game's review.
+- Not done (in TODO.md): a scene that reaches someone absent (a telephone, a window) gives the narrator nothing of where they are; a routine everybody knows is not common knowledge unless the world's setting or the record says so.
+
 ## 1.94.0 — 2026-12-25
 
 SillyTavern only; the kernel interface is unchanged (0.22.2).
