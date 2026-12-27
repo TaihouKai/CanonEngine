@@ -10,6 +10,7 @@ import { draftMessages, storyText, type Complete, type Completion } from './chat
 import type { Ask } from './gate';
 import type { CampaignData, HostEntry, Interpretation, OpType, Scene, SourceEntry } from './types';
 import { GM_PROMPT_EN } from './gm-prompt';
+import { historyWindow } from './told';
 
 /** One entry of the record. id: the entry's id (a reply's is the engine's); vid: which writing of a reply this is. */
 export interface RecordItem { role: 'user' | 'gm' | 'host' | 'clock'; id: string; vid: string; text?: string; entries?: HostEntry[]; to?: number; speaksFor?: string[]; scene?: Scene }
@@ -52,6 +53,7 @@ export class RecordHost implements HostPort {
 
   constructor(o: RecordHostOptions) {
     if (typeof o?.complete !== 'function') throw new EngineError('invalid_input', 'a game needs a model: "complete", a function that completes a chat');
+    if (o.recent !== undefined && !(Number.isInteger(o.recent) && o.recent >= 1)) throw new EngineError('invalid_input', '"recent" is a whole number, 1 or more (how many of the latest messages a reply is given word for word)');
     this.o = o;
     this.model = this.chatModel(o.complete);
     if (o.rule) this.rule = (asks) => o.rule!(asks);
@@ -141,11 +143,12 @@ export class RecordHost implements HostPort {
     return {
       runTask: async (task, messages, opts) => { opts.onStart?.(); return text(await complete(messages, { maxTokens: opts.maxTokens || 4096, story: false, task, signal: opts.signal })); },
       generateDraft: async (req: DraftRequest) => {
-        // (told who is with the player character: the messages someone now there was there for, with a line where the
-        // company changes — DraftRequest.history; the latest of them fill the window)
-        const unseen = new Set(req.history?.unseen || []), notes = new Map((req.history?.notes || []).map((n) => [n.before, n.text]));
-        const history = this.record.filter((m) => (m.role === 'user' || m.role === 'gm') && !unseen.has(m.id)).slice(-(this.o.recent ?? 40))
-          .flatMap((m): ChatMsg[] => [...(notes.has(m.id) ? [{ role: 'system' as const, content: notes.get(m.id)! }] : []), { role: m.role === 'user' ? 'user' : 'assistant', content: m.text ?? '' }]);
+        // The latest of the record, word for word: from a player's message on (never a reply without the message it
+        // answers), and — told who is with the player character — the messages someone now there was there for,
+        // with a line where the company is another. The window is cut first and the lines written for what is in
+        // it (told.ts historyWindow).
+        const history = historyWindow(this.record, req.history, this.o.recent ?? 40)
+          .flatMap(({ message: m, note }): ChatMsg[] => [...(note ? [{ role: 'system' as const, content: note }] : []), { role: m.role === 'user' ? 'user' : 'assistant', content: m.text ?? '' }]);
         const maxTokens = this.o.draftTokens ?? 4096;
         const r = await complete(draftMessages({ gm: this.o.gm ?? GM_PROMPT_EN, players: this.players, notes: this.o.notes, history, req }), { maxTokens, story: true, signal: req.signal });
         info = typeof r === 'string' ? { maxTokens } : { maxTokens, finish: r.finish, outputTokens: r.outputTokens, reasoningTokens: r.reasoningTokens };

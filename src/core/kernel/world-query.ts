@@ -56,8 +56,9 @@ export interface HistoryRecordView {
   affected: string[];
   locations: string[];
   outcome: string[];
-  /** restricted: not public — that it is why is known only to those who know of it. */
-  causes: { occurrenceId: string; title: string; restricted?: true }[];
+  /** restricted: not public — that it is why is known only to those who know of both, and `both` names them (none:
+   *  nobody has the two together). */
+  causes: { occurrenceId: string; title: string; restricted?: true; both?: string[] }[];
   consequences: { occurrenceId: string; title: string }[];
   laterChanges: string[];
   visibility: string;
@@ -464,7 +465,13 @@ export class WorldIndex {
       affected: o.affected.map((x) => this.entityName(x)),
       locations: o.locations.map((x) => this.entityName(x)),
       outcome: o.outcome.map((d) => deltaText(d, (x) => (this.entityExists(x) ? this.entityName(x) : x))),
-      causes: o.causes.map((c) => { const co = this.state.occurrences.get(c); return { occurrenceId: c, title: co?.title || c, ...(co && !isPublic(co, this.state.clock.hi) ? { restricted: true as const } : {}) }; }),
+      causes: o.causes.map((c) => {
+        const co = this.state.occurrences.get(c);
+        if (!co || isPublic(co, this.state.clock.hi)) return { occurrenceId: c, title: co?.title || c };
+        // (who knows that it is why: whoever knows of the two — not everyone who knows of what came of it)
+        const of = this.knowersNow(co) as Id[], here = this.knowersNow(o);
+        return { occurrenceId: c, title: co.title, restricted: true as const, both: (here === 'public' ? of : of.filter((x) => here.includes(x))).map((x) => this.entityName(x)) };
+      }),
       consequences: [...(this.reverseCauses.get(id) || [])].map((c) => ({ occurrenceId: c, title: this.state.occurrences.get(c)?.title || c })),
       laterChanges: later,
       // who has grounds to know of it now (knowing.ts): not the list it was written with

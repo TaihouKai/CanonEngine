@@ -240,7 +240,7 @@ const minutesAway = (m: number) => (m >= 1440 ? `${Math.floor(m / 1440)} d ${Mat
 
 /** An event something came of, by its words: one that is not public is said to be so (its own record says who knows
  *  of it, and that it is why is theirs to know as well). */
-const causeText = (c: HistoryRecordView['causes'][number]) => `${c.title} [${c.occurrenceId}]${c.restricted ? ' (not public)' : ''}`;
+const causeText = (c: HistoryRecordView['causes'][number]) => `${c.title} [${c.occurrenceId}]${c.restricted ? ` (not public; that it is why is known to: ${c.both?.length ? c.both.join(', ') : 'nobody'})` : ''}`;
 function histLine(h: HistoryRecordView, triggers: Set<string> | undefined, compact: boolean): string {
   const acc = compact && h.account.length > 220 ? h.account.slice(0, 217) + '…' : h.account;
   const parts = [`- [${h.occurrenceId}] ${h.time} — ${h.title}: ${acc}`];

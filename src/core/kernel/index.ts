@@ -39,8 +39,8 @@ export type { Checkpoint, KernelState, RelationEntry, Settled, TieEntry } from '
 export { comingAt, grudgeId, grudgesNow, outcomesAt } from './consequences';
 export type { Grudge } from './consequences';
 export { WorldIndex } from './world-query';
-export { KERNEL_POLICY, isPublic, knowsEvent, projectRecords, widest } from './knowing';
-export type { FieldPolicy, ViewContext, Viewing } from './knowing';
+export { KERNEL_GRANTS, KERNEL_POLICY, confine, isPublic, knowsEvent, partiesOf, projectRecords, widest } from './knowing';
+export type { FieldPolicy, Reach, ViewContext, Viewing, WritePolicy } from './knowing';
 export type { EntityStateView, HistoryRecordView, RelationBody } from './world-query';
 export { type FillOut, fillTurn } from './filling';
 export { type IdentifyOut, identifyTurn, thingCandidates, whoCandidates } from './identifying';

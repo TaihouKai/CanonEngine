@@ -41,25 +41,58 @@ export function companies(entries: readonly { role: string; scene?: { with?: rea
  *  now, nothing is held back. */
 export const wereThere = (then: readonly Id[] | undefined, now: readonly Id[] | undefined): boolean => then === undefined || now === undefined || !now.length || then.some((p) => now.includes(p));
 
-/** Of a record, what the people of a scene were there for, as a story model is to be shown it (DraftRequest.history):
- *  the messages nobody now there was there for are left out, and a line stands before each message from which the
- *  company was another, or before which something was left out. undefined: the program did not say who is there,
- *  and nothing is held back. */
-export function historyFor(entries: readonly { role: string; messageId: string; scene?: { with?: readonly Id[] } }[], now: readonly Id[] | undefined, name: (id: Id) => string): { unseen: string[]; notes: { before: string; text: string }[] } | undefined {
+/** Of a record, what the people of a scene were there for (DraftRequest.history). unseen: the messages (the
+ *  player's, and the replies) nobody now there was there for. company: for each player's message that is shown,
+ *  who was with the player character then, by name. Nothing here says where a line is to stand: what is shown of
+ *  a record is cut to a window by whoever keeps it, and the lines are written for what is left (historyWindow) —
+ *  a line placed before the cut is lost with what it stood before. */
+export interface SeenHistory { unseen: string[]; company: { at: string; with: string[] }[] }
+
+/** What the people of a scene were there for, of a record. undefined: the program did not say who is there, and
+ *  nothing is held back. */
+export function historyFor(entries: readonly { role: string; messageId: string; scene?: { with?: readonly Id[] } }[], now: readonly Id[] | undefined, name: (id: Id) => string): SeenHistory | undefined {
   if (now === undefined) return undefined;
-  const was = companies(entries), unseen: string[] = [], notes: { before: string; text: string }[] = [];
-  let last: string | null = null, gap = false;
+  const was = companies(entries), unseen: string[] = [], company: SeenHistory['company'] = [];
   entries.forEach((e, i) => {
     if (e.role !== 'user' && e.role !== 'gm') return;
-    // (something left out between two things shown: the second is later, and says so)
-    if (!wereThere(was[i], now)) { unseen.push(e.messageId); gap = last !== null; return; }
+    if (!wereThere(was[i], now)) { unseen.push(e.messageId); return; }
     const then = was[i];
-    if (e.role !== 'user' || then === undefined) return;
-    const key = [...then].sort().join('|');
-    if (key !== last || gap) notes.push({ before: e.messageId, text: `[${gap ? 'Later. ' : ''}With the player character from here on: ${then.length ? then.map(name).join(', ') : 'nobody'}.]` });
-    last = key; gap = false;
+    if (e.role === 'user' && then !== undefined) company.push({ at: e.messageId, with: then.map(name) });
   });
-  return { unseen, notes };
+  return { unseen, company };
+}
+
+/** The latest of a record as a story model is given it word for word: the messages that are shown (the player's
+ *  and the replies, without those of `seen.unseen`), the last `recent` of them, from the first player's message
+ *  among those on — a reply whose message fell outside the window is not shown without it, so what is given begins
+ *  with a whole exchange. Each comes with the line that is to stand before it, where there is one: at the first
+ *  player's message, who is with the player character; further on, where the company is another than before or
+ *  something between two messages shown was left out ("Later."). The lines are written for the window, after it
+ *  was cut: the first of them is always there.
+ *
+ *  What this does not do is make turns alternate: a message that got no reply (a turn that failed and was not
+ *  taken back) is followed by the next message, and both are given as they are. A program that sends this to a
+ *  service that wants strict alternation joins them itself; nothing is made up here to stand between them. */
+export function historyWindow<M extends { id: string; role: string }>(record: readonly M[], seen: SeenHistory | undefined, recent: number): { message: M; note?: string }[] {
+  const unseen = new Set(seen?.unseen || []), company = new Map((seen?.company || []).map((c) => [c.at, c.with]));
+  const said = record.filter((m) => m.role === 'user' || m.role === 'gm');
+  const shown = said.filter((m) => !unseen.has(m.id));
+  let window = recent > 0 ? shown.slice(-recent) : [];
+  const first = window.findIndex((m) => m.role === 'user');
+  window = first < 0 ? [] : window.slice(first);
+  const place = new Map(said.map((m, i) => [m, i]));
+  let last: string | null = null, before: M | null = null, gap = false;
+  return window.map((m) => {
+    // (something left out between this and the one shown before it)
+    if (before && place.get(m)! - place.get(before)! > 1) gap = true;
+    before = m;
+    const then = m.role === 'user' ? company.get(m.id) : undefined;
+    if (!then) return { message: m };
+    const key = [...then].sort().join('|');
+    const note = key !== last || gap ? `[${gap && last !== null ? 'Later. ' : ''}With the player character from here on: ${then.length ? then.join(', ') : 'nobody'}.]` : undefined;
+    last = key; gap = false;
+    return { message: m, ...(note ? { note } : {}) };
+  });
 }
 
 /** What the people of the scene know about others that is not an event (the kernel's `knows` entries about someone

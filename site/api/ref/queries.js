@@ -3,9 +3,11 @@ const q = (name, sig, en, zh, example, more = {}) => ({ id: 'query-' + name, gro
 export const QUERIES = [
   { id: 'query', group: 'query', title: { en: 'Asking', zh: '提问' },
     en: `<p>Every query takes the state first. Where there is an <code>at</code>, it asks about an earlier time; without it, about now.</p>
-<p><b>A question that names what is not there is an error, not "nothing".</b> An unknown entity or event in a query, or an <code>at</code> that is not a whole number, throws <code>EngineError</code> (<code>invalid_input</code>), as entries do. Two queries ask whether something is there: <code>entity</code> and <code>event</code> answer <code>null</code> when it is not. A predicate need not be declared, so one nobody set is simply <code>{ known: false }</code>.</p>`,
+<p><b>A question that names what is not there is an error, not "nothing".</b> An unknown entity or event in a query, or an <code>at</code> that is not a whole number, throws <code>EngineError</code> (<code>invalid_input</code>), as entries do. Two queries ask whether something is there: <code>entity</code> and <code>event</code> answer <code>null</code> when it is not. A predicate need not be declared, so one nobody set is simply <code>{ known: false }</code>.</p>
+<p><b>An answer is yours.</b> What a query gives is a copy: changing it changes neither the state nor a later answer. The schema a prepared step carries is the one exception that is not copied, and it cannot be changed (it is frozen).</p>`,
     zh: `<p>每个查询的第一个参数都是状态。带 <code>at</code> 的问的是之前某个时刻；不带则问现在。</p>
-<p><b>问到不存在的东西是错误，而不是「没有」。</b>查询里出现未知的实体或事件，或者 <code>at</code> 不是整数，都会像条目一样抛出 <code>EngineError</code>（<code>invalid_input</code>）。有两个查询本身就是问「有没有」：<code>entity</code> 和 <code>event</code> 在没有时回答 <code>null</code>。事实种类不必声明，所以没人设过的一项只是 <code>{ known: false }</code>。</p>`,
+<p><b>问到不存在的东西是错误，而不是「没有」。</b>查询里出现未知的实体或事件，或者 <code>at</code> 不是整数，都会像条目一样抛出 <code>EngineError</code>（<code>invalid_input</code>）。有两个查询本身就是问「有没有」：<code>entity</code> 和 <code>event</code> 在没有时回答 <code>null</code>。事实种类不必声明，所以没人设过的一项只是 <code>{ known: false }</code>。</p>
+<p><b>答案归提问的人。</b>查询给出的是副本：改动它不会改变状态，也不会改变之后的答案。唯一不复制的是推理步骤带着的 schema，它不能被改动（已冻结）。</p>`,
     sample: true,
     example: `let error = null;
 try { K.query.fact(s, 'nobody', 'holder'); } catch (e) { error = e.kind + ': ' + e.message; }

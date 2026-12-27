@@ -18,13 +18,13 @@ import { normalizeName } from './values';
 import { comingAt, grudgesNow, outcomesAt, type Outcome } from './consequences';
 export type { Outcome } from './consequences';
 import type { FactValue, Id, LedgerRecord } from './types';
-import { EngineError } from './util';
+import { EngineError, deepClone } from './util';
 import { bad, toRecords } from './entries';
 import { agoLabel, formatTick, fromTick, weekdayOf } from './time';
 import { knowersOf, knowsEvent, type Viewing } from './knowing';
 
 /** Version of this interface (semantic versioning; 0.x: still being shaped). */
-export const API_VERSION = '0.23.0';
+export const API_VERSION = '0.23.1';
 
 export { createWorld, EngineError, type World, type WorldDef, type WorldEntityDef, type FactValue, type Id };
 
@@ -239,9 +239,33 @@ const projections = new WeakMap<KernelState, Map<string, State>>();
  *
  *  Who and what there is, how they are called, which markers are settled, how two people stand, the confrontation
  *  and the states people are in are world state and are as they are. Nothing is stored: the same entries, people and
- *  time give the same state. */
+ *  time give the same state.
+ *
+ *  A projection is always made from the world. Given a state that is itself a projection, this is the same call
+ *  on the world that one was made from, within what that one has: some of its people (left out: all of them), a
+ *  time no later than its own (left out: its own), and — as on the world — the facts as they know them unless
+ *  'world' is asked for, which it gives only where it has them so. Anything wider is refused: what was taken out
+ *  of a projection is not in it to be found again, and what it left unsaid (who made a change) does not come back
+ *  as something nobody made. So a state can be handed on and looked at more closely, never opened up.
+ *
+ *  As of a time, it is what the entries written by now say they had grounds for then — an entry written later for
+ *  an earlier time counts from the time it gives. It is not what was written down by then. */
+const madeFrom = new WeakMap<KernelState, State>();
 export function project(s: State, o: { as?: Id | Id[]; at?: number; facts?: 'known' | 'world' } = {}): State {
   if (!o || typeof o !== 'object') bad('project: an object ({ as, at, facts })');
+  const was = s._state.view;
+  if (was) {
+    const root = madeFrom.get(s._state);
+    if (!root) bad('project: this state is a projection whose world is not at hand; project the world it was made from');
+    const want = o.as === undefined ? null : [...new Set(Array.isArray(o.as) ? o.as : [o.as])];
+    const outside = was.as ? (want || []).filter((p) => !was.as!.includes(p)) : [];
+    if (outside.length) bad(`project: this state is what ${was.as!.join(', ')} ${was.as!.length > 1 ? 'have' : 'has'} grounds to know; ${outside.join(', ')} ${outside.length > 1 ? 'are' : 'is'} not among them (project the world for them)`);
+    when(o.at, 'project');
+    if (o.at !== undefined && o.at > was.at) bad(`project: this state is as of ${was.at}; a later time is not in it (project the world)`);
+    if (o.facts === 'world' && was.facts !== 'world') bad('project: this state has the facts as its people know them; the facts as they are are not in it (project the world)');
+    const people = want ?? (was.as ? [...was.as] : undefined), at = Math.min(o.at ?? Infinity, was.at);
+    return project(root!, { ...(people ? { as: people } : {}), ...(at !== Infinity ? { at } : {}), ...(o.facts ? { facts: o.facts } : {}) });
+  }
   const as = o.as === undefined ? null : [...new Set(Array.isArray(o.as) ? o.as : [o.as])];
   for (const p of as || []) there(s, p, 'project (as)');
   when(o.at, 'project');
@@ -253,11 +277,15 @@ export function project(s: State, o: { as?: Id | Id[]; at?: number; facts?: 'kno
   // (a state that was added to since — one being worked on — is another ledger)
   const key = JSON.stringify([as, v.at === Infinity ? null : v.at, v.facts, s._state.records.length]);
   let p = made.get(key);
-  if (!p) { const index = s._index.viewed(v); p = { world: s.world, _state: index.state, _index: index }; made.set(key, p); }
+  if (!p) { const index = s._index.viewed(v); p = { world: s.world, _state: index.state, _index: index }; made.set(key, p); madeFrom.set(index.state, s); }
   return p;
 }
 
 const WRITTEN = aspectReader(['nature', 'mind', 'combat_style', 'abilities', 'fighting'] as const);
+/** A relation as an answer: the asker's own copy (what is given is never what the state holds). */
+const relView = (r: { people: [Id, Id]; bond: string; views: RelationView_['views']; together?: string; ended?: boolean; since: number | null }): RelationView_ =>
+  ({ people: [...r.people], bond: r.bond, views: deepClone(r.views), ...(r.together ? { together: r.together } : {}), ...(r.ended ? { ended: true } : {}), since: r.since });
+
 export const query = {
   /** The clock: the latest time the entries reached. */
   now(s: State): number { return s._state.clock.hi; },
@@ -275,12 +303,12 @@ export const query = {
   relation(s: State, a: Id, b: Id): RelationView_ | null {
     for (const x of [a, b]) if (!s._index.entityExists(x)) bad(`relation: unknown entity "${String(x)}"`);
     const r = s._index.relationNow(a, b);
-    return r ? { people: r.people, bond: r.bond, views: r.views, ...(r.together ? { together: r.together } : {}), ...(r.ended ? { ended: true } : {}), since: r.since } : null;
+    return r ? relView(r) : null;
   },
   /** Everyone someone has a relation with now. */
   relations(s: State, of: Id): RelationView_[] {
     if (!s._index.entityExists(of)) bad(`relations: unknown entity "${String(of)}"`);
-    return s._index.relationsOf(of).map(({ rel: r }) => ({ people: r.people, bond: r.bond, views: r.views, ...(r.together ? { together: r.together } : {}), ...(r.ended ? { ended: true } : {}), since: r.since }));
+    return s._index.relationsOf(of).map(({ rel: r }) => relView(r));
   },
   /** What the world's definition writes of an entity, as it holds now: a part that has versions gives the one in
    *  force (a version from a marker on holds once that marker happened), a list the items in force. nature: how
@@ -315,7 +343,7 @@ export const query = {
   /** The confrontation under way, if one is: who is in it, since when, the things of the setting at work in it. */
   confrontation(s: State): { under_way: boolean; participants: Id[]; since?: number; things: { node: Id; why: string }[] } {
     const f = fightNow(s._state);
-    return { under_way: f.ongoing, participants: f.ongoing ? f.participants : [], ...(f.ongoing && f.since !== null ? { since: f.since } : {}), things: f.ongoing ? f.things : [] };
+    return { under_way: f.ongoing, participants: f.ongoing ? [...f.participants] : [], ...(f.ongoing && f.since !== null ? { since: f.since } : {}), things: f.ongoing ? f.things.map((t) => ({ ...t })) : [] };
   },
   /** The states someone is in now (hurt, carrying something): each with its count where counted, since when, and
    *  the time it is over by itself (until) when it does not last. */
@@ -529,7 +557,7 @@ export const query = {
       const k = `${t.who}|${t.subject}|${t.key ?? ''}`;
       const was = last.get(k);
       last.delete(k);   // (replaced: it takes its place among the latest)
-      last.set(k, { id: t.key ?? '', knower: t.who, subject: t.subject, about: t.about, events: t.events || [], since: was && !was.gone && was.about === t.about ? was.since : t.tick, gone: !!t.removed });
+      last.set(k, { id: t.key ?? '', knower: t.who, subject: t.subject, about: t.about, events: [...(t.events || [])], since: was && !was.gone && was.about === t.about ? was.since : t.tick, gone: !!t.removed });
     }
     return [...last.values()].filter((k) => !k.gone && (!q.knower || k.knower === q.knower) && (!q.subject || k.subject === q.subject)).map(({ gone: _g, ...k }) => k);
   },
@@ -555,6 +583,9 @@ export const query = {
     // (project): everything below — what matches, how it ranks, what it came of — is then worked out among what is
     // there, and what is not there can neither be found nor crowd anything out.
     const all = s;
+    // (asked of a state that is itself a projection: for one of its people, or not at all)
+    const held = s._state.view?.as;
+    if (q.viewer !== undefined && held && !held.includes(q.viewer)) bad(`recall: this state is what ${held.join(', ')} ${held.length > 1 ? 'have' : 'has'} grounds to know; ${q.viewer} is not among them (ask the world)`);
     if (q.viewer !== undefined || at < s._state.clock.hi) s = project(s, { ...(q.viewer !== undefined ? { as: q.viewer } : {}), at });
     const why = new Map<string, Set<Recalled['why'][number]>>();
     const mark = (id: string, w: Recalled['why'][number]) => { if (!why.has(id)) why.set(id, new Set()); why.get(id)!.add(w); };

@@ -57,6 +57,7 @@ const KNOWING_RAW = {
   'src/core/kernel/setting-graph.ts': "the lint: a setting node's visibility names entities that exist",
   'src/core/game/pack.ts': "the lint: a pack event's visibility names entities that exist",
   'src/core/game/compose.ts': 'puts a story part\'s knowers into the composed pack',
+  'src/core/game/knowing.ts': 'the rule\'s part for the original story: who an event of it is known to by what it is',
   // the setting's nodes and a person's abilities have a knowledge of their own (who has seen one used): not a part
   // of the ledger's projection yet (TODO.md)
   'src/core/kernel/confrontation.ts': 'who knows a setting node or an ability',

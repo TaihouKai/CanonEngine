@@ -56,9 +56,13 @@ export const partiesOf = (c: Pick<ConsequenceChange, 'kind' | 'by' | 'to' | 'hos
 // The policy of each thing a record carries
 
 /** What a projection is working with. who: the people it is for (null: everyone). kept: whether an event is one
- *  they have grounds to know of. dark: this record tells of events, and of none they know. parties: those each
- *  thing to come was known to as it last stood (a change of it is known to them as well as to its own). */
-export interface ViewContext { v: Viewing; who: ReadonlySet<Id> | null; kept: (event: string) => boolean; dark: boolean; parties: Map<string, ReadonlySet<Id>> }
+ *  they have grounds to know of (any one of them). knows: whether this one of them does. shared: whether two events
+ *  are both known to one of them — what ties two things together (one came of the other, one goes on from the
+ *  other) is there only for someone who has both: two people who each have one end do not have it between them.
+ *  dark: this record tells of events, and of none they know. parties: those each thing to come was known to as it
+ *  last stood (a change of it is known to them as well as to its own). */
+export interface ViewContext { v: Viewing; who: ReadonlySet<Id> | null; kept: (event: string) => boolean; knows: (event: string, who: Id) => boolean; shared: (a: string, b: string) => boolean;
+  dark: boolean; parties: Map<string, ReadonlySet<Id>> }
 
 /** What becomes of one field of a record in a projection: the field as these people have grounds for it, or nothing
  *  (it is not there for them). */
@@ -71,20 +75,22 @@ const asIs = <T>(x: T): T => x;
 const among = (ids: readonly Id[], c: ViewContext): Id[] => (c.who ? ids.filter((p) => c.who!.has(p)) : [...ids]);
 const seen = (vis: Visibility, c: ViewContext): Visibility => (c.who && vis.mode !== 'public' ? { ...vis, knower_ids: among(vis.knower_ids, c) } : vis);
 
-/** An event as those it is shown to have it: the events it came of that they know of too (a cause is told with its
- *  effect only to someone who knows of both), and of those it was named as known to, the ones among them. */
+/** An event as those it is shown to have it: the events it came of that someone of them knows of with it (a cause is
+ *  told with its effect only where one person knows of both — shared), and of those it was named as known to, the
+ *  ones among them. */
 function eventFor(o: Occurrence, c: ViewContext): Occurrence {
   const { continues, ...rest } = o;
-  return { ...rest, causes: o.causes.filter(c.kept), visibility: seen(o.visibility, c), ...(continues && c.kept(continues) ? { continues } : {}) };
+  return { ...rest, causes: o.causes.filter((x) => c.shared(o.occurrenceId, x)), visibility: seen(o.visibility, c), ...(continues && c.shared(o.occurrenceId, continues) ? { continues } : {}) };
 }
 
 /** Something to come as those it is shown to have it. Whose time it does not take is theirs alone to know (free:
  *  a thing they mean, and nobody else's). Who was there within its time is known to those who were there, and of
  *  the others each knows of themselves (came, away). Whom it will inform is the doers' to know. */
-function comingFor(x: ConsequenceChange, c: ViewContext): ConsequenceChange {
+function comingFor(x: ConsequenceChange, c: ViewContext, theirs: readonly Id[]): ConsequenceChange {
   if (!c.who) return x;
   const there = (x.came || []).some((p) => c.who!.has(p));
-  return { ...x, ...(x.because ? { because: x.because.filter(c.kept) } : {}), ...(x.free ? { free: among(x.free, c) } : {}),
+  // (what it came of: as those of them whose it is know it)
+  return { ...x, ...(x.because ? { because: x.because.filter((e) => theirs.some((p) => c.knows(e, p))) } : {}), ...(x.free ? { free: among(x.free, c) } : {}),
     ...(x.came && !there ? { came: among(x.came, c) } : {}), ...(x.away && !there ? { away: among(x.away, c) } : {}),
     ...(x.informs && !x.by.some((p) => c.who!.has(p)) ? { informs: [] } : {}) };
 }
@@ -108,14 +114,15 @@ export const KERNEL_POLICY = {
   // a change of facts: known with the event that made it; one no event made (a setup, a correction) has no knowers
   // of its own and is so for everyone
   factsSetOrUnset: (list, c) => (c.dark && c.v.facts === 'known' ? [] : list),
-  // what someone knows about someone: theirs
-  tie: (t, c) => (!c.who || (t.who !== null && c.who.has(t.who)) ? { ...t, ...(t.events ? { events: t.events.filter(c.kept) } : {}) } : undefined),
+  // what someone knows about someone: theirs (and of the events it is from, those they know of themselves)
+  tie: (t, c) => (!c.who ? t : t.who !== null && c.who.has(t.who) ? { ...t, ...(t.events ? { events: t.events.filter((e) => c.knows(e, t.who!)) } : {}) } : undefined),
   // something to come: its parties', as it stands and as it stood before this change
   consequences: (list, c) => list.flatMap((x) => {
     const k = `${x.kind ?? ''}|${x.id}`, before = c.parties.get(k), now = new Set(partiesOf(x));
     // (a change that names nobody — it is over — leaves it known to those it was known to)
     c.parties.set(k, now.size ? now : before || now);
-    return !c.who || [...c.who].some((p) => now.has(p) || before?.has(p)) ? [comingFor(x, c)] : [];
+    const theirs = c.who ? [...c.who].filter((p) => now.has(p) || before?.has(p)) : [];
+    return !c.who || theirs.length ? [comingFor(x, c, theirs)] : [];
   }),
   // coming to know of an event: each of their own; made public: everyone's
   learned: (list, c) => list.filter((l) => c.kept(l.occurrenceId)).map((l) => ({ ...l, who: among(l.who, c) })).filter((l) => l.who.length || l.public),
@@ -133,10 +140,18 @@ const filled = (v: unknown): boolean => (Array.isArray(v) ? v.length > 0 : v !==
  *  makes of an event's own added fields. Reduced like any records, they give the world as those people have it. */
 export function projectRecords(state: KernelState, v: Viewing, more: Policies = {}, event?: (o: Occurrence, c: ViewContext) => Occurrence): LedgerRecord[] {
   const who = v.as ? new Set(v.as) : null;
-  const known = new Set<string>();
-  for (const o of state.occurrences.values()) if (o.time.lo <= v.at && (!who || isPublic(o, v.at) || [...who].some((p) => knowsEvent(o, p, v.at)))) known.add(o.occurrenceId);
+  // each event that is there, with who of those this is for has grounds to know of it (null: everyone)
+  const known = new Map<string, ReadonlySet<Id> | null>();
+  for (const o of state.occurrences.values()) {
+    if (o.time.lo > v.at) continue;
+    if (!who || isPublic(o, v.at)) { known.set(o.occurrenceId, null); continue; }
+    const by = [...who].filter((p) => knowsEvent(o, p, v.at));
+    if (by.length) known.set(o.occurrenceId, new Set(by));
+  }
+  const knows = (id: string, p: Id) => { const by = known.get(id); return by === null || !!by?.has(p); };
   const policies = { ...more, ...KERNEL_POLICY } as Record<string, FieldPolicy<keyof LedgerRecord> | undefined>;
-  const c: ViewContext = { v, who, kept: (id) => known.has(id), dark: false, parties: new Map() };
+  const c: ViewContext = { v, who, kept: (id) => known.has(id), knows, dark: false, parties: new Map(),
+    shared: (a, b) => { const x = known.get(a), y = known.get(b); return x !== undefined && y !== undefined && (x === null || y === null || [...x].some((p) => y.has(p))); } };
   const out: LedgerRecord[] = [];
   for (const rec of state.records) {
     if (rec.storyTime.lo > v.at) continue;
@@ -166,4 +181,121 @@ export function projectRecords(state: KernelState, v: Viewing, more: Policies = 
       sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [], visibility: { mode: 'public', knower_ids: [] }, summary: `Time: ${v.at}`, evidenceKind: 'direct' });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// What a source may write
+//
+// The other side of the same table. A program that establishes an entry says what is so, and who knows it is its
+// to say. A record read from something only some people were in reach of — a scene told to them, of which a model
+// says what it showed — is another matter: it can give grounds to those people and to nobody else, whatever the
+// reading names. Someone who was not in reach did nothing in it, came to know nothing by it, took nothing up and
+// thinks nothing new, unless what the record tells of is theirs by what it is (an event of the past they did; an
+// event of a story whose people they are). Each field of a record says here whom it gives grounds to, and what is
+// left of it when they are held to a reach; a field with no entry does not compile (game/knowing.ts for the fields
+// a layer above adds). So a new kind of thing a reading can produce cannot be forgotten: it is held to the reach
+// like the rest.
+
+/** Those in reach of a source. people: who they are. someone: whether an id is one who can come to know anything
+ *  (a person) — a body that acts, a place or a thing something reaches is not held to the reach (left out: every
+ *  id is). open: what the source showed is everyone's to know (it was said so by whoever told who is in reach): who
+ *  knows of it is then not held to the reach — who did something in it still is. beyond: for an event, who has
+ *  grounds in it by what it is besides — these, or 'anyone' (an event that is everyone's or of the past: its doers
+ *  were there then). standing: for something to come, those it was already theirs before this (a change of it does
+ *  not take it from them). left: what was taken out of a record, in words. */
+export interface Reach { people: ReadonlySet<Id>; someone?: (id: Id) => boolean; open?: boolean; beyond?: (o: Occurrence) => ReadonlySet<Id> | 'anyone' | undefined;
+  standing?: (c: ConsequenceChange) => readonly Id[]; left?: (what: string) => void }
+
+/** What becomes of one field of a record held to a reach: the field with only the grounds the reach can give (the
+ *  field itself where that is all it gives), or nothing. */
+export type WritePolicy<K extends keyof LedgerRecord> = (value: NonNullable<LedgerRecord[K]>, r: Reach) => LedgerRecord[K] | undefined;
+export type Grants = { [K in keyof LedgerRecord]?: WritePolicy<K> };
+
+/** The field gives nobody grounds to know anything: what the record is, or world state. */
+const free = <T>(x: T): T => x;
+const inReach = (r: Reach, p: Id) => r.people.has(p) || (!!r.someone && !r.someone(p));
+/** Of some ids, those in reach or with grounds of their own (`ok`); the list itself when that is all of them. */
+const within = (ids: readonly Id[], r: Reach, what: string, ok: (p: Id) => boolean = () => false): Id[] => {
+  const out = ids.filter((p) => inReach(r, p) || ok(p));
+  if (out.length === ids.length) return ids as Id[];
+  r.left?.(`${what}: ${ids.filter((p) => !out.includes(p)).join(', ')} not in reach of it`);
+  return out;
+};
+/** A list with each item as `f` makes it (nothing: taken out); the list itself when nothing changed. */
+const each = <T>(list: T[], f: (x: T) => T | undefined): T[] => {
+  const out = list.map(f);
+  return out.every((x, i) => x === list[i]) ? list : out.filter((x): x is T => x !== undefined);
+};
+
+export const KERNEL_GRANTS = {
+  recordId: free, commitId: free, branchId: free, sequence: free, kind: free, storyTime: free, evidenceKind: free, summary: free, sourceRefs: free,
+  // world state: what there is and what is so
+  runtimeEntities: free, renames: free, names: free, settles: free, combatLinks: free, statuses: free, styles: free, fight: free, factsSetOrUnset: free, eventOccurrenceIds: free,
+  // (a record's own visibility is its event's: confine sets it from there)
+  visibility: free,
+  // an event: its doers know it by having done it, those it names by being named — both are of the reach, or have
+  // grounds in it by what it is. Whom it was done to and where are world state.
+  occurrences: (list, r) => each(list, (o) => {
+    const more = r.beyond?.(o);
+    if (more === 'anyone') return o;
+    const ok = (p: Id) => !!more?.has(p);
+    const actors = within(o.actors, r, `"${o.title}" (who did it)`, ok);
+    let vis = o.visibility;
+    if (!r.open) {
+      if (vis.mode === 'public') { vis = { mode: 'restricted', knower_ids: [...r.people] }; r.left?.(`"${o.title}": known to those in reach of it, not to everyone`); }
+      else { const k = within(vis.knower_ids, r, `"${o.title}" (who knows of it)`, ok); if (k !== vis.knower_ids) vis = { ...vis, knower_ids: k }; }
+    }
+    return actors === o.actors && vis === o.visibility ? o : { ...o, actors, visibility: vis };
+  }),
+  // what someone knows about someone: theirs (one known by a name only is nobody this world can show anything to)
+  tie: (t, r) => { if (r.open || t.who === null || inReach(r, t.who)) return t; r.left?.(`what ${t.name} knows: not in reach of it`); return undefined; },
+  // how two people stand is world state; how one sees the other is theirs
+  relations: (list, r) => each(list, (x) => {
+    const views = x.views.filter((v) => inReach(r, v.who));
+    if (views.length === x.views.length) return x;
+    r.left?.(`how ${x.views.filter((v) => !inReach(r, v.who)).map((v) => v.who).join(', ')} sees the other: not in reach of it`);
+    return x.bond || views.length || x.together || x.ended || x.removed ? { ...x, views } : undefined;
+  }),
+  // something to come: who is to do it undertakes it, whom it is with is party to it — those in reach, and those
+  // whose it already was. Nobody in reach left to do it: it was not undertaken here.
+  consequences: (list, r) => each(list, (x) => {
+    const was = r.standing?.(x) || [];
+    const ok = (p: Id) => was.includes(p);
+    const by = within(x.by, r, `"${x.what}" (who is to do it)`, ok);
+    if (x.by.length && !by.length) return undefined;
+    const to = x.kind === 'grudge' || x.hostile ? x.to : within(x.to, r, `"${x.what}" (whom it is with)`, ok);
+    return by === x.by && to === x.to ? x : { ...x, by, to };
+  }),
+  // coming to know of an event, having seen an ability used: each of their own; making it public is for whoever
+  // said the source is open
+  learned: (list, r) => (r.open ? list : each(list, (l) => {
+    const who = within(l.who, r, 'who came to know');
+    if (who === l.who && !l.public) return l;
+    const { public: _p, ...rest } = l;
+    return who.length ? { ...rest, who } : undefined;
+  })),
+  witnessed: (list, r) => (r.open ? list : each(list, (w) => { const who = within(w.who, r, 'who saw it used'); return who === w.who ? w : who.length ? { ...w, who } : undefined; })),
+} satisfies { [K in keyof typeof KERNEL_POLICY]: WritePolicy<K> };
+
+/** A record as a source that reaches only some people may write it: every field held to the reach (KERNEL_GRANTS,
+ *  and `more` for the fields a layer above adds — a field with none throws). null: nothing of what it said is left.
+ *  A record that is within the reach comes back as it is. */
+export function confine<R extends Partial<LedgerRecord>>(rec: R, r: Reach, more: Grants = {}): R | null {
+  const policies = { ...more, ...KERNEL_GRANTS } as Record<string, WritePolicy<keyof LedgerRecord> | undefined>;
+  const next: Record<string, unknown> = {};
+  let changed = false;
+  for (const [k, value] of Object.entries(rec)) {
+    if (value === undefined || value === null) continue;
+    const policy = policies[k];
+    if (!policy) throw new EngineError('invalid_input', `a record field with no write policy: "${k}" (kernel/knowing.ts KERNEL_GRANTS, or the grants of the layer that writes it)`);
+    const as = policy(value as never, r) as unknown;
+    if (as !== value) changed = true;
+    if (as !== undefined) next[k] = as;
+  }
+  if (!changed) return rec;
+  if (!Object.keys(next).some((k) => (CONTENT as string[]).includes(k) ? filled(next[k]) : !(k in KERNEL_GRANTS) && filled(next[k])) && !filled(next.factsSetOrUnset)) return null;
+  // (a record that tells one event is known as its event is)
+  const told = next.occurrences as Occurrence[] | undefined;
+  if (told?.length === 1 && next.visibility) next.visibility = told[0].visibility;
+  return next as R;
 }

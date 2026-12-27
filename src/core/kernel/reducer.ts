@@ -156,7 +156,7 @@ export function applyKernel(state: KernelState, rec: LedgerRecord): void {
   applyNames(state.names, rec, tick);
   for (const l of rec.learned || []) {
     const o = state.occurrences.get(l.occurrenceId);
-    if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...(o.learned || []), ...l.who.map((who) => ({ who, tick }))], ...(l.public && o.published === undefined ? { published: tick } : {}) });
+    if (o) state.occurrences.set(l.occurrenceId, { ...o, learned: [...(o.learned || []), ...l.who.map((who) => ({ who, tick }))], ...(l.public ? { published: Math.min(o.published ?? Infinity, tick) } : {}) });
   }
   // The committed clock moves only through time-advance/bootstrap records and never backwards;
   // flashbacks change scene framing, not the world clock.

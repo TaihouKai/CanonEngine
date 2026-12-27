@@ -1,8 +1,9 @@
 // Deterministic gate over evaluator output: evidence, references, time, Hard invariants,
 // player agency, plan transitions, state contradictions, containment and coverage.
 // The evaluator's own verdicts never bypass these checks.
-import { relationChanges, whoIsNew, setDifference, widest, checkClaim as claimFinding, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
+import { confine, partiesOf, relationChanges, whoIsNew, setDifference, widest, type Reach, checkClaim as claimFinding, type FactDelta, type FactValue, type Id, type NameBinding, type Occurrence, type RuntimeEntity, type SourceRef, type StoryTime, type Until, NAMED_KINDS, bindingFrom, describes, claimComparable, claimMatches, valuesEqual, coerceClaimValue, cleanForms, cleanViews, HOLDER, factAt, applyChange, deltaText, toTick, formatTick, newId, quoteInText, uniq, MAIN_FRAME, normalizeName } from '../kernel';
 import { deltaMeets, outcomeDelta, withPackEnd } from '../game/effects';
+import { GAME_GRANTS, storyGrounds } from '../game/knowing';
 import { breaksSceneBox, sceneRoot } from './scenes';
 import type { ContactInfo, ScopeKind } from '../game/types';
 import type { LoadedPack } from '../game/pack';
@@ -446,13 +447,41 @@ export function runGate(g: GateInput): GateResult {
   // one of them does unseen); it cannot add anyone: who else comes to know is the program's to say (a `learn`), or
   // a later scene's to show. Being there is where knowing starts, not all it can ever be.
   const scope = g.toldWith === undefined ? null : uniq([...g.toldWith.filter((id) => index.entityExists(id)), ...(g.playerIds || (g.playerId ? [g.playerId] : [])), ...(Array.isArray(g.toldKnown) ? g.toldKnown.filter((id) => index.entityExists(id)) : [])]);
-  const shownTo = (o: EvalOutput['occurrences'][number]): Occurrence['visibility'] => {
-    const named = uniq((o.knowers || []).map(resolveId).filter(Boolean) as Id[]);
-    if (!scope) return { mode: o.visibility || 'public', knower_ids: named };
-    if (g.toldKnown === 'public') return { mode: 'public', knower_ids: [] };
-    const fewer = o.visibility && o.visibility !== 'public' ? named.filter((x) => scope.includes(x)) : [];
-    return { mode: o.visibility === 'secret' ? 'secret' : 'restricted', knower_ids: fewer.length ? fewer : scope };
+  /** Those of a told scene who have grounds to know something the reply shows by having been shown it: everyone,
+   *  where the program said so; else its people, or the fewer of them the review finds. */
+  const heardBy = (o: EvalOutput['occurrences'][number]): 'public' | Id[] => {
+    if (g.toldKnown === 'public') return 'public';
+    const fewer = o.visibility && o.visibility !== 'public' ? uniq((o.knowers || []).map(resolveId).filter(Boolean) as Id[]).filter((x) => scope!.includes(x)) : [];
+    return fewer.length ? fewer : scope!;
   };
+  const shownTo = (o: EvalOutput['occurrences'][number]): Occurrence['visibility'] => {
+    if (!scope) return { mode: o.visibility || 'public', knower_ids: uniq((o.knowers || []).map(resolveId).filter(Boolean) as Id[]) };
+    const heard = heardBy(o);
+    return heard === 'public' ? { mode: 'public', knower_ids: [] } : { mode: o.visibility === 'secret' ? 'secret' : 'restricted', knower_ids: heard };
+  };
+  // Who is in reach of the reply, in such a scene: whoever can have done something in it, taken something up, come
+  // to know or to think something by it. Those the program told, the player characters and whom it named besides;
+  // whom the reply brings to them (the program is asked about each: Ask who/here) or brings into being; and whom
+  // the world itself sent into this reply — a contact it offered or required, a grudge or a danger that was due,
+  // the one a fixed event comes with, those in a fight with them. Someone else did nothing here and has nothing
+  // from here, whatever the review names (what is said in a scene of someone who is not in it is what someone
+  // there says): every record this reply makes is held to that at the end (kernel/knowing.ts confine), so that no
+  // reading — of a kind there is now, or one added later — gives grounds beyond it.
+  const personNow = (x: Id | null): x is Id => !!x && (index.entityExists(x) ? index.entityKind(x) === 'person' : runtimeEntities.some((r) => r.id === x && r.kind === 'person'));
+  const presentNow = () => uniq((ev.present || []).map((x) => resolveId(String(x || '').trim())).filter(personNow));
+  const sent: Id[] = [...[...(g.required || []), ...(g.offered ? [g.offered] : [])].flatMap((o) => o.actors), ...(g.chanceCompanions || []).map((c) => c.personId), ...(g.combat?.fighters || []),
+    ...(g.hostility?.due ? [g.hostility.due.kind === 'grudge' ? g.hostility.due.grudge.holder : g.hostility.due.from] : [])];
+  const reach = (): Reach | null => (!scope ? null : {
+    people: new Set([...scope, ...presentNow(), ...runtimeEntities.filter((r) => r.kind === 'person').map((r) => r.id), ...sent]),
+    someone: (id) => (index.entityExists(id) ? index.entityKind(id) : runtimeEntities.find((r) => r.id === id)?.kind) === 'person',
+    open: g.toldKnown === 'public',
+    // (an event that was over before the scene began: whoever did it was there then)
+    beyond: (o) => (o.time.hi < g.clockTick ? 'anyone' : storyGrounds(pack, o)),
+    standing: (c) => index.state.consequences.filter((x) => x.id === c.id && (x.kind ?? '') === (c.kind ?? '')).flatMap((x) => partiesOf(x)),
+    left: (what) => warnings.push(`not in this scene: ${what}`),
+  });
+  /** Coming to know of something that was over before the scene began: by being told of it now. */
+  const toldNow: { occ: Occurrence; who: Id[]; open: boolean }[] = [];
   for (const o of ev.occurrences) {
     if (!hasQuote(o.quote)) { warnings.push(`occurrence "${o.title}" dropped: evidence quote not found in text`); continue; }
     const actors = uniq(o.actors.map(resolveId).filter(Boolean) as Id[]);
@@ -564,6 +593,20 @@ export function runGate(g: GateInput): GateResult {
         else occ.continues = prev.occurrenceId;
       } else warnings.push(`occurrence "${o.title}": continues=${o.continues} ignored (unknown or canonical box)`);
     }
+    // When it happened and when someone came to know of it are two times. What was over before this scene began (a
+    // past someone tells of) was known then to those who did it; the people of the scene have it from being told,
+    // at the scene's time — not from when it happened. (An event of the original story is known as the story has
+    // it. A conversation says who knows as its review read it, with nothing to tell those who were there then from
+    // those who hear of it now: it is left as read.)
+    if (scope && !packEventId && occ.time.hi < g.clockTick) {
+      const heard = heardBy(o);
+      occ.visibility = { mode: o.visibility === 'secret' ? 'secret' : 'restricted', knower_ids: [] };
+      const who = heard === 'public' ? [] : heard.filter((p) => !actors.includes(p));
+      if (heard === 'public' || who.length) toldNow.push({ occ, who, open: heard === 'public' });
+    }
+    // (held to the scene's reach here already: what follows reads who acts in what the reply shows)
+    const r0 = reach();
+    if (r0) { const kept = confine({ occurrences: [occ] }, r0)!.occurrences![0]; if (kept !== occ) Object.assign(occ, { actors: kept.actors, visibility: kept.visibility }); }
     occByRef.set(o.ref, occ);
     occRecords.push({
       recordId: newId('rec'), kind, storyTime: occ.time, sourceRefs: [], factsSetOrUnset: deltas, eventOccurrenceIds: [occ.occurrenceId],
@@ -817,6 +860,13 @@ export function runGate(g: GateInput): GateResult {
   // chronological order of occurrences
   occRecords.sort((a, b) => a.storyTime.lo - b.storyTime.lo);
   records.push(...occRecords);
+  // (told at the time of the scene: a flashback tells the past now)
+  const told = flashback ? g.clockTick : Math.max(g.clockTick, sceneEnd.lo);
+  for (const t of toldNow) records.push({
+    recordId: newId('rec'), kind: 'world_event', storyTime: { lo: told, hi: told, precision: 'minute' }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [],
+    visibility: { mode: 'public', knower_ids: [] }, summary: t.open ? `Made public: ${t.occ.title}` : `Told of "${t.occ.title}": ${t.who.map((p) => (entityKnown(p) && index.entityExists(p) ? index.entityName(p) : p)).join(', ')}`, evidenceKind: 'direct',
+    learned: [{ occurrenceId: t.occ.occurrenceId, who: t.who, ...(t.open ? { public: true } : {}) }],
+  });
   if (looseDeltas.length) {
     records.push({
       recordId: newId('rec'), kind: 'world_event', storyTime: { ...sceneEnd }, sourceRefs: [], factsSetOrUnset: looseDeltas.map((x) => x.d), eventOccurrenceIds: [],
@@ -930,7 +980,8 @@ export function runGate(g: GateInput): GateResult {
       records.push({
         recordId: newId('rec'), kind: 'player_tie', storyTime: { ...sceneEnd }, sourceRefs: [], factsSetOrUnset: [], eventOccurrenceIds: [],
         visibility: { mode: 'public', knower_ids: [] }, summary: `Who knows: ${label} — ${about}`.slice(0, 300), evidenceKind: 'direct',
-        tie: { who: id, name: label, level: t.level || 'identity', about, quote: t.quote.slice(0, 300), source: 'play', ...(pcs.length > 1 ? { subject: isPC(subject) ? subject! : aboutWhom(`${about} ${t.quote}`) } : {}) },
+        // (whom it is about is written down, one player character or several: the kernel's knowledge query lists it)
+        tie: { who: id, name: label, level: t.level || 'identity', about, quote: t.quote.slice(0, 300), source: 'play', subject: pcs.length > 1 ? (isPC(subject) ? subject! : aboutWhom(`${about} ${t.quote}`)) : g.playerId },
       });
     }
   }
@@ -944,7 +995,7 @@ export function runGate(g: GateInput): GateResult {
     }
   }
   const sceneEntities = uniq((ev.scene_entities || []).map(resolveId).filter(Boolean) as Id[]);
-  const present = uniq((ev.present || []).map((x) => resolveId(String(x || '').trim())).filter((x): x is Id => !!x && (index.entityExists(x) ? index.entityKind(x) === 'person' : runtimeEntities.some((r) => r.id === x && r.kind === 'person'))));
+  const present = presentNow();
   const isPlace = (x: Id) => (index.entityExists(x) ? index.entityKind(x) === 'place' : runtimeEntities.some((r) => r.id === x && r.kind === 'place'));
   const places = uniq((ev.player_places || []).map((x) => resolveId(String(x || '').trim())).filter((x): x is Id => !!x && isPlace(x))).slice(0, 4);
   // ---- 约定: what someone undertakes for a later time, and what becomes of one that stands (arrangements/review.ts) ----
@@ -1066,6 +1117,9 @@ export function runGate(g: GateInput): GateResult {
     r.factsSetOrUnset = r.factsSetOrUnset.filter(stays);
     for (const o of r.occurrences || []) o.outcome = o.outcome.filter(stays);
   }
+  // every record of this reply, held to the scene's reach (see `reach` above)
+  const within = reach();
+  if (within) for (let i = records.length - 1; i >= 0; i--) { const kept = confine(records[i], within, GAME_GRANTS); if (kept) records[i] = kept; else records.splice(i, 1); }
   const held = uniq(violations);
   return { violations: g.accept ? [] : held, ...(g.accept ? { waived: [...held, ...coverageGaps.map((x) => `Coverage gap: ${x}`)] } : {}), warnings, records, stateClaims: g.accept ? [] : stateClaims, playerActions, sceneEnd, flashback, sceneEntities, present, places, sceneFrame: sceneFrame && sceneFrame !== frameNow ? sceneFrame : null, enactedSteps, hardFulfilled, coverage, coverageGaps: g.accept ? [] : coverageGaps, runtimeEntities, asks, arranged, proposed };
 }

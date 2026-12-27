@@ -4652,7 +4652,7 @@ export class CanonEngine {
       const id = who || (idx ? idx.resolveEntity(name).ids.find((x) => idx.entityKind(x) !== 'place') : undefined) || null;
       rec = {
         ...base, kind: 'player_tie', summary: `Who knows: ${name} ${patch ? 'set' : 'removed'} (CanonEngine panel)`,
-        tie: { who: id, name, level: patch?.level || 'identity', about: String(patch?.about || '').trim().slice(0, 400), quote: '', source: 'ui', ...(patch ? {} : { removed: true }) },
+        tie: { who: id, name, level: patch?.level || 'identity', about: String(patch?.about || '').trim().slice(0, 400), quote: '', source: 'ui', ...(idx?.playerId ? { subject: idx.playerId } : {}), ...(patch ? {} : { removed: true }) },
       };
     }
     c.manualRecords = [...(c.manualRecords || []), { afterMessageId: last ? last.messageId : null, record: rec, at: this.host.now() }];

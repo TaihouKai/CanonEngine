@@ -71,6 +71,34 @@ describe('the public interface holds', () => {
   });
 });
 
+// CT3b: an answer is the asker's
+describe('what the interface gives is the caller\'s to keep', () => {
+  it('CT3b every ask of the golden request, on the world and on a projection of it: changing the answer changes no later answer', () => {
+    const s = api.reduce(api.createWorld(golden.request.world), golden.request.entries);
+    const wreck = (v: any, seen = new Set<any>()): void => {
+      if (!v || typeof v !== 'object' || seen.has(v)) return;
+      seen.add(v);
+      if (Array.isArray(v)) { v.forEach((x) => wreck(x, seen)); try { v.push('phantom'); } catch { /* frozen: as good */ } return; }
+      for (const k of Object.keys(v)) { wreck(v[k], seen); try { v[k] = typeof v[k] === 'number' ? -1 : 'phantom'; } catch { /* frozen */ } }
+    };
+    let asked = 0;
+    for (const q of golden.request.ask as { op: string; args?: unknown[]; project?: object }[]) {
+      const at = q.op.split('.');
+      if (at[0] === 'prompts') continue;
+      const f = (at[1] ? (api as any)[at[0]][at[1]] : (api.query as any)[q.op]) as (...a: unknown[]) => unknown;
+      for (const on of [s, api.project(s, q.project || {}), api.project(s, { as: golden.request.world.entities.filter((e: any) => e.kind === 'person').slice(0, 2).map((e: any) => e.id) })]) {
+        const ask = () => JSON.stringify(f(on, ...(JSON.parse(JSON.stringify(q.args || [])) as unknown[])));
+        let before: string;
+        try { before = ask(); } catch { continue; }   // (an ask that is refused on this state gives nothing to keep)
+        wreck(f(on, ...(JSON.parse(JSON.stringify(q.args || [])) as unknown[])));
+        expect(ask(), `${q.op} ${JSON.stringify(q.args || []).slice(0, 80)}`).toBe(before);
+        asked++;
+      }
+    }
+    expect(asked).toBeGreaterThan(150);
+  });
+});
+
 // CT4–CT5: the kernel asks nothing of where it runs but the language itself
 import { createContext, runInContext } from 'node:vm';
 import { utf8 } from '../../src/core/kernel/util';

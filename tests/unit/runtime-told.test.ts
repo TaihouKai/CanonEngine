@@ -12,7 +12,8 @@ import { join } from 'node:path';
 import { ROOT } from './helpers';
 import { ScriptedModel, tick } from './fake';
 import { createGame, type GameOptions, type HostEntry } from '../../src/core/runtime/api';
-import { query } from '../../src/core/kernel';
+import { project, query, type State } from '../../src/core/kernel';
+import { historyWindow } from '../../src/core/runtime/told';
 
 const base = JSON.parse(readFileSync(join(ROOT, 'examples/runtime-host/linden-hall.canon.json'), 'utf8'));
 /** The school of examples/runtime-host, where Sora and Ms. Arai think before they act (their plans are asked for). */
@@ -270,5 +271,257 @@ describe('who knows what a reply showed', () => {
     expect(sora).toContain('restricted (known to: Sora Minami, Yui Hara)');
     expect(sora).toContain('Sora looks down');
     expect(sora).not.toContain('Ms. Arai, do you know who broke the window?');
+  });
+});
+
+// From a review of 1.95.0 (a downstream game's): which readings may add someone who knows; when something happened
+// and when someone came to know of it; and what is given of a conversation when it is cut to a window.
+describe('what a scene may write: its reach', () => {
+  const REPLY = 'Sora leans close. "Your locker code is VAULT-9917," she whispers. "I will get you for this. Nine, at the hall."';
+  const said = { ref: 'o1', title: 'Sora tells Yui the locker code', account: 'Sora whispers the code VAULT-9917 to Yui.', actors: ['sora'], affected: [], locations: ['school'], quote: 'Your locker code is VAULT-9917', origin: 'gm' };
+  /** One turn alone with Sora, read as `review` says (a function of what the reviewer was given). */
+  const turn = async (review: (i: any) => object, o: { scene?: object; entries?: HostEntry[]; opts?: Partial<GameOptions> } = {}) => {
+    const x = await game(o.entries, o.opts);
+    const before = x.g.world()!;
+    x.model.draft(REPLY);
+    x.model.on('evaluate', null, review);
+    const r = await x.g.say({ id: 'm1', text: 'Sora, what is my locker code?', scene: { place: 'school', with: ['sora'], ...o.scene } });
+    return { ...x, r, before, world: x.g.world()! };
+  };
+  /** What someone has that they did not have before, of everything a record can give grounds for. */
+  const gained = (before: State, after: State, who: string) => {
+    const had = new Set(project(before, { as: who })._state.records.map((r) => r.recordId));
+    return project(after, { as: who })._state.records.filter((r) => !had.has(r.recordId))
+      .flatMap((r) => [...(r.occurrences || []).map((o) => `event ${o.title}`), ...(r.tie ? [`knows ${r.tie.about}`] : []), ...(r.learned || []).map((l) => `learned ${l.occurrenceId}`),
+        ...(r.consequences || []).map((c) => `to come ${c.what}`), ...(r.witnessed || []).map(() => 'witnessed'), ...(r.relations || []).flatMap((x) => x.views.filter((v) => v.who === who).map((v) => `sees ${v.sees}`))]);
+  };
+
+  it('RT11 someone who is not in the scene is named in every place a review can name them: they did nothing in it, know nothing by it, took nothing up, and think nothing new', async () => {
+    const everywhere = (i: any) => ({
+      occurrences: [{ ...said, actors: ['sora', 'arai'], visibility: 'restricted', knowers: ['arai', 'sora', i.player_entity.id] }],
+      player_knowers: [
+        { who: 'Ms. Arai', existing_id: 'arai', level: 'secrets', about: 'Yui\'s code is VAULT-9917', quote: 'VAULT-9917' },   // by id
+        { who: 'Rei', level: 'secrets', about: 'Yui\'s code is VAULT-9917', quote: 'VAULT-9917' },                               // by name
+        { who: 'Sora Minami', existing_id: 'sora', level: 'secrets', about: 'SORA-HAS-4410: Yui\'s code', quote: 'VAULT-9917' },
+      ],
+      grudges: [{ who: 'arai', why: 'GRUDGE-ARAI-2277', quote: 'I will get you for this' }],
+      relations: [{ people: ['arai', i.player_entity.id], bond: 'teacher and pupil', views: [{ who: 'arai', sees: 'VIEW-ARAI-6638' }, { who: i.player_entity.id, sees: 'someone to keep clear of' }], quote: 'I will get you for this' }],
+      arrangements: [
+        { id: null, status: 'made', answer: 'yes', who: ['arai'], with: [i.player_entity.id], what: 'MEET-ARAI-3051', place: 'hall', at: { day: 0, minute: 1260 }, until: { day: 0, minute: 1290 }, quote: 'Nine, at the hall' },
+        { id: null, status: 'made', answer: 'yes', who: ['sora'], with: ['arai', i.player_entity.id], what: 'MEET-SORA-3052', place: 'hall', at: { day: 0, minute: 1320 }, until: { day: 0, minute: 1350 }, quote: 'Nine, at the hall' },
+      ],
+    });
+    // what Ms. Arai knew about Yui before stays hers, and is not written over
+    const x = await turn(everywhere, { entries: [{ type: 'knows', knower: 'arai', subject: 'ME', id: 'old', about: 'OLD-ARAI-1180: Yui is a boarder' }] });
+    for (const who of ['arai', 'rei']) expect(gained(x.before, x.world, who), who).toEqual([]);
+    expect(query.knowsOf(x.world, 'arai', x.r.events[0].id)).toBe(false);
+    expect(query.event(x.world, x.r.events[0].id)!.actors).toEqual(['sora']);
+    expect([...(x.r.events[0].knownTo as string[])].sort()).toEqual([x.me, 'sora'].sort());
+    expect(query.knowledge(x.world, { knower: 'arai' }).map((k) => k.about)).toEqual(['OLD-ARAI-1180: Yui is a boarder']);
+    expect(query.grudges(x.world).filter((g) => g.holder === 'arai')).toEqual([]);
+    // Sora, who was there: all of it is hers — and the arrangement she made is with the player character, not with someone who was never asked
+    expect(gained(x.before, x.world, 'sora').sort()).toEqual(['event Sora tells Yui the locker code', 'knows SORA-HAS-4410: Yui\'s code', 'to come MEET-SORA-3052'].sort());
+    expect(x.r.arranged.map((a) => [a.what, a.by, a.to.filter((p) => p !== 'hall')])).toEqual([['MEET-SORA-3052', ['sora'], [x.me]]]);
+    // the player character's own view of someone who is not there is the player character's to have
+    expect(query.relation(x.world, x.me, 'arai')?.views.map((v) => v.who)).toEqual([x.me]);
+    // what the review recorded about the one player character says whom it is about: the kernel's query lists it
+    expect(query.knowledge(x.world, { subject: x.me, knower: 'sora' }).map((k) => k.about)).toEqual(['SORA-HAS-4410: Yui\'s code']);
+    // the next scene, with Ms. Arai: none of it is told as hers
+    x.model.calls.length = 0;
+    x.model.on('evaluate', null, { occurrences: [] });
+    await x.g.say({ id: 'm2', text: 'Ms. Arai, what do you know about me?', scene: { place: 'school', with: ['arai'] } });
+    const told = JSON.stringify(asked(x.model));
+    expect(told).toContain('OLD-ARAI-1180');
+    for (const mark of ['SORA-HAS-4410', 'GRUDGE-ARAI-2277', 'VIEW-ARAI-6638', 'MEET-ARAI-3051']) expect(told, mark).not.toContain(mark);
+    expect(told).not.toMatch(/Ms\. Arai[^"\n]{0,80}VAULT-9917/);
+  });
+
+  it('RT12 who has grounds for having done something in a scene they were not told into: the program named them, the reply brought them and the program let it, the story gives them the event, or it is of the past', async () => {
+    const both = () => ({ occurrences: [{ ...said, actors: ['sora', 'arai'] }] });
+    const doers = (x: Awaited<ReturnType<typeof turn>>) => query.event(x.world, x.r.events[0].id)!.actors;
+    // nothing brings her: not hers
+    expect(doers(await turn(both))).toEqual(['sora']);
+    // the program named her as within reach of the scene (at the door, on the line)
+    const named = await turn(both, { scene: { knownTo: ['arai'] } });
+    expect(doers(named)).toEqual(['sora', 'arai']);
+    expect(query.knowsOf(named.world, 'arai', named.r.events[0].id)).toBe(true);
+    // the reply brings her to them (the program is asked about each one a reply brings, and here lets it): she did
+    // what she did — and was not shown what happened before she came
+    const came = await turn(() => ({ ...both(), present: ['sora', 'arai'] }));
+    expect(doers(came)).toEqual(['sora', 'arai']);
+    expect(came.r.asks.some((a: any) => a.who === 'arai' && a.here === true)).toBe(true);
+    // said to everyone (a broadcast) is known to everyone, and still done by those who did it
+    const open = await turn(both, { scene: { knownTo: 'public' } });
+    expect([doers(open), open.r.events[0].knownTo]).toEqual([['sora'], 'public']);
+    // a body that acts is nobody who comes to know anything: it stays
+    expect(doers(await turn(() => ({ occurrences: [{ ...said, actors: ['sora', 'school'] }] })))).toEqual(['sora', 'school']);
+    // of the past: whoever did it was there then (see RT13)
+    const past = await turn(() => ({ occurrences: [{ ...said, title: 'Ms. Arai set the locker codes', actors: ['arai'], backstory: true, time: { lo: { day: 0, minute: 600 }, hi: { day: 0, minute: 600 }, precision: 'minute' } }] }));
+    expect(doers(past)).toEqual(['arai']);
+  });
+});
+
+describe('when it happened, and when someone came to know of it', () => {
+  const REPLY = 'Sora grins. "This morning I picked up a ticket by the gate, TICKET-6604. Nobody saw."';
+  const back = (o: object = {}) => ({ occurrences: [{ ref: 'o1', title: 'Sora picks up a ticket by the gate', account: 'Sora picked up TICKET-6604, alone.', actors: ['sora'], quote: 'I picked up a ticket by the gate', origin: 'gm', backstory: true,
+    time: { lo: { day: 0, minute: 700 }, hi: { day: 0, minute: 700 }, precision: 'minute' }, ...o }] });
+  const tell = async (review: object, scene: object = {}, o: Partial<GameOptions> = {}) => {
+    const x = await game([], o);
+    x.model.draft(REPLY);
+    x.model.on('evaluate', null, review);
+    const r = await x.g.say({ id: 'm1', text: 'Sora, anything happen before lunch?', scene: { place: 'school', with: ['sora'], ...scene } });
+    expect(r.events.length).toBe(1);
+    return { ...x, r, id: r.events[0].id, world: x.g.world()! };
+  };
+  const at = (s: State, as: string | undefined, t: number, id: string) => query.event(project(s, { ...(as ? { as } : {}), at: t }), id);
+
+  it('RT13 something of the past told in a scene: the one who did it has it from then, those who hear of it from now — dated or not, and nobody else', async () => {
+    const x = await tell(back());
+    // Sora at 13:20 has what she did at 11:40; the player character has it from 15:40, when she was told
+    expect(at(x.world, 'sora', 800, x.id)?.at.from).toBe(700);
+    expect(at(x.world, x.me, 800, x.id)).toBeNull();
+    expect(query.knowsOf(x.world, x.me, x.id, NOW - 1)).toBe(false);
+    expect(at(x.world, x.me, NOW, x.id)?.id).toBe(x.id);
+    expect([...(x.r.events[0].knownTo as string[])].sort()).toEqual([x.me, 'sora'].sort());
+    for (const other of ['arai', 'rei']) expect(query.knowsOf(x.world, other, x.id), other).toBe(false);
+    // it is still an event of 11:40: it was not moved to now
+    expect(query.event(x.world, x.id)!.at).toEqual({ from: 700, to: 700 });
+    // with no time that can be told: some time in the year before now — the same
+    const undated = await tell(back({ time: undefined }));
+    expect(query.event(undated.world, undated.id)!.at.to).toBe(NOW - 1);
+    expect([query.knowsOf(undated.world, 'sora', undated.id, NOW - 1), query.knowsOf(undated.world, undated.me, undated.id, NOW - 1), query.knowsOf(undated.world, undated.me, undated.id, NOW)]).toEqual([true, false, true]);
+    // someone the review finds did not hear it (said unseen): not theirs
+    const aside = await tell(back({ visibility: 'secret', knowers: ['sora'] }));
+    expect(aside.r.events[0].knownTo).toEqual(['sora']);
+  });
+
+  it('RT13b told to everyone: it is public from the telling on, not from when it happened; a conversation is left as its review read it', async () => {
+    const open = await tell(back(), { knownTo: 'public' });
+    expect(open.r.events[0].knownTo).toBe('public');
+    expect([query.knowsOf(open.world, 'rei', open.id, NOW - 1), query.knowsOf(open.world, 'rei', open.id, NOW)]).toEqual([false, true]);
+    expect(at(open.world, undefined, 800, open.id)!.knownTo).toEqual(['sora']);
+    // a conversation (nobody told who is there): nothing tells who was there then from who hears of it now
+    const x = await game();
+    x.model.draft(REPLY);
+    x.model.on('evaluate', null, back({ visibility: 'restricted', knowers: ['rei'] }));
+    const r = await x.g.say({ id: 'm1', text: 'Sora, anything happen before lunch?' });
+    expect(query.knowsOf(x.g.world()!, 'rei', r.events[0].id, 800)).toBe(true);
+  });
+
+  it('RT13c the telling is part of the reply: saved and continued it is the same world, and a turn that is not kept leaves nothing of it', async () => {
+    const saves: string[] = [];
+    const x = await tell(back(), {}, { onSave: (s) => { saves.push(s); } });
+    const y = await game();
+    await y.g.resume(PACK, saves.at(-1)!);
+    const w = y.g.world()!;
+    expect(JSON.stringify(query.event(w, x.id))).toBe(JSON.stringify(query.event(x.world, x.id)));
+    expect([query.knowsOf(w, x.me, x.id, NOW - 1), query.knowsOf(w, x.me, x.id, NOW)]).toEqual([false, true]);
+    // a reply that told it and was sent back, written again without it: nothing of the first is kept
+    const z = await game();
+    z.model.draft(REPLY, 'Sora shrugs. "Nothing much."');
+    z.model.on('evaluate', null, { occurrences: [] });
+    z.model.on('evaluate', null, { ...back(), violations: [{ code: 'x', detail: 'sent back for the test', blocking: true }] }, true);
+    const r = await z.g.say({ id: 'm1', text: 'Sora, anything happen before lunch?', scene: { place: 'school', with: ['sora'] } });
+    expect(r.reply).toContain('Nothing much');
+    expect(r.events).toEqual([]);
+    expect(z.g.world()!._state.records.some((x) => (x.learned || []).length || (x.occurrences || []).some((o) => o.title.includes('ticket')))).toBe(false);
+  });
+});
+
+describe('the conversation, cut to a window', () => {
+  const msgs = (n: number) => Array.from({ length: n }, (_, i) => [{ id: `u${i + 1}`, role: 'user' }, { id: `g${i + 1}`, role: 'gm' }]).flat();
+  const ids = (w: { message: { id: string }; note?: string }[]) => w.map((x) => (x.note ? `${x.note} ` : '') + x.message.id);
+  const seen = (unseen: string[], with_: Record<string, string[]>) => ({ unseen, company: Object.entries(with_).map(([at, w]) => ({ at, with: w })) });
+  const SORA = '[With the player character from here on: Sora.]';
+
+  it('RT14 the window begins with a whole exchange, and the first line of who is there is written for it — small windows, odd and even, something left out in between', () => {
+    const record = [...msgs(3), { id: 'u4', role: 'user' }];           // u1 g1 u2 g2 u3 g3 u4 (the message being answered)
+    const all = seen([], { u1: ['Sora'], u2: ['Sora'], u3: ['Sora'], u4: ['Sora'] });
+    expect(ids(historyWindow(record, all, 40))).toEqual([`${SORA} u1`, 'g1', 'u2', 'g2', 'u3', 'g3', 'u4']);
+    // an even window would begin with a reply: it begins at the next message instead
+    expect(ids(historyWindow(record, all, 4))).toEqual([`${SORA} u3`, 'g3', 'u4']);
+    expect(ids(historyWindow(record, all, 5))).toEqual([`${SORA} u2`, 'g2', 'u3', 'g3', 'u4']);
+    expect(ids(historyWindow(record, all, 6))).toEqual([`${SORA} u2`, 'g2', 'u3', 'g3', 'u4']);
+    expect(ids(historyWindow(record, all, 2))).toEqual([`${SORA} u4`]);
+    expect(ids(historyWindow(record, all, 1))).toEqual([`${SORA} u4`]);
+    // the company changes inside the window; an exchange nobody now here was there for is left out, and what follows is later
+    const mixed = seen(['u2', 'g2'], { u1: ['Sora', 'Ms. Arai'], u3: ['Sora'], u4: ['Sora'] });
+    expect(ids(historyWindow(record, mixed, 40))).toEqual(['[With the player character from here on: Sora, Ms. Arai.] u1', 'g1', '[Later. With the player character from here on: Sora.] u3', 'g3', 'u4']);
+    // …and when the window begins after it, nothing is "later" than something that is not shown
+    expect(ids(historyWindow(record, mixed, 3))).toEqual([`${SORA} u3`, 'g3', 'u4']);
+    // the same company again after something was left out says so
+    const again = seen(['u2', 'g2'], { u1: ['Sora'], u3: ['Sora'], u4: ['Sora'] });
+    expect(ids(historyWindow(record, again, 40))).toEqual([`${SORA} u1`, 'g1', '[Later. With the player character from here on: Sora.] u3', 'g3', 'u4']);
+    // nobody said who is there: the messages as they are, from a player's message on
+    expect(ids(historyWindow(record, undefined, 4))).toEqual(['u3', 'g3', 'u4']);
+    // alone
+    expect(ids(historyWindow(record, seen([], { u4: [] }), 1))).toEqual(['[With the player character from here on: nobody.] u4']);
+    // what it does not do: make turns alternate — a message that got no reply is followed by the next as it is
+    const failed = [{ id: 'u1', role: 'user' }, { id: 'u2', role: 'user' }, { id: 'g2', role: 'gm' }, { id: 'u3', role: 'user' }];
+    expect(ids(historyWindow(failed, undefined, 40))).toEqual(['u1', 'u2', 'g2', 'u3']);
+    // other entries of a record (what the program established, time moved) are not messages
+    expect(ids(historyWindow([{ id: 'h', role: 'host' }, ...record, { id: 'c', role: 'clock' }], undefined, 3))).toEqual(['u3', 'g3', 'u4']);
+  });
+
+  it('RT14b a game that runs past its window: every reply is asked for with a history that begins with a player\'s message and says who is there; rewritten and continued from a save it is the same', async () => {
+    for (const recent of [4, 5, undefined]) {
+      const saves: string[] = [];
+      const { g, model } = await game([], { ...(recent ? { recent } : {}), onSave: (s) => { saves.push(s); } });
+      const history = () => (JSON.parse(drafts(model).at(-1)!).messages as { role: string; content: string }[]);
+      const check = (n: number) => {
+        const all = history(), h = all.filter((m) => m.role !== 'system');
+        expect(h.at(-1), `turn ${n}`).toEqual({ role: 'user', content: `QUESTION-${n}` });
+        expect(h[0].role, `turn ${n}, recent ${recent}`).toBe('user');
+        expect(h.length).toBeLessThanOrEqual(recent ?? 40);
+        expect(h.every((m, i) => m.role === (i % 2 ? 'assistant' : 'user'))).toBe(true);
+        // (the line of who is there stands before the first message given, whatever was cut off before it)
+        const first = all.findIndex((m) => m.role === 'user');
+        expect(all.slice(0, first + 1).filter((m) => m.role === 'system' && m.content.startsWith('[With the player character')).map((m) => m.content), `turn ${n}`).toEqual(['[With the player character from here on: Sora Minami.]']);
+      };
+      const turns = recent ? 6 : 22;
+      for (let n = 1; n <= turns; n++) {
+        model.calls.length = 0;
+        // (one reply is sent back and written again: the second draft is asked for with the same history)
+        if (n === 3) { model.draft('REPLY-3 (first)', `REPLY-${n}`); model.on('evaluate', null, { violations: [{ code: 'x', detail: 'sent back for the test', blocking: true }] }, true); }
+        else model.draft(`REPLY-${n}`);
+        const r = await g.say({ id: `m${n}`, text: `QUESTION-${n}`, scene: { place: 'school', with: ['sora'] } });
+        expect(r.reply).toBe(`REPLY-${n}`);
+        check(n);
+        if (n === 3) {
+          const said = (d: string) => JSON.stringify((JSON.parse(d).messages as { role: string; content: string }[]).filter((m) => m.role !== 'system'));
+          expect(drafts(model).length).toBe(2);
+          expect(said(drafts(model)[1])).toBe(said(drafts(model)[0]));
+        }
+      }
+      // continued from a save: the next reply is asked for the same way
+      const y = await game([], { ...(recent ? { recent } : {}) });
+      await y.g.resume(PACK, saves.at(-1)!);
+      y.model.calls.length = 0;
+      y.model.draft('REPLY-NEXT');
+      await y.g.say({ id: 'mx', text: `QUESTION-${turns + 1}`, scene: { place: 'school', with: ['sora'] } });
+      const h = (JSON.parse(drafts(y.model).at(-1)!).messages as { role: string; content: string }[]);
+      expect(h.filter((m) => m.role !== 'system')[0].role).toBe('user');
+      expect(h.some((m) => m.role === 'system' && m.content === '[With the player character from here on: Sora Minami.]')).toBe(true);
+    }
+    expect(() => createGame({ complete: async () => '', recent: 0 })).toThrow(/"recent" is a whole number, 1 or more/);
+  });
+});
+
+describe('what several people know, told to a scene', () => {
+  it('RT15 a cause is told with what came of it only where someone in the scene knows of both, and says who', async () => {
+    for (const overlap of [false, true]) {
+      const { g, model } = await game([
+        { type: 'event', at: NOW - 10, id: 'why', title: 'CAUSE-7741: Sora hides a key', actors: ['sora'], knownTo: [] },
+        { type: 'event', at: NOW - 7, id: 'what', title: 'EFFECT-7742: Ms. Arai finds her key gone', actors: ['arai'], knownTo: overlap ? ['sora'] : [], causes: ['why'] },
+      ]);
+      model.calls.length = 0;
+      await g.say({ id: 'm1', text: 'Sora, Ms. Arai, where did the key go?', scene: { place: 'school', with: ['arai', 'sora'] } });
+      const text = (JSON.parse(drafts(model)[0]).messages as { content: string }[]).map((m) => m.content).join('\n');
+      expect(text).toContain('CAUSE-7741');
+      expect(text).toContain('EFFECT-7742');
+      // (one of them knows of both: it is told, as hers — not as something the other has too)
+      expect(/caused by: CAUSE-7741[^\n]*/.exec(text)?.[0], String(overlap)).toBe(overlap ? 'caused by: CAUSE-7741: Sora hides a key [why] (not public; that it is why is known to: Sora Minami)' : undefined);
+      expect(JSON.stringify(asked(model)).includes('caused by: CAUSE-7741')).toBe(overlap);
+    }
   });
 });

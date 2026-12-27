@@ -24,6 +24,9 @@ import identifySchema from '../../../schemas/runtime/combat-who.schema.json';
 import touchSchema from '../../../schemas/runtime/setting-touch.schema.json';
 import holderSchema from '../../../schemas/runtime/setting-holder.schema.json';
 import meantSchema from '../../../schemas/runtime/setting-meant.schema.json';
+// (a step carries its schema as it is here, the same object every time: it is nobody's to change)
+const frozen = (x: unknown): void => { if (x && typeof x === 'object' && !Object.isFrozen(x)) { Object.freeze(x); Object.values(x).forEach(frozen); } };
+[readSchema, foreseeSchema, mindSchema, chooseSchema, speakSchema, judgeSchema, fillSchema, identifySchema, touchSchema, holderSchema, meantSchema].forEach(frozen);
 import { FILL_TASK, fillTurn, type FillOut } from './filling';
 import { IDENTIFY_WORDS, identifyTask, identifyTurn, type IdentifyOut, type IdentifyWords } from './identifying';
 import { fightNow, settingNodes } from './confrontation';

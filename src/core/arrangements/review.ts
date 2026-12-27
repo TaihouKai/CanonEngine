@@ -390,7 +390,11 @@ export function gateArrangements(ev: ArrangementsEvalOut, a: {
     const lapses = untilGiven !== null && untilGiven > at ? untilGiven : at + (moved && old!.lapses !== undefined ? old!.lapses - old!.comes : a.calendar.scene);
     const placeGiven = r.place ? a.resolve(String(r.place).trim()) : null;
     const place = placeGiven && a.isPlace(placeGiven) ? placeGiven : moved ? old!.place : prop?.place ?? null;
-    const withWhom = uniq([...(r.with?.length ? ids(r.with).filter((p) => !who.includes(p)) : moved ? old!.to.filter((p) => p !== old!.place) : prop?.with || []), ...(own ? [] : mine)]);
+    const withSaid = uniq([...(r.with?.length ? ids(r.with).filter((p) => !who.includes(p)) : moved ? old!.to.filter((p) => p !== old!.place) : prop?.with || []), ...(own ? [] : mine)]);
+    // (whom it is with is party to it, and knows of it: someone who is not in the scene is not made party to
+    // anything by what is said there — it is theirs when they are asked. One whose it already was stays)
+    const withWhom = withSaid.filter((p) => !a.isPerson(p) || players.has(p) || inScene(p) || (moved && old!.to.includes(p)));
+    if (withWhom.length < withSaid.length) warnings.push(`arrangement "${label}": ${withSaid.filter((p) => !withWhom.includes(p)).map(name).join(', ')} is not in the scene and is not party to what is arranged there`);
     if (own) {
       const those = withWhom.filter((p) => a.isPerson(p) && !players.has(p));
       if (!those.length) { warnings.push(`arrangement "${label}" ignored: a player character undertakes it for nobody of the world`); continue; }
