@@ -83,15 +83,24 @@ function eventFor(o: Occurrence, c: ViewContext): Occurrence {
   return { ...rest, causes: o.causes.filter((x) => c.shared(o.occurrenceId, x)), visibility: seen(o.visibility, c), ...(continues && c.shared(o.occurrenceId, continues) ? { continues } : {}) };
 }
 
+/** Of what one telling of something to come shows — who was at its place within its time, and who was elsewhere —
+ *  the part some people have grounds for: all of it where one of them was there (who was there saw who else was,
+ *  and who was not); else of each of them what is told of themselves. Two tellings are two times: someone who was
+ *  there for one has nothing of the other by that. */
+export function shownTo(x: Pick<ConsequenceChange, 'came' | 'away'>, who: ReadonlySet<Id>): { came: Id[]; away: Id[] } {
+  const there = (x.came || []).some((p) => who.has(p)), of = (ids?: Id[]) => (there ? [...(ids || [])] : (ids || []).filter((p) => who.has(p)));
+  return { came: of(x.came), away: of(x.away) };
+}
+
 /** Something to come as those it is shown to have it. Whose time it does not take is theirs alone to know (free:
  *  a thing they mean, and nobody else's). Who was there within its time is known to those who were there, and of
- *  the others each knows of themselves (came, away). Whom it will inform is the doers' to know. */
+ *  the others each knows of themselves (came, away: shownTo). Whom it will inform is the doers' to know. */
 function comingFor(x: ConsequenceChange, c: ViewContext, theirs: readonly Id[]): ConsequenceChange {
   if (!c.who) return x;
-  const there = (x.came || []).some((p) => c.who!.has(p));
+  const shown = shownTo(x, c.who);
   // (what it came of: as those of them whose it is know it)
   return { ...x, ...(x.because ? { because: x.because.filter((e) => theirs.some((p) => c.knows(e, p))) } : {}), ...(x.free ? { free: among(x.free, c) } : {}),
-    ...(x.came && !there ? { came: among(x.came, c) } : {}), ...(x.away && !there ? { away: among(x.away, c) } : {}),
+    ...(x.came ? { came: shown.came } : {}), ...(x.away ? { away: shown.away } : {}),
     ...(x.informs && !x.by.some((p) => c.who!.has(p)) ? { informs: [] } : {}) };
 }
 

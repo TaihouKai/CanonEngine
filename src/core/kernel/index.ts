@@ -36,10 +36,10 @@ export { type TimeEvidence, checkTimeEvidence, evidenceLine, settleSceneEnd, tim
 export { ADDRESS_USES, addressLine, cleanAddress, cleanForms, cleanViews } from './address';
 export { HOLDER, applyKernel, emptyKernelState, factAt, settle } from './reducer';
 export type { Checkpoint, KernelState, RelationEntry, Settled, TieEntry } from './reducer';
-export { comingAt, grudgeId, grudgesNow, outcomesAt } from './consequences';
+export { comingAt, grudgeId, grudgesNow, outcomesAt, tellingsAt } from './consequences';
 export type { Grudge } from './consequences';
 export { WorldIndex } from './world-query';
-export { KERNEL_GRANTS, KERNEL_POLICY, confine, isPublic, knowsEvent, partiesOf, projectRecords, widest } from './knowing';
+export { KERNEL_GRANTS, KERNEL_POLICY, confine, isPublic, knowsEvent, partiesOf, projectRecords, shownTo, widest } from './knowing';
 export type { FieldPolicy, Reach, ViewContext, Viewing, WritePolicy } from './knowing';
 export type { EntityStateView, HistoryRecordView, RelationBody } from './world-query';
 export { type FillOut, fillTurn } from './filling';

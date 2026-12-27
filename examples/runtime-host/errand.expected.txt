@@ -1,4 +1,4 @@
-Canon Engine runtime 0.23.1
+Canon Engine runtime 0.23.2
 
 == she refuses ==
 The program was asked, with what is in the way: sora: "Sora goes to Lower Linden for ink", Tue 17:00–Tue 17:30.
@@ -25,4 +25,4 @@ Arranged: "Sora meets Yui in the assembly hall" Tue 17:00–Tue 17:45, free of i
 Standing: Sora goes to Lower Linden for ink (gives way); Sora meets Yui in the assembly hall.
 Sora on Tuesday — 16:40: Lower Linden ("Sora goes to Lower Linden for ink", Tue 16:30–Tue 17:30); 17:10: Lower Linden ("Sora goes to Lower Linden for ink", Tue 16:30–Tue 17:30).
 Tue 17:55. In force still: false. Its outcome: lapsed (Tue 17:45); came: Yui Hara; away: Sora Minami.
-Written down of it: "Yui Hara came; Sora Minami was not there: Sora meets Yui in the assembly hall", known to Yui Hara.
+Written down of it: "Yui Hara came; Sora Minami was not there: Sora meets Yui in the assembly hall"; what she found there is known to Yui Hara.

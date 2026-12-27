@@ -22,6 +22,19 @@ export function carried<C extends ConsequenceChange>(prev: ConsequenceChange, c:
   return { ...c, ...(prev.met || c.met ? { met: true } : {}), ...(came ? { came } : {}), ...(away ? { away } : {}), ...(free ? { free } : {}), ...(yields !== undefined ? { yields } : {}) };
 }
 
+/** The tellings something to come is made of as it stands at `tick`: each change of it since it was last made anew
+ *  (carried puts them together: who came and who was away add up). What one of them shows was shown at one time;
+ *  two of them are two times. */
+export function tellingsAt(state: KernelState, id: string, tick: number = state.clock.lo): ConsequenceChange[] {
+  let run: ConsequenceChange[] = [];
+  for (const c of state.consequences) {
+    if (c.tick > tick || c.kind === 'grudge' || c.id !== id) continue;
+    const prev = run.at(-1);
+    run = prev && !prev.over && !c.over && prev.comes === c.comes ? [...run, c] : [c];
+  }
+  return run;
+}
+
 /** What is to come, in force at `tick`, in the order each first came up: the latest change of each (not over, not
  *  lapsed, not one whose doers are all dead). */
 export function comingAt(state: KernelState, tick: number = state.clock.lo): Coming[] {

@@ -65,8 +65,9 @@ for (const [title, decide] of Object.entries(decisions)) {
   for (let i = 0; i < 8 && query.now(game.world()) < made.lapses + 10; i++) await game.advance({ id: `past-${i}`, to: made.lapses + 10 });
   const o = query.outcomes(game.world(), { id: made.id })[0];
   say(`${clock(query.now(game.world()))}. In force still: ${query.consequences(game.world(), {}).some((c) => c.id === made.id)}. Its outcome: ${o.state} (${clock(o.at)}); came: ${o.came.map((p) => query.entity(game.world(), p).name).join(', ') || '—'}; away: ${o.away.map((p) => query.entity(game.world(), p).name).join(', ') || '—'}.`);
-  const missed = query.event(game.world(), `missed:${made.id}:${made.comes}`);
-  say(`Written down of it: ${missed ? `"${missed.title}", known to ${missed.knownTo.map((p) => query.entity(game.world(), p).name).join(', ') || 'nobody'}` : 'nothing (it took place)'}.`);
+  // (the world's account of it, and what the one who was there has of it for herself: missed:<id>:<comes>:<who>)
+  const missed = query.event(game.world(), `missed:${made.id}:${made.comes}`), found = query.event(game.world(), `missed:${made.id}:${made.comes}:${yui}`);
+  say(`Written down of it: ${missed ? `"${missed.title}"; what she found there is known to ${found.knownTo.map((p) => query.entity(game.world(), p).name).join(', ') || 'nobody'}` : 'nothing (it took place)'}.`);
   if (title !== 'she comes') continue;
   // ---- a turn kept whole or not at all -----------------------------------------------------------------------------
   const before = game.saved();

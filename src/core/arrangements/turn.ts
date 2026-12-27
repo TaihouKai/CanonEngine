@@ -2,33 +2,39 @@
 // they keep to it, and so that one whose time has come is played when its people are together.
 import { type Id, formatTick, knowsEvent, outcomesAt } from '../kernel';
 import type { GameIndex } from '../game/game-index';
-import { arrangementsNow, notComing, type Elsewhere } from './review';
+import { arrangementsNow, missedFor, missedId, notComing, type Elsewhere } from './review';
 
 /** What was arranged with the people here and did not take place (the occurrences review.ts missedRecords wrote),
  *  for as long as nothing that happened since has them and a player character in it together: until then they have
  *  had no occasion to speak of it, and the GM must not depend on a search to learn of it. Afterwards it is history
- *  like any other. */
+ *  like any other.
+ *  Each of those here is told with what they have of it, and no more: the world's account for whoever has grounds
+ *  for the whole (kernel/knowing.ts: the one rule of who knows an event), their own for whoever has less (what they
+ *  did and what they found — not what another did at another time, nor why another did not come), and for whoever
+ *  has neither only that it was arranged. */
 function notKept(index: GameIndex, here: readonly Id[], tick: number, when: (t: number) => string): string[] {
   const set = new Set(here), players = new Set(index.playerIds), name = (id: Id) => index.entityName(id), names = (ids: readonly Id[]) => ids.map(name).join(', ');
   const withPlayer = (ids: readonly Id[]) => ids.some((x) => players.has(x));
+  const events = index.state.occurrences;
+  // (what one of its people has of it for themselves is told with it, not as another thing that happened; the time
+  // it was arranged for is the arrangement's, not the moment it was written down)
+  const parts = new Set<string>(), arrangedFor = new Map(outcomesAt(index.state, tick).map((x) => [missedId(x), x.comes]));
+  for (const [id, o] of events) if (id.startsWith('missed:')) for (const p of [...o.actors, ...o.affected]) if (events.has(missedFor(id, p))) parts.add(missedFor(id, p));
   const out: { at: number; line: string }[] = [];
-  for (const [id, o] of index.state.occurrences) {
-    if (!id.startsWith('missed:') || o.time.hi > tick) continue;
-    const people = [...o.actors, ...o.affected].filter((x) => set.has(x) && !players.has(x));
+  for (const [id, o] of events) {
+    if (!id.startsWith('missed:') || parts.has(id) || o.time.hi > tick) continue;
+    const all = [...new Set([...o.actors, ...o.affected])], people = all.filter((x) => set.has(x) && !players.has(x));
     if (!people.length) continue;
-    const since = (p: Id) => index.occurrencesForEntity(p).some((x) => { const y = index.state.occurrences.get(x); return !!y && !x.startsWith('missed:') && y.time.lo >= o.time.hi && y.time.lo <= tick && withPlayer([...y.actors, ...y.affected]); });
+    const since = (p: Id) => index.occurrencesForEntity(p).some((x) => { const y = events.get(x); return !!y && !x.startsWith('missed:') && y.time.lo >= o.time.hi && y.time.lo <= tick && withPlayer([...y.actors, ...y.affected]); });
     if (people.every(since)) continue;
-    // Who knows what was written down: those it was restricted to (who was there for it), and whoever learned of it
-    // since. Being named in it is not knowing it: someone who was not there knows what they did themselves, and
-    // that there was such an arrangement — not where anyone else was, nor what anyone found.
-    // (the one rule of who has grounds to know of an event: kernel/knowing.ts. What is written down of a missed
-    // arrangement has for its doers those who were there for it)
-    const knows = (p: Id) => knowsEvent(o, p, tick);
-    const all = [...o.actors, ...o.affected], aware = people.filter(knows), unaware = people.filter((p) => !knows(p));
-    const others = all.filter((p) => !aware.includes(p) && !unaware.includes(p)), notKnown = others.filter((p) => !knows(p));
+    // what each has of it: the world's account (they know it, or their own says the same), their own, or nothing
+    const has = (p: Id): string | null => { if (knowsEvent(o, p, tick)) return o.account; const e = events.get(missedFor(id, p)); return e && e.time.lo <= tick && knowsEvent(e, p, tick) ? e.account : null; };
+    const aware = people.filter((p) => has(p) === o.account), partly = people.filter((p) => has(p) !== null && has(p) !== o.account), unaware = people.filter((p) => has(p) === null);
+    const without = all.filter((p) => has(p) !== o.account);
     const lines: string[] = [];
-    if (aware.length) lines.push(`- ${o.account} [Known to ${names(aware)}${notKnown.length || unaware.length ? `; NOT known to ${names([...unaware, ...notKnown])}, who is not told it by the narration as something they know, and hears of it only from someone who does` : ''}.]`);
-    if (unaware.length) lines.push(`- ${aware.length ? 'Of the same' : `"${o.title.split(': ').slice(1).join(': ') || o.title}" (${when(o.time.lo)}) did not take place`}: ${names(unaware)} knows only that it was arranged, and what ${names(unaware)} did at that time; ${names(unaware)} was not there for it, and does not know where anyone else was then or what anyone found. Nothing here says more to ${names(unaware)} than that.`);
+    if (aware.length) lines.push(`- ${o.account} [Known to ${names(aware)}${without.length ? `; NOT known to ${names(without)}, who is not told it by the narration as something they know, and hears of it only from someone who does` : ''}.]`);
+    for (const p of partly) lines.push(`- ${lines.length ? 'Of the same, what' : 'What'} ${name(p)} has of it: ${has(p)} [Known to ${name(p)}: this, and no more of it — not where anyone else was at another time, nor why someone did not come.]`);
+    if (unaware.length) lines.push(`- ${lines.length ? 'Of the same' : `"${o.title.split(': ').slice(1).join(': ') || o.title}" (${when(arrangedFor.get(id) ?? o.time.lo)}) did not take place`}: ${names(unaware)} knows only that it was arranged, and what ${names(unaware)} did at that time; ${names(unaware)} was not there for it, and does not know where anyone else was then or what anyone found. Nothing here says more to ${names(unaware)} than that.`);
     out.push({ at: o.time.lo, line: lines.join('\n') });
   }
   return out.sort((a, b) => a.at - b.at).map((x) => x.line);

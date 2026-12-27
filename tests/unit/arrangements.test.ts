@@ -9,7 +9,7 @@ import { ROOT } from './helpers';
 import { ScriptedModel, at, makeEngine, tick } from './fake';
 import { demoRaw } from './helpers';
 import { createGame, type Arranged, type DayOf, type DrawOption, type GameOptions, type HostEntry, type Stretch } from '../../src/core/runtime/api';
-import { query } from '../../src/core/kernel/kernel';
+import { project, query } from '../../src/core/kernel/kernel';
 import { arrange } from '../../src/core/kernel';
 
 /** the example's pack as it ships: its casts say who knows of an event beforehand */
@@ -176,7 +176,10 @@ describe('约定: what people undertake for a later time', () => {
     expect(past).toMatchObject({ reached: tick(2, 18, 30) });
     expect(past.stopped).toBeUndefined();
     const occ = x.g.world()!._state.occurrences.get(`missed:${x.id}:${tick(2, 17, 0)}`)!;
-    expect(occ).toMatchObject({ title: 'Sora Minami waited; Yui Hara did not come', actors: ['sora'], affected: [x.me], locations: ['hall'], time: { lo: tick(2, 17, 0), hi: tick(2, 17, 45) }, visibility: { mode: 'restricted', knower_ids: ['sora', x.me] } });
+    expect(occ).toMatchObject({ title: 'Sora Minami waited; Yui Hara did not come', actors: ['sora'], affected: [x.me], locations: ['hall'], time: { lo: tick(2, 17, 45), hi: tick(2, 17, 45) }, visibility: { mode: 'restricted', knower_ids: ['sora', x.me] } });
+    // (it is so when its time has run out, and not before: looking back to a minute into it, nobody knows how it ended)
+    expect(query.knowsOf(x.g.world()!, 'sora', occ.occurrenceId, tick(2, 17, 1))).toBe(false);
+    expect(query.knowsOf(x.g.world()!, 'sora', occ.occurrenceId, tick(2, 17, 45))).toBe(true);
     expect(occ.account).toBe('It was arranged: Sora meets Yui in the assembly hall (D2 17:00). Sora Minami kept to it at the assembly hall until D2 17:45; Yui Hara did not come, and sent no word.');
     // where she was that afternoon stays what it was
     expect(afternoon(x, 'sora')).toMatchObject({ by: 'commitment', place: 'hall' });
@@ -516,9 +519,15 @@ describe('约定: what people undertake for a later time', () => {
       const end = stop.stopped ? await x.g.advance({ id: 't2', to: tick(4, 20, 0) }) : stop;
       expect(end.now).toBe(tick(4, 20, 0));
       const missed = [...x.g.world()!._state.occurrences.values()].filter((o: any) => String(o.occurrenceId).startsWith('missed:')) as any[];
-      expect(missed).toHaveLength(1);
+      // (the world's account says why, and that is hers to know; the player character has that she did not come)
+      expect(missed).toHaveLength(2);
       expect(missed[0].title).toBe('Rei Kanzaki did not come: Rei meets Yui in the boarding house');
       expect(missed[0].account).toContain('It did not take place. Rei Kanzaki did not come: at that time Rei Kanzaki was at "The Lantern Night".');
+      expect(missed[0]).toMatchObject({ actors: ['rei'], visibility: { knower_ids: ['rei'] } });
+      expect(missed[1].occurrenceId).toBe(`${missed[0].occurrenceId}:${me}`);
+      expect(missed[1]).toMatchObject({ title: missed[0].title, actors: [], visibility: { knower_ids: [me] } });
+      expect(missed[1].account).toContain('It did not take place. Rei Kanzaki did not come. Rei Kanzaki sent no word beforehand.');
+      expect(missed[1].account).not.toContain('Lantern');
       // asked once: a second reading of the same pair asks nothing
       x.model.draft('[again] "I said I would come," Rei says.');
       await x.g.say({ id: 'm2', text: 'I ask her again.', scene: { place: 'school', with: ['rei'] } });
@@ -782,7 +791,7 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     // missed: the story goes past it somewhere else
     const y = await chat();
     await y.turn('I sleep through the next day.', 'You wake in the late afternoon of the next day.', { scene_end: at(2, 16, 0), present: [] });
-    expect(y.occurrences().filter((o) => o.occurrenceId.startsWith('missed:'))).toMatchObject([{ title: 'Tam waited; Ash did not come', actors: ['tam'], affected: [y.me], locations: ['harbor'], time: { lo: tick(2, 12, 0), hi: tick(2, 13, 0) } }]);
+    expect(y.occurrences().filter((o) => o.occurrenceId.startsWith('missed:'))).toMatchObject([{ title: 'Tam waited; Ash did not come', actors: ['tam'], affected: [y.me], locations: ['harbor'], time: { lo: tick(2, 13, 0), hi: tick(2, 13, 0) } }]);
     expect(y.engine.arrangementsView()!.items).toEqual([]);
     await y.turn('I go and find Tam.', 'Tam looks up from her nets and says nothing.', { scene_end: at(2, 16, 30), present: ['tam'] });
     expect(y.context()).toContain('Tam waited; Ash did not come');
@@ -858,9 +867,15 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
       // the meeting's time runs out while the night is still under way: it is the night that had her
       expect((await onTo(x, SIX + 45)).settled).toEqual([]);
       const missed = [...x.g.world()!._state.occurrences.values()].filter((o: any) => String(o.occurrenceId).startsWith('missed:')) as any[];
-      expect(missed).toHaveLength(1);
+      // (the world's account says why, and that is hers to know; the player character has that she did not come)
+      expect(missed).toHaveLength(2);
       expect(missed[0].title).toBe('Rei Kanzaki did not come: Rei meets Yui in the boarding house');
       expect(missed[0].account).toContain('It did not take place. Rei Kanzaki did not come: at that time Rei Kanzaki was at "The Lantern Night".');
+      expect(missed[0]).toMatchObject({ actors: ['rei'], visibility: { knower_ids: ['rei'] } });
+      expect(missed[1].occurrenceId).toBe(`${missed[0].occurrenceId}:${me}`);
+      expect(missed[1]).toMatchObject({ title: missed[0].title, actors: [], visibility: { knower_ids: [me] } });
+      expect(missed[1].account).toContain('It did not take place. Rei Kanzaki did not come. Rei Kanzaki sent no word beforehand.');
+      expect(missed[1].account).not.toContain('Lantern');
       expect(x.model.calls.filter((c) => c.task === 'foreknow')).toHaveLength(0);
     }
   });
@@ -1099,7 +1114,9 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
   });
 
   // ---- who came (1.87.0): an arrangement whose time runs out is settled by what was shown, the same whoever it is ----
+  /** what the world wrote down of it when its time ran out; and what one of its people has of that for themselves */
   const settled = (x: Awaited<ReturnType<typeof due>>) => { const k = x.missed(); return k.length ? x.g.world()!._state.occurrences.get(k[0])! : null; };
+  const found = (x: Awaited<ReturnType<typeof due>>, who: string) => x.g.world()!._state.occurrences.get(`${x.missed()[0]}:${who}`);
   const standing = (x: Awaited<ReturnType<typeof due>>) => query.consequences(x.g.world()!, {}).find((c) => c.id === 'meet');
   const cameOf = (x: Awaited<ReturnType<typeof due>>) => standing(x)?.came || [];
   /** the program's own word of who was there (its map): the arrangement as it stands, with `came` */
@@ -1120,12 +1137,13 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
       const e = settled(x)!;
       expect(e.title).toBe('Yui Hara came; Sora Minami was not there: Sora meets Yui');
       expect(e.account).toBe('It was arranged: Sora meets Yui (D2 17:00). Yui Hara was at the assembly hall for it within its time; Sora Minami was not found there. They did not meet.');
-      // (she saw it; what Sora did is Sora's to know)
-      expect(e.visibility).toMatchObject({ mode: 'restricted', knower_ids: [x.me] });
-      expect(e).toMatchObject({ actors: [x.me], affected: ['sora'] });
+      // (she saw it, and has it as her own; what Sora did is Sora's to know. The world's account is nobody's by this)
+      expect(e).toMatchObject({ actors: [], affected: [x.me, 'sora'], visibility: { mode: 'restricted', knower_ids: [] } });
+      expect(found(x, x.me)).toMatchObject({ title: e.title, account: e.account, actors: [x.me], affected: ['sora'], visibility: { mode: 'restricted', knower_ids: [x.me] } });
+      expect(found(x, 'sora')).toBeUndefined();
       // once, however often time is moved over it, and the same after a save
       await x.g.advance({ id: 't2', to: tick(2, 18, 0) });
-      expect(x.missed()).toHaveLength(1);
+      expect(x.missed()).toHaveLength(2);
       const y = game(days ? {} : { days: undefined });
       await y.g.resume(PACK, x.saves.at(-1)!);
       expect([...y.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toEqual(x.missed());
@@ -1189,7 +1207,8 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     await x.g.say({ id: 'm1', text: 'I bring the notes to the hall.', scene: { place: 'hall', with: [] } });
     await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
     const k = [...x.g.world()!._state.occurrences.keys()].filter((i) => i.startsWith('missed:'));
-    expect(x.g.world()!._state.occurrences.get(k[0])).toMatchObject({ title: 'Yui Hara came; Sora Minami was not there: Yui brings Sora the notes', account: 'Yui Hara had undertaken, for Sora Minami: Yui brings Sora the notes (D2 17:00). Yui Hara was at the assembly hall for it within its time; Sora Minami was not found there. They did not meet.', actors: [me], affected: ['sora'] });
+    expect(x.g.world()!._state.occurrences.get(k[0])).toMatchObject({ title: 'Yui Hara came; Sora Minami was not there: Yui brings Sora the notes', account: 'Yui Hara had undertaken, for Sora Minami: Yui brings Sora the notes (D2 17:00). Yui Hara was at the assembly hall for it within its time; Sora Minami was not found there. They did not meet.', actors: [], affected: [me, 'sora'] });
+    expect(x.g.world()!._state.occurrences.get(k[1])).toMatchObject({ occurrenceId: `${k[0]}:${me}`, account: x.g.world()!._state.occurrences.get(k[0])!.account, actors: [me], affected: ['sora'], visibility: { knower_ids: [me] } });
   });
 
   // ---- there, away, or nothing shown (1.88.0): what is taken for granted never goes against what was shown ----
@@ -1211,7 +1230,11 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
       const id = (p: string) => (p === 'me' ? y.me : p);
       await reports(y, 'c1', [id(came)], { away: [id(away)] });
       await y.g.advance({ id: 't1', to: tick(2, 17, 31) });
-      const e = settled(y)!;
+      // (what the one who was there has of it: told in one report with the other being elsewhere, it says that too.
+      // The world's account is nobody's by this)
+      expect(settled(y)).toMatchObject({ actors: [], visibility: { knower_ids: [] } });
+      const e = found(y, id(came))!;
+      expect(e).toMatchObject({ title: settled(y)!.title, account: settled(y)!.account });
       return { title: e.title, account: e.account, actors: e.actors.map((p) => (p === y.me ? 'me' : p)), knows: e.visibility.knower_ids.map((p: string) => (p === y.me ? 'me' : p)) };
     };
     const a = await told('me', 'sora'), b = await told('sora', 'me');
@@ -1227,7 +1250,8 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     await y.g.establish({ id: 'e2', entries: [{ ...own, came: ['sora'], away: [me] }] });
     await y.g.advance({ id: 't0', to: tick(2, 17, 0) });
     await y.g.advance({ id: 't1', to: tick(2, 17, 31) });
-    expect(y.g.world()!._state.occurrences.get(`missed:meet:${tick(2, 17, 0)}`)).toMatchObject({ title: 'Sora Minami came; Yui Hara was not there: Yui brings Sora the notes', actors: ['sora'] });
+    expect(y.g.world()!._state.occurrences.get(`missed:meet:${tick(2, 17, 0)}`)).toMatchObject({ title: 'Sora Minami came; Yui Hara was not there: Yui brings Sora the notes', actors: [] });
+    expect(y.g.world()!._state.occurrences.get(`missed:meet:${tick(2, 17, 0)}:sora`)).toMatchObject({ title: 'Sora Minami came; Yui Hara was not there: Yui brings Sora the notes', actors: ['sora'], visibility: { knower_ids: ['sora'] } });
   });
 
   it('AN14b what is taken for granted does not go against what was shown: Sora talking with the player character in town a minute before its end did not wait in the hall until its end', async () => {
@@ -1244,9 +1268,16 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
       expect(e.account).toBe(first
         ? 'It was arranged: Sora meets Yui (D2 17:00). Yui Hara was not at the assembly hall: within its time Yui Hara was elsewhere; Sora Minami was at the assembly hall for it for a part of its time. They did not meet.'
         : 'It was arranged: Sora meets Yui (D2 17:00). Yui Hara was not at the assembly hall: within its time Yui Hara was elsewhere; Sora Minami was not at the assembly hall: within its time Sora Minami was elsewhere. It did not take place.');
+      // Who has it: nobody the whole. Sora, who was in the hall at five, has what she did and found — not that the
+      // player character "was elsewhere" as something the hall showed her (that they talked in town is the scene's)
+      expect(e).toMatchObject({ actors: [], visibility: { knower_ids: [] } });
+      const hers = x.g.world()!._state.occurrences.get(`${e.occurrenceId}:sora`);
+      if (first) expect(hers).toMatchObject({ actors: ['sora'], visibility: { knower_ids: ['sora'] }, title: e.title,
+        account: 'It was arranged: Sora meets Yui (D2 17:00). Yui Hara was not found there; Sora Minami was at the assembly hall for it for a part of its time. They did not meet.' });
+      else expect(hers).toBeUndefined();
       // once, and the same after a save
       await x.g.advance({ id: 't3', to: tick(2, 18, 0) });
-      expect(x.missed()).toHaveLength(1);
+      expect(x.missed()).toHaveLength(first ? 2 : 1);
       const y = game();
       await y.g.resume(PACK, x.saves.at(-1)!);
       expect(y.g.world()!._state.occurrences.get(x.missed()[0])!.account).toBe(e.account);
@@ -1299,9 +1330,14 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     await x.g.advance({ id: 't1', to: tick(2, 18, 0) });
     const e = x.g.world()!._state.occurrences.get(`missed:meet:${tick(2, 17, 0)}`)!;
     expect(e).toMatchObject({ title: 'Yui Hara came; Sora Minami was not there: Sora meets Yui', account: 'It was arranged: Sora meets Yui (D2 17:00). Yui Hara was at the assembly hall for it within its time; Sora Minami was not at the assembly hall: within its time Sora Minami was elsewhere. They did not meet.' });
-    // what she meant is nowhere in what happened, and what happened is known to who was there
+    // what she meant is nowhere in what happened. That Sora was elsewhere was told apart from the player character
+    // being in the hall (another telling, of another moment): the world has it, and the player character has what
+    // she found — nobody there
     expect(JSON.stringify(e)).not.toMatch(/mean|free|privately/i);
-    expect(e.visibility.knower_ids).toEqual([me]);
+    expect(e).toMatchObject({ actors: [], visibility: { knower_ids: [] } });
+    const found = x.g.world()!._state.occurrences.get(`missed:meet:${tick(2, 17, 0)}:${me}`)!;
+    expect(found).toMatchObject({ title: e.title, actors: [me], visibility: { knower_ids: [me] }, account: 'It was arranged: Sora meets Yui (D2 17:00). Yui Hara was at the assembly hall for it within its time; Sora Minami was not found there. They did not meet.' });
+    expect(JSON.stringify(found)).not.toMatch(/mean|free|privately|elsewhere/i);
   });
 
   it('AN15b she did not mean to come, and nothing is shown of anyone: nobody waited and nobody is blamed; she did not mean to come and is there after all: it takes place; before its time the narrator knows it is hers alone', async () => {
@@ -1384,10 +1420,10 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
   // ---- 1.88.1: what a reply is told keeps to who knows what; what someone means is not what happened; a change
   // holds from when it is made ----
   /** the reply's instructions for a few words in town after the arrangement's time (with: who is there) */
-  const toldAfter = async (x: Awaited<ReturnType<typeof due>>, withWhom: string[]) => {
+  const toldAfter = async (x: Awaited<ReturnType<typeof due>>, withWhom: string[], text = 'Hello.') => {
     x.model.draft('[after] The square is quiet.');
     x.model.on('evaluate', (i) => String(i.candidate).includes('[after]'), { present: withWhom });
-    await x.g.say({ id: 'after', text: 'Hello.', scene: { place: 'town', with: withWhom } });
+    await x.g.say({ id: 'after', text, scene: { place: 'town', with: withWhom } });
     return JSON.parse(drafts(x).at(-1)!).messages.map((m: any) => m.content).join('\n') as string;
   };
   it('AN17 after its time the reply is told who knows what: someone named in what was written down and not there for it is not told it as theirs; those who do know are; a promise simply not kept stays between them as before', async () => {
@@ -1396,7 +1432,8 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     await reports(x, 'c1', [x.me], { away: ['sora'], free: ['sora'] });
     await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
     let e = settled(x)!, told = await toldAfter(x, ['sora']);
-    expect(e.visibility.knower_ids).toEqual([x.me]);
+    expect(e.visibility.knower_ids).toEqual([]);
+    expect(found(x, x.me)!.visibility.knower_ids).toEqual([x.me]);
     expect(told).toContain('NOT KEPT');
     expect(told).not.toContain(e.account);
     expect(told).not.toContain('Yui Hara was at the assembly hall');
@@ -1423,7 +1460,7 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
     e = settled(x)!; told = await toldAfter(x, ['sora']);
     expect(told).toContain(`- ${e.account} [Known to Sora Minami; NOT known to Yui Hara, who is not told it by the narration as something they know`);
-    // both there and never together: both know
+    // both there by one report (together, and no meeting said): both know
     x = await due('hall');
     await reports(x, 'c1', [x.me, 'sora']);
     await x.g.advance({ id: 't1', to: tick(2, 17, 31) });
@@ -1821,4 +1858,182 @@ describe('约定 in a game kept as a chat (replies move the time)', () => {
     const w = arrange.at(z.g.world()!, { who: 'sora', at: tick(2, 17, 20), seed: 's', stretches: [], commitments: [firm] });
     expect([w.place, w.commitment?.id]).toEqual(['school', 'assembly']);
   });
+
+  // ---- 1.95.2: what is written down when its time runs out is so at that moment, and each of its people has of it
+  // what they were in a position to see; being in reach of a scene is not being in it ----
+  /** the player character in the hall at five, gone by ten past; Sora — where `late` — alone in the hall at twenty past */
+  const apart = async (late: boolean) => {
+    const x = await due('hall');
+    await reports(x, 'c1', [x.me]);
+    await x.g.advance({ id: 'a1', to: tick(2, 17, 10) });
+    await reports(x, 'c2', [], { away: [x.me] });
+    await x.g.advance({ id: 'a2', to: tick(2, 17, 20) });
+    if (late) await reports(x, 'c3', ['sora']);
+    await x.g.advance({ id: 'a3', to: tick(2, 17, 31) });
+    return x;
+  };
+  const eventsOf = (s: ReturnType<typeof project>) => [...s._state.occurrences.values()].filter((o) => o.occurrenceId.startsWith('missed:'));
+
+  it('AN23 two who came at two times were never there together: the world has both; each has what they did and found, from when its time ran out — not the other\'s coming, and not before', async () => {
+    const x = await apart(true), w = x.g.world()!, base = `missed:meet:${tick(2, 17, 0)}`, END = tick(2, 17, 30);
+    // the world: what was shown, all of it, and how it ended
+    expect(query.outcomes(w, { id: 'meet' })).toMatchObject([{ state: 'lapsed', at: END, came: [x.me, 'sora'], away: [x.me] }]);
+    const whole = w._state.occurrences.get(base)!;
+    expect(whole).toMatchObject({ title: 'They did not meet: Sora meets Yui', time: { lo: END, hi: END }, actors: [], affected: [x.me, 'sora'], visibility: { mode: 'restricted', knower_ids: [] },
+      account: 'It was arranged: Sora meets Yui (D2 17:00). Yui Hara was at the assembly hall for it for a part of its time; Sora Minami was at the assembly hall for it within its time. They did not meet.' });
+    // each has their own, and it says nothing of the other's coming
+    const mine = w._state.occurrences.get(`${base}:${x.me}`)!, hers = w._state.occurrences.get(`${base}:sora`)!;
+    expect(mine).toMatchObject({ title: 'Yui Hara came; Sora Minami was not there: Sora meets Yui', time: { lo: END, hi: END }, actors: [x.me], affected: ['sora'], visibility: { mode: 'restricted', knower_ids: [x.me] },
+      account: 'It was arranged: Sora meets Yui (D2 17:00). Yui Hara was at the assembly hall for it for a part of its time; Sora Minami was not found there. They did not meet.' });
+    expect(hers).toMatchObject({ title: 'Sora Minami came; Yui Hara was not there: Sora meets Yui', actors: ['sora'], affected: [x.me], visibility: { mode: 'restricted', knower_ids: ['sora'] },
+      account: 'It was arranged: Sora meets Yui (D2 17:00). Yui Hara was not found there; Sora Minami was at the assembly hall for it within its time. They did not meet.' });
+    expect(x.missed()).toEqual([base, `${base}:${x.me}`, `${base}:sora`]);
+    for (const [who, own, other] of [[x.me, mine, hers], ['sora', hers, mine]] as const) {
+      // now: their own, and neither the whole nor the other's
+      expect(query.knowsOf(w, who, base)).toBe(false);
+      expect(query.knowsOf(w, who, own.occurrenceId)).toBe(true);
+      expect(query.knowsOf(w, who, other.occurrenceId)).toBe(false);
+      const now = project(w, { as: who });
+      expect(eventsOf(now).map((o) => o.occurrenceId)).toEqual([own.occurrenceId]);
+      expect(query.outcomes(now, { id: 'meet' })).toMatchObject([{ state: 'lapsed', came: [who] }]);
+      expect(query.recall(w, { about: [x.me, 'sora'], viewer: who }).filter((e) => e.id.startsWith('missed:')).map((e) => e.id)).toEqual([own.occurrenceId]);
+      // looking back, with all that is written down today: a minute into it nobody knew how it would end, and at
+      // the last minute before its end neither
+      for (const then of [tick(2, 17, 1), END - 1]) {
+        expect(query.knowsOf(w, who, own.occurrenceId, then)).toBe(false);
+        const back = project(w, { as: who, at: then });
+        expect(eventsOf(back)).toEqual([]);
+        expect(query.outcomes(back, { id: 'meet' })).toMatchObject([{ state: 'standing' }]);
+      }
+      expect(query.knowsOf(w, who, own.occurrenceId, END)).toBe(true);
+    }
+    // the same after a save, and nothing is written twice
+    const y = game();
+    await y.g.resume(PACK, x.saves.at(-1)!);
+    await y.g.advance({ id: 'a4', to: tick(2, 18, 0) });
+    expect([...y.g.world()!._state.occurrences.keys()].filter((k) => k.startsWith('missed:'))).toEqual(x.missed());
+    expect(y.g.world()!._state.occurrences.get(`${base}:${x.me}`)).toEqual(mine);
+    expect(query.knowsOf(y.g.world()!, x.me, `${base}:${x.me}`, END - 1)).toBe(false);
+    // that they met is not said afterwards, as before
+    await expect(reports(y as any, 'late', [], { met: true } as any)).rejects.toMatchObject({ kind: 'contradiction' });
+  });
+
+  it('AN23b what someone knows does not change with what another did where they could not see it: the same knowledge and the same words to a third person, whether or not she came after they had left; having heard of it, or having met, is another matter', async () => {
+    const a = await apart(false), b = await apart(true);
+    // (as it is, but for what is drawn anew in every game: the player character's id, the ids of records and of the
+    // original events as they took place, and the number a record has in the ledger)
+    const plain = (x: Awaited<ReturnType<typeof due>>, v: unknown) => JSON.stringify(v).split(x.me).join('ME').replace(/"(recordId|commitId|branchId)":"[^"]*"/g, '"$1":""').replace(/"seq":\d+/g, '"seq":0').replace(/occ_[0-9a-f]+/g, 'occ');
+    // the world differs
+    expect(query.outcomes(a.g.world()!, { id: 'meet' })[0].came).toEqual([a.me]);
+    expect(query.outcomes(b.g.world()!, { id: 'meet' })[0].came).toEqual([b.me, 'sora']);
+    expect(settled(a)!.account).not.toBe(settled(b)!.account);
+    // what the player character has of it does not: the events she knows of, and the arrangement as she has it
+    const knowsOf = (x: Awaited<ReturnType<typeof due>>) => { const v = project(x.g.world()!, { as: x.me }); return plain(x, { events: eventsOf(v), outcomes: query.outcomes(v, { id: 'meet' }), recall: query.recall(x.g.world()!, { about: [x.me, 'sora'], viewer: x.me }) }); };
+    expect(knowsOf(a)).toBe(knowsOf(b));
+    expect(knowsOf(a)).toContain('Sora Minami was not found there');
+    // and neither does what the next reply is told, with someone who had no part in it
+    const ASK = 'Rei, what happened when Sora was to meet Yui in the assembly hall?';
+    const [toRei, toReiToo] = [plain(a, await toldAfter(a, ['rei'], ASK)), plain(b, await toldAfter(b, ['rei'], ASK))];
+    expect(toRei).toBe(toReiToo);
+    expect(toRei).toContain('Yui Hara was at the assembly hall for it for a part of its time; Sora Minami was not found there. They did not meet.');
+    expect(toRei).not.toMatch(/Sora Minami was at the assembly hall|NOT KEPT/);
+    // with Sora herself: each is told with what they have, and the whole is told as nobody's
+    const c = await apart(true), withSora = await toldAfter(c, ['sora']);
+    expect(withSora).toContain('NOT KEPT');
+    expect(withSora).toContain('- What Sora Minami has of it: It was arranged: Sora meets Yui (D2 17:00). Yui Hara was not found there; Sora Minami was at the assembly hall for it within its time. They did not meet. [Known to Sora Minami: this, and no more of it');
+    expect(withSora).not.toContain(settled(c)!.account);
+    // she hears the whole of it afterwards (the program's word): from then on, and not before, she knows it
+    const d = await apart(true), base = d.missed()[0];
+    await d.g.advance({ id: 'a4', to: tick(2, 17, 40) });
+    await d.g.establish({ id: 'heard', entries: [{ type: 'learn', who: [d.me], event: base }] });
+    expect(query.knowsOf(d.g.world()!, d.me, base)).toBe(true);
+    expect(query.knowsOf(d.g.world()!, d.me, base, tick(2, 17, 35))).toBe(false);
+    expect(eventsOf(project(d.g.world()!, { as: d.me })).map((o) => o.account)).toContain(settled(d)!.account);
+    expect(query.knowsOf(d.g.world()!, 'sora', base)).toBe(false);
+    // and where they did meet, nothing of the kind is written, and both have that they met
+    const m = await due('hall');
+    await reports(m, 'c1', [m.me, 'sora'], { met: true } as any);
+    await m.g.advance({ id: 'a3', to: tick(2, 17, 31) });
+    expect(m.missed()).toEqual([]);
+    for (const who of [m.me, 'sora']) expect(query.outcomes(project(m.g.world()!, { as: who }), { id: 'meet' })).toMatchObject([{ state: 'met', came: [m.me, 'sora'] }]);
+  });
+
+  it('AN23c a scene shows its people there together: who was already shown there and is in the scene is told with the others, so that those in it have each other\'s being there — and not that of someone who came apart from them', async () => {
+    const x = await begun({}, tick(2, 16, 45)), me = x.g.players()[0];
+    const trio = { type: 'consequence' as const, id: 'trio', what: 'Sora and Rei meet Yui', by: ['sora', 'rei'], to: [me, 'hall'], comes: tick(2, 17, 0), lapses: tick(2, 17, 30) };
+    await x.g.establish({ id: 'e1', entries: [trio] });
+    await x.g.advance({ id: 't0', to: tick(2, 17, 0) });
+    // the program: Yui is in the hall (alone, at five); at ten past a scene there with Sora; Rei alone at twenty past
+    await x.g.establish({ id: 'c1', entries: [{ ...trio, came: [me] }] });
+    await x.g.advance({ id: 't1', to: tick(2, 17, 10) });
+    x.model.draft('[two] Sora looks round the hall. "No Rei yet."');
+    x.model.on('evaluate', (i) => String(i.candidate).includes('[two]'), { present: ['sora'] });
+    await x.g.say({ id: 'm1', text: 'We wait.', scene: { place: 'hall', with: ['sora'] } });
+    expect(x.g.world()!._state.consequences.filter((c) => c.id === 'trio').at(-1)).toMatchObject({ came: ['sora', me] });   // (one telling, of both)
+    await x.g.advance({ id: 't2', to: tick(2, 17, 20) });
+    await x.g.establish({ id: 'c2', entries: [{ ...trio, came: ['rei'] }] });
+    await x.g.advance({ id: 't3', to: tick(2, 17, 31) });
+    const base = `missed:trio:${tick(2, 17, 0)}`, of = (who: string) => x.g.world()!._state.occurrences.get(`${base}:${who}`)!.account;
+    const HALL = 'was at the assembly hall for it within its time';
+    expect(x.g.world()!._state.occurrences.get(base)!.account).toBe(`It was arranged: Sora and Rei meet Yui (D2 17:00). Yui Hara ${HALL}; Sora Minami ${HALL}; Rei Kanzaki ${HALL}. They did not meet.`);
+    expect(of(me)).toBe(`It was arranged: Sora and Rei meet Yui (D2 17:00). Yui Hara ${HALL}; Sora Minami ${HALL}; Rei Kanzaki was not found there. They did not meet.`);
+    expect(of('sora')).toBe(of(me));
+    expect(of('rei')).toBe(`It was arranged: Sora and Rei meet Yui (D2 17:00). Yui Hara was not found there; Sora Minami was not found there; Rei Kanzaki ${HALL}. They did not meet.`);
+    expect(query.outcomes(project(x.g.world()!, { as: 'sora' }), { id: 'trio' })).toMatchObject([{ came: ['sora', me] }]);
+    expect(query.outcomes(project(x.g.world()!, { as: 'rei' }), { id: 'trio' })).toMatchObject([{ came: ['rei'] }]);
+  });
+
+  it('AN24 being in reach of a scene is not being in it: someone the program named as knowing what a scene shows, who acts in it from elsewhere, did not come — what they do and say is kept, and only being there settles what was to be in person', async () => {
+    const CALL = '[call] From the telephone, Sora says: "I am calling from the dorm."', TALK = '[talk] Rei looks up. "The code is 7412."';
+    const called = { ref: 'o1', title: 'Sora calls from the dorm', account: 'On the telephone, Sora says she is calling from the dorm.', actors: ['sora'], affected: [], locations: [], quote: 'I am calling from the dorm', origin: 'gm' };
+    const said = { ref: 'o1', title: 'Rei says the code', account: 'Rei says the code.', actors: ['rei', 'sora'], affected: [], locations: [], quote: 'The code is 7412', origin: 'gm' };
+    const turn = async (o: { reply: string; read: object; scene?: object; options?: Partial<GameOptions> }) => {
+      const x = await due('hall', o.options);
+      x.model.draft(o.reply);
+      x.model.on('evaluate', (i) => String(i.candidate).includes(o.reply.slice(0, 6)), o.read);
+      const r = await x.g.say({ id: 'm1', text: 'What is the news?', ...(o.scene ? { scene: o.scene as any } : {}) });
+      const w = x.g.world()!, e = w._state.occurrences.get(r.events[0].id)!;
+      return { x, r, actors: e.actors, knows: query.knowsOf(w, 'sora', e.occurrenceId), state: query.outcomes(w, { id: 'meet' })[0].state, came: cameOf(x), here: r.asks.filter((a: any) => a.here === true).map((a: any) => a.who) };
+    };
+    const hall = (more: object = {}) => ({ place: 'hall', with: ['rei'], ...more });
+    // not named at all: she does nothing in it and knows nothing of it
+    expect(await turn({ reply: TALK, read: { present: ['rei'], occurrences: [said] }, scene: hall() })).toMatchObject({ actors: ['rei'], knows: false, state: 'standing', here: [] });
+    // named as knowing, and only hearing: she knows, and did not come
+    expect(await turn({ reply: TALK, read: { present: ['rei'], occurrences: [{ ...said, actors: ['rei'] }] }, scene: hall({ knownTo: ['sora'] }) })).toMatchObject({ actors: ['rei'], knows: true, state: 'standing', here: [] });
+    // everyone knows: that names nobody as in reach to act
+    expect(await turn({ reply: TALK, read: { present: ['rei'], occurrences: [said] }, scene: hall({ knownTo: 'public' }) })).toMatchObject({ actors: ['rei'], knows: true, state: 'standing', here: [] });
+    // on the telephone: what she does is hers and she knows it; she is not in the hall, and the player character is
+    const phone = await turn({ reply: CALL, read: { present: ['rei'], occurrences: [called] }, scene: hall({ knownTo: ['sora'] }) });
+    expect(phone).toMatchObject({ actors: ['sora'], knows: true, state: 'standing', here: [] });
+    expect(phone.came).toEqual([phone.x.me]);
+    // (and when its time runs out, it is as it was shown: the player character came, and she was not found there)
+    await phone.x.g.advance({ id: 'p1', to: tick(2, 17, 31) });
+    expect(found(phone.x, phone.x.me)).toMatchObject({ title: 'Yui Hara came; Sora Minami was not there: Sora meets Yui', visibility: { knower_ids: [phone.x.me] } });
+    expect(found(phone.x, 'sora')).toBeUndefined();
+    // (the same when the reviewer leaves out who is there: a list left out is no word of where anyone is)
+    expect(await turn({ reply: CALL, read: { occurrences: [called] }, scene: hall({ knownTo: ['sora'] }) })).toMatchObject({ actors: ['sora'], state: 'standing' });
+    // what she undertakes on the telephone is her own word, and kept; someone not named as in reach undertakes nothing
+    const LATER = '[later] From the telephone, Sora says: "Six o\'clock, by the gate. I will be there."';
+    const agrees = (me: string) => ({ present: ['rei'], occurrences: [{ ...called, title: 'Sora says she will come at six', account: 'On the telephone, Sora says she will come at six.', quote: 'Six o\'clock, by the gate' }],
+      arrangements: [{ id: null, status: 'made', answer: 'yes', who: ['sora'], with: [me], what: 'Sora meets Yui by the gate', place: 'school', at: T(tick(2, 18, 0)), until: T(tick(2, 18, 30)), quote: 'Six o\'clock, by the gate. I will be there.' }] });
+    const byPhone = await due('hall');
+    byPhone.model.draft(LATER);
+    byPhone.model.on('evaluate', (i) => String(i.candidate).includes('[later]'), agrees(byPhone.me));
+    expect((await byPhone.g.say({ id: 'm1', text: 'When, then?', scene: hall({ knownTo: ['sora'] }) as any })).arranged).toMatchObject([{ status: 'made', by: ['sora'], comes: tick(2, 18, 0) }]);
+    expect(byPhone.met()).toBe(false);
+    const unnamed = await due('hall');
+    unnamed.model.draft(LATER);
+    unnamed.model.on('evaluate', (i) => String(i.candidate).includes('[later]'), agrees(unnamed.me));
+    expect((await unnamed.g.say({ id: 'm1', text: 'When, then?', scene: hall() as any })).arranged).toEqual([]);
+    // really there: the program said so
+    expect(await turn({ reply: TALK, read: { present: ['rei', 'sora'], occurrences: [said] }, scene: { place: 'hall', with: ['rei', 'sora'] } })).toMatchObject({ actors: ['rei', 'sora'], state: 'met', here: [] });
+    // the reply brings her in, and the program is asked: let in, she is there; (asked and nothing said against it, the same)
+    const asked: any[] = [];
+    const letIn = await turn({ reply: TALK, read: { present: ['rei', 'sora'], occurrences: [said] }, scene: hall(), options: { rule: (asks) => { asked.push(...asks); return asks.map(() => ({ ok: true })); } } });
+    expect(letIn).toMatchObject({ actors: ['rei', 'sora'], state: 'met', here: ['sora'] });
+    expect(asked.filter((a) => a.here === true)).toMatchObject([{ who: 'sora' }]);
+    expect(await turn({ reply: TALK, read: { present: ['rei', 'sora'], occurrences: [said] }, scene: hall() })).toMatchObject({ state: 'met', here: ['sora'] });
+    // a conversation, where nobody said who is there: who acts in the reply is read as there, as before
+    expect(await turn({ reply: CALL, read: { occurrences: [called] } })).toMatchObject({ actors: ['sora'], state: 'met' });
+  }, 60000);
 });

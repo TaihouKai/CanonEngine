@@ -54,8 +54,25 @@ const [o] = query.outcomes(game.world(), { id: 'meet' });
 
 One outcome per time the thing was set for. The same after fast-forward, replay and resume. It is what the ledger
 was told: do not read an outcome from an arrangement having gone from `consequences`, from `advance`'s return, or
-from the English of a record. Who knows of it: `query.event(world, 'missed:<id>:<comes>').knownTo` (the id is
-unchanged). `met` says they met, not that anything else was delivered.
+from the English of a record. `met` says they met, not that anything else was delivered.
+
+What is written down when its time runs out, and who has it (1.95.2). `missed:<id>:<comes>` is the world's account:
+all that was shown. It is an event of the moment its time ran out (`at` is `lapses`): looking back to a time before
+that, nobody knows how it ended. Where someone was shown there, the world's account is nobody's by that, and each
+person who was there has their own, `missed:<id>:<comes>:<who>`: what was shown of themselves, of the others what was
+reported in one report with their own being there (one `came` naming several says they were there together; two
+reports are two times), and of anyone else only that they were not found — not that the other came at another time,
+was elsewhere, or why. Which record someone has does not depend on what another did where they could not see it.
+With nothing shown (the usual course: they waited, the player character did not come) the one account is known to
+all its people, as before; only why someone the story had elsewhere did not come is theirs alone, and the others
+have an account of their own that says they did not come. To have someone come to know the whole afterwards, write
+a `learn` of `missed:<id>:<comes>`.
+
+Being in a scene is not acting in it. In a scene whose people you told (`scene.with`), someone you only named as
+knowing what it shows (`scene.knownTo`: a voice on the telephone, someone at the door) who speaks in it did not
+come: what they say, do and undertake there is kept as theirs, and nothing that takes being there is settled by it
+(no `came`, no `met`). They are in it when you say so, or when the reply brings them in and you let it stand (an ask
+`{ who, here: true }`).
 
 `void` is from when the last of those who were to do it (`by`) died, never from the time of asking, and it stays
 void past its time; someone who dies after its time changes nothing (`lapsed`). Say that they met **before**

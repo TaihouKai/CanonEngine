@@ -35,7 +35,7 @@ import { DEFAULT_COMBAT, combatBeforeReply, combatReview, combatView, fightFromM
 import { assessImpact, diagnoseForced, impactCandidates, planScope, preconditionSignature, refreshPlan, runPlanning } from './planner';
 import type { HostEntry, ManualRecord, PackRef, Scene } from './types';
 import { daysSection, fixedHold, storyIn, type GameDays, type StoryHold } from './days';
-import { answersIntoReview, arrangedTimes, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, exclusive, freeByRuling, missedRecords, notComing, arrangementsNow, sceneEndsAt, proposalsForReview, type Arranged, type ArrangementsViewData, type Elsewhere, type Proposal } from '../arrangements';
+import { answersIntoReview, arrangedTimes, arrangedSection, arrangementPanelRecord, arrangementsForReview, arrangementsView, exclusive, freeByRuling, missedId, missedRecords, notComing, arrangementsNow, sceneEndsAt, proposalsForReview, type Arranged, type ArrangementsViewData, type Elsewhere, type Proposal } from '../arrangements';
 import type { Banner, Binding, CampaignData, CoverageManifest, Fences, IntegrationCache, Interpretation, Opportunity, OpType, PlanRevision, PlayerProfile, ProfileRevision, RecordDraft, SourceEntry } from './types';
 import { answeredBy, contactDecision, playLinks, playedProfile, playerOrgs, presenceSections, nameIn, isIn, companionEvents, companionDue, companionSection, dueRequired, liveSuggestions, requiredSection, withRequired, foreknowKey, groupNames, recognitionGroups, presentGroups, recognitionSection, aboutUnderWay, underWayEvents, quietDay, jobLapsed, opportunityBy, buildProfile, applyPersonaAbilities, personaSettingMenu, type PersonaAbilitiesOut, candidateInput, checkOpportunities, decisionsSection, engagementRecord, engagementView, integrationCandidates, isBinding, scopeKey, integrationKey, personaHash, memberships, playerContext, samePersona, playerContextHash, presenceSection, profileAt, seedRecord, selectOpportunity, unanswered, worldReactionSection, type IntegrateOut, type ProfileOut } from './integration';
 import { DEFAULT_PLAYER_VOICE, playerVoice, voiceAllows, voiceInput, voiceTurnNote, type PlayerVoice } from './voice';
@@ -887,7 +887,7 @@ export class CanonEngine {
     // who was away may still be told late; that they met is told before time moves past it.
     for (const r of records) for (const c of r.consequences || []) {
       if (!c.met || c.over || c.kind === 'grudge') continue;
-      const missed = state.occurrences.has(`missed:${c.id}:${c.comes}`);
+      const missed = state.occurrences.has(missedId(c));
       if (missed || (c.lapses !== undefined && r.storyTime.lo >= c.lapses)) throw new EngineError('contradiction', `"${c.what}" (${formatTick(c.comes)}) is said to have been met, and its time ran out${c.lapses !== undefined ? ` at ${formatTick(c.lapses)}` : ''} without that${missed ? `: it was written down then (event "missed:${c.id}:${c.comes}")` : ''}. Say that its people met before time moves past it (advance stops at its time and gives "lapses"); who came and who was away can still be told. Nothing was established.`, { id: c.id, comes: c.comes, ...(missed ? { event: `missed:${c.id}:${c.comes}` } : {}) });
     }
     for (const r of records) for (const d of r.factsSetOrUnset || []) {

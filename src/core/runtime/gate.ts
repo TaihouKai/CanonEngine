@@ -1002,12 +1002,17 @@ export function runGate(g: GateInput): GateResult {
   const arranged: Arranged[] = [];
   let proposed: Proposal[] = [...(g.proposedBefore || [])];
   if (!g.leap && !flashback) {
-    // who is with the player character: the reviewer's list of who is there as the reply ends, who the host said was
-    // there as it began, and whoever acts in what this reply shows happening (a reviewer that leaves the list out
-    // must not turn a meeting that took place into one that was missed)
-    const acting = records.flatMap((r) => r.occurrences || []).filter((o) => (o.origin === 'gm' || o.origin === 'player') && !o.undated && o.time.hi >= g.clockTick).flatMap((o) => o.actors);
+    // Who is with the player character. A conversation: the reviewer's list of who is there as the reply ends, and
+    // whoever acts in what this reply shows happening (a reviewer that leaves the list out must not turn a meeting
+    // that took place into one that was missed) — who is there is read from the texts, and acting in them is the
+    // reading there is. A scene whose people the program told: those it told, and whom the reply brings to them
+    // (the reviewer's list: the program is asked about each, Ask who/here). Acting in such a scene is not being in
+    // it: the program may have named someone as in reach who is somewhere else (toldKnown: a voice on the telephone,
+    // someone behind a wall). What they do and say there is theirs — they speak for themselves, and may undertake
+    // something — and it is no evidence of where they are: nothing that takes being there is settled by it.
+    const acting = uniq(records.flatMap((r) => r.occurrences || []).filter((o) => (o.origin === 'gm' || o.origin === 'player') && !o.undated && o.time.hi >= g.clockTick).flatMap((o) => o.actors));
     const ar = gateArrangements(ev, { index, text, userText: g.userText || '', resolve: (x) => relationRef(String(x)), isPerson, isPlace,
-      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || []), ...acting]), exact: g.toldWith !== undefined, at: sceneEndsAt(index, g.toldPlace, places), assents: g.assents, decides: !!g.decides && !g.accept, held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
+      sceneEnd, calendar: pack.calendar, playerIds: g.playerIds || (g.playerId ? [g.playerId] : []), when: g.when || ((t) => formatTick(t)), together: uniq([...present, ...(g.toldWith || acting)]), acting, exact: g.toldWith !== undefined, at: sceneEndsAt(index, g.toldPlace, places), assents: g.assents, decides: !!g.decides && !g.accept, held: g.held, unsure: g.unsure, away: g.away, draft: g.mode === 'draft', open: g.proposedBefore });
     records.push(...ar.records);
     violations.push(...ar.violations);
     warnings.push(...ar.warnings);

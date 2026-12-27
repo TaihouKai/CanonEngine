@@ -1455,15 +1455,19 @@ function eventFor(o, c) {
   const { continues, ...rest } = o;
   return { ...rest, causes: o.causes.filter((x) => c.shared(o.occurrenceId, x)), visibility: seen(o.visibility, c), ...continues && c.shared(o.occurrenceId, continues) ? { continues } : {} };
 }
+function shownTo(x, who) {
+  const there2 = (x.came || []).some((p) => who.has(p)), of = (ids) => there2 ? [...ids || []] : (ids || []).filter((p) => who.has(p));
+  return { came: of(x.came), away: of(x.away) };
+}
 function comingFor(x, c, theirs) {
   if (!c.who) return x;
-  const there2 = (x.came || []).some((p) => c.who.has(p));
+  const shown = shownTo(x, c.who);
   return {
     ...x,
     ...x.because ? { because: x.because.filter((e) => theirs.some((p) => c.knows(e, p))) } : {},
     ...x.free ? { free: among(x.free, c) } : {},
-    ...x.came && !there2 ? { came: among(x.came, c) } : {},
-    ...x.away && !there2 ? { away: among(x.away, c) } : {},
+    ...x.came ? { came: shown.came } : {},
+    ...x.away ? { away: shown.away } : {},
     ...x.informs && !x.by.some((p) => c.who.has(p)) ? { informs: [] } : {}
   };
 }
@@ -2528,7 +2532,7 @@ function toRecords(entries, world, basis) {
 }
 
 // src/core/kernel/kernel.ts
-var API_VERSION = "0.23.1";
+var API_VERSION = "0.23.2";
 function reduce(world, entries) {
   const s = emptyKernelState(world);
   for (const r of toRecords(entries, world)) applyKernel(s, r);

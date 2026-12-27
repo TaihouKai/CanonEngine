@@ -53,15 +53,19 @@ await game.establish({ id: 'yui-there', entries: [{ ...meet, came: [yui] }] });
 await game.establish({ id: 'sora-not', entries: [{ ...meet, away: ['sora'] }] });
 say(`   The program's map: Yui is in the hall, Sora is not. Shown so far — came: ${standing().came.length}, away: ${standing().away.length}.`);
 moved = await game.advance({ id: 'to-six-on', to: t(2, 18, 0) });
+// What the world writes down says all that was shown. Yui was in the hall; that Sora was elsewhere is another report,
+// of another moment, and nothing Yui saw: she has what she found (missed:<id>:<comes>:<who>), and nobody has the whole.
 const settled = () => query.event(game.world(), `missed:meet:${meet.comes}`);
+const found = () => query.event(game.world(), `missed:meet:${meet.comes}:${yui}`);
 say(`5. On to ${clock(query.now(game.world()))}. Written down by the game: ${settled().title}.`);
 say(`   ${settled().account}`);
+say(`   What Yui has of it: ${found().account}`);
 
 // ---- saved, and asked from two sides -------------------------------------------------------------------------------------
 game = createGame(options);
 await game.resume(pack, disk);
-const knows = (viewer) => query.recall(game.world(), { about: [yui, 'sora'], viewer }).filter((e) => e.id === settled().id).length > 0;
+const knows = (viewer, id) => query.recall(game.world(), { about: [yui, 'sora'], viewer }).some((e) => e.id === id);
 await game.advance({ id: 'to-seven', to: t(2, 19, 0) });
-say(`6. After a save, and an hour on. Written down: ${query.recall(game.world(), { about: [yui, 'sora'], viewer: yui }).filter((e) => e.id === settled().id).length} time. Yui knows what happened: ${knows(yui)}. Sora knows what Yui found: ${knows('sora')}.`);
+say(`6. After a save, and an hour on. Written down: ${query.recall(game.world(), { about: [yui, 'sora'] }).filter((e) => e.id === settled().id).length} time. Yui knows what she found: ${knows(yui, found().id)}; where Sora was: ${knows(yui, settled().id)}. Sora knows what Yui found: ${knows('sora', found().id)}.`);
 say(`   Nothing of what Sora meant is in it: ${!/mean|free|privately/i.test(JSON.stringify(settled()))}. Still standing: ${!!standing()}.`);
 say(`   Asked of a model since the game started: ${written.asked.length - atStart}.`);
